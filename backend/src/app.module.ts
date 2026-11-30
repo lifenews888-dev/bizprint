@@ -46,6 +46,7 @@ import { MailModule } from './mail/mail.module'
 import { SettingsModule } from './settings/settings.module'
 import { PaperTypesModule } from './paper-types/paper-types.module'
 import { DesignRequestsModule } from './design-requests/design-requests.module'
+import { DesignBriefsModule } from './design-briefs/design-briefs.module'
 import { DeliveryModule } from './delivery/delivery.module'
 import { TemplatesModule } from './templates/templates.module'
 import { QuoteModule } from './quote/quote.module'
@@ -168,6 +169,7 @@ import { PrintNetworkModule } from './print-network/print-network.module'
     SettingsModule,
     PaperTypesModule,
     DesignRequestsModule,
+    DesignBriefsModule,
     DeliveryModule,
     TemplatesModule,
     QuoteModule,

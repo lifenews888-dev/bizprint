@@ -132,6 +132,7 @@ export const siteNav = [
 export const footerLinks = [
   { label: 'Дэлгүүр', href: '/shop' },
   { label: 'Үнэ тооцоолох', href: '/quote' },
+  { label: 'Дизайны санаа илгээх', href: '/brief' },
   { label: 'Галерей', href: '/gallery' },
   { label: 'Үнийн мэдээлэл', href: '/pricing' },
   { label: 'B2B харилцагч', href: '/b2b' },
@@ -165,7 +166,7 @@ export const home = {
   },
   services: [
     { title: 'Хэвлэл захиалах', note: 'Нэрийн хуудаснаас баннер хүртэл', href: '/quote' },
-    { title: 'Дизайн хийлгэх', note: 'Загваргүй бол бид гаргана', href: '/design/editor' },
+    { title: 'Дизайн хийлгэх', note: 'Санаагаа 2 минутад илгээнэ', href: '/brief' },
     { title: 'Байгууллагын захиалга', note: 'Оффис, эвент, бөөн захиалга', href: '/campaign/request' },
     { title: 'Яаралтай хэвлэл', note: 'Богино хугацаанд гүйцэтгэнэ', href: '/quick-order' },
   ],
