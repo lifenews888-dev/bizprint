@@ -3,11 +3,46 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Phone, Search, ShoppingCart, X } from 'lucide-react'
+import { ChevronDown, Menu, Phone, Search, ShoppingCart, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { brand, mainNav, siteNav } from './content'
 import { CART_ADDED_EVENT, money, type CartAdded } from '@/lib/pricing/cart'
 import { BLUE, BlueButton } from './blue'
+import { catalog, catSlug } from '@/lib/pricing'
+import { USE_CASES, subsOfCat } from '@/lib/pricing/taxonomy'
+
+/** Vistaprint маягийн mega цэс: 12 ангилал → дэд ангилал, доор салбар/арга хэмжээ (CSS hover/focus — JS-гүй ажиллана) */
+function MegaMenu() {
+  return (
+    <div className="invisible absolute inset-x-3 top-full z-40 pt-2 opacity-0 transition-[opacity,visibility] duration-200 group-hover/mega:visible group-hover/mega:opacity-100 group-focus-within/mega:visible group-focus-within/mega:opacity-100">
+      <div className="max-h-[calc(100vh-110px)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-[0_18px_48px_rgba(17,24,39,0.16)]">
+        <div className="grid grid-cols-4 gap-x-8 gap-y-6">
+          {catalog.categories.map((c) => (
+            <div key={c}>
+              <Link href={`/shop/category/${catSlug(c)}`} className="text-[16px] font-semibold text-gray-900 hover:underline">{c}</Link>
+              <ul className="mt-2 space-y-1.5">
+                {subsOfCat(c).map((s) => (
+                  <li key={s.slug}>
+                    <Link href={s.products.length === 1 ? `/product/${s.products[0].slug}` : `/shop/category/${catSlug(c)}#${s.slug}`} className="text-[15px] text-gray-600 hover:text-gray-900 hover:underline">
+                      {s.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-5">
+          <span className="mr-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Салбараар</span>
+          {USE_CASES.map((u) => (
+            <Link key={u.slug} href={`/shop/for/${u.slug}`} className="rounded-full border border-gray-300 px-3.5 py-1.5 text-[14.5px] text-gray-800 hover:border-gray-500">{u.name}</Link>
+          ))}
+          <Link href="/shop" className="ml-auto text-[15px] font-medium hover:underline" style={{ color: BLUE }}>Бүх бараа →</Link>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 type NavUser = { full_name?: string; name?: string; email?: string }
 
@@ -74,7 +109,14 @@ export default function SiteNav() {
               <img src="/brand/bizprint-mark-256.png" alt={brand.name} width={36} height={36} className="h-full w-full object-cover" />
             </Link>
             <ul className="hidden items-center gap-5 lg:flex">
-              {mainNav.map((n) => (
+              {mainNav.map((n) => n.href === '/shop' ? (
+                <li key={n.href} className="group/mega">
+                  <Link href="/shop" className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive('/shop') || pathname.startsWith('/product') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true">
+                    Бүтээгдэхүүн <ChevronDown size={14} className="transition-transform group-hover/mega:rotate-180" />
+                  </Link>
+                  <MegaMenu />
+                </li>
+              ) : (
                 <li key={n.href}>
                   <Link href={n.href} className={`whitespace-nowrap text-[16px] transition-colors duration-300 ${isActive(n.href) ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-current={isActive(n.href) ? 'page' : undefined}>
                     {n.label}
@@ -134,7 +176,7 @@ export default function SiteNav() {
 
       <div className={`fixed inset-0 z-[2100] lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
         <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/50 transition-opacity duration-500 ${open ? 'opacity-100' : 'opacity-0'}`} />
-        <div className={`absolute inset-x-0 bottom-0 mx-3 mb-3 rounded-2xl bg-white p-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${open ? 'translate-y-0' : 'translate-y-[110%]'}`}>
+        <div className={`absolute inset-x-0 bottom-0 mx-3 mb-3 max-h-[88vh] overflow-y-auto rounded-2xl bg-white p-5 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${open ? 'translate-y-0' : 'translate-y-[110%]'}`}>
           <div className="mb-5 flex items-center justify-between">
             <a href={brand.phoneHref} className="flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-[15px] text-gray-700">
               <Phone size={13} /> {brand.phone}
@@ -156,6 +198,14 @@ export default function SiteNav() {
                 {accountLabel}
               </Link>
             </li>
+          </ul>
+          <p className="mb-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Ангилал</p>
+          <ul className="mb-6 grid grid-cols-2 gap-x-4 gap-y-2">
+            {catalog.categories.map((c) => (
+              <li key={c}>
+                <Link href={`/shop/category/${catSlug(c)}`} onClick={() => setOpen(false)} className="text-[16px] text-gray-800">{c}</Link>
+              </li>
+            ))}
           </ul>
           <BlueButton href="/contact" className="w-full">Бидэнтэй холбогдох</BlueButton>
         </div>

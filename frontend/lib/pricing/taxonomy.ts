@@ -1,0 +1,114 @@
+/**
+ * Vistaprint маягийн каталогийн бүтэц — албан үнийн жагсаалтаас (catalog.json) автоматаар:
+ *   Ангилал (12) → Дэд ангилал (catalog.types, 45) → Бараа (үнийн жагсаалтын family, ~100)
+ * Нэг дэд ангилалд хэд хэдэн үндсэн family байвал тус бүр нь тусдаа бараа болно (өөрийн хуудас, үнэ, сонголттой).
+ * Дагалдах хэрэгсэл (тугны суурь, стендний хөл) нь тухайн дэд ангиллын бараа бүрийн сонголтод орохоос гадна тусдаа бараа.
+ * Мөн салбар, арга хэмжээгээр (ресторан, сургууль, сонгууль …) барааг бүлэглэнэ.
+ */
+import { catalog, familiesOfType, getType, typeFromPrice, typesOf, type ProductType } from './index'
+
+export type CatalogProduct = ProductType & {
+  /** Дэд ангилал (catalog.types-ийн slug, нэр) */
+  sub: string
+  subName: string
+  /** Үнийн жагсаалтын family (дэд ангиллын бүх сонголт бол хоосон) */
+  family: string
+}
+
+/** Дэд ангиллын бараа бүрийн сонголтод нэмэгдэх дагалдах хэрэгсэл */
+const ACCESSORY = new Set(['Тугны суурь, иш', 'Стендний хөл'])
+
+const TR: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'u',
+  п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+}
+export const translit = (s: string) =>
+  s.toLowerCase().split('').map((ch) => TR[ch] ?? ch).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+/** Олон дэд ангилалд давтагддаг ерөнхий family нэр («UV Хэвлэл», «Хавтан хэвлэл») — дэд ангиллын нэртэй хослуулна */
+const familyTypes = new Map<string, Set<string>>()
+for (const t of catalog.types) for (const f of familiesOfType(t)) familyTypes.set(f.name, (familyTypes.get(f.name) ?? new Set()).add(t.slug))
+const lc = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s)
+
+function build(): CatalogProduct[] {
+  const out: CatalogProduct[] = []
+  const used = new Set<string>()
+  const slugOf = (base: string) => {
+    let s = base
+    for (let i = 2; used.has(s); i++) s = `${base}-${i}`
+    used.add(s)
+    return s
+  }
+  const accessories = new Map<string, { cat: string; codes: Set<string>; sub: ProductType }>()
+  for (const t of catalog.types) used.add(t.slug)
+  for (const cat of catalog.categories) {
+    for (const t of typesOf(cat)) {
+      const fams = familiesOfType(t)
+      const acc = fams.filter((f) => ACCESSORY.has(f.name))
+      const main = fams.filter((f) => !ACCESSORY.has(f.name))
+      for (const a of acc) {
+        const e = accessories.get(a.name) ?? { cat, codes: new Set<string>(), sub: t }
+        a.items.forEach((i) => e.codes.add(i.code))
+        accessories.set(a.name, e)
+      }
+      const base = { sub: t.slug, subName: t.name }
+      if (main.length <= 1 || t.books || t.external) {
+        out.push({ ...t, ...base, family: '' })
+        continue
+      }
+      const accCodes = acc.flatMap((a) => a.items.map((i) => i.code))
+      for (const f of main) {
+        const generic = (familyTypes.get(f.name)?.size ?? 0) > 1
+        const name = generic ? `${t.name} (${lc(f.name)})` : f.name
+        out.push({
+          ...t,
+          ...base,
+          family: f.name,
+          name,
+          slug: slugOf(`${t.slug}-${translit(f.name)}`),
+          codes: [...f.items.map((i) => i.code), ...accCodes],
+          about: f.items[0]?.about || t.about,
+          addons: t.addons,
+        })
+      }
+    }
+  }
+  for (const [name, a] of accessories) {
+    out.push({ ...a.sub, sub: a.sub.slug, subName: a.sub.name, family: name, name, cat: a.cat, catSlug: catalog.categorySlugs[a.cat], slug: slugOf(translit(name)), codes: [...a.codes], about: catalog.items.find((i) => i.family === name)?.about || '' })
+  }
+  return out
+}
+
+export const products: CatalogProduct[] = build()
+const bySlug = new Map(products.map((p) => [p.slug, p]))
+
+/** Барааны хуудас: шинэ бараа эсвэл хуучин дэд ангиллын slug (бүх сонголттойгоор) */
+export function findProduct(slug: string): CatalogProduct | undefined {
+  const p = bySlug.get(slug)
+  if (p) return p
+  const t = getType(slug)
+  return t ? { ...t, sub: t.slug, subName: t.name, family: '' } : undefined
+}
+export const productsOfCat = (cat: string) => products.filter((p) => p.cat === cat)
+export const productsOfSub = (sub: string) => products.filter((p) => p.sub === sub)
+/** Ангиллын дэд ангиллууд (бараатай нь) */
+export const subsOfCat = (cat: string) =>
+  typesOf(cat).map((t) => ({ slug: t.slug, name: t.name, img: t.img[0], products: productsOfSub(t.slug) })).filter((s) => s.products.length)
+export const fromPrice = (p: ProductType) => typeFromPrice(p)
+
+/* ---------- Салбар, арга хэмжээгээр (Vistaprint-ийн «Shop by industry / occasion») ---------- */
+
+export type UseCase = { slug: string; name: string; kind: 'industry' | 'occasion'; about: string; subs: string[] }
+export const USE_CASES: UseCase[] = [
+  { slug: 'restaurant', name: 'Ресторан, кафе', kind: 'industry', about: 'Меню, хаяг, ширээний бүтээлэг, ажилчдын цамц, хоолны уут — нэг дороос.', subs: ['menu', 'bizcard', 'lightbox', 'letters', 'window', 'sticker', 'tablecloth', 'tshirt', 'cap', 'paperbag', 'mug', 'banner'] },
+  { slug: 'shop', name: 'Дэлгүүр, худалдаа', kind: 'industry', about: 'Гэрэлтдэг хаяг, цонхны хуулга, үнийн самбар, сурталчилгааны баннер.', subs: ['lightbox', 'letters', 'window', 'sticker', 'banner', 'xstand', 'pvcboard', 'paperbag', 'bizcard', 'brochure', 'featherflag'] },
+  { slug: 'office', name: 'Оффис, байгууллага', kind: 'industry', about: 'Нэрийн хуудас, албан бланк, хавтас, хаалганы хаяг, байгууллагын туг.', subs: ['bizcard', 'letterhead', 'folder', 'calendar', 'flagindoor', 'tableflag', 'doorsign', 'idcard', 'acrylic', 'letters', 'lightbox', 'notebook', 'pen'] },
+  { slug: 'school', name: 'Сургууль, цэцэрлэг', kind: 'industry', about: 'Сургуулийн туг, медаль, үнэмлэх, тэмдэг, дэвтэр, хамтлагийн цамц.', subs: ['flagindoor', 'flagoutdoor', 'medal', 'badge', 'idcard', 'notebook', 'pen', 'tshirt', 'banner', 'backdrop', 'book', 'calendar'] },
+  { slug: 'construction', name: 'Барилга, үйлдвэр', kind: 'industry', about: 'Төслийн самбар, ХАБЭА самбар, гадна туг, хашааны баннер, малгайн лого.', subs: ['banner', 'pvcboard', 'metal', 'flagoutdoor', 'sticker', 'doorsign', 'cap', 'tshirt', 'idcard'] },
+  { slug: 'election', name: 'Сонгууль, кампанит ажил', kind: 'occasion', about: 'Туг, баннер, тараах хуудас, постер, цамц, малгай, энгэрийн тэмдэг.', subs: ['flagoutdoor', 'featherflag', 'banner', 'xstand', 'brochure', 'poster', 'tshirt', 'cap', 'badge', 'sticker', 'backdrop', 'pen'] },
+  { slug: 'event', name: 'Хурал, үзэсгэлэн, арга хэмжээ', kind: 'occasion', about: 'Фон, стенд, мандат, ширээний туг, бэлгийн багц.', subs: ['backdrop', 'xstand', 'banner', 'idcard', 'featherflag', 'tableflag', 'tablecloth', 'notebook', 'pen', 'paperbag', 'vipset', 'folder'] },
+  { slug: 'anniversary', name: 'Ой, баяр, шагнал', kind: 'occasion', about: 'Медаль, тууз, канвас зураг, альбум, дурсгалын аяга, тэмдэг.', subs: ['medal', 'badge', 'canvas', 'album', 'photo', 'mug', 'backdrop', 'vipset', 'book', 'wallflag'] },
+  { slug: 'gifts', name: 'Бэлэг, дурсгал', kind: 'occasion', about: 'Лого хэвлэлттэй аяга, термос, үзэг, дэвтэр, цүнх, технологийн бэлэг.', subs: ['mug', 'thermos', 'tech', 'vipset', 'pen', 'notebook', 'keychain', 'tote', 'canvas', 'paperbag'] },
+]
+export const useCase = (slug: string) => USE_CASES.find((u) => u.slug === slug)
+export const productsOfUseCase = (u: UseCase) => u.subs.flatMap((s) => productsOfSub(s))

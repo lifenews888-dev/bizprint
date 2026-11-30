@@ -12,7 +12,7 @@ import PriceCalculator from '@/components/PriceCalculator'
 import BookPriceCalculator from '@/components/BookPriceCalculator'
 import { fbPixel } from '@/components/FacebookPixel'
 import CatalogProductView from '@/components/site/CatalogProductView'
-import { getType } from '@/lib/pricing'
+import { findProduct } from '@/lib/pricing/taxonomy'
 import {
   CLIENT_PRICING_SNAPSHOT_VERSION,
   PRICING_CONTRACT_VERSION,
@@ -505,7 +505,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
   }
 
   // Албан үнийн жагсаалтын бараа — шинэ стандарт хуудас (lib/pricing)
-  const catalogType = getType(normalizeSlug(_slug)) || (product?.slug ? getType(product.slug) : undefined)
+  const catalogType = findProduct(normalizeSlug(_slug)) || (product?.slug ? findProduct(product.slug) : undefined)
   if (catalogType) return <CatalogProductView type={catalogType} productId={product?.slug === catalogType.slug ? product.id : undefined} />
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#FF6B00] rounded-full animate-spin" /></div>

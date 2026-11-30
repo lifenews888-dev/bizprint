@@ -3,13 +3,14 @@
 import { useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'lucide-react'
 import ItemBuilder from './ItemBuilder'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
 import { apiFetch } from '@/lib/api'
 import { useStore } from '@/lib/store'
-import { catalog, familiesOfType, fmt, typeFromPrice, typesOf, type Line, type Priced, type ProductType } from '@/lib/pricing'
+import { catalog, familiesOfType, fmt, fromPrice, getItem, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
+import { productsOfCat, productsOfSub, type CatalogProduct } from '@/lib/pricing/taxonomy'
 import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
 
 export { TypeGrid }
@@ -19,7 +20,34 @@ export { TypeGrid }
  * breadcrumb, зураг зүүн талд, нэр/тайлбар/нөхцөл/үнэ/«Сонголт»/тоо/«Сагсанд нэмэх» баруун талд, доор «Үзүүлэлтүүд».
  * Үнэ, сонголт нь /quote тооцоолууртай нэг эх сурвалжаас (lib/pricing) бодогдоно.
  */
-export default function CatalogProductView({ type, productId }: { type: ProductType; productId?: string }) {
+/** Тоо ширхэг, сонголтоор үнийн хүснэгт (Vistaprint «Quantity / price») */
+function priceRows(items: Item[]): Array<[string, string, string]> {
+  const rows: Array<[string, string, string]> = []
+  for (const it of items) {
+    const name = it.option || it.family
+    if (it.tiers?.length) {
+      for (const t of it.tiers) rows.push([name, `${t.min.toLocaleString('en-US')}+ ш`, `${fmt(t.inc)} / ш`])
+    } else if (it.unit === 'm2' && it.presets?.some((x) => x.inc)) {
+      for (const x of it.presets.filter((x) => x.inc)) rows.push([name, `${x.w} × ${x.h} м`, `${fmt(x.inc!)} / ш`])
+      const f = fromPrice(it)
+      rows.push([name, 'Өөр хэмжээ', `${fmt(f.inc)} / ${f.per}`])
+    } else if (it.unit === 'pack' && it.pack) {
+      rows.push([name, `${it.pack.toLocaleString('en-US')} ш`, `${fmt(it.inc)} (${fmt(Math.round(it.inc / it.pack))} / ш)`])
+    } else {
+      const f = fromPrice(it)
+      rows.push([name, it.min ? `${it.min}+ ${f.per}` : `1 ${f.per}`, `${fmt(f.inc)} / ${f.per}`])
+    }
+  }
+  return rows
+}
+
+const PATHS = (t: ProductType) => [
+  { icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ оруулна — эх бэлтгэлийг бид хийнэ.', href: t.slug === 'bizcard' ? '/business-cards' : `/templates?cat=${t.catSlug}`, cta: 'Загвар үзэх' },
+  { icon: FileUp, title: 'Өөрийн файлаар', text: 'PDF, AI, CDR файлаа захиалгын дараа илгээнэ. Бид хэвлэхийн өмнө шалгана.', href: '#order', cta: 'Захиалах' },
+  { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна.', href: '/design', cta: 'Дизайнер' },
+]
+
+export default function CatalogProductView({ type, productId }: { type: CatalogProduct | ProductType; productId?: string }) {
   const [img, setImg] = useState(0)
   // ?code=BP-005 — тухайн сонголтыг урьдчилан сонгоно (Facebook каталог, тооцоолуураас ирэх холбоос)
   const code = useSyncExternalStore(
@@ -29,8 +57,13 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
   )
   const { addToCart } = useStore()
   const fp = typeFromPrice(type)
-  const related = typesOf(type.cat).filter((t) => t.slug !== type.slug)
+  const sub = 'sub' in type ? type : undefined
+  const siblings = sub ? productsOfSub(sub.sub).filter((t) => t.slug !== type.slug) : []
+  const related = [...siblings, ...productsOfCat(type.cat).filter((t) => t.slug !== type.slug && !siblings.includes(t))].slice(0, 8)
   const families = familiesOfType(type)
+  const items = type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.family !== 'Тугны суурь, иш' && i.family !== 'Стендний хөл')
+  const rows = type.books || type.external ? [] : priceRows(items.length ? items : type.codes.map((c) => getItem(c)!).filter(Boolean))
+  const needs = items.find((i) => i.needs)?.needs
 
   const add = async (line: Line, p: Priced) => {
     const c = cartItemFor(type, line, p, productId)
@@ -62,6 +95,12 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
           <span className="text-gray-400">/</span>
           <Link href={`/shop/category/${type.catSlug}`} className="hover:underline" style={{ color: BLUE }}>{type.cat}</Link>
           <span className="text-gray-400">/</span>
+          {sub && sub.subName !== type.name && (
+            <>
+              <Link href={`/shop/category/${type.catSlug}#${sub.sub}`} className="hover:underline" style={{ color: BLUE }}>{sub.subName}</Link>
+              <span className="text-gray-400">/</span>
+            </>
+          )}
           <span className="text-gray-700">{type.name}</span>
         </nav>
 
@@ -118,7 +157,7 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
               </Link>
             )}
 
-            <div className="mt-5">
+            <div id="order" className="mt-5 scroll-mt-24">
               <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
             </div>
             <p className="mt-4 text-[13.5px] text-gray-500">
@@ -127,6 +166,43 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
           </div>
         </div>
       </div>
+
+      <section className="border-t border-gray-200 bg-gray-50">
+        <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
+          <h2 className="text-[30px] font-normal text-gray-900">Хэрхэн захиалах вэ?</h2>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {PATHS(type).map((p) => (
+              <Link key={p.title} href={p.href} className="group flex flex-col rounded-xl border border-gray-200 bg-white p-5 transition-shadow hover:shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
+                <p.icon className="h-7 w-7" style={{ color: BLUE }} />
+                <span className="mt-3 text-[19px] font-medium text-gray-900">{p.title}</span>
+                <span className="mt-1 flex-1 text-[15.5px] leading-[1.55] text-gray-600">{p.text}</span>
+                <span className="mt-3 text-[15px] font-medium group-hover:underline" style={{ color: BLUE }}>{p.cta} →</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {rows.length > 0 && (
+        <section className="border-t border-gray-200">
+          <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
+            <h2 className="text-[30px] font-normal text-gray-900">Үнийн хүснэгт</h2>
+            <p className="mt-1 text-[15px] text-gray-500">Олон ширхэг авах тусам нэгжийн үнэ буурна · НӨАТ орсон</p>
+            <div className="mt-5 max-w-[820px] overflow-x-auto rounded-lg border border-gray-200">
+              <table className="w-full text-left text-[16px]">
+                <thead className="bg-gray-50 text-[14px] uppercase tracking-[0.06em] text-gray-500">
+                  <tr><th className="px-4 py-3 font-medium">Сонголт</th><th className="px-4 py-3 font-medium">Тоо</th><th className="px-4 py-3 text-right font-medium">Үнэ</th></tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {rows.map(([a, b, c], i) => (
+                    <tr key={i}><td className="px-4 py-3 text-gray-900">{a}</td><td className="px-4 py-3 text-gray-600">{b}</td><td className="whitespace-nowrap px-4 py-3 text-right font-medium text-gray-900">{c}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="border-t border-gray-200">
         <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
@@ -139,12 +215,18 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
               </div>
             ))}
           </dl>
+          {needs && (
+            <div className="mt-6 max-w-[620px] rounded-lg border border-gray-200 p-4">
+              <p className="text-[15px] font-medium text-gray-900">Захиалахад бэлтгэх мэдээлэл</p>
+              <p className="mt-1 text-[15.5px] leading-[1.6] text-gray-600">{needs}</p>
+            </div>
+          )}
         </div>
       </section>
 
       {related.length > 0 && (
         <section className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6">
-          <h2 className="mb-5 text-[26px] font-normal text-gray-900">{type.cat}: бусад</h2>
+          <h2 className="mb-5 text-[26px] font-normal text-gray-900">{sub ? `${sub.subName}, ${type.cat}` : type.cat}: бусад бараа</h2>
           <TypeGrid types={related} />
         </section>
       )}

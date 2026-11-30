@@ -1,9 +1,9 @@
 'use client'
 
 /**
- * Дэлгүүр (umbverto-bizprint.odoo.com загвар): «Бүх бараа» гарчиг, ангиллын зурагтай chip-үүд,
- * хайлт + эрэмбэлэх, карт бүрт үнэ ба «Сагсанд нэмэх». Ангиллын хуудсанд breadcrumb + тухайн ангиллын бараа.
- * Бараа, үнэ нь албан үнийн жагсаалтаас (lib/pricing).
+ * Дэлгүүр — Vistaprint маягаар: Ангилал → Дэд ангилал → Бараа (lib/pricing/taxonomy).
+ * /shop: ангиллын chip, салбар/арга хэмжээ, ангилал бүрийн хэсэг; /shop/category/[slug]: дэд ангиллаар бүлэглэсэн бараа;
+ * /shop/for/[slug]: салбар, арга хэмжээний бараа. Хайлт, эрэмбэлэлт бүгдэд.
  */
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { Heart, Search, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { catalog, catSlug, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
+import { USE_CASES, products, productsOfCat, productsOfUseCase, subsOfCat, type UseCase } from '@/lib/pricing/taxonomy'
 import { cartItemFor, defaultLine, money, notifyCartAdded } from '@/lib/pricing/cart'
 import { BLUE } from './blue'
 
@@ -68,32 +69,71 @@ export function TypeGrid({ types }: { types: ProductType[] }) {
   )
 }
 
-export default function ShopCatalog({ active }: { active?: string }) {
+
+const Crumbs = ({ items }: { items: Array<[string, string?]> }) => (
+  <nav className="mb-4 flex flex-wrap items-center gap-2 text-[16px]" aria-label="Байршил">
+    {items.map(([label, href], i) => (
+      <span key={label} className="flex items-center gap-2">
+        {i > 0 && <span className="text-gray-400">/</span>}
+        {href ? <Link href={href} className="hover:underline" style={{ color: BLUE }}>{label}</Link> : <span className="text-gray-900">{label}</span>}
+      </span>
+    ))}
+  </nav>
+)
+
+/** Салбар, арга хэмжээний chip-үүд (Vistaprint «Shop by industry») */
+export function UseCaseChips({ current }: { current?: string }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {USE_CASES.map((u) => (
+        <Link key={u.slug} href={`/shop/for/${u.slug}`} aria-current={u.slug === current ? 'page' : undefined}
+          className={`rounded-full border px-4 py-2 text-[15px] transition-colors ${u.slug === current ? 'border-transparent text-white' : 'border-gray-300 text-gray-800 hover:border-gray-500'}`}
+          style={u.slug === current ? { background: BLUE } : undefined}>
+          {u.name}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+function Section({ id, title, href, count, list }: { id?: string; title: string; href?: string; count?: number; list: ProductType[] }) {
+  return (
+    <section id={id} className="scroll-mt-24 pt-10 first:pt-4">
+      <div className="mb-4 flex items-end justify-between gap-4 border-b border-gray-200 pb-3">
+        <h2 className="text-[24px] font-normal text-gray-900">{title}{count !== undefined && <span className="ml-2 text-[16px] text-gray-500">{count}</span>}</h2>
+        {href && <Link href={href} className="shrink-0 text-[15px] font-medium hover:underline" style={{ color: BLUE }}>Бүгдийг харах →</Link>}
+      </div>
+      <TypeGrid types={list} />
+    </section>
+  )
+}
+
+export default function ShopCatalog({ active, useCase }: { active?: string; useCase?: UseCase }) {
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('featured')
-  const all = useMemo(() => (active ? typesOf(active) : catalog.categories.flatMap((c) => typesOf(c))), [active])
-  const types = useMemo(() => {
+  const all = useMemo(() => (useCase ? productsOfUseCase(useCase) : active ? productsOfCat(active) : products), [active, useCase])
+  const flat = useMemo(() => {
     const s = q.trim().toLowerCase()
-    const list = s ? all.filter((t) => `${t.name} ${t.cat}`.toLowerCase().includes(s)) : [...all]
+    const list = s ? all.filter((t) => `${t.name} ${t.subName} ${t.cat} ${t.about || ''}`.toLowerCase().includes(s)) : [...all]
     if (sort === 'price-asc') list.sort((a, b) => cardPrice(a).value - cardPrice(b).value)
     if (sort === 'price-desc') list.sort((a, b) => cardPrice(b).value - cardPrice(a).value)
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'mn'))
     return list
   }, [all, q, sort])
+  const grouped = !q.trim() && sort === 'featured'
+  const subs = active ? subsOfCat(active) : []
+  const title = useCase?.name || active || 'Бүх бараа'
 
   return (
     <div className="bg-white">
       <div className="mx-auto max-w-[1240px] px-4 pb-20 pt-6 sm:px-6">
-        {active && (
-          <nav className="mb-4 flex flex-wrap items-center gap-2 text-[16px]" aria-label="Байршил">
-            <Link href="/shop" className="hover:underline" style={{ color: BLUE }}>Бараа</Link>
-            <span className="text-gray-400">/</span>
-            <span className="text-gray-900">{active}</span>
-          </nav>
-        )}
-        <h1 data-keep-size className="text-center text-[30px] font-normal tracking-[-0.01em] text-gray-900">{active || 'Бүх бараа'}</h1>
+        {(active || useCase) && <Crumbs items={[['Бүх бараа', '/shop'], [title]]} />}
+        <h1 data-keep-size className="text-[34px] font-normal tracking-[-0.01em] text-gray-900 sm:text-[40px]">{title}</h1>
+        <p className="mt-2 max-w-[760px] text-[17px] leading-[1.6] text-gray-600">
+          {useCase?.about || (active ? `${all.length} бараа · ${subs.length} төрөл. Албан үнэ, НӨАТ орсон — сонголтоо хийгээд шууд захиална.` : `${products.length} бараа, ${catalog.types.length} төрөл, ${catalog.categories.length} ангилал. Албан үнэ, НӨАТ орсон.`)}
+        </p>
 
-        {!active && (
+        {!active && !useCase && (
           <nav className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2" style={{ scrollbarWidth: 'thin' }} aria-label="Ангилал">
             {catalog.categories.map((c) => {
               const img = typesOf(c)[0]?.img[0]
@@ -106,11 +146,27 @@ export default function ShopCatalog({ active }: { active?: string }) {
             })}
           </nav>
         )}
+        {active && subs.length > 1 && (
+          <nav className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2" aria-label="Төрөл">
+            {subs.map((s) => (
+              <a key={s.slug} href={`#${s.slug}`} className="flex shrink-0 items-center gap-2.5 rounded-xl border border-gray-200 bg-white py-1.5 pl-1.5 pr-4 text-[16px] text-gray-800 transition-colors hover:border-gray-400">
+                {s.img && <span className="relative h-9 w-9 overflow-hidden rounded-md bg-gray-100"><Image src={s.img} alt="" fill sizes="36px" className="object-cover" /></span>}
+                {s.name} <span className="text-gray-400">{s.products.length}</span>
+              </a>
+            ))}
+          </nav>
+        )}
+        {!active && (
+          <div className="mt-5">
+            <p className="mb-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Салбар, арга хэмжээгээр</p>
+            <UseCaseChips current={useCase?.slug} />
+          </div>
+        )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <label className="relative w-full max-w-[300px]">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active ? `${active}-д хайх` : 'Хайх…'}
-              className="h-10 w-full rounded-lg border-0 bg-gray-100 pl-3 pr-9 text-[16px] text-gray-900 outline-none focus:ring-2 focus:ring-[#0B57D0]/30" aria-label="Бараа хайх" />
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <label className="relative w-full max-w-[340px]">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${title}-аас хайх…`}
+              className="h-11 w-full rounded-lg border-0 bg-gray-100 pl-3 pr-9 text-[16px] text-gray-900 outline-none focus:ring-2 focus:ring-[#0B57D0]/30" aria-label="Бараа хайх" />
             <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500" />
           </label>
           <label className="flex items-center gap-1.5 text-[15px] text-gray-500">
@@ -121,10 +177,24 @@ export default function ShopCatalog({ active }: { active?: string }) {
           </label>
         </div>
 
-        <div className="mt-4">
-          {types.length ? <TypeGrid types={types} /> : <p className="py-16 text-center text-[16px] text-gray-500">«{q}» олдсонгүй.</p>}
+        <div className="mt-2">
+          {!grouped ? (
+            flat.length ? <div className="pt-4"><TypeGrid types={flat} /></div> : <p className="py-16 text-center text-[16px] text-gray-500">«{q}» олдсонгүй.</p>
+          ) : active ? (
+            subs.map((s) => <Section key={s.slug} id={s.slug} title={s.name} count={s.products.length} list={s.products} />)
+          ) : useCase ? (
+            catalog.categories
+              .map((c) => ({ c, list: all.filter((p) => p.cat === c) }))
+              .filter((g) => g.list.length)
+              .map((g) => <Section key={g.c} title={g.c} href={`/shop/category/${catSlug(g.c)}`} list={g.list} />)
+          ) : (
+            catalog.categories.map((c) => {
+              const list = productsOfCat(c)
+              return <Section key={c} id={catSlug(c)} title={c} count={list.length} href={`/shop/category/${catSlug(c)}`} list={list.slice(0, 8)} />
+            })
+          )}
         </div>
-        <p className="mt-6 text-center text-[13.5px] text-gray-500">Бүх үнэ НӨАТ орсон · {catalog.version}</p>
+        <p className="mt-10 text-center text-[13.5px] text-gray-500">Бүх үнэ НӨАТ орсон · {catalog.version}</p>
       </div>
     </div>
   )

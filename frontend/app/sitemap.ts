@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { fetchPosts, postDate } from '@/lib/blog-api'
 import { SITE_URL } from '@/lib/seo'
+import { catalog } from '@/lib/pricing'
+import { USE_CASES, products } from '@/lib/pricing/taxonomy'
 
 const base = SITE_URL
 
@@ -49,5 +51,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(post.thumbnail ? { images: [post.thumbnail] } : {}),
     }))
 
-  return [...STATIC_ROUTES, ...postRoutes]
+  const now = new Date()
+  const shopRoutes: MetadataRoute.Sitemap = [
+    ...Object.values(catalog.categorySlugs).map((s) => ({ url: `${base}/shop/category/${s}`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.8 })),
+    ...USE_CASES.map((u) => ({ url: `${base}/shop/for/${u.slug}`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.7 })),
+    ...products.map((p) => ({ url: `${base}/product/${p.slug}`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.7, images: p.img.slice(0, 1).map((i) => `${base}${i}`) })),
+  ]
+  return [...STATIC_ROUTES, ...shopRoutes, ...postRoutes]
 }
