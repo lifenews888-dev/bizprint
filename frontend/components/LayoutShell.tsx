@@ -6,7 +6,7 @@ import ChatWidget from '@/components/ChatWidget'
 import ChatbotEmbed from '@/components/ChatbotEmbed'
 import { useSiteSettings } from '@/contexts/SiteSettingsContext'
 import SiteHeader from '@/components/site/SiteHeader'
-import { Contact as SiteFooter } from '@/components/site/sections'
+import { BlueFooter as SiteFooter } from '@/components/site/blue'
 
 /** login, register зэрэг full-page хуудсуудад Nav/Footer нуугдана */
 const BARE_ROUTES = ['/login', '/register', '/design/editor', '/dashboard', '/admin', '/creator', '/designer', '/courier', '/sales', '/invite', '/loyalty', '/mobile', '/start']

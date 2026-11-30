@@ -72,6 +72,28 @@ body:has(.site-light) { padding-bottom: 0; }
   border-radius: 9999px !important;
 }
 
+/* Цэнхэр загвар (umbverto-bizprint.odoo.com): улбар шар үндсэн товч, өргөлтийг цэнхэр болгоно */
+.site-page :is(a, button)[class*="bg-[#FF6B00]"],
+.site-page :is(a, button)[style*="background: #FF6B00" i],
+.site-page :is(a, button)[style*="background:#FF6B00" i],
+.site-page :is(a, button)[style*="background: rgb(255, 107, 0)"],
+.site-page :is(a, button)[style*="background-color: rgb(255, 107, 0)"] {
+  background: #0B57D0 !important;
+  border-color: #0B57D0 !important;
+}
+.site-page :is(a, button)[class*="bg-[#FF6B00]"]:hover {
+  background: #0842A0 !important;
+}
+.site-page [class*="text-[#FF6B00]"] {
+  color: #0B57D0 !important;
+}
+.site-page [class*="border-[#FF6B00]"] {
+  border-color: #0B57D0 !important;
+}
+.site-page :is(span, div)[class*="bg-[#FF6B00]"] {
+  background-color: #0B57D0 !important;
+}
+
 /* Хар (gray-900) товчнуудыг ч мөн pill болгоно */
 .site-page :is(a, button)[class*="bg-gray-900"],
 .site-page :is(a, button)[class*="bg-[#111"] {

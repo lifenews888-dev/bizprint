@@ -112,6 +112,14 @@ export const contact = {
 }
 
 // ---------- Сайтын нийтлэг цэс (шинэ загвар) ----------
+/** Цэнхэр загварын үндсэн цэс (umbverto-bizprint.odoo.com-той ижил) */
+export const mainNav = [
+  { label: 'Нүүр хуудас', href: '/' },
+  { label: 'Дэлгүүр', href: '/shop' },
+  { label: 'Хүргэлт, төлбөр', href: '/delivery' },
+  { label: 'Холбоо барих', href: '/contact' },
+]
+
 export const siteNav = [
   { label: 'Дэлгүүр', href: '/shop' },
   { label: 'Үнэ тооцоолох', href: '/quote' },
