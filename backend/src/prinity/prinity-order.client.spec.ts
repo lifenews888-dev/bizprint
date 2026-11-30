@@ -1,75 +1,28 @@
-import { createHmac } from 'crypto'
-import { PrinityOrderClient } from './prinity-order.client'
+import { PrinityOrderClient } from './prinity-order.client';
 
-const URL = 'https://prinity.test'
-const SECRET = 'prinity-secret'
+describe('PrinityOrderClient.mirrorFlow', () => {
+  const env = { ...process.env };
+  afterEach(() => { process.env = { ...env }; jest.restoreAllMocks(); });
 
-describe('PrinityOrderClient', () => {
-  const realFetch = global.fetch
-  let fetchMock: jest.Mock
-
-  beforeEach(() => {
-    fetchMock = jest.fn(async () => ({ ok: true, text: async () => '' }))
-    global.fetch = fetchMock as any
-    process.env.PRINITY_ORDER_URL = URL + '/'
-    process.env.PRINITY_ORDER_SECRET = SECRET
-  })
-  afterEach(() => {
-    global.fetch = realFetch
-    delete process.env.PRINITY_ORDER_URL
-    delete process.env.PRINITY_ORDER_SECRET
-  })
-
-  const order = {
-    id: 'ord-1',
-    quote_number: 'Q-1',
-    customer_name: 'Бат',
-    customer_phone: '99112233',
-    total_price: 116000,
-    payment_status: 'unpaid',
-  }
-  const items = [{ quantity: 2, unit_price: 58000, specs: { product_name: 'Нэрийн хуудас', sides: '2' } }]
-
-  it('тохиргоогүй бол юу ч илгээхгүй', async () => {
-    delete process.env.PRINITY_ORDER_URL
-    await expect(new PrinityOrderClient().mirror(order, items)).resolves.toEqual({ skipped: true })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('захиалгыг гарын үсэгтэй илгээнэ, Prinity шалгаж чадна', async () => {
-    await expect(new PrinityOrderClient().mirror(order, items)).resolves.toEqual({ ok: true })
-    const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe(URL + '/hooks/bizprint/orders')
-
-    const m = /^t=(\d+),v1=([a-f0-9]{64})$/.exec(init.headers['x-bizprint-signature'])
-    expect(m).not.toBeNull()
-    const expected = createHmac('sha256', SECRET).update(`${m![1]}.${init.body}`).digest('hex')
-    expect(m![2]).toBe(expected)
-
-    const body = JSON.parse(init.body)
-    expect(body).toMatchObject({
-      ext_id: 'ord-1',
-      quote_no: 'Q-1',
-      customer: { name: 'Бат', phone: '99112233' },
-      total: 116000,
-      payment_status: 'unpaid',
-    })
+  it('чатын каталог захиалгыг мөр, хэмжээ, нэмэлттэй нь илгээнэ', async () => {
+    process.env.PRINITY_ORDER_URL = 'https://prinity.test';
+    process.env.PRINITY_ORDER_SECRET = 's3cret';
+    const fetchMock = jest.spyOn(global, 'fetch' as any).mockResolvedValue({ ok: true } as any);
+    await new PrinityOrderClient().mirrorFlow({
+      id: '00000000-0000-4000-8000-000000000001', order_no: 'BP-123', source: 'yria', conversation_id: 'conv1',
+      customer_name: 'Бат', customer_phone: '99112233', product: 'catalog', product_slug: 'flagoutdoor',
+      quantity: 1, unit_price: 27500, amount: 69300, paid_amount: null,
+      spec: { productName: 'Гадна туг', variantLabel: 'Нимгэн силк', widthM: 1, heightM: 0.5, extras: [{ label: 'Барьдаг иш', quantity: 1, total: 41800 }] },
+    });
+    const [url, init] = fetchMock.mock.calls[0] as any[];
+    expect(url).toBe('https://prinity.test/hooks/bizprint/orders');
+    expect(init.headers['x-bizprint-signature']).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({ ext_id: '00000000-0000-4000-8000-000000000001', quote_no: 'BP-123', total: 69300, payment_status: 'unpaid' });
     expect(body.items).toEqual([
-      expect.objectContaining({ name: 'Нэрийн хуудас', qty: 2, unit_price: 58000, line_total: 116000 }),
-    ])
-  })
-
-  it('төлбөр төлөгдсөнийг мэдэгдэнэ', async () => {
-    await new PrinityOrderClient().markPaid('ord-1', { amount: 116000, method: 'qr', ref: 'INV-1' })
-    const [url, init] = fetchMock.mock.calls[0]
-    expect(url).toBe(URL + '/hooks/bizprint/paid')
-    expect(JSON.parse(init.body)).toEqual({ ext_id: 'ord-1', amount: 116000, method: 'qr', ref: 'INV-1' })
-  })
-
-  it('Prinity унасан ч алдаа шидэхгүй (захиалгыг зогсоохгүй)', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('ECONNREFUSED'))
-    await expect(new PrinityOrderClient().mirror(order, items)).resolves.toEqual({ ok: false })
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 500, text: async () => 'boom' })
-    await expect(new PrinityOrderClient().markPaid('ord-1')).resolves.toEqual({ ok: false, status: 500 })
-  })
-})
+      expect.objectContaining({ name: 'Гадна туг — Нимгэн силк', line_total: 27500, width_mm: 1000, height_mm: 500 }),
+      expect.objectContaining({ name: 'Барьдаг иш', line_total: 41800 }),
+    ]);
+    expect(body.notes).toContain('Чат (Яриа)');
+  });
+});

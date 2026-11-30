@@ -128,3 +128,17 @@ describe('FlowOrdersService.update', () => {
     await expect(svc.findOne('00000000-0000-4000-8000-999999999999')).rejects.toBeInstanceOf(NotFoundException);
   });
 });
+
+describe('FlowOrdersService → Prinity', () => {
+  it('үүсгэхэд Prinity-д бүртгэж, бүрэн төлөгдөхөд «төлсөн» болгоно', async () => {
+    const { repo, bc, catalog } = makeService();
+    const prinity: any = { mirrorFlow: jest.fn(async () => ({ ok: true })), markPaid: jest.fn(async () => ({ ok: true })) };
+    const svc = new FlowOrdersService(repo, bc, catalog, prinity);
+    const o = await svc.create(baseDto() as any);
+    expect(prinity.mirrorFlow).toHaveBeenCalledWith(expect.objectContaining({ id: o.id, amount: 38000 }));
+    await svc.update(o.id, { paidAmount: 10000 } as any);
+    expect(prinity.markPaid).not.toHaveBeenCalled();
+    await svc.update(o.id, { paidAmount: 38000, paidAt: new Date().toISOString() } as any);
+    expect(prinity.markPaid).toHaveBeenCalledWith(o.id, expect.objectContaining({ amount: 38000 }));
+  });
+});

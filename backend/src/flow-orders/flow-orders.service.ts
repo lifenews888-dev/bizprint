@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
@@ -12,6 +13,7 @@ import {
   BcFinish,
 } from '../business-cards/business-cards.service';
 import { FlowCatalogService } from './flow-catalog.service';
+import { PrinityOrderClient } from '../prinity/prinity-order.client';
 import {
   FlowFinish,
   FlowOrder,
@@ -79,6 +81,7 @@ export class FlowOrdersService {
     @InjectRepository(FlowOrder) private readonly repo: Repository<FlowOrder>,
     private readonly businessCards: BusinessCardsService,
     private readonly catalog: FlowCatalogService,
+    @Optional() private readonly prinity?: PrinityOrderClient,
   ) {}
 
   async create(dto: CreateFlowOrderDto) {
@@ -174,6 +177,8 @@ export class FlowOrdersService {
       ...extra,
     });
     const saved = await this.repo.save(order);
+    // Prinity-ийн дэлгүүрийн захиалгад бүртгэнэ (тохируулаагүй бол алгасна, алдаа нь захиалгыг зогсоохгүй)
+    void this.prinity?.mirrorFlow(saved).catch(() => {});
     this.logger.log(
       `Flow order ${saved.order_no} (${saved.id}) — ${saved.product_slug || saved.product} ×${saved.quantity}, ${saved.amount}₮`,
     );
@@ -292,7 +297,17 @@ export class FlowOrdersService {
     if (dto.deliveredAt !== undefined)
       o.delivered_at = new Date(dto.deliveredAt);
 
-    return this.toView(await this.repo.save(o));
+    const saved = await this.repo.save(o);
+    // Төлбөр бүрэн орсон бол Prinity дээр «төлсөн» болгоно
+    if (dto.paidAt !== undefined || dto.paidAmount !== undefined) {
+      const paid = saved.paid_amount != null ? Number(saved.paid_amount) : 0;
+      if (paid >= Number(saved.amount)) {
+        void this.prinity
+          ?.markPaid(saved.id, { amount: paid, method: 'qpay', ref: saved.qpay_invoice_id || saved.order_no })
+          .catch(() => {});
+      }
+    }
+    return this.toView(saved);
   }
 
   // ---------- туслах ----------
