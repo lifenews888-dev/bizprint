@@ -79,8 +79,38 @@ function build(): CatalogProduct[] {
   return out
 }
 
-export const products: CatalogProduct[] = build()
-const bySlug = new Map(products.map((p) => [p.slug, p]))
+const ALL: CatalogProduct[] = build()
+/** Харагдах бараа (Prinity дээр нуусныг хасна) — live binding, applyOverrides шинэчилнэ */
+export let products: CatalogProduct[] = ALL
+const bySlug = new Map(ALL.map((p) => [p.slug, p]))
+
+/* ---------- Prinity дээр засварласан агуулга (нэр, тайлбар, зураг, харагдах эсэх) ---------- */
+export type ProductOverride = { sku: string; name?: string | null; summary?: string | null; description?: string | null; active?: boolean; images?: string[] }
+type Orig = { name: string; about: string; img: string[] }
+const orig = new Map<string, Orig>()
+let lastKey = ''
+/**
+ * Prinity-ийн /hooks/bizprint/products-оос ирсэн засварыг бараанд хэрэглэнэ (sku = барааны slug).
+ * Сервер болон хөтөч хоёуланд нэг өгөгдлөөр дуудна — давтан дуудахад аюулгүй, хасагдсан засвар анхны утгаа сэргээнэ.
+ */
+export function applyOverrides(list: ProductOverride[] | null | undefined) {
+  const key = JSON.stringify(list || [])
+  if (key === lastKey) return
+  lastKey = key
+  const by = new Map((list || []).filter((o) => o && o.sku).map((o) => [o.sku, o]))
+  const hidden = new Set<string>()
+  for (const p of ALL) {
+    if (!orig.has(p.slug)) orig.set(p.slug, { name: p.name, about: p.about || '', img: p.img })
+    const o0 = orig.get(p.slug)!
+    const o = by.get(p.slug)
+    p.name = (o?.name || '').trim() || o0.name
+    // импортын үед нэмэгдсэн « · Ангилал: …» дагаврыг хасна
+    p.about = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:.*$/s, '').trim() || o0.about || ''
+    p.img = o?.images?.length ? o.images : o0.img
+    if (o && o.active === false) hidden.add(p.slug)
+  }
+  products = ALL.filter((p) => !hidden.has(p.slug))
+}
 
 /** Барааны хуудас: шинэ бараа эсвэл хуучин дэд ангиллын slug (бүх сонголттойгоор) */
 export function findProduct(slug: string): CatalogProduct | undefined {

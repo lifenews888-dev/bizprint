@@ -74,6 +74,7 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**.bizprint.mn' },
+      { protocol: 'https', hostname: 'prinity-cloud-production.up.railway.app' }, // Prinity дээр солисон барааны зураг
       { protocol: 'https', hostname: '**.ngrok-free.dev' },
       { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
