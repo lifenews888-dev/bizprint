@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
-import { ExternalLink, Minus, Plus } from 'lucide-react'
+import { ExternalLink, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   BOOK_MIN,
   catalog,
@@ -55,12 +55,28 @@ type Props = {
   onAction: (line: Line, priced: Priced, item: Item | undefined) => void
   /** Бүтээгдэхүүний алхмын дугаарыг эхлүүлэх (тооцоолуурт 2, барааны хуудсанд 1) */
   firstStep?: number
+  /** 'product' — барааны хуудас (Odoo загвар): нэг «Сонголт» dropdown, үнэ дээр, тоо + цэнхэр товч доор */
+  layout?: 'quote' | 'product'
+}
+
+const select = 'w-full max-w-[340px] cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-[#0B57D0]/20'
+const plabel = 'mb-2 block text-[14px] text-gray-800'
+
+/** Odoo-гийн тоо сонгогч: − 1 + (жижиг, хүрээтэй) */
+function MiniQty({ value, onChange, min = 1 }: { value: number; onChange: (n: number) => void; min?: number }) {
+  return (
+    <div className="flex h-11 items-center rounded-full border border-gray-300 bg-white">
+      <button type="button" aria-label="Хасах" onClick={() => onChange(Math.max(min, value - 1))} className="flex h-11 w-10 items-center justify-center text-gray-700"><Minus size={14} /></button>
+      <input type="number" min={min} value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))} aria-label="Тоо" className="w-10 bg-transparent text-center text-[14px] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+      <button type="button" aria-label="Нэмэх" onClick={() => onChange(value + 1)} className="flex h-11 w-10 items-center justify-center text-gray-700"><Plus size={14} /></button>
+    </div>
+  )
 }
 
 let seq = 0
 const uid = () => `l${Date.now().toString(36)}${(seq++).toString(36)}`
 
-export default function ItemBuilder({ types, initialCode, actionLabel, onAction, firstStep = 1 }: Props) {
+export default function ItemBuilder({ types, initialCode, actionLabel, onAction, firstStep = 1, layout = 'quote' }: Props) {
   const startType = (initialCode && types.find((t) => t.codes.includes(initialCode))) || types[0]
   const startItem = getItem(initialCode && startType?.codes.includes(initialCode) ? initialCode : startType?.codes[0] || '')
   const [typeSlug, setTypeSlug] = useState(startType?.slug || '')
@@ -138,6 +154,118 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
   const step = (n: number) => `${firstStep + n}. `
   let s = 0
   const presets = item?.unit === 'm2' ? item.presets || [] : []
+
+  if (layout === 'product') {
+    const variants = fam?.items || []
+    const variantLabel = (it: Item) => [it.option || (variants.length > 1 ? 'Стандарт' : ''), it.pack ? `${it.pack.toLocaleString('en-US')} ш` : ''].filter(Boolean).join(' · ')
+    const qtyInRow = !isBook && item && (item.unit === 'pack' || item.unit === 'pcs')
+    return (
+      <div>
+        {priced && (
+          <div className="pb-4">
+            <p className="text-[22px] font-bold tracking-[-0.01em] text-gray-900">{fmt(priced.inc).replace('₮', ' ₮')}</p>
+            <div className="mt-1 space-y-0.5 text-[12.5px] text-gray-500">
+              {priced.steps.map((x) => <p key={x}>{x}</p>)}
+              {priced.warning && <p className="text-amber-700">{priced.warning}</p>}
+            </div>
+          </div>
+        )}
+        <div className="space-y-4 border-y border-gray-200 py-5">
+          {(families.length > 1 || type.books) && (
+            <label className="block">
+              <span className={plabel}>Төрөл</span>
+              <select className={select} value={isBook ? BOOK_FAMILY : family} onChange={(e) => pickFamily(e.target.value)}>
+                {families.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+                {type.books && <option value={BOOK_FAMILY}>Ном, сэтгүүл ({BOOK_MIN}+ ш)</option>}
+              </select>
+            </label>
+          )}
+          {!isBook && item && variants.length > 1 && (
+            <label className="block">
+              <span className={plabel}>Сонголт</span>
+              <select className={select} value={item.code} onChange={(e) => { const it = variants.find((v) => v.code === e.target.value); if (it) pickItem(it) }}>
+                {variants.map((v) => <option key={v.code} value={v.code}>{variantLabel(v)}</option>)}
+              </select>
+            </label>
+          )}
+          {!isBook && item?.unit === 'm2' && (
+            <div className="space-y-3">
+              {presets.length > 0 && (
+                <label className="block">
+                  <span className={plabel}>Хэмжээ</span>
+                  <select className={select} value={presets.some((p) => p.w === w && p.h === h) ? `${w}x${h}` : ''} onChange={(e) => { const p = presets.find((x) => `${x.w}x${x.h}` === e.target.value); if (p) { setW(p.w); setH(p.h) } }}>
+                    {!presets.some((p) => p.w === w && p.h === h) && <option value="">Өөр хэмжээ: {w} × {h} м</option>}
+                    {presets.map((p) => <option key={`${p.w}x${p.h}`} value={`${p.w}x${p.h}`}>{p.w} × {p.h} м{p.inc ? ` · ${fmt(p.inc)}` : ''}</option>)}
+                  </select>
+                </label>
+              )}
+              <div className="grid max-w-[340px] grid-cols-2 gap-3">
+                <label className="text-[13px] text-gray-600">Өргөн (м)<input type="number" step="0.1" min="0" value={w || ''} onChange={(e) => setW(Number(e.target.value))} className={`${select} mt-1`} /></label>
+                <label className="text-[13px] text-gray-600">Өндөр (м)<input type="number" step="0.1" min="0" value={h || ''} onChange={(e) => setH(Number(e.target.value))} className={`${select} mt-1`} /></label>
+              </div>
+              {!!item.rope && (
+                <label className="flex cursor-pointer items-center gap-2.5 text-[14px] text-gray-800">
+                  <input type="checkbox" checked={rope} onChange={(e) => setRope(e.target.checked)} className="h-4 w-4 accent-[#0B57D0]" /> Олс, бөгж тавих (+{fmt(item.rope)}/м²)
+                </label>
+              )}
+            </div>
+          )}
+          {!isBook && item?.unit === 'lm' && (
+            <label className="block max-w-[200px] text-[13px] text-gray-600">Урт (м)<input type="number" step="0.5" min="0" value={qty || ''} onChange={(e) => setQty(Number(e.target.value))} className={`${select} mt-1`} /></label>
+          )}
+          {!isBook && item?.unit === 'tier' && (
+            <div>
+              <span className={plabel}>Тоо ширхэг</span>
+              <Stepper value={qty} onChange={setQty} min={item.min || 10} step={10} />
+              <p className="mt-2 text-[12px] text-gray-500">{item.tiers?.map((t) => `${t.min.toLocaleString('en-US')}+ ш: ${fmt(t.inc)}`).join(' · ')}</p>
+            </div>
+          )}
+          {isBook && (
+            <div className="grid max-w-[340px] gap-3">
+              <label className="block"><span className={plabel}>Хэмжээ</span><select className={select} value={bSize} onChange={(e) => setBSize(e.target.value)}>{bookSizes.map((x) => <option key={x}>{x}</option>)}</select></label>
+              <label className="block"><span className={plabel}>Дотор цаас</span><select className={select} value={bPaper} onChange={(e) => setBPaper(e.target.value)}>{bookPapers.map((x) => <option key={x}>{x}</option>)}</select></label>
+              <label className="block"><span className={plabel}>Нүүрний тоо</span><select className={select} value={bPages} onChange={(e) => setBPages(Number(e.target.value))}>{bookPages.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+              <div><span className={plabel}>Тираж (хамгийн багадаа {BOOK_MIN} ш)</span><Stepper value={bQty} onChange={setBQty} min={BOOK_MIN} step={50} /></div>
+            </div>
+          )}
+          {!isBook && !!type.addons?.length && (
+            <div className="space-y-2">
+              <span className={plabel}>Нэмэлт бүрэлдэхүүн</span>
+              {type.addons.map((c) => {
+                const a = getItem(c)
+                if (!a) return null
+                return (
+                  <div key={c} className="flex max-w-[420px] items-center justify-between gap-3">
+                    <span className="text-[14px] text-gray-900">{a.family}<span className="ml-2 text-[12px] text-gray-500">{fmt(a.inc)}/ш</span></span>
+                    <MiniQty value={addons[c] || 0} min={0} onChange={(n) => setAddons((x) => ({ ...x, [c]: n }))} />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {!isBook && item && (item.needs || type.note) && (
+            <div className="space-y-1 text-[13px] leading-[1.55] text-gray-600">
+              {item.needs && <p><span className="font-medium text-gray-900">Захиалахад хэрэгтэй: </span>{item.needs}</p>}
+              {type.note && <p className="text-gray-900">{type.note}</p>}
+            </div>
+          )}
+          {type.external && <p className="text-[13px] leading-[1.55] text-gray-700">{type.external.note}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-5">
+          {qtyInRow && <MiniQty value={qty} onChange={setQty} />}
+          {type.external ? (
+            <a href={type.external.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full px-6 text-[14px] font-medium text-white hover:bg-[#0842A0]" style={{ background: '#0B57D0' }}>
+              <ExternalLink className="h-4 w-4" /> {type.external.label}
+            </a>
+          ) : (
+            <button type="button" onClick={act} disabled={!priced || priced.inc <= 0} className="inline-flex h-11 items-center gap-2 rounded-full px-6 text-[14px] font-medium text-white transition-colors hover:bg-[#0842A0] disabled:opacity-40" style={{ background: '#0B57D0' }}>
+              <ShoppingCart className="h-4 w-4" /> {actionLabel}
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

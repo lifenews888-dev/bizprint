@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { Menu, Phone, Search, ShoppingCart, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { brand, mainNav, siteNav } from './content'
+import { CART_ADDED_EVENT, money, type CartAdded } from '@/lib/pricing/cart'
 import { BLUE, BlueButton } from './blue'
 
 type NavUser = { full_name?: string; name?: string; email?: string }
@@ -33,6 +34,22 @@ export default function SiteNav() {
   const cartCount = useStore((s) => s.cart.reduce((n, c) => n + c.qty, 0))
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
   const [open, setOpen] = useState(false)
+  const [added, setAdded] = useState<CartAdded | null>(null)
+
+  // Сагсанд нэмэгдэхэд сагсны доор жижиг цонх (Odoo загвар) — 6 секундын дараа хаагдана
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined
+    const on = (e: Event) => {
+      setAdded((e as CustomEvent<CartAdded>).detail)
+      clearTimeout(t)
+      t = setTimeout(() => setAdded(null), 6000)
+    }
+    window.addEventListener(CART_ADDED_EVENT, on)
+    return () => {
+      window.removeEventListener(CART_ADDED_EVENT, on)
+      clearTimeout(t)
+    }
+  }, [])
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -93,6 +110,26 @@ export default function SiteNav() {
             </button>
           </div>
         </nav>
+        {added && (
+          <div role="status" className="absolute right-3 top-[calc(100%+6px)] z-30 w-[300px] rounded-xl border border-gray-200 bg-white p-3 shadow-[0_12px_32px_rgba(17,24,39,0.16)] sm:right-[120px]">
+            <div className="flex gap-3">
+              <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-gray-100">
+                {added.image && <img src={added.image} alt="" className="h-full w-full object-cover" />}
+                <span className="absolute -right-0 -top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-gray-200 px-1 text-[10px] font-semibold text-gray-800">{added.qty}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-start justify-between gap-2 text-[13px]">
+                  <span className="font-medium text-gray-900">{added.name}</span>
+                  <span className="shrink-0 text-gray-900">{money(added.price)}</span>
+                </span>
+                <span className="mt-0.5 line-clamp-2 block text-[11.5px] text-gray-500">{added.detail}</span>
+              </span>
+            </div>
+            <Link href="/cart" onClick={() => setAdded(null)} className="mt-3 flex h-10 items-center justify-center rounded-full text-[14px] font-medium text-white hover:bg-[#0842A0]" style={{ background: BLUE }}>
+              Сагс харах
+            </Link>
+          </div>
+        )}
       </header>
 
       <div className={`fixed inset-0 z-[2100] lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
