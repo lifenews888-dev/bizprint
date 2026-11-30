@@ -152,7 +152,7 @@ export default function BriefView() {
     return (
       <div className="bg-white">
         <section className="mx-auto max-w-[680px] px-5 py-16 text-center sm:py-24">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] text-white"><Check className="h-8 w-8" /></div>
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#0B57D0] to-[#0842A0] text-white"><Check className="h-8 w-8" /></div>
           <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-gray-500">Брифийн дугаар · {done.code}</p>
           <h1 className="mt-3 text-[32px] font-semibold leading-tight text-gray-900">Санааг тань хүлээн авлаа!</h1>
           <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.6] text-gray-600">
@@ -177,7 +177,7 @@ export default function BriefView() {
     <div className="bg-white">
       <section className="mx-auto max-w-[860px] px-5 pb-28 pt-8 sm:px-8 sm:pt-12">
         {/* Толгой */}
-        <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-[#FF6B00]">Дизайны бриф · 2 минут</p>
+        <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-[#0B57D0]">Дизайны бриф · 2 минут</p>
         <h1 className="mt-2 text-[28px] font-semibold leading-tight text-gray-900 sm:text-[36px]">Санаагаа бидэнд хэлээрэй</h1>
         <p className="mt-2 max-w-xl text-[15px] leading-[1.6] text-gray-600">Тайлбарлах шаардлагагүй. Таалагдсан зүйлээ сонгоод, жишээ зургаа хавсаргахад хангалттай.</p>
 
@@ -185,7 +185,7 @@ export default function BriefView() {
         <div className="mt-6 flex gap-2">
           {STEPS.map((s, i) => (
             <button key={s} type="button" onClick={() => i < step && setStep(i)} className="flex-1 text-left" disabled={i > step}>
-              <div className={`h-1.5 rounded-full ${i <= step ? 'bg-[#FF6B00]' : 'bg-gray-200'}`} />
+              <div className={`h-1.5 rounded-full ${i <= step ? 'bg-[#0B57D0]' : 'bg-gray-200'}`} />
               <div className={`mt-1.5 hidden text-[12px] sm:block ${i === step ? 'font-medium text-gray-900' : 'text-gray-400'}`}>{i + 1}. {s}</div>
             </button>
           ))}
@@ -222,7 +222,7 @@ export default function BriefView() {
                 {STYLE_CARDS.map((s) => {
                   const v = votes[s.id]
                   return (
-                    <div key={s.id} className={`overflow-hidden rounded-[18px] border-2 transition ${v === 'like' ? 'border-[#FF6B00]' : v === 'dislike' ? 'border-gray-300 opacity-50' : 'border-transparent'}`}>
+                    <div key={s.id} className={`overflow-hidden rounded-[18px] border-2 transition ${v === 'like' ? 'border-[#0B57D0]' : v === 'dislike' ? 'border-gray-300 opacity-50' : 'border-transparent'}`}>
                       <button type="button" onClick={() => vote(s.id, 'like')} className="block w-full" aria-label={`${s.name} таалагдсан`}>
                         <StylePoster s={s} />
                       </button>
@@ -232,7 +232,7 @@ export default function BriefView() {
                           <div className="truncate text-[11px] text-gray-500">{s.hint}</div>
                         </div>
                         <div className="flex shrink-0 gap-1">
-                          <button type="button" onClick={() => vote(s.id, 'like')} aria-label="Таалагдсан" className={`flex h-8 w-8 items-center justify-center rounded-full ${v === 'like' ? 'bg-[#FF6B00] text-white' : 'bg-white text-gray-500'}`}><ThumbsUp className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => vote(s.id, 'like')} aria-label="Таалагдсан" className={`flex h-8 w-8 items-center justify-center rounded-full ${v === 'like' ? 'bg-[#0B57D0] text-white' : 'bg-white text-gray-500'}`}><ThumbsUp className="h-4 w-4" /></button>
                           <button type="button" onClick={() => vote(s.id, 'dislike')} aria-label="Таалагдаагүй" className={`flex h-8 w-8 items-center justify-center rounded-full ${v === 'dislike' ? 'bg-gray-900 text-white' : 'bg-white text-gray-500'}`}><ThumbsDown className="h-4 w-4" /></button>
                         </div>
                       </div>
@@ -250,9 +250,9 @@ export default function BriefView() {
                     <div className="mb-1 flex justify-between text-[13px] text-gray-600"><span>{s.left}</span><span>{s.right}</span></div>
                     <div className="relative h-6">
                       <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gray-200" />
-                      <div className={`absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full ${touched[s.key] ? 'bg-[#FF6B00]' : 'bg-gray-300'}`} style={{ width: `${sliders[s.key]}%` }} />
+                      <div className={`absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full ${touched[s.key] ? 'bg-[#0B57D0]' : 'bg-gray-300'}`} style={{ width: `${sliders[s.key]}%` }} />
                       <input type="range" min={0} max={100} step={5} value={sliders[s.key]} aria-label={`${s.left} – ${s.right}`}
-                        className="absolute inset-0 h-6 w-full cursor-pointer appearance-none bg-transparent accent-[#FF6B00]"
+                        className="absolute inset-0 h-6 w-full cursor-pointer appearance-none bg-transparent accent-[#0B57D0]"
                         onChange={(e) => { setSliders((o) => ({ ...o, [s.key]: Number(e.target.value) })); setTouched((t) => ({ ...t, [s.key]: true })) }} />
                     </div>
                   </div>
@@ -267,7 +267,7 @@ export default function BriefView() {
                   const on = palettes.includes(p.id)
                   return (
                     <button key={p.id} type="button" onClick={() => setPalettes((o) => (on ? o.filter((x) => x !== p.id) : [...o, p.id]))}
-                      className={`rounded-[14px] border-2 p-2 text-left ${on ? 'border-[#FF6B00]' : 'border-gray-100'}`}>
+                      className={`rounded-[14px] border-2 p-2 text-left ${on ? 'border-[#0B57D0]' : 'border-gray-100'}`}>
                       <div className="flex h-8 overflow-hidden rounded-[8px]">{p.colors.map((c) => <div key={c} className="flex-1" style={{ background: c }} />)}</div>
                       <div className="mt-1.5 text-[13px] text-gray-800">{p.name}</div>
                     </button>
@@ -283,7 +283,7 @@ export default function BriefView() {
                     <button type="button" aria-label="Устгах" onClick={() => setBrandColors((o) => o.filter((_, j) => j !== i))}><X className="h-3 w-3" /></button>
                   </span>
                 ))}
-                {brandColors.length < 3 && <button type="button" className={chip(false)} onClick={() => setBrandColors((o) => [...o, '#FF6B00'])}>+ Өнгө нэмэх</button>}
+                {brandColors.length < 3 && <button type="button" className={chip(false)} onClick={() => setBrandColors((o) => [...o, '#0B57D0'])}>+ Өнгө нэмэх</button>}
               </div>
             </div>
           </>)}
@@ -367,7 +367,7 @@ export default function BriefView() {
           {step < STEPS.length - 1 ? (
             <button type="button" onClick={next} className="rounded-full bg-gray-900 px-7 py-3 text-[14px] font-medium text-white">Үргэлжлүүлэх</button>
           ) : (
-            <button type="button" onClick={submit} disabled={sending} className="rounded-full bg-[#FF6B00] px-7 py-3 text-[14px] font-medium text-white disabled:opacity-60">{sending ? 'Илгээж байна…' : 'Санаагаа илгээх'}</button>
+            <button type="button" onClick={submit} disabled={sending} className="rounded-full bg-[#0B57D0] px-7 py-3 text-[14px] font-medium text-white disabled:opacity-60">{sending ? 'Илгээж байна…' : 'Санаагаа илгээх'}</button>
           )}
         </div>
       </div>

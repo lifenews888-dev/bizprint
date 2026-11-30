@@ -151,7 +151,7 @@ export default function QuoteCalculator({ initial }: { initial?: { code?: string
             </button>
           </div>
           <a href="/brief" className="block rounded-[14px] bg-gray-50 px-4 py-3 text-center text-[13px] text-gray-700 hover:bg-gray-100">
-            Загвар байхгүй юу? <span className="font-medium text-[#FF6B00]">Дизайны санаагаа илгээх →</span>
+            Загвар байхгүй юу? <span className="font-medium text-[#0B57D0]">Дизайны санаагаа илгээх →</span>
           </a>
         </div>
         <p className="text-[11px] leading-[1.5] text-gray-400">
