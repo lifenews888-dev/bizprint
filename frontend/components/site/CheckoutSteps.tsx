@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react'
 export default function CheckoutSteps({ current }: { current: 0 | 1 | 2 }) {
   const steps = ['Захиалга', 'Хаяг', 'Төлбөр']
   return (
-    <ol className="flex items-center gap-3 text-[13px]">
+    <ol className="flex items-center gap-3 text-[15px]">
       {steps.map((s, i) => (
         <li key={s} className="flex items-center gap-3">
           <span className={i === current ? 'font-semibold text-gray-900' : 'text-gray-400'}>{s}</span>

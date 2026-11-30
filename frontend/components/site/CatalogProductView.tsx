@@ -46,7 +46,9 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
 
   const specs: Array<[string, string]> = [
     ['Ангилал', type.cat],
-    ...families.map((f) => [f.name, [...new Set(f.items.map((i) => [i.option, i.pack ? `${i.pack.toLocaleString('en-US')} ш` : ''].filter(Boolean).join(' · ')).filter(Boolean))].join(', ') || '—'] as [string, string]),
+    ...families
+      .map((f) => [f.name, [...new Set(f.items.map((i) => [i.option, i.pack ? `${i.pack.toLocaleString('en-US')} ш` : ''].filter(Boolean).join(' · ')).filter(Boolean))].join(', ')] as [string, string])
+      .filter(([, v]) => v),
     ['Хугацаа', catalog.delivery.time],
     ['Хүргэлт', `Улаанбаатар хотод, эсвэл ${catalog.delivery.pickup}`],
     ['Үнэ', `НӨАТ орсон · ${catalog.version}`],
@@ -54,8 +56,8 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
 
   return (
     <div className="bg-white">
-      <div className="mx-auto max-w-[1100px] px-4 pb-12 pt-6 sm:px-6">
-        <nav className="mb-5 flex flex-wrap items-center gap-2 text-[14px]" aria-label="Байршил">
+      <div className="mx-auto max-w-[1240px] px-4 pb-12 pt-6 sm:px-6">
+        <nav className="mb-5 flex flex-wrap items-center gap-2 text-[16px]" aria-label="Байршил">
           <Link href="/shop" className="hover:underline" style={{ color: BLUE }}>Бүх бараа</Link>
           <span className="text-gray-400">/</span>
           <Link href={`/shop/category/${type.catSlug}`} className="hover:underline" style={{ color: BLUE }}>{type.cat}</Link>
@@ -95,12 +97,12 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
 
           {/* Мэдээлэл ба захиалга */}
           <div>
-            <h1 data-keep-size className="text-[28px] font-normal leading-tight tracking-[-0.01em] text-gray-900">{type.name}</h1>
-            {type.about && <p className="mt-2 text-[14px] leading-[1.6] text-gray-600">{type.about}</p>}
-            <p className="mt-3 text-[14px] text-gray-600">
-              <span className="font-bold text-gray-900">{fmt(fp.inc)}-өөс</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
+            <h1 data-keep-size className="text-[34px] font-normal leading-tight tracking-[-0.01em] text-gray-900">{type.name}</h1>
+            {type.about && <p className="mt-2 text-[16px] leading-[1.6] text-gray-600">{type.about}</p>}
+            <p className="mt-3 text-[16px] text-gray-600">
+              <span className="font-bold text-gray-900">{fmt(fp.inc)}/{fp.per}-аас</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
             </p>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px] leading-[1.55] text-gray-700">
+            <ul className="mt-3 list-disc space-y-1 pl-5 text-[16px] leading-[1.55] text-gray-700">
               <li>Төлбөрийн дараа хэвлэх файл эсвэл лого, мэдээллээ илгээнэ (info@bizprint.mn).</li>
               <li>Файлгүй бол эх бэлтгэлийг бид хийж, загварыг батлуулсны дараа хэвлэнэ.</li>
               <li>Хүргэлт Улаанбаатар хотод, эсвэл Логос Төвөөс очиж авна.</li>
@@ -109,8 +111,8 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
             {type.slug === 'bizcard' && (
               <Link href="/business-cards" className="mt-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-[#0B57D0]/5" style={{ borderColor: BLUE }}>
                 <span>
-                  <span className="block text-[14px] font-medium text-gray-900">Файлгүй юу? 389 бэлэн загвараас сонгоорой</span>
-                  <span className="block text-[12.5px] text-gray-600">Мэдээлэл, логогоо өгөхөд эх бэлтгэлийг бид хийнэ</span>
+                  <span className="block text-[16px] font-medium text-gray-900">Файлгүй юу? 389 бэлэн загвараас сонгоорой</span>
+                  <span className="block text-[14px] text-gray-600">Мэдээлэл, логогоо өгөхөд эх бэлтгэлийг бид хийнэ</span>
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0" style={{ color: BLUE }} />
               </Link>
@@ -119,7 +121,7 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
             <div className="mt-5">
               <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
             </div>
-            <p className="mt-4 text-[12px] text-gray-500">
+            <p className="mt-4 text-[13.5px] text-gray-500">
               Олон бараа хамт бодох бол <Link href={`/quote?cat=${type.catSlug}`} className="underline">үнийн тооцоолуур</Link>.
             </p>
           </div>
@@ -127,11 +129,11 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
       </div>
 
       <section className="border-t border-gray-200">
-        <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6">
-          <h2 className="text-[26px] font-normal text-gray-900">Үзүүлэлтүүд</h2>
+        <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
+          <h2 className="text-[30px] font-normal text-gray-900">Үзүүлэлтүүд</h2>
           <dl className="mt-5 max-w-[620px] divide-y divide-gray-200 border-b border-gray-200">
             {specs.map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[140px_1fr] gap-4 py-3 text-[14px]">
+              <div key={k} className="grid grid-cols-[140px_1fr] gap-4 py-3 text-[16px]">
                 <dt className="text-gray-900">{k}</dt>
                 <dd className="text-right text-gray-600">{v}</dd>
               </div>
@@ -141,8 +143,8 @@ export default function CatalogProductView({ type, productId }: { type: ProductT
       </section>
 
       {related.length > 0 && (
-        <section className="mx-auto max-w-[1100px] px-4 pb-16 sm:px-6">
-          <h2 className="mb-5 text-[22px] font-normal text-gray-900">{type.cat}: бусад</h2>
+        <section className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-6">
+          <h2 className="mb-5 text-[26px] font-normal text-gray-900">{type.cat}: бусад</h2>
           <TypeGrid types={related} />
         </section>
       )}

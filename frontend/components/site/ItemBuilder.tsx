@@ -21,12 +21,12 @@ import {
 /* Тооцоолуур (/quote) ба барааны хуудас хоёулаа энэ нэг сонгогчийг ашиглана — нэг дүрэм, нэг үнэ. */
 
 export const chip = (on: boolean) =>
-  `rounded-full border px-4 py-2 text-[13px] transition-colors ${
+  `rounded-full border px-4 py-2 text-[15px] transition-colors ${
     on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'
   }`
-export const label = 'mb-2 block text-[12px] font-medium uppercase tracking-[0.08em] text-gray-500'
+export const label = 'mb-2 block text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500'
 export const input =
-  'w-full rounded-[14px] border border-gray-200 bg-white px-4 py-3 text-[15px] text-gray-900 outline-none focus:border-gray-900'
+  'w-full rounded-[14px] border border-gray-200 bg-white px-4 py-3 text-[17px] text-gray-900 outline-none focus:border-gray-900'
 
 export function Stepper({ value, onChange, min = 1, step = 1 }: { value: number; onChange: (n: number) => void; min?: number; step?: number }) {
   return (
@@ -34,7 +34,7 @@ export function Stepper({ value, onChange, min = 1, step = 1 }: { value: number;
       <button type="button" aria-label="Хасах" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white hover:border-gray-400" onClick={() => onChange(Math.max(min, value - step))}>
         <Minus className="h-4 w-4" />
       </button>
-      <input type="number" inputMode="numeric" min={min} value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(Number(e.target.value))} className="w-24 rounded-[14px] border border-gray-200 bg-white px-3 py-3 text-center text-[15px] text-gray-900 outline-none focus:border-gray-900" />
+      <input type="number" inputMode="numeric" min={min} value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(Number(e.target.value))} className="w-24 rounded-[14px] border border-gray-200 bg-white px-3 py-3 text-center text-[17px] text-gray-900 outline-none focus:border-gray-900" />
       <button type="button" aria-label="Нэмэх" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white hover:border-gray-400" onClick={() => onChange(value + step)}>
         <Plus className="h-4 w-4" />
       </button>
@@ -59,15 +59,15 @@ type Props = {
   layout?: 'quote' | 'product'
 }
 
-const select = 'w-full max-w-[340px] cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-[#0B57D0]/20'
-const plabel = 'mb-2 block text-[14px] text-gray-800'
+const select = 'w-full max-w-[420px] cursor-pointer rounded-lg border border-gray-300 bg-white px-3.5 py-3 text-[16px] text-gray-900 outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-[#0B57D0]/20'
+const plabel = 'mb-2 block text-[16px] text-gray-800'
 
 /** Odoo-гийн тоо сонгогч: − 1 + (жижиг, хүрээтэй) */
 function MiniQty({ value, onChange, min = 1 }: { value: number; onChange: (n: number) => void; min?: number }) {
   return (
-    <div className="flex h-11 items-center rounded-full border border-gray-300 bg-white">
+    <div className="flex h-12 items-center rounded-full border border-gray-300 bg-white">
       <button type="button" aria-label="Хасах" onClick={() => onChange(Math.max(min, value - 1))} className="flex h-11 w-10 items-center justify-center text-gray-700"><Minus size={14} /></button>
-      <input type="number" min={min} value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))} aria-label="Тоо" className="w-10 bg-transparent text-center text-[14px] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+      <input type="number" min={min} value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))} aria-label="Тоо" className="w-10 bg-transparent text-center text-[16px] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
       <button type="button" aria-label="Нэмэх" onClick={() => onChange(value + 1)} className="flex h-11 w-10 items-center justify-center text-gray-700"><Plus size={14} /></button>
     </div>
   )
@@ -163,8 +163,8 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
       <div>
         {priced && (
           <div className="pb-4">
-            <p className="text-[22px] font-bold tracking-[-0.01em] text-gray-900">{fmt(priced.inc).replace('₮', ' ₮')}</p>
-            <div className="mt-1 space-y-0.5 text-[12.5px] text-gray-500">
+            <p className="text-[26px] font-bold tracking-[-0.01em] text-gray-900">{fmt(priced.inc).replace('₮', ' ₮')}</p>
+            <div className="mt-1 space-y-0.5 text-[14px] text-gray-500">
               {priced.steps.map((x) => <p key={x}>{x}</p>)}
               {priced.warning && <p className="text-amber-700">{priced.warning}</p>}
             </div>
@@ -200,24 +200,24 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
                 </label>
               )}
               <div className="grid max-w-[340px] grid-cols-2 gap-3">
-                <label className="text-[13px] text-gray-600">Өргөн (м)<input type="number" step="0.1" min="0" value={w || ''} onChange={(e) => setW(Number(e.target.value))} className={`${select} mt-1`} /></label>
-                <label className="text-[13px] text-gray-600">Өндөр (м)<input type="number" step="0.1" min="0" value={h || ''} onChange={(e) => setH(Number(e.target.value))} className={`${select} mt-1`} /></label>
+                <label className="text-[15px] text-gray-600">Өргөн (м)<input type="number" step="0.1" min="0" value={w || ''} onChange={(e) => setW(Number(e.target.value))} className={`${select} mt-1`} /></label>
+                <label className="text-[15px] text-gray-600">Өндөр (м)<input type="number" step="0.1" min="0" value={h || ''} onChange={(e) => setH(Number(e.target.value))} className={`${select} mt-1`} /></label>
               </div>
               {!!item.rope && (
-                <label className="flex cursor-pointer items-center gap-2.5 text-[14px] text-gray-800">
+                <label className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
                   <input type="checkbox" checked={rope} onChange={(e) => setRope(e.target.checked)} className="h-4 w-4 accent-[#0B57D0]" /> Олс, бөгж тавих (+{fmt(item.rope)}/м²)
                 </label>
               )}
             </div>
           )}
           {!isBook && item?.unit === 'lm' && (
-            <label className="block max-w-[200px] text-[13px] text-gray-600">Урт (м)<input type="number" step="0.5" min="0" value={qty || ''} onChange={(e) => setQty(Number(e.target.value))} className={`${select} mt-1`} /></label>
+            <label className="block max-w-[200px] text-[15px] text-gray-600">Урт (м)<input type="number" step="0.5" min="0" value={qty || ''} onChange={(e) => setQty(Number(e.target.value))} className={`${select} mt-1`} /></label>
           )}
           {!isBook && item?.unit === 'tier' && (
             <div>
               <span className={plabel}>Тоо ширхэг</span>
               <Stepper value={qty} onChange={setQty} min={item.min || 10} step={10} />
-              <p className="mt-2 text-[12px] text-gray-500">{item.tiers?.map((t) => `${t.min.toLocaleString('en-US')}+ ш: ${fmt(t.inc)}`).join(' · ')}</p>
+              <p className="mt-2 text-[13.5px] text-gray-500">{item.tiers?.map((t) => `${t.min.toLocaleString('en-US')}+ ш: ${fmt(t.inc)}`).join(' · ')}</p>
             </div>
           )}
           {isBook && (
@@ -236,7 +236,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
                 if (!a) return null
                 return (
                   <div key={c} className="flex max-w-[420px] items-center justify-between gap-3">
-                    <span className="text-[14px] text-gray-900">{a.family}<span className="ml-2 text-[12px] text-gray-500">{fmt(a.inc)}/ш</span></span>
+                    <span className="text-[16px] text-gray-900">{a.family}<span className="ml-2 text-[13.5px] text-gray-500">{fmt(a.inc)}/ш</span></span>
                     <MiniQty value={addons[c] || 0} min={0} onChange={(n) => setAddons((x) => ({ ...x, [c]: n }))} />
                   </div>
                 )
@@ -244,21 +244,21 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
             </div>
           )}
           {!isBook && item && (item.needs || type.note) && (
-            <div className="space-y-1 text-[13px] leading-[1.55] text-gray-600">
+            <div className="space-y-1 text-[15px] leading-[1.55] text-gray-600">
               {item.needs && <p><span className="font-medium text-gray-900">Захиалахад хэрэгтэй: </span>{item.needs}</p>}
               {type.note && <p className="text-gray-900">{type.note}</p>}
             </div>
           )}
-          {type.external && <p className="text-[13px] leading-[1.55] text-gray-700">{type.external.note}</p>}
+          {type.external && <p className="text-[15px] leading-[1.55] text-gray-700">{type.external.note}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-5">
           {qtyInRow && <MiniQty value={qty} onChange={setQty} />}
           {type.external ? (
-            <a href={type.external.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full px-6 text-[14px] font-medium text-white hover:bg-[#0842A0]" style={{ background: '#0B57D0' }}>
+            <a href={type.external.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white hover:bg-[#0842A0]" style={{ background: '#0B57D0' }}>
               <ExternalLink className="h-4 w-4" /> {type.external.label}
             </a>
           ) : (
-            <button type="button" onClick={act} disabled={!priced || priced.inc <= 0} className="inline-flex h-11 items-center gap-2 rounded-full px-6 text-[14px] font-medium text-white transition-colors hover:bg-[#0842A0] disabled:opacity-40" style={{ background: '#0B57D0' }}>
+            <button type="button" onClick={act} disabled={!priced || priced.inc <= 0} className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white transition-colors hover:bg-[#0842A0] disabled:opacity-40" style={{ background: '#0B57D0' }}>
               <ShoppingCart className="h-4 w-4" /> {actionLabel}
             </button>
           )}
@@ -282,8 +282,8 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
                   <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-100">
                     <Image src={t.img[0]} alt="" fill sizes="48px" className="object-cover" />
                   </span>
-                  <span className="min-w-0 flex-1 text-[14px] leading-tight text-gray-900">{t.name}</span>
-                  <span className="shrink-0 text-[12px] text-gray-500">{fmt(fp.inc)}/{fp.per}-с</span>
+                  <span className="min-w-0 flex-1 text-[16px] leading-tight text-gray-900">{t.name}</span>
+                  <span className="shrink-0 text-[13.5px] text-gray-500">{fmt(fp.inc)}/{fp.per}-с</span>
                 </button>
               )
             })}
@@ -345,19 +345,19 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-                  <label className="text-[13px] text-gray-600">Өргөн (м)
+                  <label className="text-[15px] text-gray-600">Өргөн (м)
                     <input type="number" step="0.1" min="0" value={w || ''} onChange={(e) => setW(Number(e.target.value))} className={`${input} mt-1`} />
                   </label>
-                  <label className="text-[13px] text-gray-600">Өндөр (м)
+                  <label className="text-[15px] text-gray-600">Өндөр (м)
                     <input type="number" step="0.1" min="0" value={h || ''} onChange={(e) => setH(Number(e.target.value))} className={`${input} mt-1`} />
                   </label>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-[13px] text-gray-600">Ширхэг</span>
+                  <span className="text-[15px] text-gray-600">Ширхэг</span>
                   <Stepper value={qty} onChange={setQty} />
                 </div>
                 {!!item.rope && (
-                  <label className="flex cursor-pointer items-center gap-3 text-[14px] text-gray-800">
+                  <label className="flex cursor-pointer items-center gap-3 text-[16px] text-gray-800">
                     <input type="checkbox" checked={rope} onChange={(e) => setRope(e.target.checked)} className="h-5 w-5 accent-gray-900" />
                     Олс, бөгж тавих (+{fmt(item.rope)}/м²)
                   </label>
@@ -366,20 +366,20 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
             )}
             {item.unit === 'pack' && (
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[13px] text-gray-600">Багцын тоо</span>
+                <span className="text-[15px] text-gray-600">Багцын тоо</span>
                 <Stepper value={qty} onChange={setQty} />
               </div>
             )}
             {item.unit === 'pcs' && <Stepper value={qty} onChange={setQty} />}
             {item.unit === 'lm' && (
-              <label className="block text-[13px] text-gray-600 sm:max-w-[200px]">Урт (м)
+              <label className="block text-[15px] text-gray-600 sm:max-w-[200px]">Урт (м)
                 <input type="number" step="0.5" min="0" value={qty || ''} onChange={(e) => setQty(Number(e.target.value))} className={`${input} mt-1`} />
               </label>
             )}
             {item.unit === 'tier' && (
               <div className="space-y-3">
                 <Stepper value={qty} onChange={setQty} min={item.min || 10} step={10} />
-                <div className="flex flex-wrap gap-2 text-[12px] text-gray-600">
+                <div className="flex flex-wrap gap-2 text-[13.5px] text-gray-600">
                   {item.tiers?.map((t) => (
                     <span key={t.min} className="rounded-full bg-white px-3 py-1">{t.min.toLocaleString('en-US')}+ ш: {fmt(t.inc)}</span>
                   ))}
@@ -397,7 +397,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
                   if (!a) return null
                   return (
                     <div key={c} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3">
-                      <span className="text-[14px] text-gray-900">{a.family}<span className="ml-2 text-[12px] text-gray-500">{fmt(a.inc)}/ш</span></span>
+                      <span className="text-[16px] text-gray-900">{a.family}<span className="ml-2 text-[13.5px] text-gray-500">{fmt(a.inc)}/ш</span></span>
                       <Stepper value={addons[c] || 0} min={0} onChange={(n) => setAddons((x) => ({ ...x, [c]: n }))} />
                     </div>
                   )
@@ -407,7 +407,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
           )}
 
           {(item.about || item.needs || type.note) && (
-            <div className="space-y-2 rounded-2xl bg-white p-4 text-[13px] leading-[1.55] text-gray-600">
+            <div className="space-y-2 rounded-2xl bg-white p-4 text-[15px] leading-[1.55] text-gray-600">
               {item.about && <p>{item.about}</p>}
               {item.needs && <p><span className="font-medium text-gray-900">Захиалахад хэрэгтэй: </span>{item.needs}</p>}
               {type.note && <p className="text-gray-900">{type.note}</p>}
@@ -429,7 +429,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
           <div>
             <span className={label}>{step(s++)}Нүүрний тоо</span>
             <div className="flex flex-wrap gap-2">{bookPages.map((x) => <button key={x} type="button" className={chip(x === bPages)} onClick={() => setBPages(x)}>{x}</button>)}</div>
-            {book && <p className="mt-2 text-[13px] text-gray-500">Хавтаслалт: {book.binding}</p>}
+            {book && <p className="mt-2 text-[15px] text-gray-500">Хавтаслалт: {book.binding}</p>}
           </div>
           <div>
             <span className={label}>{step(s++)}Тираж (хамгийн багадаа {BOOK_MIN} ш)</span>
@@ -439,30 +439,30 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
       )}
 
       {type.external && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 text-[13px] leading-[1.55] text-gray-700">{type.external.note}</div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 text-[15px] leading-[1.55] text-gray-700">{type.external.note}</div>
       )}
 
       {priced && (
         <div className="rounded-2xl bg-white p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0 space-y-1 text-[13px] text-gray-600">
+            <div className="min-w-0 space-y-1 text-[15px] text-gray-600">
               {priced.steps.map((x) => <p key={x}>{x}</p>)}
               {priced.warning && <p className="text-[#FF6B00]">{priced.warning}</p>}
             </div>
             <div className="text-right">
-              <p className="text-[12px] text-gray-500">НӨАТ орсон</p>
-              <p className="text-[28px] font-medium leading-none tracking-[-0.02em] text-gray-900">{fmt(priced.inc)}</p>
-              <p className="mt-1 text-[11px] text-gray-400">Үүнээс НӨАТ {fmt(vatPart(priced.inc))}</p>
+              <p className="text-[13.5px] text-gray-500">НӨАТ орсон</p>
+              <p className="text-[34px] font-medium leading-none tracking-[-0.02em] text-gray-900">{fmt(priced.inc)}</p>
+              <p className="mt-1 text-[12px] text-gray-400">Үүнээс НӨАТ {fmt(vatPart(priced.inc))}</p>
             </div>
           </div>
           {type.external ? (
             <a href={type.external.url} target="_blank" rel="noopener noreferrer"
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-6 py-3.5 text-[14px] font-medium text-white hover:opacity-90">
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-6 py-3.5 text-[16px] font-medium text-white hover:opacity-90">
               <ExternalLink className="h-4 w-4" /> {type.external.label}
             </a>
           ) : (
             <button type="button" onClick={act} disabled={priced.inc <= 0}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gray-900 px-6 py-3.5 text-[14px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40">
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gray-900 px-6 py-3.5 text-[16px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40">
               <Plus className="h-4 w-4" /> {actionLabel}
             </button>
           )}
