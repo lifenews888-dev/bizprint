@@ -20,7 +20,7 @@ export function scrollToHash(hash: string, smooth = true) {
   return true
 }
 
-function MegaMenu({ off, onPick }: { off: boolean; onPick: () => void }) {
+function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
   const pathname = usePathname()
   const pick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     onPick()
@@ -34,8 +34,7 @@ function MegaMenu({ off, onPick }: { off: boolean; onPick: () => void }) {
   }
   return (
     <div onClickCapture={(e) => { const a = (e.target as HTMLElement).closest('a'); if (a) pick(e as unknown as React.MouseEvent<HTMLAnchorElement>, a.getAttribute('href') || '') }}
-      style={off ? { visibility: 'hidden', opacity: 0 } : undefined}
-      className={`invisible absolute inset-x-3 top-full z-40 pt-2 opacity-0 transition-[opacity,visibility] duration-200 group-hover/mega:visible group-hover/mega:opacity-100 group-focus-within/mega:visible group-focus-within/mega:opacity-100`}>
+      className={`absolute inset-x-3 top-full z-40 pt-2 transition-[opacity,visibility] duration-200 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}>
       <div className="max-h-[calc(100vh-110px)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-[0_18px_48px_rgba(17,24,39,0.16)]">
         <div className="grid grid-cols-4 gap-x-8 gap-y-6">
           {catalog.categories.map((c) => (
@@ -91,7 +90,19 @@ export default function SiteNav() {
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
   const [open, setOpen] = useState(false)
   const [added, setAdded] = useState<CartAdded | null>(null)
-  const [megaOff, setMegaOff] = useState(false)
+  const [mega, setMega] = useState(false)
+  // Хуудас, hash солигдоход эсвэл Esc дарахад mega цэс хаагдана
+  useEffect(() => setMega(false), [pathname])
+  useEffect(() => {
+    const close = () => setMega(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    window.addEventListener('hashchange', close)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('hashchange', close)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [])
 
   // Сагсанд нэмэгдэхэд сагсны доор жижиг цонх (Odoo загвар) — 6 секундын дараа хаагдана
   useEffect(() => {
@@ -132,11 +143,12 @@ export default function SiteNav() {
             </Link>
             <ul className="hidden items-center gap-5 lg:flex">
               {mainNav.map((n) => n.href === '/shop' ? (
-                <li key={n.href} className="group/mega" onMouseLeave={() => setMegaOff(false)}>
-                  <Link href="/shop" className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive('/shop') || pathname.startsWith('/product') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true">
-                    Бүтээгдэхүүн <ChevronDown size={14} className="transition-transform group-hover/mega:rotate-180" />
+                <li key={n.href} className="group/mega" onMouseEnter={() => setMega(true)} onMouseLeave={() => setMega(false)}>
+                  <Link href="/shop" className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive('/shop') || pathname.startsWith('/product') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true" aria-expanded={mega}
+                    onClick={(e) => { if (!mega) { e.preventDefault(); setMega(true) } else setMega(false) }}>
+                    Бүтээгдэхүүн <ChevronDown size={14} className={`transition-transform ${mega ? 'rotate-180' : ''}`} />
                   </Link>
-                  <MegaMenu off={megaOff} onPick={() => setMegaOff(true)} />
+                  <MegaMenu open={mega} onPick={() => setMega(false)} />
                 </li>
               ) : (
                 <li key={n.href}>
