@@ -105,7 +105,7 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
     const o = by.get(p.slug)
     p.name = (o?.name || '').trim() || o0.name
     // импортын үед нэмэгдсэн « · Ангилал: …» дагаврыг хасна
-    p.about = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:.*$/s, '').trim() || o0.about || ''
+    p.about = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:[\s\S]*$/, '').trim() || o0.about || ''
     p.img = o?.images?.length ? o.images : o0.img
     if (o && o.active === false) hidden.add(p.slug)
   }
