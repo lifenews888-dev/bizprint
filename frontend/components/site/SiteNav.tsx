@@ -12,9 +12,30 @@ import { catalog, catSlug } from '@/lib/pricing'
 import { USE_CASES, subsOfCat } from '@/lib/pricing/taxonomy'
 
 /** Vistaprint маягийн mega цэс: 12 ангилал → дэд ангилал, доор салбар/арга хэмжээ (CSS hover/focus — JS-гүй ажиллана) */
-function MegaMenu() {
+/** Ангиллын хэсэг рүү шууд гүйлгэнэ (ижил хуудсан дээр Next Link hash-аар гүйлгэдэггүй) */
+export function scrollToHash(hash: string, smooth = true) {
+  const el = hash && document.getElementById(decodeURIComponent(hash))
+  if (!el) return false
+  el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+  return true
+}
+
+function MegaMenu({ off, onPick }: { off: boolean; onPick: () => void }) {
+  const pathname = usePathname()
+  const pick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    onPick()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    const [path, hash] = href.split('#')
+    if (hash && path === pathname) {
+      e.preventDefault()
+      history.replaceState(null, '', href)
+      scrollToHash(hash)
+    }
+  }
   return (
-    <div className="invisible absolute inset-x-3 top-full z-40 pt-2 opacity-0 transition-[opacity,visibility] duration-200 group-hover/mega:visible group-hover/mega:opacity-100 group-focus-within/mega:visible group-focus-within/mega:opacity-100">
+    <div onClickCapture={(e) => { const a = (e.target as HTMLElement).closest('a'); if (a) pick(e as unknown as React.MouseEvent<HTMLAnchorElement>, a.getAttribute('href') || '') }}
+      style={off ? { visibility: 'hidden', opacity: 0 } : undefined}
+      className={`invisible absolute inset-x-3 top-full z-40 pt-2 opacity-0 transition-[opacity,visibility] duration-200 group-hover/mega:visible group-hover/mega:opacity-100 group-focus-within/mega:visible group-focus-within/mega:opacity-100`}>
       <div className="max-h-[calc(100vh-110px)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-[0_18px_48px_rgba(17,24,39,0.16)]">
         <div className="grid grid-cols-4 gap-x-8 gap-y-6">
           {catalog.categories.map((c) => (
@@ -70,6 +91,7 @@ export default function SiteNav() {
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
   const [open, setOpen] = useState(false)
   const [added, setAdded] = useState<CartAdded | null>(null)
+  const [megaOff, setMegaOff] = useState(false)
 
   // Сагсанд нэмэгдэхэд сагсны доор жижиг цонх (Odoo загвар) — 6 секундын дараа хаагдана
   useEffect(() => {
@@ -110,11 +132,11 @@ export default function SiteNav() {
             </Link>
             <ul className="hidden items-center gap-5 lg:flex">
               {mainNav.map((n) => n.href === '/shop' ? (
-                <li key={n.href} className="group/mega">
+                <li key={n.href} className="group/mega" onMouseLeave={() => setMegaOff(false)}>
                   <Link href="/shop" className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive('/shop') || pathname.startsWith('/product') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true">
                     Бүтээгдэхүүн <ChevronDown size={14} className="transition-transform group-hover/mega:rotate-180" />
                   </Link>
-                  <MegaMenu />
+                  <MegaMenu off={megaOff} onPick={() => setMegaOff(true)} />
                 </li>
               ) : (
                 <li key={n.href}>

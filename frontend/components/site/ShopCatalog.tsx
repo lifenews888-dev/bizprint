@@ -5,7 +5,7 @@
  * /shop: ангиллын chip, салбар/арга хэмжээ, ангилал бүрийн хэсэг; /shop/category/[slug]: дэд ангиллаар бүлэглэсэн бараа;
  * /shop/for/[slug]: салбар, арга хэмжээний бараа. Хайлт, эрэмбэлэлт бүгдэд.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Heart, Search, ShoppingCart } from 'lucide-react'
@@ -14,6 +14,7 @@ import { catalog, catSlug, typeFromPrice, typesOf, type ProductType } from '@/li
 import { USE_CASES, products, productsOfCat, productsOfUseCase, subsOfCat, type UseCase } from '@/lib/pricing/taxonomy'
 import { cartItemFor, defaultLine, money, notifyCartAdded } from '@/lib/pricing/cart'
 import { BLUE } from './blue'
+import { scrollToHash } from './SiteNav'
 
 type Sort = 'featured' | 'price-asc' | 'price-desc' | 'name'
 const SORTS: Array<[Sort, string]> = [['featured', 'Онцолсон'], ['price-asc', 'Үнэ: багаас их'], ['price-desc', 'Үнэ: ихээс бага'], ['name', 'Нэрээр']]
@@ -121,6 +122,21 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
     return list
   }, [all, q, sort])
   const grouped = !q.trim() && sort === 'featured'
+
+  // /shop/category/x#sub — өөр хуудаснаас ирэхэд тухайн төрөл рүү гүйлгэнэ (зураг ачаалахыг хүлээж давтана)
+  useEffect(() => {
+    const go = () => {
+      const h = window.location.hash.slice(1)
+      if (!h) return
+      let n = 0
+      const tick = () => { if (!scrollToHash(h, false) && ++n < 20) setTimeout(tick, 100) }
+      tick()
+      setTimeout(() => scrollToHash(h, false), 700)
+    }
+    go()
+    window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
+  }, [])
   const subs = active ? subsOfCat(active) : []
   const title = useCase?.name || active || 'Бүх бараа'
 
