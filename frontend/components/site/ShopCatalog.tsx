@@ -10,7 +10,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Heart, Search, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/lib/store'
-import { catalog, catSlug, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
+import { catalog, catSlug, getItem, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
 import { USE_CASES, products, productsOfCat, productsOfUseCase, subsOfCat, type UseCase } from '@/lib/pricing/taxonomy'
 import { cartItemFor, defaultLine, money, notifyCartAdded } from '@/lib/pricing/cart'
 import { BLUE } from './blue'
@@ -22,7 +22,10 @@ const SORTS: Array<[Sort, string]> = [['featured', 'Онцолсон'], ['price-
 /** Картанд харуулах үнэ: шууд нэмэх анхдагч сонголтын үнэ, байхгүй бол «-аас» үнэ */
 export function cardPrice(t: ProductType) {
   const d = defaultLine(t)
-  return d ? { value: d.priced.inc, from: false } : { value: typeFromPrice(t).inc, from: true }
+  // Тиражаар бодогдох бараанд (үзэг, дэвтэр, power bank …) нийт дүн биш ширхгийн «-аас» үнэ — 770,000₮ мэт харагдахгүй
+  if (d && getItem(d.line.code)?.unit !== 'tier') return { value: d.priced.inc, from: false, per: '' }
+  const f = typeFromPrice(t)
+  return { value: f.inc, from: true, per: f.per }
 }
 
 export function ProductCard({ t }: { t: ProductType }) {
@@ -42,7 +45,7 @@ export function ProductCard({ t }: { t: ProductType }) {
         <Image src={t.img[0]} alt={t.name} fill sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
       </Link>
       <Link href={`/product/${t.slug}`} className="mt-2.5 line-clamp-2 text-[17px] leading-snug text-gray-900 hover:underline">{t.name}</Link>
-      <p className="mt-1 text-[16px] font-bold text-gray-900">{money(price.value)}{price.from && <span className="font-normal text-gray-500">-аас</span>}</p>
+      <p className="mt-1 text-[16px] font-bold text-gray-900">{money(price.value)}{price.from && <span className="font-normal text-gray-500">{price.per ? ` / ${price.per}` : ''}-аас</span>}</p>
       <div className="mt-auto flex items-center gap-1.5 pt-3">
         {quick ? (
           <button type="button" onClick={add} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white transition-colors hover:bg-[#0842A0]" style={{ background: BLUE }}>

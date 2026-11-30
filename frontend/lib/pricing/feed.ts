@@ -13,7 +13,8 @@ const abs = (p: string) => (p.startsWith('http') ? p : `${SITE}${p}`)
 
 export function productPrice(p: CatalogProduct) {
   const d = defaultLine(p)
-  if (d) return { value: d.priced.inc, from: false, detail: d.priced.subtitle }
+  // тиражаар бодогдох бараанд нийт дүн биш ширхгийн «-аас» үнэ
+  if (d && getItem(d.line.code)?.unit !== 'tier') return { value: d.priced.inc, from: false, detail: d.priced.subtitle }
   const f = fromPrice(p.codes.map((c) => getItem(c)).filter((i): i is Item => !!i).sort((a, b) => fromPrice(a).inc - fromPrice(b).inc)[0]!)
   return { value: f.inc, from: true, detail: `${f.per}-ийн үнэ` }
 }
