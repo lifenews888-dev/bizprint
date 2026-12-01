@@ -15,7 +15,7 @@ export class DesignBriefsController {
   @Post()
   @UseGuards(OptionalJwtAuthGuard, ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  @UseInterceptors(FileFieldsInterceptor([{ name: 'logo', maxCount: 1 }, { name: 'refs', maxCount: 6 }], {
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'logo', maxCount: 1 }, { name: 'refs', maxCount: 6 }, { name: 'photos', maxCount: 6 }], {
     storage: memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024 },
     fileFilter: (_req, file, cb) => {
@@ -25,7 +25,7 @@ export class DesignBriefsController {
   }))
   create(
     @Body() body: any,
-    @UploadedFiles() files: { logo?: Express.Multer.File[]; refs?: Express.Multer.File[] },
+    @UploadedFiles() files: { logo?: Express.Multer.File[]; refs?: Express.Multer.File[]; photos?: Express.Multer.File[] },
     @Req() req: any,
   ) {
     return this.svc.create(req.user?.id || null, body, files || {})

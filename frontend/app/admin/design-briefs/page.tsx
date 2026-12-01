@@ -10,7 +10,8 @@ type Brief = {
   product: string; size: string | null; quantity: number | null; deadline: string | null; audience: string | null
   liked_styles: string[]; disliked_styles: string[]; sliders: Record<string, number>; colors: string[]
   text_content: string | null; reference_links: string | null; notes: string | null
-  files: { url: string; name: string; kind: 'logo' | 'reference' }[]
+  files: { url: string; name: string; kind: 'logo' | 'reference' | 'photo' }[]
+  details?: Record<string, any>; scope?: 'free' | 'quote'
   status: string; admin_note: string | null; created_at: string
 }
 
@@ -24,6 +25,21 @@ const STATUS: Record<string, { label: string; color: string }> = {
 
 const fmtDate = (s: string) => new Date(s).toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 const colorChip = (c: string) => (c.startsWith('#') ? [c] : PALETTES.find((p) => p.id === c)?.colors || [])
+
+const FILE_KIND: Record<string, string> = { logo: 'Лого', reference: 'Жишээ', photo: 'Хуучин материал' }
+const DL: Record<string, string> = {
+  business: 'Байгууллага', company: 'Нэр', field: 'Чиглэл', about: 'Тайлбар', phones: 'Утас', address: 'Хаяг', web: 'Вэб, сошиал',
+  email: 'Имэйл', slogan: 'Уриа', answers: 'Хариулт', look: 'Харагдах байдал', when: 'Хугацаа', qty: 'Тоо', have_logo: 'Лого байгаа',
+  people: 'Хүмүүс', name: 'Нэр', title: 'Албан тушаал', phone: 'Утас', sides: 'Тал', lang: 'Хэл', message: 'Гол үг', content: 'Агуулга',
+  pages: 'Хуудас', size: 'Хэмжээ', place: 'Байршил', shape: 'Хэлбэр', light: 'Гэрэл', item: 'Бараа', position: 'Байрлал', feel: 'Мэдрэмж',
+}
+/** details-ийг мөр мөрөөр (backend-ийн detailsText-тэй ижил). */
+function detailsText(v: any, pad = ''): string {
+  if (v == null || v === '') return ''
+  if (typeof v !== 'object') return String(v)
+  if (Array.isArray(v)) return v.map((x) => (typeof x === 'object' ? `\n${pad}• ${detailsText(x, pad + '  ').trim()}` : String(x))).join(typeof v[0] === 'object' ? '' : ', ')
+  return Object.entries(v).filter(([k, x]) => k !== 'product_id' && x !== '' && x != null).map(([k, x]) => `\n${pad}${DL[k] || k}: ${detailsText(x, pad + '  ')}`).join('')
+}
 
 /** Дизайнерт илгээхэд бэлэн текст */
 function briefText(b: Brief) {
@@ -40,7 +56,8 @@ function briefText(b: Brief) {
     b.text_content && `Текст:\n${b.text_content}`,
     b.reference_links && `Холбоос: ${b.reference_links}`,
     b.notes && `Тэмдэглэл: ${b.notes}`,
-    b.files.length ? `Файл:\n${b.files.map((f) => `${f.kind === 'logo' ? 'Лого' : 'Жишээ'}: ${f.url}`).join('\n')}` : '',
+    b.details && Object.keys(b.details).length ? `Дэлгэрэнгүй:${detailsText(b.details)}` : '',
+    b.files.length ? `Файл:\n${b.files.map((f) => `${FILE_KIND[f.kind] || f.kind}: ${f.url}`).join('\n')}` : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -129,7 +146,7 @@ export default function AdminDesignBriefsPage() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div className="text-xs text-muted-foreground">{sel.code} · {fmtDate(sel.created_at)}</div>
-                <h2 className="text-lg font-bold">{sel.product}</h2>
+                <h2 className="text-lg font-bold">{sel.product}{sel.scope === 'quote' && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 align-middle text-xs font-medium text-amber-800">Үнэ тохиролцох</span>}</h2>
                 <div className="text-sm">{sel.name}{sel.company ? ` · ${sel.company}` : ''}</div>
                 <div className="text-sm"><a className="text-[#FF6B00]" href={`tel:${sel.phone}`}>{sel.phone}</a>{sel.email && <> · <a className="text-[#FF6B00]" href={`mailto:${sel.email}`}>{sel.email}</a></>}</div>
               </div>
@@ -181,12 +198,16 @@ export default function AdminDesignBriefsPage() {
               <div><div className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Текст</div><pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 font-sans text-sm">{sel.text_content}</pre></div>
             )}
 
+            {sel.details && Object.keys(sel.details).length > 0 && (
+              <div><div className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Эх бэлтгэлийн мэдээлэл</div><pre className="whitespace-pre-wrap rounded-lg bg-muted p-3 font-sans text-sm">{detailsText(sel.details).trim()}</pre></div>
+            )}
+
             {sel.files.length > 0 && (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {sel.files.map((f) => (
                   <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="relative block aspect-square overflow-hidden rounded-lg bg-muted">
                     <img src={f.url} alt={f.name} className={`h-full w-full ${f.kind === 'logo' ? 'object-contain p-2' : 'object-cover'}`} />
-                    {f.kind === 'logo' && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 text-[10px] text-white">Лого</span>}
+                    {f.kind !== 'reference' && <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 text-[10px] text-white">{FILE_KIND[f.kind]}</span>}
                   </a>
                 ))}
               </div>

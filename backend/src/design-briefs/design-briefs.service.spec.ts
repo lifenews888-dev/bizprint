@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common'
-import { DesignBriefsService } from './design-briefs.service'
+import { DesignBriefsService, briefScope, detailsText, sanitizeDetails } from './design-briefs.service'
 
 const makeRepo = () => {
   const saved: any[] = []
@@ -89,5 +89,25 @@ describe('DesignBriefsService', () => {
     const u = await svc.update(id, { status: 'contacted', admin_note: 'Утсаар ярьсан' })
     expect(u.status).toBe('contacted')
     expect(u.admin_note).toBe('Утсаар ярьсан')
+  })
+
+  it('эх бэлтгэлийн details хадгалж, scope-ийг тооцно', async () => {
+    const details = { product_id: 'card', business: { company: 'Наран ХХК', phones: '9911-2233' }, answers: { sides: '2', people: [{ name: 'Бат', title: 'Захирал' }] }, 'bad key': 'x' }
+    const r = await svc.create(null, { ...base, details: JSON.stringify(details) }, { photos: [file('old-card.jpg')] })
+    expect(r.scope).toBe('free')
+    const saved = repo.saved[0]
+    expect(saved.details.business.company).toBe('Наран ХХК')
+    expect(saved.details['bad key']).toBeUndefined()
+    expect(saved.files).toEqual([{ url: 'https://cdn/x.png', name: 'old-card.jpg', kind: 'photo' }])
+    const logo = await svc.create(null, { ...base, details: JSON.stringify({ product_id: 'logo' }) }, {})
+    expect(logo.scope).toBe('quote')
+  })
+
+  it('briefScope: олон хуудас, зураглал → үнэ тохиролцоно', () => {
+    expect(briefScope({ product_id: 'catalog', answers: { pages: '1-8' } })).toBe('free')
+    expect(briefScope({ product_id: 'catalog', answers: { pages: '17-40' } })).toBe('quote')
+    expect(briefScope({ product_id: 'flyer', answers: { extra: ['illustration'] } })).toBe('quote')
+    expect(sanitizeDetails({ a: '', b: [] })).toBeUndefined()
+    expect(detailsText({ business: { company: 'Наран' } })).toContain('Нэр: Наран')
   })
 })

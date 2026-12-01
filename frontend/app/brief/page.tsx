@@ -3,8 +3,8 @@ import { Suspense } from 'react'
 import BriefView from './BriefView'
 
 export const metadata: Metadata = {
-  title: 'Дизайны санаагаа илгээх | BizPrint',
-  description: 'Таалагдсан стилээ сонгоод, өнгө, текст, жишээ зургаа хавсаргаарай — манай дизайнер 24 цагт холбогдож чиглэлээ тохирно. 2 минут.',
+  title: 'Эх бэлтгэл үнэгүй — захиалга өгөх | BizPrint',
+  description: 'Хэвлэлийн эх бэлтгэлийг үнэгүй хийж өгнө. Хэдэн энгийн асуултад хариулаад, байгаа зургаа хавсаргаарай — дизайнер 24 цагт холбогдоно.',
   alternates: { canonical: 'https://bizprint.mn/brief' },
 }
 

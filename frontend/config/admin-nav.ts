@@ -48,7 +48,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: 'Захиалгууд', href: '/admin/orders', icon: ClipboardList },
       { label: 'Дизайн хүсэлт', href: '/admin/design-requests', icon: Pencil },
-      { label: 'Дизайны бриф', href: '/admin/design-briefs', icon: Edit3 },
+      { label: 'Эх бэлтгэлийн захиалга', href: '/admin/design-briefs', icon: Edit3 },
       { label: 'Үнийн санал', href: '/admin/pricing-rules', icon: Calculator },
       { label: 'Workflow', href: '/admin/workflow', icon: RefreshCw },
       { label: 'Тоног төхөөрөмж', href: '/admin/machines', icon: Cog },

@@ -9,7 +9,8 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 export const BRIEF_STATUSES = ['new', 'contacted', 'quoted', 'won', 'archived'] as const
 export type BriefStatus = (typeof BRIEF_STATUSES)[number]
 
-export type BriefFile = { url: string; name: string; kind: 'reference' | 'logo' }
+export type BriefFile = { url: string; name: string; kind: 'reference' | 'logo' | 'photo' }
+export type BriefScope = 'free' | 'quote'
 
 @Entity('design_briefs')
 export class DesignBrief {
@@ -80,6 +81,17 @@ export class DesignBrief {
 
   @Column({ type: 'jsonb', default: () => "'[]'" })
   files: BriefFile[]
+
+  /**
+   * Эх бэлтгэлийн дэлгэрэнгүй: { product_id, business: {...}, answers: {...}, look, when }
+   * Бүтээгдэхүүн бүрийн асуулт өөр тул JSON-оор хадгална.
+   */
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  details: Record<string, any>
+
+  /** free — энгийн эх бэлтгэл үнэгүй; quote — том ажил, үнэ тохиролцоно */
+  @Column({ length: 16, default: 'free' })
+  scope: BriefScope
 
   @Column({ length: 20, default: 'new' })
   status: BriefStatus

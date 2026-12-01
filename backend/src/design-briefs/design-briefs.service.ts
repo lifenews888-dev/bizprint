@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
-import { BRIEF_STATUSES, BriefFile, BriefStatus, DesignBrief } from './design-brief.entity'
+import { BRIEF_STATUSES, BriefFile, BriefScope, BriefStatus, DesignBrief } from './design-brief.entity'
 import { NotificationService } from '../notifications/notification.service'
 import { MailService } from '../mail/mail.service'
 import { CloudinaryService } from '../cloudinary/cloudinary.service'
@@ -16,6 +16,54 @@ const parseJson = (v: unknown) => {
 }
 
 export const SLIDER_KEYS = ['classic_modern', 'simple_rich', 'calm_bold'] as const
+
+/** Эх бэлтгэлийн хариултыг цэвэрлэнэ: зөвхөн энгийн түлхүүр, богино текст, хязгаартай гүн/хэмжээ. */
+export function sanitizeDetails(v: unknown, depth = 0): any {
+  if (v == null) return undefined
+  if (typeof v === 'string') return clip(v, 1500) || undefined
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined
+  if (typeof v === 'boolean') return v
+  if (depth >= 4) return undefined
+  if (Array.isArray(v)) {
+    const out = v.slice(0, 30).map((x) => sanitizeDetails(x, depth + 1)).filter((x) => x !== undefined)
+    return out.length ? out : undefined
+  }
+  if (typeof v === 'object') {
+    const out: Record<string, any> = {}
+    for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 40)) {
+      if (!/^[a-z0-9_]{1,40}$/i.test(k)) continue
+      const c = sanitizeDetails(x, depth + 1)
+      if (c !== undefined) out[k] = c
+    }
+    return Object.keys(out).length ? out : undefined
+  }
+  return undefined
+}
+
+/**
+ * Энгийн эх бэлтгэл үнэгүй. Лого шинээр бүтээх, 8-аас олон хуудастай каталог/ном,
+ * зураглал (illustration) зэрэг олон цагийн ажилд үнэ тохиролцоно.
+ */
+export function briefScope(details: any): BriefScope {
+  const a = details?.answers || {}
+  if (details?.product_id === 'logo') return 'quote'
+  if (['9-16', '17-40', '40+'].includes(String(a.pages || ''))) return 'quote'
+  if (Array.isArray(a.extra) && a.extra.includes('illustration')) return 'quote'
+  return 'free'
+}
+
+const LABELS: Record<string, string> = {
+  business: 'Байгууллага', company: 'Нэр', field: 'Чиглэл', about: 'Юу хийдэг', phones: 'Утас', address: 'Хаяг',
+  web: 'Вэб, сошиал', email: 'Имэйл', slogan: 'Уриа', answers: 'Хариулт', look: 'Харагдах байдал', when: 'Хугацаа',
+  have_logo: 'Лого', people: 'Хүмүүс', name: 'Нэр', title: 'Албан тушаал', phone: 'Утас',
+}
+/** details-ийг имэйл/админд уншигдахаар мөр мөрөөр. */
+export function detailsText(v: any, pad = ''): string {
+  if (v == null) return ''
+  if (typeof v !== 'object') return String(v)
+  if (Array.isArray(v)) return v.map((x) => (typeof x === 'object' ? `\n${pad}• ${detailsText(x, pad + '  ').trim()}` : String(x))).join(typeof v[0] === 'object' ? '' : ', ')
+  return Object.entries(v).filter(([k]) => k !== 'product_id').map(([k, x]) => `\n${pad}${LABELS[k] || k}: ${detailsText(x, pad + '  ')}`).join('')
+}
 
 @Injectable()
 export class DesignBriefsService {
@@ -44,7 +92,7 @@ export class DesignBriefsService {
   async create(
     userId: string | null,
     body: any,
-    uploads: { logo?: Express.Multer.File[]; refs?: Express.Multer.File[] },
+    uploads: { logo?: Express.Multer.File[]; refs?: Express.Multer.File[]; photos?: Express.Multer.File[] },
   ) {
     const name = clip(body?.name, 120)
     const phone = clip(body?.phone, 40)
@@ -80,6 +128,10 @@ export class DesignBriefsService {
     }
     await put(uploads.logo, 'logo')
     await put(uploads.refs, 'reference')
+    await put(uploads.photos, 'photo')
+
+    let details = sanitizeDetails(parseJson(body?.details)) || {}
+    if (JSON.stringify(details).length > 40_000) details = {}
 
     const brief = await this.repo.save(this.repo.create({
       code: await this.nextCode(),
@@ -100,18 +152,20 @@ export class DesignBriefsService {
       reference_links: clip(body?.reference_links, 2000) || null,
       notes: clip(body?.notes, 2000) || null,
       files,
+      details,
+      scope: briefScope(details),
       status: 'new',
     }))
 
     this.notify(brief).catch((e) => this.logger.warn(`brief notify: ${e?.message}`))
-    return { id: brief.id, code: brief.code, files: files.length, files_failed: failed }
+    return { id: brief.id, code: brief.code, scope: brief.scope, files: files.length, files_failed: failed }
   }
 
   private async notify(b: DesignBrief) {
     await this.notifications.create({
       user_id: 'admin',
       type: 'order',
-      title: '🎨 Шинэ дизайны бриф',
+      title: b.scope === 'quote' ? '🎨 Эх бэлтгэл (үнэ тохиролцох)' : '🎨 Шинэ эх бэлтгэл',
       message: `${b.code} — ${b.product} · ${b.name} ${b.phone}`,
       data: { brief_id: b.id, code: b.code },
     }).catch(() => {})
@@ -120,13 +174,14 @@ export class DesignBriefsService {
     if (ops) {
       const row = (k: string, v: unknown) => (v ? `<p><b>${k}:</b> ${esc(v)}</p>` : '')
       await this.mail.sendGenericNotification({
-        to: ops, name: 'BizPrint баг', title: `Дизайны бриф ${b.code} — ${b.product}`,
+        to: ops, name: 'BizPrint баг', title: `Эх бэлтгэл ${b.code} — ${b.product}${b.scope === 'quote' ? ' · ҮНЭ ТОХИРОЛЦОХ' : ''}`,
         message: [
           `<p><b>${esc(b.name)}</b>${b.company ? ` · ${esc(b.company)}` : ''}<br><a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>${b.email ? ` · ${esc(b.email)}` : ''}</p>`,
           row('Бүтээгдэхүүн', b.product), row('Хэмжээ', b.size), row('Тоо', b.quantity), row('Хугацаа', b.deadline),
           row('Таалагдсан стиль', b.liked_styles.join(', ')), row('Таалагдаагүй', b.disliked_styles.join(', ')),
           row('Өнгө', b.colors.join(', ')), row('Зориулалт', b.audience), row('Текст', b.text_content),
           row('Холбоос', b.reference_links), row('Тэмдэглэл', b.notes),
+          b.details && Object.keys(b.details).length ? `<pre style="white-space:pre-wrap;font-family:inherit">${esc(detailsText(b.details).trim())}</pre>` : '',
           b.files.length ? `<p><b>Файл:</b> ${b.files.map((f) => `<a href="${esc(f.url)}">${esc(f.name || f.kind)}</a>`).join(', ')}</p>` : '',
           '<p>Админ → Дизайны бриф хэсгээс бүрэн харна уу.</p>',
         ].join(''),
@@ -135,7 +190,7 @@ export class DesignBriefsService {
     if (b.email) {
       await this.mail.sendGenericNotification({
         to: b.email, name: b.name, title: `Таны санааг хүлээн авлаа (${b.code})`,
-        message: `<p>Баярлалаа! Таны «${esc(b.product)}»-ийн брифийг хүлээн авлаа. Манай дизайнер ажлын 24 цагийн дотор холбогдож чиглэлээ тохирно.</p><p>Яаралтай бол: 7200-0444 · info@bizprint.mn</p>`,
+        message: `<p>Баярлалаа! Таны «${esc(b.product)}»-ийн эх бэлтгэлийн захиалгыг хүлээн авлаа (${b.code}). Манай дизайнер ажлын 24 цагийн дотор холбогдож, эхний хувилбарыг танд харуулна.${b.scope === 'quote' ? ' Энэ ажил олон цаг шаардах тул үнийг тантай урьдчилан тохиролцоно.' : ' Энгийн эх бэлтгэл үнэгүй.'}</p><p>Яаралтай бол: 7200-0444 · info@bizprint.mn</p>`,
       })
     }
   }
