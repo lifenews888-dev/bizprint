@@ -9,6 +9,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { brand, footerLinks, contact } from './content'
+import { SocialLive } from './SocialLive'
 
 export const BLUE = '#0B57D0'
 export const BLUE_DARK = '#0842A0'
@@ -66,7 +67,8 @@ export function Doodles({ side = 'both' }: { side?: 'left' | 'right' | 'both' })
 
 /** Бүх нийтийн хуудасны төгсгөл: CTA + хаяг + холбоосууд */
 export function BlueFooter() {
-  return (
+  return (<>
+    <SocialLive />
     <footer id="contact" className="rounded-t-[32px] bg-[#EEF0F4] text-gray-900">
       <div className="mx-auto max-w-[1240px] px-5 pb-8 pt-14 sm:px-8 sm:pt-16">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
@@ -98,5 +100,5 @@ export function BlueFooter() {
         </div>
       </div>
     </footer>
-  )
+  </>)
 }
