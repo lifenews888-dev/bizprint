@@ -264,8 +264,11 @@ export default function BriefView() {
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       {([['name', 'Овог нэр', 'ж: Д. Бат-Эрдэнэ'], ['title', 'Албан тушаал', 'ж: Борлуулалтын менежер'], ['phone', 'Утас', 'ж: 9911-2233'], ['email', 'Имэйл', 'ж: bat@company.mn']] as const).map(([k, l, ph]) => (
-                        <input key={k} className={input} aria-label={l} placeholder={ph} value={p[k]} inputMode={k === 'phone' ? 'tel' : k === 'email' ? 'email' : undefined}
-                          onChange={(e) => setPeople(people.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
+                        <label key={k} className="block">
+                          <span className="mb-1 block text-[14px] font-medium text-gray-700">{l}</span>
+                          <input className={input} placeholder={ph} value={p[k]} inputMode={k === 'phone' ? 'tel' : k === 'email' ? 'email' : undefined}
+                            onChange={(e) => setPeople(people.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
+                        </label>
                       ))}
                     </div>
                   </div>
