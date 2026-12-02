@@ -1,4 +1,5 @@
 'use client'
+import { BIZCARD_COUNT } from '@/lib/bizcard-templates'
 import { apiFetch, API_URL } from '@/lib/api'
 import { useState, useEffect, useCallback } from 'react'
 import type { CSSProperties } from 'react'
@@ -640,6 +641,11 @@ export default function AdminBusinessCardsPage() {
   if (view === 'grid') {
     return (
       <div style={{ padding: 24 }}>
+        <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-[13px] text-blue-900">
+          <b>Сайт дээрх нэрийн хуудас:</b> {BIZCARD_COUNT} бэлэн загвар (<a href="/business-cards" target="_blank" rel="noreferrer" className="font-semibold underline">/business-cards</a>), үнэ нь
+          <a href="/admin/site-catalog" className="mx-1 font-semibold underline">«Бүтээгдэхүүн, үнэ, ангилал» → Нэрийн хуудас</a>(BP-076…084)-аас бодогдоно.
+          Доорх загвар, шатлалын үнэ нь зөвхөн хуучин засварлагчид хамаарна.
+        </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', margin: 0 }}>Нэрийн хуудас</h1>

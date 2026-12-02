@@ -27,10 +27,11 @@ export const translit = (s: string) =>
 
 /** Олон дэд ангилалд давтагддаг ерөнхий family нэр («UV Хэвлэл», «Хавтан хэвлэл») — дэд ангиллын нэртэй хослуулна */
 const familyTypes = new Map<string, Set<string>>()
-for (const t of catalog.types) for (const f of familiesOfType(t)) familyTypes.set(f.name, (familyTypes.get(f.name) ?? new Set()).add(t.slug))
 const lc = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s)
 
 function build(): CatalogProduct[] {
+  familyTypes.clear()
+  for (const t of catalog.types) for (const f of familiesOfType(t)) familyTypes.set(f.name, (familyTypes.get(f.name) ?? new Set()).add(t.slug))
   const out: CatalogProduct[] = []
   const used = new Set<string>()
   const slugOf = (base: string) => {
@@ -79,16 +80,25 @@ function build(): CatalogProduct[] {
   return out
 }
 
-const ALL: CatalogProduct[] = build()
+let ALL: CatalogProduct[] = build()
 /** Харагдах бараа (Prinity дээр нуусныг хасна) — live binding, applyOverrides шинэчилнэ */
 export let products: CatalogProduct[] = ALL
-const bySlug = new Map(ALL.map((p) => [p.slug, p]))
+let bySlug = new Map(ALL.map((p) => [p.slug, p]))
 
 /* ---------- Prinity дээр засварласан агуулга (нэр, тайлбар, зураг, харагдах эсэх) ---------- */
 export type ProductOverride = { sku: string; name?: string | null; summary?: string | null; description?: string | null; active?: boolean; images?: string[] }
 type Orig = { name: string; about: string; img: string[] }
 const orig = new Map<string, Orig>()
 let lastKey = ''
+
+/** Админы каталог (applyCatalogPatch) өөрчлөгдсөний дараа барааг дахин бүтээнэ. Prinity-ийн засварыг дахин хэрэглэх хэрэгтэй. */
+export function rebuildTaxonomy() {
+  ALL = build()
+  bySlug = new Map(ALL.map((p) => [p.slug, p]))
+  products = ALL
+  orig.clear()
+  lastKey = '\u0000'
+}
 /**
  * Prinity-ийн /hooks/bizprint/products-оос ирсэн засварыг бараанд хэрэглэнэ (sku = барааны slug).
  * Сервер болон хөтөч хоёуланд нэг өгөгдлөөр дуудна — давтан дуудахад аюулгүй, хасагдсан засвар анхны утгаа сэргээнэ.

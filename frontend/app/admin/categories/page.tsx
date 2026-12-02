@@ -1,4 +1,5 @@
 'use client'
+import CatalogNotice from '@/components/admin/CatalogNotice'
 import { apiFetch } from '@/lib/api'
 import { useState, useEffect } from 'react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
@@ -191,6 +192,7 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="p-4 md:p-6">
+      <CatalogNotice what="ангилал" />
 
       {toast && (
         <div style={{ position:'fixed', top:20, right:20, zIndex:9999, background:'#10B981', color:'#fff', padding:'12px 20px', borderRadius:10, fontSize:14, fontWeight:600, boxShadow:'0 4px 20px rgba(0,0,0,0.4)' }}>

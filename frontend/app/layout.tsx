@@ -12,7 +12,7 @@ import MobileStickyCTA from '@/components/MobileStickyCTA'
 import PWAInstallPrompt from '@/components/PWAInstallPrompt'
 import { SITE_NAME, SITE_URL, absoluteUrl, jsonLdScript } from '@/lib/seo'
 import CatalogOverrides from '@/components/site/CatalogOverrides'
-import { loadOverrides } from '@/lib/pricing/overrides'
+import { loadSiteData } from '@/lib/pricing/overrides'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
@@ -169,8 +169,8 @@ const PWA_BOOTSTRAP = `
 `
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Prinity дээр засварласан барааны нэр, тайлбар, зураг (5 мин кэш)
-  const overrides = await loadOverrides()
+  // Админ дээр засварласан каталог (60 сек) + Prinity-ийн нэр, тайлбар, зураг (5 мин кэш)
+  const siteData = await loadSiteData()
   return (
     <html lang="mn" data-theme="light">
       <head>
@@ -194,7 +194,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
       </head>
       <body suppressHydrationWarning>
-        <CatalogOverrides data={overrides} />
+        <CatalogOverrides data={siteData} />
         <ErrorBoundary />
         <RealtimeProvider>
           <SiteSettingsProvider>

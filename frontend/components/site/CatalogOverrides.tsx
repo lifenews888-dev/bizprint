@@ -1,9 +1,9 @@
 'use client'
 
-import { applyOverrides, type ProductOverride } from '@/lib/pricing/taxonomy'
+import { applySiteData, type SiteData } from '@/lib/pricing/live'
 
-/** Prinity-ийн засварыг хөтчийн талд (hydration-аас өмнө) хэрэглэнэ — layout-д children-ээс өмнө байрлана */
-export default function CatalogOverrides({ data }: { data: ProductOverride[] }) {
-  applyOverrides(data)
+/** Админы каталог ба Prinity-ийн засварыг хөтчийн талд (hydration-аас өмнө) хэрэглэнэ — layout-д children-ээс өмнө байрлана */
+export default function CatalogOverrides({ data }: { data: SiteData }) {
+  applySiteData(data)
   return null
 }

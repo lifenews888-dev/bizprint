@@ -75,6 +75,7 @@ import { CapacityModule } from './capacity/capacity.module'
 import { ErrorLogModule } from './error-log/error-log.module'
 import { CreatorModule } from './creator/creator.module'
 import { DigitalCardModule } from './digital-card/digital-card.module'
+import { SiteCatalogModule } from './site-catalog/site-catalog.module'
 import { BusinessCardsModule } from './business-cards/business-cards.module'
 import { InvitationModule } from './invitation/invitation.module'
 import { ProductQrModule } from './product-qr/product-qr.module'
@@ -194,6 +195,7 @@ import { PrintNetworkModule } from './print-network/print-network.module'
     ErrorLogModule,
     CreatorModule,
     DigitalCardModule,
+    SiteCatalogModule, // админ дээр засдаг сайтын каталог (нэг эх сурвалж)
     BusinessCardsModule,
     InvitationModule,
     ProductQrModule,

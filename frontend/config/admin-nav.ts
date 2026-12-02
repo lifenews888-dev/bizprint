@@ -58,15 +58,22 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     section: 'Бүтээгдэхүүн, үнэ',
     items: [
-      { label: 'Бүтээгдэхүүн', href: '/admin/products', icon: Package },
-      { label: 'Ангилал', href: '/admin/categories', icon: LayoutGrid },
-      { label: 'Үнийн каталог', href: '/admin/pricing-catalog', icon: BookOpen, hint: 'Албан үнийн жагсаалт' },
-      { label: 'Барааны үнэ', href: '/admin/product-pricing', icon: DollarSign },
-      { label: 'Үнийн дүрэм', href: '/admin/pricing-rules', icon: Calculator },
-      { label: 'Тооцоолуурын тохиргоо', href: '/admin/quote-config', icon: SlidersHorizontal },
+      { label: 'Бүтээгдэхүүн, үнэ, ангилал', href: '/admin/site-catalog', icon: BookOpen, hint: 'Сайт, сагс, feed энэ үнээр' },
       { label: 'Нэрийн хуудасны загвар', href: '/admin/business-cards', icon: IdCard },
       { label: 'Загвар сан', href: '/admin/templates', icon: Palette },
       { label: 'Excel-ээр оруулах', href: '/admin/import', icon: FileSpreadsheet },
+    ],
+  },
+  {
+    // Сайтын дэлгүүр, үнэд нөлөөлөхгүй хуучин/тусгай хэрэгслүүд — төөрөгдөхгүйн тулд тусад нь
+    section: 'Хуучин, тусгай тооцоолуур',
+    items: [
+      { label: 'Бараа (өгөгдлийн сан)', href: '/admin/products', icon: Package, hint: 'Каталогоос автоматаар шинэчлэгдэнэ' },
+      { label: 'Ангилал (өгөгдлийн сан)', href: '/admin/categories', icon: LayoutGrid },
+      { label: 'Үсэг, материал, машины үнэ', href: '/admin/pricing-catalog', icon: Calculator, hint: 'Хаяг реклам тооцоолуур' },
+      { label: 'Дижитал үйлчилгээний үнэ', href: '/admin/product-pricing', icon: DollarSign },
+      { label: 'Үнийн дүрэм', href: '/admin/pricing-rules', icon: Calculator },
+      { label: 'Тооцоолуурын тохиргоо', href: '/admin/quote-config', icon: SlidersHorizontal },
     ],
   },
   {

@@ -1,4 +1,5 @@
 'use client'
+import CatalogNotice from '@/components/admin/CatalogNotice'
 import { apiFetch, getToken, API_URL } from '@/lib/api'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import ProductMediaUploader from '@/components/ProductMediaUploader'
@@ -2652,6 +2653,7 @@ export default function AdminProductsPage() {
 
   return (
     <div className="p-4 md:p-6">
+      <CatalogNotice what="бүтээгдэхүүн, үнэ" />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <AdminPageHeader title="Бүтээгдэхүүн" description="Бүх бүтээгдэхүүн, дэлгүүр болон загваруудыг удирдах" />
         <div style={{ display: 'flex', gap: 8 }}>

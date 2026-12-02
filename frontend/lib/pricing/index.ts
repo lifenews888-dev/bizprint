@@ -73,9 +73,90 @@ export const BOOK_MIN = 200
 
 /* ---------- Хайлт ---------- */
 
-const itemByCode = new Map(catalog.items.map((i) => [i.code, i]))
-const bookByCode = new Map(catalog.books.map((b) => [b.code, b]))
-const typeBySlug = new Map(catalog.types.map((t) => [t.slug, t]))
+const itemByCode = new Map<string, Item>()
+const bookByCode = new Map<string, Book>()
+const typeBySlug = new Map<string, ProductType>()
+function reindex() {
+  itemByCode.clear()
+  bookByCode.clear()
+  typeBySlug.clear()
+  for (const i of catalog.items) itemByCode.set(i.code, i)
+  for (const b of catalog.books) bookByCode.set(b.code, b)
+  for (const t of catalog.types) typeBySlug.set(t.slug, t)
+}
+reindex()
+
+/* ---------- Админ дээр засварласан каталог (backend /api/site-catalog) ----------
+ * Сайтад багцалсан catalog.json нь анхны утга. Админ хадгалсан хувилбарыг серверт татаж,
+ * зөвхөн зөрүүг (patch) хөтөч рүү дамжуулна — хоёр тал ижил BASE дээр ижил patch хэрэглэнэ.
+ */
+export type CatalogDoc = Catalog & { types: Array<ProductType & { hidden?: boolean }> }
+export type CatalogPatch = {
+  version?: string
+  vatRate?: number
+  items?: Item[]
+  removed?: string[]
+  types?: CatalogDoc['types']
+  categories?: string[]
+  categorySlugs?: Record<string, string>
+  books?: Book[]
+  delivery?: Catalog['delivery']
+}
+const BASE: Catalog = {
+  ...catalog,
+  categories: [...catalog.categories],
+  categorySlugs: { ...catalog.categorySlugs },
+  types: [...catalog.types],
+  items: [...catalog.items],
+  books: [...catalog.books],
+}
+export const bundledCatalog = BASE
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Серверт: админы хувилбар ба багцалсан catalog.json-ийн зөрүү */
+export function makeCatalogPatch(doc: CatalogDoc | null | undefined): CatalogPatch | null {
+  if (!doc || !Array.isArray(doc.items) || !Array.isArray(doc.types)) return null
+  const p: CatalogPatch = {}
+  const base = new Map(BASE.items.map((i) => [i.code, i]))
+  const changed = doc.items.filter((i) => !same(base.get(i.code), i))
+  if (changed.length) p.items = changed
+  const codes = new Set(doc.items.map((i) => i.code))
+  const removed = BASE.items.filter((i) => !codes.has(i.code)).map((i) => i.code)
+  if (removed.length) p.removed = removed
+  if (!same(BASE.types, doc.types)) p.types = doc.types
+  for (const k of ['version', 'vatRate', 'categories', 'categorySlugs', 'books', 'delivery'] as const)
+    if (doc[k] != null && !same(BASE[k], doc[k])) (p as Record<string, unknown>)[k] = doc[k]
+  return Object.keys(p).length ? p : null
+}
+
+const replace = <T,>(arr: T[], next: T[]) => arr.splice(0, arr.length, ...next)
+let patchKey = ''
+/**
+ * Patch-ийг BASE дээр хэрэглэнэ (export-ууд ижил объект хэвээр — in place). Давтан дуудахад аюулгүй.
+ * Өөрчлөгдсөн бол true буцаана (taxonomy-г дахин бүтээх шаардлагатай).
+ */
+export function applyCatalogPatch(patch: CatalogPatch | null | undefined): boolean {
+  const key = patch ? JSON.stringify(patch) : ''
+  if (key === patchKey) return false
+  patchKey = key
+  const p = patch || {}
+  const removed = new Set(p.removed || [])
+  const changed = new Map((p.items || []).map((i) => [i.code, i]))
+  const items = BASE.items.filter((i) => !removed.has(i.code)).map((i) => changed.get(i.code) || i)
+  const known = new Set(items.map((i) => i.code))
+  for (const i of p.items || []) if (!known.has(i.code)) items.push(i)
+  replace(catalog.items, items)
+  replace(catalog.types, (p.types || BASE.types).filter((t) => !(t as { hidden?: boolean }).hidden))
+  replace(catalog.categories, p.categories || BASE.categories)
+  replace(catalog.books, p.books || BASE.books)
+  for (const k of Object.keys(catalog.categorySlugs)) delete catalog.categorySlugs[k]
+  Object.assign(catalog.categorySlugs, p.categorySlugs || BASE.categorySlugs)
+  catalog.delivery = p.delivery || BASE.delivery
+  catalog.version = p.version || BASE.version
+  catalog.vatRate = p.vatRate ?? BASE.vatRate
+  reindex()
+  return true
+}
 export const getItem = (code: string) => itemByCode.get(code)
 export const getBook = (code: string) => bookByCode.get(code)
 export const getType = (slug: string) => typeBySlug.get(slug)

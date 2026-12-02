@@ -3,21 +3,19 @@
 /**
  * bizprint.mn нүүр хуудас — цэнхэр загвар (umbverto-bizprint.odoo.com-той ижил бүтэц):
  * hero + коллаж → цэнхэр зурвас (үйлчилгээ) → 4 алхам → 12 ангилал → давуу тал → түгээмэл асуулт → CTA footer.
- * Текст, үнэ, ангилал нь албан үнийн жагсаалтаас (lib/pricing/popular.json).
+ * Текст, үнэ, ангилал нь албан үнийн жагсаалтаас (lib/pricing/popular.ts — админы каталогоос).
  */
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, BadgeCheck, ChevronDown, PackageCheck, Truck, Wallet } from 'lucide-react'
-import popular from '@/lib/pricing/popular.json'
+import { popular } from '@/lib/pricing/popular'
 import { catSlug } from '@/lib/pricing'
 import SiteNav from './SiteNav'
 import { BLUE, BlueButton, BlueFooter, Doodles, INK, OutlineButton } from './blue'
 import { brand } from './content'
 import { HOME_FAQ as FAQ } from './home-faq'
 
-const CATS = popular.categories
-const TYPE_COUNT = popular.types.length
 /** Ангилал бүрийн нүүр зураг — тухайн ангиллын эхний бүтээгдэхүүний mockup */
 const catImage = (cat: string) => popular.types.find((t) => t.cat === cat)?.img ?? '/catalog-img/bizcard-1.jpg'
 const catHref = (cat: string) => (catSlug(cat) ? `/shop/category/${catSlug(cat)}` : '/shop')
@@ -150,12 +148,12 @@ function Categories() {
     <section className="bg-white px-5 pb-16 pt-6">
       <div className="mx-auto max-w-[1200px]">
         <h2 className="text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.02em]" style={{ color: INK }}>Дэлгүүр үзэх</h2>
-        <p className="mt-1 text-[16px] text-gray-600">{CATS.length} ангиллын {TYPE_COUNT} гаруй бүтээгдэхүүнээс өөрт хэрэгтэйгээ сонгоорой.</p>
+        <p className="mt-1 text-[16px] text-gray-600">{popular.categories.length} ангиллын {popular.types.length} гаруй бүтээгдэхүүнээс өөрт хэрэгтэйгээ сонгоорой.</p>
         <div className="mt-4">
           <OutlineButton href="/shop" size="sm">Бүгдийг харах <ArrowRight size={13} /></OutlineButton>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-          {CATS.map((c) => (
+          {popular.categories.map((c) => (
             <Link key={c} href={catHref(c)} className="group relative block aspect-square overflow-hidden rounded-[20px] bg-gray-100">
               <Image src={catImage(c)} alt={c} fill sizes="(min-width: 768px) 320px, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
               <span className="absolute inset-0 bg-black/25 transition-colors duration-300 group-hover:bg-black/45" />

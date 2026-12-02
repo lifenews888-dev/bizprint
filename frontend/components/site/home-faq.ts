@@ -1,5 +1,5 @@
 // Нүүр хуудасны түгээмэл асуулт — сервер (FAQPage schema) болон клиент (HomeBlue) хоёулаа ашиглана.
-import popular from '@/lib/pricing/popular.json'
+import { popular } from '@/lib/pricing/popular'
 import { brand } from './content'
 
 export const HOME_FAQ = [
