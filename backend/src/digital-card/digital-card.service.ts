@@ -5,6 +5,7 @@ import { DigitalCard } from './entities/digital-card.entity';
 import { QrSubscription, QrSubStatus } from './entities/qr-subscription.entity';
 import { SettingsService } from '../settings/settings.service';
 import { EventBusService } from '../events/event-bus.service';
+import { Order } from '../orders/entities/order.entity';
 
 @Injectable()
 export class DigitalCardService implements OnModuleInit {
@@ -15,7 +16,53 @@ export class DigitalCardService implements OnModuleInit {
     private subRepo: Repository<QrSubscription>,
     private settings: SettingsService,
     private eventBus: EventBusService,
+    @InjectRepository(Order)
+    private orderRepo: Repository<Order>,
   ) {}
+
+  // ══════════════════════════════════════
+  //  ЖИЛИЙН QR ЭРХ — төлбөрөөр баталгаажина
+  // ══════════════════════════════════════
+
+  /** Жилийн эрхийн захиалга үүсгэнэ (төлбөрийн хуудас руу явуулна). Эрх төлбөр орсны дараа л идэвхжинэ. */
+  async startYearlyPayment(user: { id: string; full_name?: string; email?: string; phone?: string }) {
+    const card = await this.cardRepo.findOne({ where: { user_id: user.id } });
+    if (!card) throw new BadRequestException('Эхлээд дижитал карт үүсгэнэ үү');
+    const price = await this.getYearlyPrice();
+    if (!(price > 0)) throw new BadRequestException('QR эрхийн үнэ тохируулагдаагүй байна');
+    const name = 'QR дижитал карт — жилийн эрх';
+    const order = await this.orderRepo.save(this.orderRepo.create({
+      customer_id: user.id,
+      customer_name: card.display_name || user.full_name || null,
+      customer_email: card.email || user.email || null,
+      customer_phone: card.phone || user.phone || null,
+      product_name: name,
+      quantity: 1,
+      unit_price: price,
+      total_price: price,
+      status: 'draft',
+      payment_status: 'pending',
+      options: { kind: 'digital_card_subscription', card_id: card.id, no_production: true },
+      notes: 'Дижитал нэрийн хуудасны жилийн QR эрх (хэвлэлгүй, үйлдвэрт явахгүй)',
+    } as any) as any) as Order;
+    return { order_id: order.id, amount: price, description: name };
+  }
+
+  /** Төлөгдсөн жилийн эрхийн захиалгыг шалгаж эрхийг идэвхжүүлнэ (давхар идэвхжүүлэхгүй). */
+  async syncPaidYearly(userId: string): Promise<number> {
+    const rows = await this.orderRepo.createQueryBuilder('o')
+      .where('o.customer_id = :uid', { uid: userId })
+      .andWhere(`o.options ->> 'kind' = 'digital_card_subscription'`)
+      .andWhere(`o.payment_status = 'paid'`)
+      .andWhere(`coalesce(o.options ->> 'qr_activated', '') = ''`)
+      .getMany()
+      .catch(() => [] as Order[]);
+    for (const o of rows) {
+      await this.activateSubscription(userId, o.id);
+      await this.orderRepo.update(o.id, { options: { ...(o.options || {}), qr_activated: new Date().toISOString() } } as any);
+    }
+    return rows.length;
+  }
 
   onModuleInit() {
     this.eventBus.on('BUSINESS_CARD_ORDERED' as any, (data: any) => {

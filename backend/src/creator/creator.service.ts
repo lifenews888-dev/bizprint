@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { User } from '../users/user.entity';
 import {
   CreatorApplication,
@@ -768,6 +768,41 @@ export class CreatorService {
   }
 
   /** Get top creators by rating */
+  /** Нийтийн зах (/marketplace): батлагдсан бүтээгчид — имэйл, утасгүй */
+  async publicCreators(onlyUserId?: string) {
+    const where: any = { status: 'approved' as any }
+    if (onlyUserId) where.user_id = onlyUserId
+    const apps = await this.applicationRepo.find({ where, order: { created_at: 'DESC' } as any })
+    if (!apps.length) return []
+    const pkgs = await this.getPackages(true).catch(() => [] as UgcPackage[])
+    const minPrice = pkgs.length ? Math.min(...pkgs.map((p: any) => Number(p.price) || 0).filter((n) => n > 0)) : 0
+    const users = await this.userRepo.find({ where: { id: In(apps.map((a) => a.user_id)) } as any }).catch(() => [] as User[])
+    const out = []
+    for (const a of apps) {
+      const stats = await this.getCreatorRatingStats(a.user_id)
+      const u: any = users.find((x: any) => x.id === a.user_id)
+      const level = stats.count >= 50 && stats.avg >= 4.8 ? 'elite' : stats.count >= 20 && stats.avg >= 4.5 ? 'expert' : stats.count >= 5 && stats.avg >= 4 ? 'pro' : 'starter'
+      out.push({
+        id: a.user_id,
+        name: a.full_name,
+        avatar: u?.avatar_url || undefined,
+        level,
+        rating: Math.round((stats.avg || 0) * 10) / 10,
+        reviewCount: stats.count,
+        tags: [...(a.skills || []), ...((a as any).capabilities || [])].filter(Boolean).slice(0, 8),
+        startingPrice: Number.isFinite(minPrice) ? minPrice : 0,
+        deliveryDays: 3,
+        bio: a.bio || undefined,
+      })
+    }
+    return out
+  }
+
+  async publicCreator(userId: string) {
+    const [c] = await this.publicCreators(userId)
+    return c || null
+  }
+
   async getTopCreators(type?: string, limit = 10) {
     // Get all approved creators
     const creators = await this.applicationRepo.find({

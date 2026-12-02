@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, Menu, Phone, Search, ShoppingCart, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
+import { roleHome } from '@/lib/auth-session'
 import { brand, mainNav, siteNav } from './content'
 import { CART_ADDED_EVENT, money, type CartAdded } from '@/lib/pricing/cart'
 import { BLUE, BlueButton } from './blue'
@@ -64,7 +65,7 @@ function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
   )
 }
 
-type NavUser = { full_name?: string; name?: string; email?: string }
+type NavUser = { full_name?: string; name?: string; email?: string; role?: string }
 
 const noopSubscribe = () => () => {}
 
@@ -126,7 +127,7 @@ export default function SiteNav() {
     }
   }, [open])
 
-  const accountHref = user ? '/dashboard/customer' : '/login'
+  const accountHref = user ? roleHome(user.role) : '/login'
   const accountLabel = user ? user.full_name || user.name || 'Миний бүртгэл' : 'Нэвтрэх'
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'))
   const iconBtn = 'flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors duration-300 hover:bg-gray-200'

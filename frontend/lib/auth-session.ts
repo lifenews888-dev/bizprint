@@ -65,3 +65,18 @@ export function clearAuthSession() {
   }
   AUTH_COOKIE_KEYS.forEach(deleteCookie)
 }
+
+/** Үүрэг бүрийн үндсэн хуудас (нэвтэрсний дараа, сайтын «Миний бүртгэл» холбоос) */
+export function roleHome(role?: string | null): string {
+  switch (role) {
+    case 'superadmin':
+    case 'admin': return '/admin'
+    case 'vendor': return '/dashboard/vendor'
+    case 'factory': return '/dashboard/factory'
+    case 'designer': return '/designer'
+    case 'creator': return '/creator'
+    case 'sales': return '/sales'
+    case 'courier': return '/courier'
+    default: return '/dashboard/customer'
+  }
+}

@@ -173,12 +173,12 @@ export default function CreatorProfileModal({
     setSaving(true)
     try {
       if (tab === 'account') {
-        await apiFetch('/users/profile', { method: 'PATCH', body: JSON.stringify(form) }).catch(() => {})
+        await apiFetch('/users/profile', { method: 'PATCH', body: { full_name: form.full_name, phone: form.phone, company_name: form.company } })
         const updated = { ...user, ...form }
         localStorage.setItem('user', JSON.stringify(updated))
         onSave(updated)
       } else if (tab === 'creator') {
-        await apiFetch('/creator/profile', { method: 'PATCH', body: JSON.stringify(creatorForm) }).catch(() => {})
+        await apiFetch('/users/profile', { method: 'PATCH', body: { creator_bio: creatorForm.bio, creator_skills: creatorForm.skills, creator_capabilities: creatorForm.capabilities } })
         const updated = {
           ...user,
           creator_display_name: creatorForm.display_name,

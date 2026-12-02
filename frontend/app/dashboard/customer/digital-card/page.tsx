@@ -1,7 +1,15 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { apiFetch } from '@/lib/api'
+
 import { QRCodeSVG } from 'qrcode.react'
+
+/** Жилийн QR эрх: захиалга үүсгээд төлбөрийн хуудас руу. Төлбөр орсны дараа энэ хуудас эрхийг идэвхжүүлнэ. */
+async function paySubscription() {
+  const r = await apiFetch<{ pay_url?: string }>('/digital-card/subscribe', { method: 'POST', body: {} })
+  if (r?.pay_url) window.location.href = r.pay_url
+  else window.location.reload()
+}
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 
@@ -91,8 +99,7 @@ export default function DigitalCardDashboard() {
             {(sub?.status === 'expired' || sub?.status === 'none') && (
               <button onClick={async () => {
                 try {
-                  await apiFetch('/digital-card/subscribe', { method: 'POST', body: {} })
-                  window.location.reload()
+                  await paySubscription()
                 } catch (e: any) { alert(e.message) }
               }} style={{ width: '100%', padding: '14px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
                 QR сэргээх — ₮{(settings?.qr_price_yearly || 29900).toLocaleString('mn-MN')}/жил
@@ -102,8 +109,7 @@ export default function DigitalCardDashboard() {
             {sub?.status === 'trial' && settings?.qr_price_yearly && (
               <button onClick={async () => {
                 try {
-                  await apiFetch('/digital-card/subscribe', { method: 'POST', body: {} })
-                  window.location.reload()
+                  await paySubscription()
                 } catch (e: any) { alert(e.message) }
               }} style={{ width: '100%', padding: '12px', background: '#fff', color: '#FF6B00', border: '2px solid #FF6B00', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                 1 жилээр сунгах — ₮{settings.qr_price_yearly.toLocaleString('mn-MN')}
@@ -145,8 +151,7 @@ export default function DigitalCardDashboard() {
                 if (!card) {
                   await apiFetch('/digital-card', { method: 'POST', body: {} })
                 }
-                await apiFetch('/digital-card/subscribe', { method: 'POST', body: {} })
-                window.location.reload()
+                await paySubscription()
               } catch (e: any) { alert(e.message || 'Алдаа гарлаа') }
             }}
             style={{ flex: 1, padding: 16, background: '#F0FDF4', borderRadius: 12, border: '2px solid #10B98130', cursor: 'pointer', transition: 'all .15s' }}

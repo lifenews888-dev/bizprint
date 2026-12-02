@@ -1,4 +1,5 @@
 'use client'
+import { roleHome } from '@/lib/auth-session'
 import { apiFetch } from '@/lib/api'
 import { storeAuthSession } from '@/lib/auth-session'
 import { useState } from 'react'
@@ -45,12 +46,7 @@ export default function LoginPage() {
           return
         }
         const role = data.user?.role
-        if (role === 'superadmin' || role === 'admin') router.push('/admin')
-        else if (role === 'vendor') router.push('/dashboard/vendor')
-        else if (role === 'designer') router.push('/designer')
-        else if (role === 'sales') router.push('/sales')
-        else if (role === 'courier') router.push('/courier')
-        else router.push('/dashboard')
+        router.push(roleHome(role))
       } else { setError('Имэйл эсвэл нууц үг буруу байна') }
     } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Серверт холбогдож чадсангүй') }
     setLoading(false)

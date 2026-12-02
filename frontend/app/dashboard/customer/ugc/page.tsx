@@ -269,7 +269,7 @@ export default function CustomerUgcPage() {
       const form = new FormData()
       form.append('file', file)
       try {
-        const res = await apiUpload<UploadResponse>('/upload', form)
+        const res = await apiUpload<UploadResponse>('/upload/media', form) // Cloudinary: зураг, видео (байнгын хадгалалт)
         if (res?.url) urls.push(res.url)
       } catch { /* ignore */ }
     }

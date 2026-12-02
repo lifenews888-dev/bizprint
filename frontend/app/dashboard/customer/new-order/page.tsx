@@ -118,27 +118,26 @@ export default function NewOrderPage() {
     setSubmitting(true)
     setError('')
     try {
-      const body: NewOrderPayload = {
-        product_name: catInfo?.label || 'Захиалга',
-        product_type: category,
-        material,
-        dimensions: size === 'custom' ? customSize : size,
-        quantity,
-        notes,
-        need_design: needDesign,
-        unit_price: unitPrice,
-        total_price: estimated,
-      }
-      const order = await apiFetch<CreatedOrder>('/orders', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })
-
-      // Upload file if provided
-      if (file && order?.id) {
-        const formData = new FormData()
-        formData.append('file', file)
-        await apiFetch(`/orders/${order.id}/upload-file`, { method: 'POST', body: formData })
-      }
-
-      router.push('/dashboard/customer/orders')
+      // Хэрэглэгч захиалгыг шууд (админы POST /orders) үүсгэх эрхгүй. Тусгай хэмжээ, материалтай
+      // захиалга нь үнийн санал хүсэлт (/inquiries) болж менежерт очно; менежер үнэ баталгаажуулна.
+      let u: { full_name?: string; name?: string; phone?: string; email?: string } = {}
+      try { u = JSON.parse(localStorage.getItem('user') || '{}') } catch {}
+      const fd = new FormData()
+      fd.append('customer_name', u.full_name || u.name || 'Хэрэглэгч')
+      if (u.phone) fd.append('customer_phone', u.phone)
+      if (u.email) fd.append('customer_email', u.email)
+      fd.append('product_name', catInfo?.label || 'Захиалга')
+      fd.append('category', category)
+      fd.append('quantity', String(quantity))
+      fd.append('estimated_price', String(estimated))
+      fd.append('preferred_contact', 'phone')
+      fd.append('needs_design', String(needDesign))
+      fd.append('has_design', String(!!file))
+      fd.append('notes', [`Материал: ${material}`, `Хэмжээ: ${size === 'custom' ? customSize : size}`, notes].filter(Boolean).join('\n'))
+      if (file) fd.append('files', file)
+      const res = await apiFetch<{ id: string; inquiry_number?: string }>('/inquiries', { method: 'POST', body: fd })
+      alert(`Хүсэлт илгээгдлээ${res?.inquiry_number ? ` (№ ${res.inquiry_number})` : ''}. Менежер үнийг баталгаажуулж тантай холбогдоно.`)
+      router.push('/dashboard/customer/quotes')
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Алдаа гарлаа')
     } finally {

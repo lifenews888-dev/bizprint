@@ -62,7 +62,11 @@ export default function DesignerDashboard() {
     const ud = localStorage.getItem('user')
     const tk = getToken()
     if (!ud || !tk) { router.push('/login'); return }
-    setUser(JSON.parse(ud))
+    const u = JSON.parse(ud)
+    // Дизайнерийн ажлын талбар: дизайны хүсэлт, хувилбар, батлалт (/designer/approval).
+    // Захиалгын жагсаалт (/admin/orders) зөвхөн админд нээлттэй.
+    if (!['admin', 'superadmin'].includes(u?.role)) { router.replace('/designer/approval'); return }
+    setUser(u)
     fetchOrders()
   }, [])
 
@@ -82,7 +86,7 @@ export default function DesignerDashboard() {
 
   async function updateStatus(order: Order, status: string) {
     try {
-      await apiFetch<void>('/orders/' + order.id, {
+      await apiFetch<void>(`/orders/${order.id}/status`, {
         method: 'PATCH',
         body: { status },
       })
@@ -98,14 +102,10 @@ export default function DesignerDashboard() {
     try {
       const fd = new FormData()
       fd.append('file', file)
-      const uploadData = await apiFetch<UploadResponse>('/upload/file', { method: 'POST', body: fd })
-      if (!uploadData) throw new Error()
-      const url = uploadData.url || uploadData.file_url || uploadData.filename
-      await apiFetch<void>('/orders/' + order.id, {
-        method: 'PATCH',
-        body: { file_url: url },
-      })
-      showToast('\u0424\u0430\u0439\u043b \u0430\u043c\u062c\u0438\u043b\u0442\u0430\u0439 \u0438\u043b\u044d\u0433\u0434\u043b\u044d\u044d \u2713')
+      // Захиалгын файл болгон хадгална (захиалгын түүх, үйлдвэрт харагдана)
+      const uploadData = await apiFetch<UploadResponse & { file?: { url?: string } }>(`/orders/${order.id}/upload-file`, { method: 'POST', body: fd })
+      const url = uploadData?.url || uploadData?.file_url || uploadData?.file?.url || ''
+      showToast('\u0424\u0430\u0439\u043b \u0430\u043c\u0436\u0438\u043b\u0442\u0430\u0439 \u0438\u043b\u044d\u0433\u0434\u043b\u044d\u044d \u2713')
       const updated = { ...order, file_url: url }
       setOrders(prev => prev.map(o => o.id === order.id ? updated : o))
       setSelected(updated)

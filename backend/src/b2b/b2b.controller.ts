@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Put, Patch, Body, Param, UseGuards,
+  Controller, Get, Post, Put, Patch, Body, Param, UseGuards, Req,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -59,8 +59,16 @@ export class B2BController {
   @Get('my-company')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
-  getMyCompany(@Body('userId') userId: string) {
-    return this.svc.getCompanyOfUser(userId);
+  getMyCompany(@Req() req: any) {
+    // GET хүсэлтэд body байхгүй — нэвтэрсэн хэрэглэгчийн id-г токеноос авна
+    return this.svc.getCompanyOfUser(req.user.id);
+  }
+
+  @Get('my-membership')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  getMyMembership(@Req() req: any) {
+    return this.svc.getMemberByUser(req.user.id);
   }
 
   @Post('companies/:id/pricing')

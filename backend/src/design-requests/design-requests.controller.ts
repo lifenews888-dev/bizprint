@@ -1,9 +1,19 @@
 import {
   Controller, Get, Post, Patch, Delete,
-  Body, Param, UseGuards, Request,
+  Body, Param, UseGuards, Request, ForbiddenException,
 } from '@nestjs/common'
 import { DesignRequestsService } from './design-requests.service'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
+
+const STAFF = ['admin', 'superadmin', 'designer', 'sales', 'staff', 'creator']
+const isStaff = (u: any) => STAFF.includes(u?.role)
+/** SECURITY: бусдын дизайны хүсэлтийг зөвхөн ажилтан (админ, дизайнер, борлуулалт) харна */
+function assertStaff(u: any) {
+  if (!isStaff(u)) throw new ForbiddenException('Хандах эрхгүй')
+}
+function assertSelfOrStaff(u: any, id: string) {
+  if (!isStaff(u) && u?.id !== id) throw new ForbiddenException('Зөвхөн өөрийн мэдээллийг харна')
+}
 
 @Controller('design-requests')
 export class DesignRequestsController {
@@ -13,23 +23,28 @@ export class DesignRequestsController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  findAll() { return this.svc.findAll() }
+  findAll(@Request() req: any) { assertStaff(req.user); return this.svc.findAll() }
 
   @Get('stats')
   @UseGuards(JwtAuthGuard)
-  getStats() { return this.svc.getStats() }
+  getStats(@Request() req: any) { assertStaff(req.user); return this.svc.getStats() }
 
   @Get('pending')
   @UseGuards(JwtAuthGuard)
-  findPending() { return this.svc.findPending() }
+  findPending(@Request() req: any) { assertStaff(req.user); return this.svc.findPending() }
+
+  /** Нэвтэрсэн хэрэглэгчийн өөрийн дизайны хүсэлтүүд */
+  @Get('my')
+  @UseGuards(JwtAuthGuard)
+  findMine(@Request() req: any) { return this.svc.findByCustomer(req.user.id) }
 
   @Get('designer/:id')
   @UseGuards(JwtAuthGuard)
-  findByDesigner(@Param('id') id: string) { return this.svc.findByDesigner(id) }
+  findByDesigner(@Param('id') id: string, @Request() req: any) { assertSelfOrStaff(req.user, id); return this.svc.findByDesigner(id) }
 
   @Get('customer/:id')
   @UseGuards(JwtAuthGuard)
-  findByCustomer(@Param('id') id: string) { return this.svc.findByCustomer(id) }
+  findByCustomer(@Param('id') id: string, @Request() req: any) { assertSelfOrStaff(req.user, id); return this.svc.findByCustomer(id) }
 
   @Get('order/:id')
   @UseGuards(JwtAuthGuard)
@@ -39,7 +54,11 @@ export class DesignRequestsController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  findOne(@Param('id') id: string) { return this.svc.getFullDetail(id) }
+  async findOne(@Param('id') id: string, @Request() req: any) {
+    const d: any = await this.svc.getFullDetail(id)
+    if (d && !isStaff(req.user) && d.customer_id && d.customer_id !== req.user?.id) throw new ForbiddenException('Хандах эрхгүй')
+    return d
+  }
 
   // ── Create ────────────────────────────────────────────────────────────────────
 

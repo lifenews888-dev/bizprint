@@ -1,3 +1,4 @@
+import { MarketplaceController } from './marketplace.controller'
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../users/user.entity';
@@ -25,7 +26,7 @@ import { UploadModule } from '../upload/upload.module';
       CreatorContract, CreatorPenalty, CreatorPermission, OrderComment,
     ]),
   ],
-  controllers: [CreatorController],
+  controllers: [CreatorController, MarketplaceController],
   providers: [CreatorService],
   exports: [CreatorService],
 })

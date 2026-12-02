@@ -1,9 +1,7 @@
-import ProGate from '@/components/ProGate'
-
+/*
+ * Дижитал нэрийн хуудас өөрийн гэсэн эрхтэй: 90 хоногийн үнэгүй туршилт → жилийн QR эрх (/digital-card/subscribe).
+ * Ерөнхий «Pro төлөвлөгөө» хаалт (ProGate) туршилтыг хааж байсан тул энд хэрэглэхгүй.
+ */
 export default function DigitalCardLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <ProGate feature="Дижитал нэрийн хуудас" description="Дижитал нэрийн хуудас ашиглахад Pro төлөвлөгөө шаардлагатай" plan="pro">
-      {children}
-    </ProGate>
-  )
+  return <>{children}</>
 }

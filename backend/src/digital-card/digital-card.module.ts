@@ -5,10 +5,11 @@ import { QrSubscription } from './entities/qr-subscription.entity';
 import { DigitalCardController } from './digital-card.controller';
 import { DigitalCardService } from './digital-card.service';
 import { SettingsModule } from '../settings/settings.module';
+import { Order } from '../orders/entities/order.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([DigitalCard, QrSubscription]),
+    TypeOrmModule.forFeature([DigitalCard, QrSubscription, Order]),
     SettingsModule,
   ],
   controllers: [DigitalCardController],

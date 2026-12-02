@@ -5,6 +5,9 @@ import { Suspense } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { usePricing } from '@/hooks/usePricing'
 import { apiFetch, API_URL } from '@/lib/api'
+import { catalog, getType, priceLine, type Line } from '@/lib/pricing'
+import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
+import { useStore } from '@/lib/store'
 import { jsPDF } from 'jspdf'
 
 // RGB ↔ CMYK хөрвүүлэгч
@@ -52,11 +55,27 @@ const TEMPLATES: Record<string, { accent: string; bg: string; textDark: string; 
 }
 
 const QTY_OPTIONS = [
-  { qty: 100, label: '100 ширхэг' },
-  { qty: 250, label: '250 ширхэг' },
+  { qty: 200, label: '200 ширхэг' },
   { qty: 500, label: '500 ширхэг' },
   { qty: 1000, label: '1,000 ширхэг' },
+  { qty: 2000, label: '2,000 ширхэг' },
+  { qty: 3000, label: '3,000 ширхэг' },
+  { qty: 5000, label: '5,000 ширхэг' },
 ]
+
+/** Албан үнийн жагсаалтын нэрийн хуудас (90×55, 300гр): [200, 500, 1000]-ын багц */
+const BIZCARD_CODES: Record<'standard' | 'laminated' | 'embossed', [string, string, string]> = {
+  standard: ['BP-076', 'BP-077', 'BP-078'], // Энгийн
+  embossed: ['BP-079', 'BP-080', 'BP-081'], // Бүрэлттэй
+  laminated: ['BP-082', 'BP-083', 'BP-084'], // Лактай
+}
+/** Тоо ширхгийг үнийн жагсаалтын багц руу: 200, 500 эсвэл 1000-аар */
+function bizcardLine(cardType: 'standard' | 'laminated' | 'embossed', qty: number): Line {
+  const [c200, c500, c1000] = BIZCARD_CODES[cardType] || BIZCARD_CODES.standard
+  if (qty <= 200) return { id: 'bizcard-editor', kind: 'item', code: c200, qty: 1 }
+  if (qty <= 500) return { id: 'bizcard-editor', kind: 'item', code: c500, qty: 1 }
+  return { id: 'bizcard-editor', kind: 'item', code: c1000, qty: Math.ceil(qty / 1000) }
+}
 
 function EditorInner() {
   const sp = useSearchParams()
@@ -179,7 +198,7 @@ function EditorInner() {
   const [side, setSide] = useState<'front' | 'back'>('front')
   const lacquerZones = side === 'front' ? lacquerFront : lacquerBack
   const setLacquerZones = side === 'front' ? setLacquerFront : setLacquerBack
-  const [qty, setQty] = useState(100)
+  const [qty, setQty] = useState(500)
   const [logoUrl, setLogoUrl] = useState('')
   const [uploading, setUploading] = useState(false)
 
@@ -226,6 +245,7 @@ function EditorInner() {
   const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null)
   const [loyaltyMode, setLoyaltyMode] = useState<'select' | 'create'>('select')
   const [ordering, setOrdering] = useState(false)
+  const { addToCart } = useStore()
   const [printReady, setPrintReady] = useState(false)
   const [orderSuccess, setOrderSuccess] = useState<any>(null)
   const [paymentData, setPaymentData] = useState<any>(null)
@@ -253,8 +273,14 @@ function EditorInner() {
   const apiPricing = usePricing({ product_type: 'digital', material: 'paper_300', quantity: qty, width_mm: 90, height_mm: 55 })
   const fmt = (n: number) => Math.round(n).toLocaleString('mn-MN')
 
-  // Use admin pricing_tiers → bc product pricing → API pricing (fallback chain)
+  // Албан үнийн жагсаалт (сагс, checkout, сервер ижил үнээр бодно) → бусад нь нөөц
+  const catalogLine = bizcardLine(cardType, qty)
+  const catalogPriced = priceLine(catalogLine)
   const pricing = (() => {
+    if (catalogPriced) {
+      const pieces = qty <= 200 ? 200 : qty <= 500 ? 500 : Math.ceil(qty / 1000) * 1000
+      return { loading: false, data: { total_price: catalogPriced.inc, unit_price: Math.round(catalogPriced.inc / pieces), production_speed: catalog.delivery.time } }
+    }
     if (pricingTiers?.length) {
       const sorted = [...pricingTiers].sort((a, b) => a.qty - b.qty)
       const tier = sorted.reduce((best, t) => t.qty <= qty ? t : best, sorted[0])
@@ -352,15 +378,9 @@ function EditorInner() {
 
   // Order + Payment handler
   // ═══ Төлбөр төлөгдсөний дараа 4 PDF файл үүсгэж upload ═══
-  useEffect(() => {
-    if (printReady && orderSuccess?.id) {
-      generateAndUploadFiles(orderSuccess.id)
-      setPrintReady(false)
-    }
-  }, [printReady, orderSuccess])
 
-  const generateAndUploadFiles = async (orderId: string) => {
-    if (!orderId) return
+  /** Хэвлэлийн PDF (өвөр, ар, лак mask) үүсгэж хуулаад хаягийг буцаана. */
+  const generateAndUploadFiles = async (orderId: string): Promise<string> => {
 
     const renderCard = (sideType: 'front' | 'back') => {
       const canvas = document.createElement('canvas')
@@ -444,12 +464,13 @@ function EditorInner() {
       fd.append('file_type', 'print_ready')
 
       const tok = localStorage.getItem('access_token') || localStorage.getItem('token')
-      await fetch(`${API_URL}/api/upload/file`, { method: 'POST', body: fd, headers: tok ? { Authorization: `Bearer ${tok}` } : {} })
-
-      // Захиалгын статус шинэчлэх
-      await apiFetch(`/orders/${orderId}`, { method: 'PATCH', body: { status: 'paid', payment_status: 'paid', print_file_ready: true } }).catch(() => {})
+      const res = await fetch(`${API_URL}/api/upload/file`, { method: 'POST', body: fd, headers: tok ? { Authorization: `Bearer ${tok}` } : {} })
+      const d = await res.json().catch(() => ({}))
+      const u: string = d?.file_url || d?.url || ''
+      return u ? (u.startsWith('http') ? u : `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`) : ''
     } catch (e) {
       console.error('PDF generation error:', e)
+      return ''
     }
   }
 
@@ -487,25 +508,12 @@ function EditorInner() {
           }
         ) : null,
       }
-      // 1. Create order
-      const result: any = await apiFetch('/orders', { method: 'POST', body: {
-        product_name: 'Нэрийн хуудас',
-        quantity: qty,
-        total_price: pricing.data?.total_price || 0,
-        unit_price: pricing.data?.unit_price || 0,
-        customer_name: form.full_name,
-        customer_email: form.email,
-        customer_phone: form.phone,
-        notes: `Template: ${templateId}\nCompany: ${form.company_name}\nLayout zones: ${zoneLayout.length} zones`,
-        options: orderData,
-        status: 'draft',
-        payment_status: 'pending',
-      } })
-      const order = result?.data || result
-      setOrderSuccess(order)
+      // 1. Хэвлэлийн PDF-ийг урьдчилж үүсгэнэ (дизайнер, үйлдвэр шууд ашиглана)
+      const tag = `bc-${Date.now().toString(36)}`
+      const printFileUrl = await generateAndUploadFiles(tag).catch(() => '')
 
-      // 1.5. Create loyalty program if enabled (only for "create" mode, not "select")
-      if (showLoyalty && order?.id && loyaltyMode === 'create') {
+      // 2. Loyalty програм шинээр үүсгэх (сонгосон бол)
+      if (showLoyalty && loyaltyMode === 'create') {
         try {
           await apiFetch('/loyalty/from-card-order', { method: 'POST', body: {
             name: loyaltyName || `${form.company_name || ''} Loyalty`.trim(),
@@ -513,30 +521,25 @@ function EditorInner() {
             reward_type: loyaltyRewardType,
             reward_description: loyaltyRewardDesc,
             discount_percent: loyaltyDiscount,
-            order_id: order.id,
           } })
         } catch (e) { console.log('Loyalty create error:', e) }
       }
-      // If selecting existing campaign, QR URL is already in the order payload
 
-      // 2. Create payment
-      if (order?.id && order?.total_price) {
-        try {
-          const payRes = await apiFetch<any>('/payment/create', {
-            method: 'POST',
-            body: { orderId: order.id, amount: Number(order.total_price), method: 'qr' },
-          })
-          setPaymentData(payRes)
-          setPaymentStatus('pending')
-          const invoiceCode = payRes?.invoice_code || payRes?.invoiceNo
-          if (invoiceCode) startPolling(invoiceCode)
-        } catch (e: any) {
-          console.log('Payment creation error:', e.message)
-          // Fallback: redirect to payment page for this already-created order.
-          window.location.href = `/checkout/pay?orderId=${order.id}&amount=${Number(order.total_price)}&desc=${encodeURIComponent('BizPrint нэрийн хуудас')}`
-          return
-        }
+      // 3. Сагсанд: албан үнийн жагсаалтын мөрөөр (сервер үнийг дахин бодно) + дизайны бүх өгөгдөл
+      const type = getType('bizcard')
+      const priced = catalogPriced
+      if (!type || !priced) throw new Error('Үнийн мэдээлэл олдсонгүй. Дахин оролдоно уу.')
+      const product = await apiFetch<{ id: string }>('/products/bizcard', { auth: false }).catch(() => null)
+      const c = cartItemFor(type, catalogLine, priced, product?.id)
+      const specs = { ...c.item.specs, business_card: { ...orderData, card_type: cardType, pieces: qty, print_file_url: printFileUrl || null } }
+      const item = { ...c.item, id: `${c.item.id}:${tag}`, name: `Нэрийн хуудас (өөрийн загвар) — ${c.added.detail}`, specs }
+      addToCart(item, c.qty)
+      notifyCartAdded({ ...c.added, name: 'Нэрийн хуудас (өөрийн загвар)' })
+      if (product?.id) {
+        await apiFetch('/cart/items', { method: 'POST', body: { product_id: product.id, quantity: c.qty, unit_price: c.item.price, specs } })
       }
+      // 4. Төлбөр: нэгдсэн checkout (QPay, данс, хүргэлт)
+      window.location.href = '/checkout?source=cart'
     } catch (e: any) {
       alert(e.message || 'Захиалга үүсгэхэд алдаа гарлаа. Нэвтэрсэн эсэхээ шалгана уу.')
     } finally { setOrdering(false) }
@@ -1774,7 +1777,7 @@ function EditorInner() {
             }}>
               {ordering ? 'Захиалж байна...' : `Төлж захиалах — ₮${pricing.data ? fmt(pricing.data.total_price) : '...'}`}
             </button>
-            <p style={{ fontSize: 10, color: '#9CA3AF', textAlign: 'center', margin: 0 }}>Төлбөр төлсний дараа загвар имэйлээр илгээгдэнэ</p>
+            <p style={{ fontSize: 10, color: '#9CA3AF', textAlign: 'center', margin: 0 }}>Сагсанд нэмээд төлбөрийн хуудас руу шилжинэ. Хэвлэхийн өмнө загварыг тантай баталгаажуулна.</p>
           </div>
         </div>
       </div>

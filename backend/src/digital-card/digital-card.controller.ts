@@ -67,6 +67,8 @@ export class DigitalCardController {
   @Get('digital-card/my')
   @UseGuards(JwtAuthGuard)
   async getMyCard(@Request() req: any) {
+    // Төлбөр нь орсон жилийн эрхийн захиалга байвал эрхийг идэвхжүүлнэ
+    await this.svc.syncPaidYearly(req.user.id).catch(() => 0);
     const card = await this.svc.getByUser(req.user.id);
     const sub = await this.svc.getSubscriptionStatus(req.user.id);
     const settings = await this.svc.getQrSettings();
@@ -117,8 +119,11 @@ export class DigitalCardController {
 
   @Post('digital-card/subscribe')
   @UseGuards(JwtAuthGuard)
-  async subscribe(@Request() req: any, @Body() body: { payment_id?: string }) {
-    return this.svc.activateSubscription(req.user.id, body.payment_id);
+  async subscribe(@Request() req: any) {
+    // SECURITY: өмнө нь төлбөргүйгээр жилийн эрх идэвхждэг байсан.
+    // Одоо захиалга үүсгэж төлбөрийн хуудас руу явуулна; төлбөр орсны дараа /digital-card/my эрхийг идэвхжүүлнэ.
+    const r = await this.svc.startYearlyPayment(req.user);
+    return { ...r, pay_url: `/checkout/pay?orderId=${r.order_id}&amount=${r.amount}&desc=${encodeURIComponent(r.description)}` };
   }
 
   // ══════════════════════════════════════

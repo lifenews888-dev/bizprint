@@ -543,17 +543,15 @@ function CheckoutInner() {
               <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#92400E' }}>💵 Бэлэн төлбөр</p>
               <p style={{ fontSize: 13, color: '#92400E', margin: '0 0 16px' }}>Хүргэлтийн үед бэлэн мөнгөөр төлнө</p>
               {paymentStatus !== 'paid' && paymentData?.invoice_code && (
-                <button onClick={async () => {
-                  try {
-                    await apiFetch<any>(`/payment/confirm/${paymentData.invoice_code}`, { method: 'POST' })
-                    setPaymentStatus('paid')
-                    setTimeout(() => onOrderSuccess(), 1500)
-                  } catch (e: any) { alert(e.message) }
+                <button onClick={() => {
+                  // Бэлэн төлбөрийг хүргэлтийн үед курьер/админ баталгаажуулна (POST /payment/confirm — зөвхөн админ).
+                  // Хэрэглэгч энд зөвхөн захиалгаа баталгаажуулна; төлбөр «хүлээгдэж буй» хэвээр үлдэнэ.
+                  onOrderSuccess()
                 }} style={{
                   width: '100%', padding: '14px', background: '#059669', color: '#fff', border: 'none',
                   borderRadius: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer',
                 }}>
-                  ✅ Бэлэн мөнгө төлсөн — Баталгаажуулах
+                  ✅ Захиалга баталгаажуулах — хүргэлтээр бэлнээр төлнө
                 </button>
               )}
             </div>

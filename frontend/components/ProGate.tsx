@@ -35,6 +35,8 @@ function getUserPlan(snapshot: string | null): string | null {
   if (snapshot === null) return null
   try {
     const user = JSON.parse(snapshot || '{}') as Record<string, unknown>
+    // Админ бүх боломжийг шалгаж, хэрэглэгчдэд тусалж чаддаг байх ёстой
+    if (user.role === 'admin' || user.role === 'superadmin') return 'business'
     return String(user.subscription_plan || user.plan || 'free')
   } catch {
     return 'free'
