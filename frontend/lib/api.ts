@@ -1,4 +1,4 @@
-import { clearAuthSession } from '@/lib/auth-session'
+import { clearAuthSession, storeAuthSession } from '@/lib/auth-session'
 
 /**
  * BizPrint API Client — бүх API дуудалтын нэг эх сурвалж.
@@ -52,11 +52,52 @@ export function getToken(): string | null {
   )
 }
 
+/* ── Токен сунгах: access token 15 минут; refresh token-оор автоматаар шинэчилнэ ── */
+let refreshing: Promise<boolean> | null = null
+
+function tokenExpiresSoon(token: string | null): boolean {
+  if (!token) return false
+  try {
+    const p = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof p.exp === 'number' && p.exp * 1000 < Date.now() + 30_000
+  } catch { return false }
+}
+
+/** Нэг зэрэг олон хүсэлт 401 авсан ч refresh-ийг ганц л удаа дуудна */
+export function refreshSession(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false)
+  const rt = localStorage.getItem('refresh_token')
+  if (!rt) return Promise.resolve(false)
+  if (!refreshing) {
+    refreshing = fetch(`${API_URL}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: rt }),
+    })
+      .then(async (r) => {
+        // Өөр таб аль хэдийн сунгасан бол (refresh token эргэлт) шинэ токеныг ашиглана
+        if (!r.ok) return localStorage.getItem('refresh_token') !== rt && !!getToken()
+        const data = await r.json()
+        if (!data?.access_token) return false
+        storeAuthSession(data)
+        return true
+      })
+      .catch(() => false)
+      .finally(() => { setTimeout(() => { refreshing = null }, 0) })
+  }
+  return refreshing
+}
+
 export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {},
+  _retried = false,
 ): Promise<T> {
   const { auth = true, body, ...rest } = options
+  // Хугацаа нь дуусах гэж буй токеныг хүсэлтээс өмнө сунгана
+  if (auth && !_retried && typeof window !== 'undefined' && tokenExpiresSoon(getToken())) {
+    await refreshSession()
+  }
   const token = getToken()
 
   const headers: Record<string, string> = {}
@@ -103,6 +144,10 @@ export async function apiFetch<T = unknown>(
     const errText = await res.text().catch(() => '')
     // auth: true (authenticated request) → token expired, logout + redirect
     if (auth && typeof window !== 'undefined') {
+      // Эхлээд refresh token-оор сунгаад нэг удаа дахин оролдоно
+      if (!_retried && await refreshSession()) {
+        return apiFetch<T>(path, options, true)
+      }
       clearAuthSession()
       window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`
       throw new Error('Нэвтрэлт дууссан байна')

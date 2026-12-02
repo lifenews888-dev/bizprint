@@ -27,6 +27,7 @@ const AUTH_COOKIE_KEYS = [
   'access_token',
   'token',
   'user_role',
+  'bp_session',
 ]
 
 function cookieAttributes(maxAge: number) {
@@ -56,7 +57,12 @@ export function storeAuthSession(session: AuthSession) {
 
   setCookie('access_token', session.access_token, maxAge)
   setCookie('token', session.access_token, maxAge)
-  if (session.user?.role) setCookie('user_role', session.user.role, maxAge)
+  // Refresh token байгаа үед middleware нэвтрэлтийн хуудас руу шилжүүлэхгүй (15 минут тутам гаргахгүй);
+  // access token-ыг apiFetch автоматаар сунгана.
+  const keep = 30 * 24 * 3600
+  const role = session.user?.role || (() => { try { return JSON.parse(localStorage.getItem('user') || '{}').role } catch { return '' } })()
+  if (role) setCookie('user_role', role, session.refresh_token || localStorage.getItem('refresh_token') ? keep : maxAge)
+  if (session.refresh_token || localStorage.getItem('refresh_token')) setCookie('bp_session', '1', keep)
 }
 
 export function clearAuthSession() {

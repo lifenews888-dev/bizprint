@@ -20,9 +20,12 @@ export function middleware(request: NextRequest) {
 
   if (!isProtected) return NextResponse.next()
 
+  // access token 15 минутын хугацаатай; refresh token-той сесс (bp_session) байвал хуудсыг нээж,
+  // хугацаа дууссан access token-ыг хөтөч дээр apiFetch автоматаар сунгана.
   const token =
     request.cookies.get('access_token')?.value ||
-    request.cookies.get('token')?.value
+    request.cookies.get('token')?.value ||
+    request.cookies.get('bp_session')?.value
 
   if (!token) {
     const loginUrl = request.nextUrl.clone()
