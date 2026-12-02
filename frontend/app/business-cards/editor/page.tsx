@@ -1777,7 +1777,7 @@ function EditorInner() {
             }}>
               {ordering ? 'Захиалж байна...' : `Төлж захиалах — ₮${pricing.data ? fmt(pricing.data.total_price) : '...'}`}
             </button>
-            <p style={{ fontSize: 10, color: '#9CA3AF', textAlign: 'center', margin: 0 }}>Сагсанд нэмээд төлбөрийн хуудас руу шилжинэ. Хэвлэхийн өмнө загварыг тантай баталгаажуулна.</p>
+            <p style={{ fontSize: 10, color: '#9CA3AF', textAlign: 'center', margin: 0 }}>Сагсанд нэмээд төлбөр рүү шилжинэ. Хэвлэлийн файлаа «Захиалгууд» хэсгээс татаж аваарай — захиалга дууссанаас хойш 60 хоногийн дараа устгагдана.</p>
           </div>
         </div>
       </div>

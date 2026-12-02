@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, API_URL } from '@/lib/api'
 import { toast } from 'sonner'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
@@ -40,7 +40,7 @@ type Tab = 'all' | 'active' | 'completed' | 'cancelled'
 
 interface OrderItem {
   id: string
-  specs?: { product_name?: string }
+  specs?: { product_name?: string; business_card?: { print_file_url?: string | null } }
   product_id?: string
   quantity: number
   unit_price?: number | string
@@ -136,6 +136,11 @@ export default function OrdersPage() {
         </button>
       </div>
 
+      <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 12, padding: '12px 16px', marginBottom: 16, fontSize: 13, lineHeight: 1.6, color: '#92400E' }}>
+        📁 <b>Хэвлэлийн файлаа татаж аваарай.</b> Эх бэлтгэл, хэвлэлийн файл захиалга дууссанаас хойш {RETENTION_DAYS} хоногийн дараа системээс устгагдана.
+        Захиалгын түүх, дизайны мэдээлэл хадгалагдсаар байх тул дахин хэвлүүлэх бол бидэнд хэлэхэд болно.
+      </div>
+
       <div style={{ display: 'flex', gap: 4, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
         {([{ key: 'all', label: 'Бүгд' }, { key: 'active', label: 'Идэвхтэй' }, { key: 'completed', label: 'Дууссан' }, { key: 'cancelled', label: 'Цуцлагдсан' }] as { key: Tab; label: string }[]).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)} style={{ background: 'none', border: 'none', padding: '10px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: tab === t.key ? O : 'var(--text3)', borderBottom: tab === t.key ? `2px solid ${O}` : '2px solid transparent', marginBottom: -1 }}>
@@ -187,12 +192,19 @@ export default function OrdersPage() {
                         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text3)', marginBottom: 6 }}>Барааны жагсаалт:</div>
                         {orderItems.map(item => (
                           <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
-                            <span>{item.specs?.product_name || item.product_id?.slice(0, 8)}</span>
+                            <span>
+                              {item.specs?.product_name || item.product_id?.slice(0, 8)}
+                              {item.specs?.business_card?.print_file_url && (
+                                <a href={item.specs.business_card.print_file_url} target="_blank" rel="noreferrer" download style={{ marginLeft: 8, color: O, fontWeight: 600 }}>⬇ Хэвлэлийн PDF</a>
+                              )}
+                            </span>
                             <span style={{ fontWeight: 600 }}>{item.quantity}ш × ₮{Number(item.unit_price).toLocaleString()}</span>
                           </div>
                         ))}
                       </div>
                     )}
+
+                    <OrderFiles orderId={o.id} />
 
                     <ZoomSection order={o} onUpdate={(updated) => setOrders(prev => prev.map(ord => ord.id === updated.id ? { ...ord, ...updated } : ord))} />
 
@@ -290,4 +302,38 @@ function ZoomSection({ order, onUpdate }: { order: CustomerOrder; onUpdate: (o: 
 
 function ActionButton({ label, color, onClick }: { label: string; color: string; onClick: () => void }) {
   return <button onClick={(e) => { e.stopPropagation(); onClick() }} style={{ background: `${color}15`, color, border: `1px solid ${color}30`, borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' }}>{label}</button>
+}
+
+/** Хэвлэлийн файл хадгалах хугацаа (backend FILE_RETENTION_DAYS-тэй ижил) */
+const RETENTION_DAYS = 60
+const DELETED_MARK = 'хадгалах хугацаа дууссан'
+
+type OrderFile = { id: string; filename: string; path: string; created_at: string; notes?: string | null }
+
+/** Захиалгын файлууд: татах холбоос; хугацаа дууссан файлыг «устгагдсан» гэж харуулна. */
+function OrderFiles({ orderId }: { orderId: string }) {
+  const [files, setFiles] = useState<OrderFile[] | null>(null)
+  useEffect(() => {
+    apiFetch<OrderFile[] | { files?: OrderFile[] }>(`/orders/${orderId}/files`)
+      .then((d) => setFiles(Array.isArray(d) ? d : d?.files || []))
+      .catch(() => setFiles([]))
+  }, [orderId])
+  if (!files?.length) return null
+  const href = (p: string) => (p.startsWith('http') ? p : `${API_URL}${p.startsWith('/') ? '' : '/'}${p}`)
+  return (
+    <div style={{ marginTop: 10, marginBottom: 10 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text3)', marginBottom: 6 }}>Файлууд</div>
+      {files.map((f) => {
+        const gone = String(f.notes || '').includes(DELETED_MARK)
+        return (
+          <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.filename}</span>
+            {gone
+              ? <span style={{ color: 'var(--text3)', whiteSpace: 'nowrap' }}>Хугацаа дуусч устгагдсан</span>
+              : <a href={href(f.path)} target="_blank" rel="noreferrer" download style={{ color: O, fontWeight: 600, whiteSpace: 'nowrap' }}>⬇ Татах</a>}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
