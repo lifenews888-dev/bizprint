@@ -219,7 +219,7 @@ export default function BulkImagesPage() {
             style={{
               marginLeft: 'auto',
               padding: '8px 20px',
-              background: uploading ? '#9CA3AF' : '#FF6B00',
+              background: uploading ? '#9CA3AF' : '#0B57D0',
               color: '#fff', border: 'none', borderRadius: 8,
               fontSize: 13, fontWeight: 600, cursor: uploading ? 'wait' : 'pointer',
             }}>
@@ -248,7 +248,7 @@ export default function BulkImagesPage() {
                   </div>
                 )}
                 {item.status === 'uploading' && (
-                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(255,107,0,0.8)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12 }}>
+                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(11,87,208,0.8)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12 }}>
                     Uploading…
                   </div>
                 )}

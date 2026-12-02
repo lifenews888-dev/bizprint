@@ -3,9 +3,10 @@ import {
   RefreshCw, Cog, Package, LayoutGrid, Users, UserSearch,
   LifeBuoy, Building2, Wallet, CreditCard, Image, FileText,
   Settings, Edit3, Mail, Ticket, Archive, BarChart2,
-  MessageCircle, Server, Shield, TrendingUp, Link, DollarSign,
-  BookOpen, CreditCard as CreditCardIcon, ExternalLink, LogOut,
-  PanelTop, GalleryHorizontalEnd, Bot, Newspaper, KeyRound,
+  MessageCircle, Server, Link, DollarSign, BookOpen, ExternalLink, LogOut,
+  PanelTop, GalleryHorizontalEnd, Bot, Newspaper, KeyRound, Inbox, Timer,
+  Gauge, Layers, FileSpreadsheet, Palette, Star, Briefcase, Sparkles, Target,
+  Receipt, SlidersHorizontal, IdCard,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -13,6 +14,8 @@ export interface AdminNavItem {
   label: string
   href: string
   icon: LucideIcon
+  /** Товч тайлбар (хайлт, tooltip) */
+  hint?: string
 }
 
 export interface AdminNavGroup {
@@ -20,102 +23,130 @@ export interface AdminNavGroup {
   items: AdminNavItem[]
 }
 
-export const SUPERADMIN_NAV: AdminNavGroup[] = [
-  {
-    section: 'Систем (SA)',
-    items: [
-      { label: 'System Control', href: '/admin/system', icon: Server },
-      { label: 'Vendor Tier', href: '/admin/vendors', icon: Shield },
-      { label: 'Ашиг тайлан', href: '/admin/reports', icon: TrendingUp },
-      { label: 'API Webhooks', href: '/admin/webhooks', icon: Link },
-      { label: 'Систем тохиргоо', href: '/admin/settings', icon: Settings },
-    ],
-  },
-]
-
+/*
+ * Админы цэс — ажлын урсгалаар: захиалга ирэх → үнэ, эх бэлтгэл → үйлдвэрлэл → санхүү.
+ * Нэг хуудас нэг л газар байна. Бүх нэр монголоор.
+ */
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
-    section: 'Хяналт',
+    section: 'Самбар',
     items: [
-      { label: 'Dashboard', href: '/admin', icon: Home },
-      { label: 'Тайлан', href: '/admin/reports', icon: BarChart3 },
-      { label: 'Маркетинг', href: '/admin/marketing', icon: Megaphone },
-      { label: 'Имэйл маркетинг', href: '/admin/email-marketing', icon: Mail },
+      { label: 'Нүүр самбар', href: '/admin', icon: Home, hint: 'Өнөөдрийн байдал' },
     ],
   },
   {
-    section: 'Захиалга & Workflow',
+    section: 'Захиалга',
     items: [
       { label: 'Захиалгууд', href: '/admin/orders', icon: ClipboardList },
-      { label: 'Дизайн хүсэлт', href: '/admin/design-requests', icon: Pencil },
+      { label: 'Үнийн санал хүсэлт', href: '/admin/inquiries', icon: Inbox, hint: 'Сайтаас ирсэн хүсэлт' },
       { label: 'Эх бэлтгэлийн захиалга', href: '/admin/design-briefs', icon: Edit3 },
-      { label: 'Үнийн санал', href: '/admin/pricing-rules', icon: Calculator },
-      { label: 'Workflow', href: '/admin/workflow', icon: RefreshCw },
-      { label: 'Тоног төхөөрөмж', href: '/admin/machines', icon: Cog },
+      { label: 'Дизайны хүсэлт', href: '/admin/design-requests', icon: Pencil },
+      { label: 'Ажлын урсгал', href: '/admin/workflow', icon: RefreshCw },
+      { label: 'Хариу өгөх хугацаа', href: '/admin/inquiries/sla', icon: Timer, hint: 'SLA' },
     ],
   },
   {
-    section: 'Бүтээгдэхүүн & Үнэ',
+    section: 'Үйлдвэрлэл',
+    items: [
+      { label: 'Үйлдвэр, түнш', href: '/admin/vendors', icon: Building2 },
+      { label: 'Тоног төхөөрөмж', href: '/admin/machines', icon: Cog },
+      { label: 'Хүчин чадал', href: '/admin/capacity', icon: Gauge },
+      { label: 'Материал', href: '/admin/materials', icon: Layers },
+      { label: 'Цаасны төрөл', href: '/admin/paper-types', icon: FileText },
+    ],
+  },
+  {
+    section: 'Бүтээгдэхүүн, үнэ',
     items: [
       { label: 'Бүтээгдэхүүн', href: '/admin/products', icon: Package },
-      { label: 'Үнийн удирдлага', href: '/admin/product-pricing', icon: DollarSign },
-      { label: 'Үнийн каталог', href: '/admin/pricing-catalog', icon: BookOpen },
-      { label: 'Нэрийн хуудас', href: '/admin/business-cards', icon: CreditCardIcon },
       { label: 'Ангилал', href: '/admin/categories', icon: LayoutGrid },
+      { label: 'Үнийн каталог', href: '/admin/pricing-catalog', icon: BookOpen, hint: 'Албан үнийн жагсаалт' },
+      { label: 'Барааны үнэ', href: '/admin/product-pricing', icon: DollarSign },
+      { label: 'Үнийн дүрэм', href: '/admin/pricing-rules', icon: Calculator },
+      { label: 'Тооцоолуурын тохиргоо', href: '/admin/quote-config', icon: SlidersHorizontal },
+      { label: 'Нэрийн хуудасны загвар', href: '/admin/business-cards', icon: IdCard },
+      { label: 'Загвар сан', href: '/admin/templates', icon: Palette },
+      { label: 'Excel-ээр оруулах', href: '/admin/import', icon: FileSpreadsheet },
     ],
   },
   {
-    section: 'Хэрэглэгч & Партнер',
+    section: 'Харилцагч',
     items: [
       { label: 'Хэрэглэгчид', href: '/admin/users', icon: Users },
-      { label: 'CRM', href: '/admin/customers', icon: UserSearch },
-      { label: 'Тикет', href: '/admin/support', icon: LifeBuoy },
-      { label: 'Vendors', href: '/admin/vendors', icon: Building2 },
+      { label: 'Харилцагчийн удирдлага', href: '/admin/customers', icon: UserSearch, hint: 'CRM' },
+      { label: 'Байгууллага (B2B)', href: '/admin/b2b', icon: Briefcase },
+      { label: 'Бүтээгчид', href: '/admin/creators', icon: Sparkles },
+      { label: 'Сэтгэгдэл', href: '/admin/reviews', icon: Star },
+      { label: 'Тусламжийн хүсэлт', href: '/admin/support', icon: LifeBuoy },
+    ],
+  },
+  {
+    section: 'Борлуулалт, маркетинг',
+    items: [
+      { label: 'Маркетинг', href: '/admin/marketing', icon: Megaphone },
+      { label: 'Имэйл маркетинг', href: '/admin/email-marketing', icon: Mail },
+      { label: 'Кампанит ажил', href: '/admin/campaigns', icon: Target },
+      { label: 'Урилга', href: '/admin/invitations', icon: Mail },
+      { label: 'Эрх, багц', href: '/admin/subscriptions', icon: Ticket },
+      { label: 'Багцын төрөл', href: '/admin/subscription-plans', icon: Archive },
     ],
   },
   {
     section: 'Санхүү',
     items: [
-      { label: 'Commission', href: '/admin/commission', icon: Wallet },
-      { label: 'Wallet хүсэлт', href: '/admin/wallet-requests', icon: CreditCard },
+      { label: 'Тайлан', href: '/admin/reports', icon: BarChart3 },
+      { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
+      { label: 'Шимтгэл', href: '/admin/commission', icon: Wallet },
+      { label: 'Шимтгэлийн тооцоо', href: '/admin/commission/payouts', icon: Receipt },
+      { label: 'Хэтэвчний хүсэлт', href: '/admin/wallet-requests', icon: CreditCard },
     ],
   },
   {
-    section: 'Контент & CMS',
+    section: 'Сайтын контент',
     items: [
-      { label: 'Hero Slider', href: '/admin/hero-slides', icon: Image },
+      { label: 'Нүүрний слайд', href: '/admin/hero-slides', icon: Image },
       { label: 'Баннер', href: '/admin/banners', icon: Image },
       { label: 'Хуудсууд', href: '/admin/pages', icon: FileText },
-      { label: 'Мэдээ & Нийтлэл', href: '/admin/posts', icon: Newspaper },
-      { label: 'Тохиргоо', href: '/admin/settings', icon: Settings },
-      { label: 'CMS / Меню', href: '/admin/cms', icon: Edit3 },
-      { label: 'Mega Menu Builder', href: '/admin/mega-menu', icon: PanelTop },
+      { label: 'Мэдээ, нийтлэл', href: '/admin/posts', icon: Newspaper },
+      { label: 'Цэс', href: '/admin/cms', icon: Edit3 },
+      { label: 'Том цэс (mega menu)', href: '/admin/mega-menu', icon: PanelTop },
       { label: 'Галерей', href: '/admin/gallery', icon: GalleryHorizontalEnd },
-    ],
-  },
-  {
-    section: 'Дижитал платформ',
-    items: [
-      { label: 'Урилгууд', href: '/admin/invitations', icon: Mail },
-      { label: 'Эрх & Багц', href: '/admin/subscriptions', icon: Ticket },
-      { label: 'Багцын удирдлага', href: '/admin/subscription-plans', icon: Archive },
-      { label: 'Үнийн удирдлага', href: '/admin/product-pricing', icon: DollarSign },
-      { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
     ],
   },
   {
     section: 'Харилцаа',
     items: [
-      { label: 'Chat', href: '/admin/chat', icon: MessageCircle },
+      { label: 'Чат', href: '/admin/chat', icon: MessageCircle },
       { label: 'Чатбот холболт', href: '/admin/chatbot', icon: Bot },
     ],
   },
   {
-    section: 'Миний бүртгэл',
+    section: 'Тохиргоо',
     items: [
-      { label: 'Нууц үг солих', href: '/admin/account/password', icon: KeyRound },
+      { label: 'Ерөнхий тохиргоо', href: '/admin/settings', icon: Settings },
     ],
   },
 ]
 
-export { ExternalLink, LogOut }
+/** Зөвхөн супер админд: систем, интеграц */
+export const SUPERADMIN_NAV: AdminNavGroup[] = [
+  {
+    section: 'Систем',
+    items: [
+      { label: 'Системийн хяналт', href: '/admin/system', icon: Server },
+      { label: 'Интеграц, webhook', href: '/admin/webhooks', icon: Link },
+    ],
+  },
+]
+
+/** Хамгийн урт таарсан холбоос идэвхтэй (ж: /admin/commission/payouts нь «Шимтгэл»-ийг идэвхжүүлэхгүй) */
+export function activeHref(path: string, groups: AdminNavGroup[]): string | null {
+  let best: string | null = null
+  for (const g of groups) for (const it of g.items) {
+    const hit = it.href === '/admin' ? path === '/admin' : path === it.href || path.startsWith(it.href + '/')
+    if (hit && (!best || it.href.length > best.length)) best = it.href
+  }
+  return best
+}
+
+export { ExternalLink, LogOut, KeyRound }

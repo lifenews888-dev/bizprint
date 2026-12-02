@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 const STATUS_COLOR: Record<string, string> = {
   draft: '#94A3B8', quotation_sent: '#F59E0B', confirmed: '#3B82F6',
   pending_file: '#8B5CF6', file_review: '#06B6D4', file_rejected: '#EF4444',
-  on_hold: '#F97316', in_production: '#EC4899', finishing: '#8B5CF6',
+  on_hold: '#2563EB', in_production: '#EC4899', finishing: '#8B5CF6',
   partially_dispatched: '#6366F1', dispatched: '#6366F1', delivered: '#10B981',
   completed: '#059669', cancelled: '#EF4444',
 }
@@ -128,6 +128,19 @@ export default function AdminOrdersPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // Нүүр самбараас ?status=…, ?id=… холбоосоор ирэхэд шүүлтүүр, дэлгэрэнгүйг нээнэ
+  const [deepId, setDeepId] = useState<string | null>(null)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search)
+    if (p.get('status')) setFilter(p.get('status') as string)
+    if (p.get('id')) setDeepId(p.get('id'))
+  }, [])
+  useEffect(() => {
+    if (!deepId || !orders.length) return
+    const o = orders.find((x) => x.id === deepId)
+    if (o) { setDeepId(null); openDetail(o) }
+  }, [deepId, orders]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live updates: admin sees every order change as it happens (vendor
   // advances production, courier marks delivered, payment confirmed).
@@ -264,7 +277,7 @@ export default function AdminOrdersPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-5">
           {[
             { label: 'Нийт захиалга', value: kpi.total_orders, color: '#64748B', icon: '📋' },
-            { label: 'Нийт орлого', value: `₮${fmt(kpi.total_revenue)}`, color: '#FF6B00', icon: '💰' },
+            { label: 'Нийт орлого', value: `₮${fmt(kpi.total_revenue)}`, color: '#0B57D0', icon: '💰' },
             { label: 'Хүлээгдэж буй', value: `${kpi.pending?.count || 0}`, sub: `₮${fmt(kpi.pending?.value || 0)}`, color: '#F59E0B', icon: '⏳' },
             { label: 'Үйлдвэрлэлд', value: `${kpi.production?.count || 0}`, sub: `₮${fmt(kpi.production?.value || 0)}`, color: '#EC4899', icon: '🏭' },
             { label: 'Дууссан', value: `${kpi.completed?.count || 0}`, sub: `₮${fmt(kpi.completed?.value || 0)}`, color: '#059669', icon: '✅' },
@@ -376,7 +389,7 @@ export default function AdminOrdersPage() {
                     )}
                   </td>
                   <td style={{ padding: '8px 12px', color: 'var(--text2)' }}>{o.quantity || '—'}</td>
-                  <td style={{ padding: '8px 12px', color: '#FF6B00', fontWeight: 600, whiteSpace: 'nowrap' }}>₮{fmt(Number(o.total_price || 0))}</td>
+                  <td style={{ padding: '8px 12px', color: '#0B57D0', fontWeight: 600, whiteSpace: 'nowrap' }}>₮{fmt(Number(o.total_price || 0))}</td>
                   <td style={{ padding: '8px 12px' }}>
                     <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 99, background: stColor(o.status) + '18', color: stColor(o.status), fontWeight: 600 }}>
                       {stLabel(o.status)}
@@ -423,7 +436,7 @@ export default function AdminOrdersPage() {
                   </div>
                   <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{detail.product_name || 'Захиалга'}</div>
                   <div style={{ fontSize: 13, color: 'var(--text2)' }}>
-                    {detail.customer_name || detail.customer_email || '—'} · {detail.quantity || 0}ш · <span style={{ color: '#FF6B00', fontWeight: 600 }}>₮{fmt(Number(detail.total_price || 0))}</span>
+                    {detail.customer_name || detail.customer_email || '—'} · {detail.quantity || 0}ш · <span style={{ color: '#0B57D0', fontWeight: 600 }}>₮{fmt(Number(detail.total_price || 0))}</span>
                   </div>
                 </div>
                 <button onClick={() => setDetail(null)} style={{ background: 'var(--surface2)', border: '1px solid var(--border)', color: 'var(--text2)', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>

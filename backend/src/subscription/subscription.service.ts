@@ -278,6 +278,13 @@ export class SubscriptionService {
     return this.pricingRepo.findOne({ where: { id } });
   }
 
+  async deleteProductPricing(id: string) {
+    const p = await this.pricingRepo.findOne({ where: { id } });
+    if (!p) throw new NotFoundException('Бүтээгдэхүүний үнэ олдсонгүй');
+    await this.pricingRepo.delete(id);
+    return { deleted: true };
+  }
+
   async toggleProductPricing(id: string) {
     const p = await this.pricingRepo.findOne({ where: { id } });
     if (!p) throw new NotFoundException('Бүтээгдэхүүний үнэ олдсонгүй');

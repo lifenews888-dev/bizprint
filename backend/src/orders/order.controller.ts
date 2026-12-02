@@ -52,19 +52,19 @@ export class OrdersController {
    * ═══════════════════════════════════════ */
 
   @Get('ops/summary')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
   getKpiSummary() {
     return this.ops.getKpiSummary();
   }
 
   @Get('ops/alerts')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
   getAlerts() {
     return this.ops.getAlerts();
   }
 
   @Post('ops/sla-check')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
   checkSla() {
     return this.ops.checkSla();
   }

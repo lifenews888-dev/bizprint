@@ -41,7 +41,7 @@ function sevClass(severity: Severity): string {
     case "critical":
       return "bg-red-50 text-red-700 border-red-200"
     case "high":
-      return "bg-orange-50 text-orange-700 border-orange-200"
+      return "bg-blue-50 text-blue-700 border-blue-200"
     case "medium":
       return "bg-amber-50 text-amber-700 border-amber-200"
     default:

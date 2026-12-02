@@ -23,7 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="admin-theme flex min-h-screen bg-background text-foreground">
       <AdminSidebar
         user={user}
         collapsed={collapsed}

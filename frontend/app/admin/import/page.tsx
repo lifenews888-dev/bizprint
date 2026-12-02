@@ -69,22 +69,22 @@ export default function AdminImportPage() {
           onDrop={e => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) handleUpload(f) }}
           onClick={() => inputRef.current?.click()}
           style={{
-            border: `2px dashed ${dragging ? '#FF6B00' : 'var(--border)'}`,
+            border: `2px dashed ${dragging ? '#0B57D0' : 'var(--border)'}`,
             borderRadius: 16, padding: '60px 40px', textAlign: 'center',
             cursor: 'pointer', transition: 'all 0.2s',
-            background: dragging ? 'rgba(255,107,0,0.05)' : 'var(--surface)',
+            background: dragging ? 'rgba(11,87,208,0.05)' : 'var(--surface)',
           }}
         >
           <input ref={inputRef} type="file" accept=".xlsx" onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }} style={{ display: 'none' }} />
           {loading ? (
             <div>
-              <div style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: '#FF6B00', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 16px' }} />
+              <div style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: '#0B57D0', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 16px' }} />
               <p style={{ fontSize: 15, color: 'var(--text2)' }}>Оруулж байна...</p>
               <p style={{ fontSize: 12, color: 'var(--text4)' }}>{file?.name}</p>
             </div>
           ) : (
             <div>
-              <Upload className="w-10 h-10 mx-auto mb-3" style={{ color: '#FF6B00' }} />
+              <Upload className="w-10 h-10 mx-auto mb-3" style={{ color: '#0B57D0' }} />
               <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>Excel файл чирж оруулах</p>
               <p style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4 }}>эсвэл энд дарж сонгох (.xlsx, max 10MB)</p>
             </div>
@@ -143,7 +143,7 @@ export default function AdminImportPage() {
                         <td style={{ padding: '10px 12px', color: 'var(--text)' }}>{p.name}</td>
                         <td style={{ padding: '10px 12px', color: 'var(--text2)' }}>{p.category}</td>
                         <td style={{ padding: '10px 12px' }}>
-                          <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: p.product_type === 'shop' ? 'rgba(255,107,0,0.1)' : p.product_type === 'signage' ? 'rgba(139,92,246,0.1)' : 'rgba(59,130,246,0.1)', color: p.product_type === 'shop' ? '#FF6B00' : p.product_type === 'signage' ? '#8B5CF6' : '#3B82F6' }}>
+                          <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, background: p.product_type === 'shop' ? 'rgba(11,87,208,0.1)' : p.product_type === 'signage' ? 'rgba(139,92,246,0.1)' : 'rgba(59,130,246,0.1)', color: p.product_type === 'shop' ? '#0B57D0' : p.product_type === 'signage' ? '#8B5CF6' : '#3B82F6' }}>
                             {p.product_type}
                           </span>
                         </td>
@@ -176,7 +176,7 @@ export default function AdminImportPage() {
           )}
 
           {/* Reset button */}
-          <button onClick={reset} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', borderRadius: 10, background: '#FF6B00', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
+          <button onClick={reset} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 20px', borderRadius: 10, background: '#0B57D0', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>
             <RotateCcw className="w-4 h-4" /> Шинэ файл оруулах
           </button>
         </div>

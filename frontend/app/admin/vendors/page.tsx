@@ -118,7 +118,7 @@ function MultiSelect({ options, selected, onChange, label }: { options: { value:
             <button key={o.value} type="button"
               onClick={() => onChange(active ? selected.filter(v => v !== o.value) : [...selected, o.value])}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
-                active ? 'bg-[#FF6B00] text-white border-[#FF6B00]' : 'bg-white text-[#555] border-[#E5E7EB] hover:border-[#FF6B00]'
+                active ? 'bg-[#0B57D0] text-white border-[#0B57D0]' : 'bg-white text-[#555] border-[#E5E7EB] hover:border-[#0B57D0]'
               }`}>
               {o.label}
             </button>
@@ -401,10 +401,10 @@ export default function AdminVendorsPage() {
         </div>
         <div className="flex gap-2">
           <button onClick={refreshAllTiers} disabled={refreshing}
-            className="px-3 py-2 text-xs font-semibold bg-white border border-[#E5E7EB] rounded-lg hover:border-[#FF6B00] transition-colors">
+            className="px-3 py-2 text-xs font-semibold bg-white border border-[#E5E7EB] rounded-lg hover:border-[#0B57D0] transition-colors">
             {refreshing ? '⏳' : '🔄'} Tier шинэчлэх
           </button>
-          <button onClick={openNew} className="px-4 py-2 text-xs font-bold bg-[#FF6B00] text-white rounded-lg hover:bg-[#E55D00] transition-colors">
+          <button onClick={openNew} className="px-4 py-2 text-xs font-bold bg-[#0B57D0] text-white rounded-lg hover:bg-[#0842A0] transition-colors">
             + Шинэ vendor
           </button>
         </div>
@@ -441,11 +441,11 @@ export default function AdminVendorsPage() {
       {/* Page tabs: Vendors | Capacity */}
       <div className="flex gap-1 mb-5">
         <button onClick={() => setPageTab('vendors')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${pageTab === 'vendors' ? 'bg-[#FF6B00] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#FF6B00]'}`}>
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${pageTab === 'vendors' ? 'bg-[#0B57D0] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#0B57D0]'}`}>
           🏭 Vendor жагсаалт ({vendors.length})
         </button>
         <button onClick={() => setPageTab('capacity')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${pageTab === 'capacity' ? 'bg-[#FF6B00] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#FF6B00]'}`}>
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${pageTab === 'capacity' ? 'bg-[#0B57D0] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#0B57D0]'}`}>
           📊 Хүчин чадлын хяналт
         </button>
       </div>
@@ -462,7 +462,7 @@ export default function AdminVendorsPage() {
                 </div>
                 <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div><div className="text-xs text-[#888] mb-1">Нийт хүчин чадал</div><div className="text-xl font-extrabold text-[#111]">{fmt(capacityOverview.total_capacity)}</div></div>
-                  <div><div className="text-xs text-[#888] mb-1">Ашиглагдаж буй</div><div className="text-xl font-extrabold text-[#FF6B00]">{fmt(capacityOverview.used_capacity)}</div></div>
+                  <div><div className="text-xs text-[#888] mb-1">Ашиглагдаж буй</div><div className="text-xl font-extrabold text-[#0B57D0]">{fmt(capacityOverview.used_capacity)}</div></div>
                   <div><div className="text-xs text-[#888] mb-1">Чөлөөтэй</div><div className="text-xl font-extrabold text-emerald-600">{fmt(capacityOverview.remaining_capacity)}</div></div>
                   <div><div className="text-xs text-[#888] mb-1">Бүтээгдэхүүн</div><div className="text-xl font-extrabold text-[#111]">{capacityOverview.product_count}</div></div>
                 </div>
@@ -591,7 +591,7 @@ export default function AdminVendorsPage() {
                     <div className="text-[11px] text-[#888]">{v.contact_email}</div>
                   </div>
                 </div>
-                <button onClick={e => { e.stopPropagation(); openEdit(v) }} className="text-[11px] text-[#FF6B00] font-medium hover:underline flex-shrink-0">Засах</button>
+                <button onClick={e => { e.stopPropagation(); openEdit(v) }} className="text-[11px] text-[#0B57D0] font-medium hover:underline flex-shrink-0">Засах</button>
               </div>
               <div className="px-4 pb-2 flex flex-wrap gap-1">
                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded" style={{ background: ct.bg, color: ct.color }}>{ct.label}</span>
@@ -652,7 +652,7 @@ export default function AdminVendorsPage() {
             <div className="px-6 pt-3 pb-2 flex gap-1 flex-shrink-0">
               {STEPS.map((s, i) => (
                 <button key={i} onClick={() => setFormStep(i)}
-                  className={`flex-1 h-1 rounded-full transition-colors ${i <= formStep ? 'bg-[#FF6B00]' : 'bg-[#E5E7EB]'}`} />
+                  className={`flex-1 h-1 rounded-full transition-colors ${i <= formStep ? 'bg-[#0B57D0]' : 'bg-[#E5E7EB]'}`} />
               ))}
             </div>
 
@@ -665,42 +665,42 @@ export default function AdminVendorsPage() {
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Компанийн нэр *</label>
                       <input value={f('company_name')} onChange={e => set('company_name', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" placeholder="Нэр" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" placeholder="Нэр" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Холбоо барих нэр</label>
                       <input value={f('contact_name')} onChange={e => set('contact_name', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" placeholder="Менежерийн нэр" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" placeholder="Менежерийн нэр" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">И-мэйл *</label>
                       <input type="email" value={f('contact_email')} onChange={e => set('contact_email', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" placeholder="email@company.mn" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" placeholder="email@company.mn" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Утас</label>
                       <input value={f('phone')} onChange={e => set('phone', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" placeholder="+976 ..." />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" placeholder="+976 ..." />
                     </div>
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Хаяг</label>
                     <input value={f('address')} onChange={e => set('address', e.target.value)}
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" placeholder="Байршил" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" placeholder="Байршил" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Vendor төрөл *</label>
                     <select value={f('vendor_type')} onChange={e => set('vendor_type', e.target.value)}
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                       {VENDOR_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Тайлбар</label>
                     <textarea value={f('description')} onChange={e => set('description', e.target.value)} rows={2}
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] resize-none transition-colors" placeholder="Товч тайлбар" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] resize-none transition-colors" placeholder="Товч тайлбар" />
                   </div>
                 </div>
               )}
@@ -712,11 +712,11 @@ export default function AdminVendorsPage() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-xs font-semibold text-[#555]">Хийж чадах бүтээгдэхүүнүүд *</label>
-                      <span className="text-[10px] text-[#FF6B00] font-bold">{selectedProducts.size} сонгосон</span>
+                      <span className="text-[10px] text-[#0B57D0] font-bold">{selectedProducts.size} сонгосон</span>
                     </div>
                     {/* Search */}
                     <input value={productSearch} onChange={e => setProductSearch(e.target.value)} placeholder="Бүтээгдэхүүн хайх..."
-                      className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-xs outline-none focus:border-[#FF6B00] mb-2 transition-colors placeholder:text-[#BBB]" />
+                      className="w-full px-3 py-2 border border-[#E5E7EB] rounded-lg text-xs outline-none focus:border-[#0B57D0] mb-2 transition-colors placeholder:text-[#BBB]" />
                     {/* Tree */}
                     <div className="border border-[#E5E7EB] rounded-xl max-h-[240px] overflow-y-auto">
                       {Object.entries(productsByCategory).length === 0 && (
@@ -739,7 +739,7 @@ export default function AdminVendorsPage() {
                               <span className="text-[10px] text-[#BBB] w-4 text-center">{expanded ? '▼' : '▶'}</span>
                               <button type="button" onClick={e => { e.stopPropagation(); toggleCategory(catName) }}
                                 className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] flex-shrink-0 ${
-                                  allSelected ? 'bg-[#FF6B00] border-[#FF6B00] text-white' : someSelected ? 'bg-orange-100 border-[#FF6B00]' : 'border-[#D1D5DB]'
+                                  allSelected ? 'bg-[#0B57D0] border-[#0B57D0] text-white' : someSelected ? 'bg-blue-100 border-[#0B57D0]' : 'border-[#D1D5DB]'
                                 }`}>
                                 {allSelected ? '✓' : someSelected ? '−' : ''}
                               </button>
@@ -753,10 +753,10 @@ export default function AdminVendorsPage() {
                                   const isSelected = selectedProducts.has(p.id)
                                   const cap = selectedProducts.get(p.id)
                                   return (
-                                    <div key={p.id} className={`rounded-lg mb-0.5 ${isSelected ? 'bg-orange-50/50' : ''}`}>
+                                    <div key={p.id} className={`rounded-lg mb-0.5 ${isSelected ? 'bg-blue-50/50' : ''}`}>
                                       <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-[#F8F8F8] rounded cursor-pointer">
                                         <input type="checkbox" checked={isSelected} onChange={() => toggleProduct(p.id)}
-                                          className="w-3.5 h-3.5 rounded accent-[#FF6B00]" />
+                                          className="w-3.5 h-3.5 rounded accent-[#0B57D0]" />
                                         <span className="text-xs text-[#333] flex-1">{p.name_mn || p.name}</span>
                                         {p.base_price > 0 && <span className="text-[10px] text-[#999]">₮{Number(p.base_price).toLocaleString()}</span>}
                                       </label>
@@ -766,7 +766,7 @@ export default function AdminVendorsPage() {
                                           <span className="text-[10px] text-[#999] flex-shrink-0">Чадал:</span>
                                           <input type="number" min={1} value={cap.daily_capacity}
                                             onChange={e => setProductCapacity(p.id, Math.max(1, Number(e.target.value)))}
-                                            className="w-20 px-1.5 py-0.5 border border-[#E5E7EB] rounded text-[11px] text-[#333] outline-none focus:border-[#FF6B00]"
+                                            className="w-20 px-1.5 py-0.5 border border-[#E5E7EB] rounded text-[11px] text-[#333] outline-none focus:border-[#0B57D0]"
                                             onClick={e => e.stopPropagation()} />
                                           <select value={cap.capacity_unit} onChange={e => setProductUnit(p.id, e.target.value)}
                                             className="px-1 py-0.5 border border-[#E5E7EB] rounded text-[10px] text-[#555] outline-none" style={{ appearance: 'auto' }}
@@ -796,7 +796,7 @@ export default function AdminVendorsPage() {
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Өдрийн хүчин чадал (ширхэг)</label>
                     <input type="number" value={f('capacity_per_day')} onChange={e => set('capacity_per_day', Number(e.target.value))}
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" min={1} />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" min={1} />
                     <div className="text-[10px] text-[#999] mt-1">
                       {f('capacity_per_day') >= 50000 ? '🏢 ENTERPRISE' : f('capacity_per_day') >= 10000 ? '🏭 LARGE' : f('capacity_per_day') >= 1000 ? '🔧 MEDIUM' : '🔨 SMALL'} tier
                     </div>
@@ -811,7 +811,7 @@ export default function AdminVendorsPage() {
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Үнийн зэрэглэл</label>
                       <select value={f('pricing_tier')} onChange={e => set('pricing_tier', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                         <option value="A">A — Premium (чанар өндөр, үнэ өндөр)</option>
                         <option value="B">B — Standard</option>
                         <option value="C">C — Budget (хямд)</option>
@@ -820,7 +820,7 @@ export default function AdminVendorsPage() {
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Яаралтай үнийн коэффициент</label>
                       <input type="number" step="0.1" min="1" max="3" value={f('rush_multiplier')} onChange={e => set('rush_multiplier', Number(e.target.value))}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" />
                       <div className="text-[10px] text-[#999] mt-1">Жишээ: 1.5 = Яаралтай үед 50% нэмэгдэнэ</div>
                     </div>
                   </div>
@@ -828,12 +828,12 @@ export default function AdminVendorsPage() {
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">BizPrint шимтгэл (%)</label>
                       <input type="number" step="0.5" min="0" max="50" value={f('commission_rate')} onChange={e => set('commission_rate', Number(e.target.value))}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Төлбөрийн нөхцөл</label>
                       <select value={f('payment_terms')} onChange={e => set('payment_terms', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                         <option value="7">7 хоног</option>
                         <option value="14">14 хоног</option>
                         <option value="30">30 хоног</option>
@@ -853,7 +853,7 @@ export default function AdminVendorsPage() {
                             placeholder="0"
                             value={(f('floor_prices') || {})[pt] ?? ''}
                             onChange={e => set('floor_prices', { ...(f('floor_prices') || {}), [pt]: e.target.value === '' ? 0 : Number(e.target.value) })}
-                            className="flex-1 px-2 py-1.5 border border-[#E5E7EB] rounded-lg text-xs outline-none focus:border-[#FF6B00]"
+                            className="flex-1 px-2 py-1.5 border border-[#E5E7EB] rounded-lg text-xs outline-none focus:border-[#0B57D0]"
                           />
                         </div>
                       ))}
@@ -863,7 +863,7 @@ export default function AdminVendorsPage() {
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Холбогдсон хэрэглэгч</label>
                     <select value={f('user_id') || ''} onChange={e => set('user_id', e.target.value)}
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                       <option value="">— Холбоогүй —</option>
                       {vendorUsers.map(u => (
                         <option key={u.id} value={u.id}>
@@ -879,7 +879,7 @@ export default function AdminVendorsPage() {
                   <div className="bg-[#F8F8F8] rounded-xl p-4 mt-2">
                     <div className="text-xs font-bold text-[#555] mb-2">💰 Санхүүгийн тойм</div>
                     <div className="grid grid-cols-3 gap-3 text-center text-xs">
-                      <div><div className="font-bold text-[#FF6B00]">{f('commission_rate')}%</div><div className="text-[#888]">Шимтгэл</div></div>
+                      <div><div className="font-bold text-[#0B57D0]">{f('commission_rate')}%</div><div className="text-[#888]">Шимтгэл</div></div>
                       <div><div className="font-bold text-[#111]">{f('rush_multiplier')}x</div><div className="text-[#888]">Rush үнэ</div></div>
                       <div><div className="font-bold text-[#111]">{f('payment_terms')} хоног</div><div className="text-[#888]">Төлбөр</div></div>
                     </div>
@@ -893,7 +893,7 @@ export default function AdminVendorsPage() {
                   <div className="flex items-center justify-between p-3 border border-[#E5E7EB] rounded-xl">
                     <div><div className="text-sm font-semibold text-[#111]">Хүргэлттэй эсэх</div><div className="text-xs text-[#888]">Vendor өөрөө хүргэлт хийдэг үү</div></div>
                     <button type="button" onClick={() => set('has_delivery', !f('has_delivery'))}
-                      className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 ${f('has_delivery') ? 'bg-[#FF6B00]' : 'bg-[#D1D5DB]'}`}>
+                      className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 ${f('has_delivery') ? 'bg-[#0B57D0]' : 'bg-[#D1D5DB]'}`}>
                       <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${f('has_delivery') ? 'translate-x-5' : 'translate-x-0.5'}`} />
                     </button>
                   </div>
@@ -902,12 +902,12 @@ export default function AdminVendorsPage() {
                       <div>
                         <label className="text-xs font-semibold text-[#555] mb-1 block">Хүргэлтийн хугацаа (цаг)</label>
                         <input type="number" value={f('delivery_time_hours')} onChange={e => set('delivery_time_hours', Number(e.target.value))}
-                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors" />
+                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors" />
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-[#555] mb-1 block">Хүргэх бүс</label>
                         <select value={f('coverage_area')} onChange={e => set('coverage_area', e.target.value)}
-                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                           <option value="local">Улаанбаатар дотор</option>
                           <option value="nationwide">Бүх Монгол</option>
                         </select>
@@ -917,7 +917,7 @@ export default function AdminVendorsPage() {
                   <div className="flex items-center justify-between p-3 border border-[#E5E7EB] rounded-xl">
                     <div><div className="text-sm font-semibold text-[#111]">Давуу эрхтэй vendor</div><div className="text-xs text-[#888]">Захиалга хуваарилалтад давуу эрх</div></div>
                     <button type="button" onClick={() => set('is_priority', !f('is_priority'))}
-                      className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 ${f('is_priority') ? 'bg-[#FF6B00]' : 'bg-[#D1D5DB]'}`}>
+                      className={`w-11 h-6 rounded-full transition-colors flex-shrink-0 ${f('is_priority') ? 'bg-[#0B57D0]' : 'bg-[#D1D5DB]'}`}>
                       <div className={`w-5 h-5 bg-white rounded-full shadow transition-transform ${f('is_priority') ? 'translate-x-5' : 'translate-x-0.5'}`} />
                     </button>
                   </div>
@@ -941,12 +941,12 @@ export default function AdminVendorsPage() {
               </button>
               {formStep < STEPS.length - 1 ? (
                 <button onClick={() => setFormStep(formStep + 1)}
-                  className="px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E55D00] text-white rounded-lg text-sm font-bold transition-colors">
+                  className="px-6 py-2.5 bg-[#0B57D0] hover:bg-[#0842A0] text-white rounded-lg text-sm font-bold transition-colors">
                   Дараах →
                 </button>
               ) : (
                 <button onClick={save}
-                  className="px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E55D00] text-white rounded-lg text-sm font-bold transition-colors">
+                  className="px-6 py-2.5 bg-[#0B57D0] hover:bg-[#0842A0] text-white rounded-lg text-sm font-bold transition-colors">
                   {editing ? '✓ Хадгалах' : '✓ Vendor үүсгэх'}
                 </button>
               )}
@@ -976,7 +976,7 @@ export default function AdminVendorsPage() {
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={e => { e.stopPropagation(); setDetailVendor(null); openEdit(detailVendor) }}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#FF6B00] border border-[#FF6B00] rounded-lg hover:bg-orange-50 transition-colors">
+                  className="px-3 py-1.5 text-xs font-semibold text-[#0B57D0] border border-[#0B57D0] rounded-lg hover:bg-blue-50 transition-colors">
                   ✏️ Засах
                 </button>
                 <button onClick={() => setDetailVendor(null)} className="w-7 h-7 rounded-lg bg-[#F3F4F6] flex items-center justify-center text-[#888] hover:text-[#111] text-sm cursor-pointer border-none">✕</button>
@@ -992,7 +992,7 @@ export default function AdminVendorsPage() {
                   <div className="text-[10px] text-[#888]">Нийт чадал/өдөр</div>
                 </div>
                 <div className="bg-[#F8F8F8] rounded-xl p-3 text-center">
-                  <div className="text-xl font-extrabold text-[#FF6B00]">{detailVendor.current_load}</div>
+                  <div className="text-xl font-extrabold text-[#0B57D0]">{detailVendor.current_load}</div>
                   <div className="text-[10px] text-[#888]">Одоогийн ачаалал</div>
                 </div>
                 <div className="bg-emerald-50 rounded-xl p-3 text-center">

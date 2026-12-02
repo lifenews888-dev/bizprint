@@ -78,7 +78,7 @@ export default function AdminCommissionPayoutsPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12, marginBottom: 24 }}>
           {[
             { l: 'Нийт орлого', v: Number(summary.totalGross || 0), c: 'var(--text)' },
-            { l: 'BizPrint шимтгэл', v: Number(summary.totalCommission || 0), c: '#FF6B00' },
+            { l: 'BizPrint шимтгэл', v: Number(summary.totalCommission || 0), c: '#0B57D0' },
             { l: 'Vendor-т олгох', v: Number(summary.totalNet || 0), c: '#10B981' },
             { l: 'Хүлээгдэж байна', v: Number(summary.pendingPayout || 0), c: '#F59E0B' },
           ].map(s => (
@@ -139,7 +139,7 @@ export default function AdminCommissionPayoutsPage() {
                   <td style={{ padding: 12, textAlign: 'right', fontSize: 13, color: 'var(--text)' }}>
                     {Number(log.gross_amount).toLocaleString()}₮
                   </td>
-                  <td style={{ padding: 12, textAlign: 'right', fontSize: 13, color: '#FF6B00' }}>
+                  <td style={{ padding: 12, textAlign: 'right', fontSize: 13, color: '#0B57D0' }}>
                     −{Number(log.commission_amount).toLocaleString()}₮
                   </td>
                   <td style={{ padding: 12, textAlign: 'right', fontSize: 13, fontWeight: 600, color: '#10B981' }}>

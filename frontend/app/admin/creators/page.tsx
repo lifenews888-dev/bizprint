@@ -16,7 +16,7 @@ const SKILL_LABELS: Record<string, string> = {
 const UGC_STATUS: Record<string, { label: string; color: string }> = {
   open: { label: 'Нээлттэй', color: '#10B981' },
   assigned: { label: 'Creator олдсон', color: '#3B82F6' },
-  in_progress: { label: 'Хийгдэж буй', color: '#FF6B00' },
+  in_progress: { label: 'Хийгдэж буй', color: '#0B57D0' },
   submitted: { label: 'Шалгуулахаар', color: '#8B5CF6' },
   revision: { label: 'Засвар', color: '#F59E0B' },
   approved: { label: 'Батлагдсан', color: '#10B981' },
@@ -39,7 +39,7 @@ const LEVEL_CONFIG: Record<string, { label: string; color: string; bg: string }>
   starter: { label: 'Starter', color: '#6B7280', bg: 'rgba(107,114,128,0.12)' },
   pro:     { label: 'Pro',     color: '#3B82F6', bg: 'rgba(59,130,246,0.12)' },
   expert:  { label: 'Expert',  color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)' },
-  elite:   { label: 'Elite',   color: '#FF6B00', bg: 'rgba(255,107,0,0.12)' },
+  elite:   { label: 'Elite',   color: '#0B57D0', bg: 'rgba(11,87,208,0.12)' },
 }
 
 const LEVELS = ['starter', 'pro', 'expert', 'elite'] as const
@@ -106,6 +106,10 @@ export default function AdminCreatorsPage() {
     requirePortfolio: true,
     minPortfolioItems: 3,
   })
+  // Хадгалсан тохиргоог ачаална (PUT /admin/creator-settings-тэй хос)
+  useEffect(() => {
+    apiFetch<Record<string, unknown>>('/admin/creator-settings').then((d) => { if (d && Object.keys(d).length) setVisibilitySettings((s) => ({ ...s, ...d })) }).catch(() => {})
+  }, [])
 
   const loadData = () => {
     setLoading(true)
@@ -187,7 +191,7 @@ export default function AdminCreatorsPage() {
   const handleReleasePayment = async (id: string) => {
     setProcessing(true)
     try {
-      await apiFetch(`/creator/requests/${id}/release-payment`, { method: 'POST' })
+      await apiFetch(`/creator/requests/${id}/release`, { method: 'PATCH' })
       loadData()
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : ''
@@ -363,7 +367,7 @@ export default function AdminCreatorsPage() {
                 onClick={() => setUgcFilter(s)}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors"
                 style={{
-                  background: ugcFilter === s ? 'var(--orange-10)' : 'var(--surface)',
+                  background: ugcFilter === s ? 'var(--blue-10)' : 'var(--surface)',
                   color: ugcFilter === s ? 'var(--primary)' : 'var(--text2)',
                   border: `1px solid ${ugcFilter === s ? 'var(--primary)' : 'var(--border)'}`,
                 }}
@@ -435,7 +439,7 @@ export default function AdminCreatorsPage() {
                 onClick={() => setCreatorFilter(k)}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{
-                  background: creatorFilter === k ? 'var(--orange-10)' : 'var(--surface)',
+                  background: creatorFilter === k ? 'var(--blue-10)' : 'var(--surface)',
                   color: creatorFilter === k ? 'var(--primary)' : 'var(--text2)',
                   border: `1px solid ${creatorFilter === k ? 'var(--primary)' : 'var(--border)'}`,
                 }}

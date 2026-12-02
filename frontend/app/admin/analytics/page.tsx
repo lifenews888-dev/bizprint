@@ -93,7 +93,7 @@ export default function AdminAnalytics() {
           <VBarChart
             data={chartData.map((d) => ({ label: d.date, value: d.count }))}
             height={180}
-            color="#FF6B00"
+            color="#0B57D0"
             gradient
           />
         </div>

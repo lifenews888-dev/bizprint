@@ -67,7 +67,7 @@ export default function AdminCommissionBatchesPage() {
           <p style={{ fontSize: 36, marginBottom: 12 }}>📋</p>
           <p style={{ fontSize: 14 }}>Batch байхгүй байна</p>
           <p style={{ fontSize: 11, marginTop: 4 }}>
-            <a href="/admin/commission/payouts" style={{ color: '#FF6B00' }}>Payouts хуудсаас</a> тооцоо батлах товч дарна уу
+            <a href="/admin/commission/payouts" style={{ color: '#0B57D0' }}>Payouts хуудсаас</a> тооцоо батлах товч дарна уу
           </p>
         </div>
       ) : (
@@ -78,7 +78,7 @@ export default function AdminCommissionBatchesPage() {
             <div key={batch.batchId} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
                 <div>
-                  <p style={{ fontFamily: 'monospace', color: '#FF6B00', fontWeight: 700, fontSize: 14 }}>{batch.batchId}</p>
+                  <p style={{ fontFamily: 'monospace', color: '#0B57D0', fontWeight: 700, fontSize: 14 }}>{batch.batchId}</p>
                   <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>
                     {batch.count} захиалга · {new Date(batch.created_at).toLocaleDateString('mn-MN')}
                   </p>

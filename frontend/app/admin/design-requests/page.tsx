@@ -15,7 +15,7 @@ const STATUS_CFG: Record<string, { label: string; color: string; icon: string }>
   assigned:             { label: 'Оноогдсон',        color: '#8B5CF6', icon: '👩‍🎨' },
   in_progress:          { label: 'Хийгдэж байна',    color: '#3B82F6', icon: '✏️' },
   under_review:         { label: 'Шалгалтад',        color: '#06B6D4', icon: '🔍' },
-  revision_requested:   { label: 'Засвар хүссэн',    color: '#F97316', icon: '🔄' },
+  revision_requested:   { label: 'Засвар хүссэн',    color: '#2563EB', icon: '🔄' },
   updated_version:      { label: 'Шинэ хувилбар',    color: '#6366F1', icon: '🆕' },
   zoom_scheduled:       { label: 'Zoom товлосон',     color: '#0EA5E9', icon: '📹' },
   approved:             { label: 'Батлагдсан',        color: '#10B981', icon: '✅' },
@@ -141,12 +141,12 @@ export default function AdminDesignRequestsPage() {
     const unsubs = [
       subscribe('DESIGN_FILE_UPLOADED',      refresh('🆕 Шинэ файл',         '#6366F1')),
       subscribe('DESIGN_VERSION_UPDATED',    refresh('🆕 Шинэ хувилбар',     '#6366F1')),
-      subscribe('DESIGN_REVISION_REQUESTED', refresh('🔄 Засвар хүссэн',     '#F97316')),
+      subscribe('DESIGN_REVISION_REQUESTED', refresh('🔄 Засвар хүссэн',     '#2563EB')),
       subscribe('DESIGN_ZOOM_CREATED',       refresh('📹 Zoom үүссэн',        '#0EA5E9')),
       subscribe('DESIGN_APPROVED',           refresh('✅ Дизайн батлагдлаа', '#10B981')),
       subscribe('DESIGN_REJECTED',           refresh('❌ Татгалзлаа',         '#EF4444')),
       subscribe('DESIGN_IN_PRODUCTION',      refresh('🏭 Үйлдвэрт орлоо',    '#059669')),
-      subscribe('DESIGN_COMMENT_ADDED',      refresh('💬 Шинэ сэтгэгдэл',    '#FF6B00')),
+      subscribe('DESIGN_COMMENT_ADDED',      refresh('💬 Шинэ сэтгэгдэл',    '#0B57D0')),
     ]
     return () => { unsubs.forEach(fn => fn()); leaveRoom('admin') }
   }, [subscribe, joinRoom, leaveRoom, load])
@@ -237,7 +237,7 @@ export default function AdminDesignRequestsPage() {
             { label: 'Хүлээгдэж буй', value: stats.by_status?.pending || 0, color: '#F59E0B', icon: '⏳' },
             { label: 'Хийгдэж буй', value: (stats.by_status?.in_progress || 0) + (stats.by_status?.assigned || 0), color: '#3B82F6', icon: '✏️' },
             { label: 'Батлагдсан', value: (stats.by_status?.approved || 0) + (stats.by_status?.in_production || 0), color: '#10B981', icon: '✅' },
-            { label: 'Дундаж засвар', value: stats.avg_revisions, color: '#F97316', icon: '🔄' },
+            { label: 'Дундаж засвар', value: stats.avg_revisions, color: '#2563EB', icon: '🔄' },
             { label: 'Дундаж цаг', value: `${stats.avg_design_hours}ц`, color: '#8B5CF6', icon: '⏱️' },
             { label: 'Батлалт %', value: `${stats.approval_rate}%`, color: '#059669', icon: '📊' },
             { label: 'Хоцорсон', value: stats.overdue || 0, color: '#EF4444', icon: '🔴' },
@@ -274,7 +274,7 @@ export default function AdminDesignRequestsPage() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
         <input placeholder="Хайх..." value={search} onChange={e => setSearch(e.target.value)} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 13, width: 240 }} />
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          <button onClick={() => setFilter('')} style={{ padding: '5px 10px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: !filter ? '#FF6B00' : 'var(--surface2)', color: !filter ? '#fff' : 'var(--text2)' }}>Бүгд</button>
+          <button onClick={() => setFilter('')} style={{ padding: '5px 10px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: !filter ? '#0B57D0' : 'var(--surface2)', color: !filter ? '#fff' : 'var(--text2)' }}>Бүгд</button>
           {Object.entries(STATUS_CFG).map(([k, v]) => (
             <button key={k} onClick={() => setFilter(filter === k ? '' : k)} style={{ padding: '5px 10px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: filter === k ? v.color : 'var(--surface2)', color: filter === k ? '#fff' : 'var(--text2)' }}>{v.icon} {v.label}</button>
           ))}
@@ -391,7 +391,7 @@ export default function AdminDesignRequestsPage() {
             {/* Tabs */}
             <div style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: '1px solid var(--border)', paddingBottom: 8 }}>
               {(['info', 'versions', 'comments'] as const).map(t => (
-                <button key={t} onClick={() => setDetailTab(t)} style={{ padding: '6px 14px', borderRadius: 8, border: 'none', fontSize: 12, cursor: 'pointer', background: detailTab === t ? '#FF6B00' : 'transparent', color: detailTab === t ? '#fff' : 'var(--text2)', fontWeight: detailTab === t ? 600 : 400 }}>
+                <button key={t} onClick={() => setDetailTab(t)} style={{ padding: '6px 14px', borderRadius: 8, border: 'none', fontSize: 12, cursor: 'pointer', background: detailTab === t ? '#0B57D0' : 'transparent', color: detailTab === t ? '#fff' : 'var(--text2)', fontWeight: detailTab === t ? 600 : 400 }}>
                   {t === 'info' ? 'Мэдээлэл' : t === 'versions' ? `Хувилбар (${detail.versions?.length || 0})` : `Сэтгэгдэл (${detail.comments?.length || 0})`}
                 </button>
               ))}
@@ -484,7 +484,7 @@ export default function AdminDesignRequestsPage() {
                   {(detail.comments || []).length === 0 ? (
                     <div style={{ padding: 20, textAlign: 'center', color: 'var(--text3)', fontSize: 13 }}>Сэтгэгдэл байхгүй</div>
                   ) : (detail.comments || []).map(c => {
-                    const roleColor = c.author_role === 'customer' ? '#3B82F6' : c.author_role === 'designer' ? '#8B5CF6' : c.type === 'system' ? '#94A3B8' : '#FF6B00'
+                    const roleColor = c.author_role === 'customer' ? '#3B82F6' : c.author_role === 'designer' ? '#8B5CF6' : c.type === 'system' ? '#94A3B8' : '#0B57D0'
                     return (
                       <div key={c.id} style={{ padding: 10, borderRadius: 8, background: c.type === 'system' ? 'var(--surface2)' : 'var(--surface)', border: '1px solid var(--border)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -499,7 +499,7 @@ export default function AdminDesignRequestsPage() {
                 {/* Add comment */}
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input value={newComment} onChange={e => setNewComment(e.target.value)} placeholder="Сэтгэгдэл бичих..." onKeyDown={e => e.key === 'Enter' && addComment(detail.id)} style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }} />
-                  <button onClick={() => addComment(detail.id)} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#FF6B00', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Илгээх</button>
+                  <button onClick={() => addComment(detail.id)} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#0B57D0', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Илгээх</button>
                 </div>
               </div>
             )}

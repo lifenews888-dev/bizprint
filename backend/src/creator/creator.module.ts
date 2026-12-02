@@ -16,17 +16,20 @@ import { OrderComment } from './entities/order-comment.entity';
 import { CreatorService } from './creator.service';
 import { CreatorController } from './creator.controller';
 import { UploadModule } from '../upload/upload.module';
+import { SettingsModule } from '../settings/settings.module';
+import { CreatorSettingsController } from './creator-settings.controller';
 
 @Module({
   imports: [
     UploadModule,
+    SettingsModule,
     TypeOrmModule.forFeature([
       User, CreatorApplication, UgcRequest, UgcPackage,
       LiveBooking, CreatorRating, ServicePricing, CreatorPortfolio,
       CreatorContract, CreatorPenalty, CreatorPermission, OrderComment,
     ]),
   ],
-  controllers: [CreatorController, MarketplaceController],
+  controllers: [CreatorController, MarketplaceController, CreatorSettingsController],
   providers: [CreatorService],
   exports: [CreatorService],
 })

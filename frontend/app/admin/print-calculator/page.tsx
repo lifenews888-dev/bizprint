@@ -68,8 +68,8 @@ export default function PrintCalculatorPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/10 flex items-center justify-center">
-            <Calculator className="w-5 h-5 text-[#FF6B00]" strokeWidth={1.5} />
+          <div className="w-10 h-10 rounded-xl bg-[#0B57D0]/10 flex items-center justify-center">
+            <Calculator className="w-5 h-5 text-[#0B57D0]" strokeWidth={1.5} />
           </div>
           <div>
             <h1 className="text-xl font-bold text-[var(--text)]">Хэвлэлийн үнийн калькулятор</h1>
@@ -125,7 +125,7 @@ export default function PrintCalculatorPage() {
           {/* Core inputs */}
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
             <h3 className="text-sm font-bold text-[var(--text)] mb-4 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#FF6B00]" strokeWidth={1.5} />
+              <BookOpen className="w-4 h-4 text-[#0B57D0]" strokeWidth={1.5} />
               Үндсэн мэдээлэл
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -157,8 +157,8 @@ export default function PrintCalculatorPage() {
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
             <label className="flex items-center gap-2 cursor-pointer mb-3">
               <input type="checkbox" checked={input.hasCover} onChange={e => set('hasCover', e.target.checked)}
-                className="accent-[#FF6B00] w-4 h-4" />
-              <Layers className="w-4 h-4 text-[#FF6B00]" strokeWidth={1.5} />
+                className="accent-[#0B57D0] w-4 h-4" />
+              <Layers className="w-4 h-4 text-[#0B57D0]" strokeWidth={1.5} />
               <span className="text-sm font-bold text-[var(--text)]">Хавтас (Cover)</span>
             </label>
             {input.hasCover && (
@@ -177,7 +177,7 @@ export default function PrintCalculatorPage() {
           {result.method === 'offset' && (
             <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
               <h3 className="text-sm font-bold text-[var(--text)] mb-4 flex items-center gap-2">
-                <Scissors className="w-4 h-4 text-[#FF6B00]" strokeWidth={1.5} />
+                <Scissors className="w-4 h-4 text-[#0B57D0]" strokeWidth={1.5} />
                 Нэмэлт ажилбар (Post-press)
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -205,7 +205,7 @@ export default function PrintCalculatorPage() {
         {/* ═══ RIGHT: Result Panel ═══ */}
         <div className="space-y-4">
           {/* Total card */}
-          <div className="bg-gradient-to-br from-[#FF6B00] to-[#FF8C42] rounded-xl p-5 text-white">
+          <div className="bg-gradient-to-br from-[#0B57D0] to-[#FF8C42] rounded-xl p-5 text-white">
             <div className="text-xs font-semibold opacity-80 mb-1">Нийт дүн</div>
             <div className="text-3xl font-extrabold tracking-tight">{fmt(finalTotal)}</div>
             <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/20 text-sm">
@@ -227,7 +227,7 @@ export default function PrintCalculatorPage() {
           <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl overflow-hidden">
             <div className="p-4 border-b border-[var(--border)]">
               <h3 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#FF6B00]" strokeWidth={1.5} />
+                <FileText className="w-4 h-4 text-[#0B57D0]" strokeWidth={1.5} />
                 Үнийн задаргаа
               </h3>
             </div>
@@ -249,9 +249,9 @@ export default function PrintCalculatorPage() {
               ))}
             </div>
             {/* Total row */}
-            <div className="p-4 bg-[var(--surface2)] flex items-center justify-between border-t-2 border-[#FF6B00]/30">
+            <div className="p-4 bg-[var(--surface2)] flex items-center justify-between border-t-2 border-[#0B57D0]/30">
               <span className="font-bold text-sm text-[var(--text)]">Нийт</span>
-              <span className="text-lg font-extrabold text-[#FF6B00]">{fmt(finalTotal)}</span>
+              <span className="text-lg font-extrabold text-[#0B57D0]">{fmt(finalTotal)}</span>
             </div>
           </div>
 
@@ -262,7 +262,7 @@ export default function PrintCalculatorPage() {
               <Download className="w-4 h-4" strokeWidth={1.5} /> PDF татах
             </button>
             <button onClick={() => toast.success('Захиалга илгээгдлээ!')}
-              className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#FF6B00] rounded-xl text-sm font-bold text-white hover:bg-[#E86000] transition-colors cursor-pointer">
+              className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#0B57D0] rounded-xl text-sm font-bold text-white hover:bg-[#E86000] transition-colors cursor-pointer">
               <Send className="w-4 h-4" strokeWidth={1.5} /> Захиалга илгээх
             </button>
           </div>
@@ -271,7 +271,7 @@ export default function PrintCalculatorPage() {
           <div className="bg-[var(--surface2)] rounded-xl p-4 text-xs text-[var(--text3)] space-y-1">
             <div>Хэвлэлийн арга: <strong className="text-[var(--text)]">{result.method === 'offset' ? 'Офсет' : 'Дижитал'}</strong></div>
             <div>Багцын тоо: <strong className="text-[var(--text)]">{result.signatures}</strong> ({result.pagesPerSig} нүүр/багц)
-              {result.sizeMultiplier > 1 && <> · Коэфф: <strong className="text-[#FF6B00]">×{result.sizeMultiplier}</strong> · Нийт: <strong className="text-[#FF6B00]">{result.effectiveSignatures} багц</strong></>}
+              {result.sizeMultiplier > 1 && <> · Коэфф: <strong className="text-[#0B57D0]">×{result.sizeMultiplier}</strong> · Нийт: <strong className="text-[#0B57D0]">{result.effectiveSignatures} багц</strong></>}
             </div>
             <div>Шаардлагатай хуудас: <strong className="text-[var(--text)]">{result.sheetsNeeded.toLocaleString()}</strong></div>
             <div>Хэмжээ: <strong className="text-[var(--text)]">{input.paperSize}</strong> · Цаас: <strong className="text-[var(--text)]">{input.paperGsm}gsm</strong></div>
@@ -311,8 +311,8 @@ function EditableLineItem({ line, isEditing, onStartEdit, onSave, onCancel, onRe
         <div className="flex items-center gap-2">
           <input ref={inputRef} type="number" value={val} onChange={e => setVal(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') onSave(+val); if (e.key === 'Escape') onCancel() }}
-            className="flex-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-sm font-bold text-[var(--text)] outline-none focus:border-[#FF6B00]" />
-          <button onClick={() => onSave(+val)} className="px-2 py-1.5 bg-[#FF6B00] text-white rounded-lg text-xs font-bold">OK</button>
+            className="flex-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-sm font-bold text-[var(--text)] outline-none focus:border-[#0B57D0]" />
+          <button onClick={() => onSave(+val)} className="px-2 py-1.5 bg-[#0B57D0] text-white rounded-lg text-xs font-bold">OK</button>
           {line.isOverridden && (
             <button onClick={onReset} className="px-2 py-1.5 bg-gray-200 text-gray-600 rounded-lg text-xs font-bold">Буцаах</button>
           )}
@@ -449,7 +449,7 @@ function InputField({ label, value, type, min, onChange }: {
       <label className="block text-[11px] font-semibold text-[var(--text3)] mb-1">{label}</label>
       <input type={type || 'text'} value={value} min={min}
         onChange={e => onChange(e.target.value)}
-        className="w-full h-10 px-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors" />
+        className="w-full h-10 px-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-[var(--text)] outline-none focus:border-[#0B57D0] transition-colors" />
     </div>
   )
 }
@@ -461,7 +461,7 @@ function SelectField({ label, value, options, onChange }: {
     <div>
       <label className="block text-[11px] font-semibold text-[var(--text3)] mb-1">{label}</label>
       <select value={value} onChange={e => onChange(e.target.value)}
-        className="w-full h-10 px-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors appearance-none cursor-pointer">
+        className="w-full h-10 px-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-bold text-[var(--text)] outline-none focus:border-[#0B57D0] transition-colors appearance-none cursor-pointer">
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>
@@ -475,7 +475,7 @@ function ToggleChip({ label, icon, active, onClick }: {
     <button onClick={onClick}
       className={`flex items-center gap-2 p-3 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
         active
-          ? 'border-[#FF6B00]/40 bg-[#FF6B00]/5 text-[#FF6B00]'
+          ? 'border-[#0B57D0]/40 bg-[#0B57D0]/5 text-[#0B57D0]'
           : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text3)]'
       }`}>
       {icon} {label}
@@ -488,7 +488,7 @@ function SettingInput({ label, value, onChange }: { label: string; value: number
     <div>
       <label className="block text-[10px] font-semibold text-[var(--text3)] mb-1">{label}</label>
       <input type="number" value={value} onChange={e => onChange(e.target.value)}
-        className="w-full h-8 px-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-bold text-[var(--text)] outline-none focus:border-[#FF6B00]" />
+        className="w-full h-8 px-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs font-bold text-[var(--text)] outline-none focus:border-[#0B57D0]" />
     </div>
   )
 }

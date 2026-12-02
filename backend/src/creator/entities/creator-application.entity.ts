@@ -57,6 +57,14 @@ export class CreatorApplication {
   })
   status: ApplicationStatus;
 
+  /** Админ оноосон түвшин: starter | pro | expert | elite */
+  @Column({ length: 16, default: 'starter' })
+  level: string;
+
+  /** Түр зогсоосон бүтээгч зах дээр харагдахгүй */
+  @Column({ default: false })
+  is_suspended: boolean;
+
   /** Admin notes on review */
   @Column({ type: 'text', nullable: true })
   admin_notes: string;

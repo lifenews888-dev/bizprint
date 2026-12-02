@@ -1,801 +1,317 @@
 'use client'
-import { apiFetch, getToken } from '@/lib/api'
-import { useState, useEffect, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
-import { BarChart as VBarChart, DonutChart } from '@/components/chart-blocks'
-import { Wallet, TrendingUp, Clock, Landmark, Users, Target } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { RealtimeSignalPanel } from '@/components/admin/RealtimeSignalPanel'
 
-/* ═══ Helpers ═══ */
-const fmt = (n?: number | string | null) => '₮' + Number(n || 0).toLocaleString()
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  AlertTriangle, ArrowRight, Clock, CreditCard, Edit3, Factory, FileWarning, Inbox,
+  Package, Pencil, RefreshCw, TrendingUp, Truck, UserX, Zap,
+} from 'lucide-react'
+import { apiFetch } from '@/lib/api'
 
-function change(current?: number, previous?: number): { text: string; positive: boolean } | null {
-  if (current == null) return null
-  if (!previous) return null
-  const p = ((current - previous) / previous) * 100
-  return { text: (p >= 0 ? '+' : '') + p.toFixed(1) + '%', positive: p >= 0 }
-}
-
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: 'Ноорог', color: '#9CA3AF' },
-  QUOTATION_SENT: { label: 'Үнийн санал', color: '#6366F1' },
-  CONFIRMED: { label: 'Баталгаажсан', color: '#3B82F6' },
-  PENDING_FILE: { label: 'Файл хүлээж буй', color: '#F59E0B' },
-  FILE_REVIEW: { label: 'Файл шалгаж буй', color: '#8B5CF6' },
-  IN_PRODUCTION: { label: 'Үйлдвэрлэлд', color: '#EC4899' },
-  FINISHING: { label: 'Боловсруулалт', color: '#D946EF' },
-  DISPATCHED: { label: 'Илгээгдсэн', color: '#06B6D4' },
-  DELIVERED: { label: 'Хүргэгдсэн', color: '#10B981' },
-  COMPLETED: { label: 'Дууссан', color: '#059669' },
-  CANCELLED: { label: 'Цуцлагдсан', color: '#EF4444' },
-}
-
-type AdminOrder = {
-  id?: string
+/* ───────────── Төрөл ───────────── */
+type Order = {
+  id: string
   status: string
+  payment_status?: string
   total_price?: number | string
   created_at?: string
-  updated_at?: string
   product_name?: string
   customer_name?: string
-  customer_email?: string
+  customer_phone?: string
 }
-type AdminUser = {
-  id?: string
-  email?: string
-  full_name?: string
-  role?: string
+type Kpi = {
+  active: { count: number; value: number }
+  pending: { count: number; value: number }
+  production: { count: number; value: number }
+  completed: { count: number; value: number }
+  delayed: { count: number }
+  urgent: { count: number }
 }
-type QuoteRecord = { id?: string; status?: string; total_price?: number | string }
-type ReportSummary = {
-  total_revenue?: number
-  total_profit?: number
-  total_commission?: number
-  avg_margin_rate?: number | string
-  previous?: {
-    total_revenue?: number
-    total_profit?: number
-  }
-}
-type ErrorRecord = {
-  id: string
-  source?: string
-  severity?: string
-  occurrence_count?: number
-  message?: string
-  endpoint?: string
-  http_method?: string
-  http_status?: number
-  created_at?: string
-}
-type ErrorSourceSummary = { source?: string; count?: number }
-type ErrorSummary = {
-  total?: number
-  open?: number
-  critical?: number
-  high?: number
-  recent?: ErrorRecord[]
-  by_source?: ErrorSourceSummary[]
+type AlertList = { count: number; orders: { id: string; product?: string }[] }
+type Alerts = { delayed: AlertList; no_vendor: AlertList; urgent: AlertList; stale: AlertList; file_pending: AlertList; total_alerts: number }
+type Counts = { counts?: Record<string, number> }
+
+const BLUE = '#0B57D0'
+
+const STATUS: Record<string, { label: string; color: string }> = {
+  draft: { label: 'Ноорог', color: '#6B7280' },
+  quotation_sent: { label: 'Үнэ илгээсэн', color: '#8B5CF6' },
+  confirmed: { label: 'Баталгаажсан', color: '#0B57D0' },
+  pending_file: { label: 'Файл хүлээж буй', color: '#D97706' },
+  file_review: { label: 'Файл шалгаж буй', color: '#D97706' },
+  file_rejected: { label: 'Файл буцаасан', color: '#DC2626' },
+  on_hold: { label: 'Түр зогссон', color: '#6B7280' },
+  in_production: { label: 'Үйлдвэрт', color: '#2563EB' },
+  finishing: { label: 'Боловсруулалт', color: '#2563EB' },
+  partially_dispatched: { label: 'Хэсэгчлэн илгээсэн', color: '#0891B2' },
+  dispatched: { label: 'Хүргэлтэнд', color: '#0891B2' },
+  delivered: { label: 'Хүргэгдсэн', color: '#059669' },
+  completed: { label: 'Дууссан', color: '#059669' },
+  cancelled: { label: 'Цуцалсан', color: '#9CA3AF' },
 }
 
-/* ═══ KPI Card ═══ */
-function KpiCard({ icon: Icon, label, value, sub, change: ch, color = '#FF6B00', onClick }: {
-  icon: LucideIcon; label: string; value: string; sub?: string
-  change?: { text: string; positive: boolean } | null; color?: string; onClick?: () => void
-}) {
-  return (
-    <div onClick={onClick} className={cn('rounded-xl border border-border bg-card p-4 hover:shadow-md transition-shadow', onClick && 'cursor-pointer')}>
-      <div className="flex items-center justify-between mb-2">
-        <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: color + '12' }}>
-          <Icon className="h-[18px] w-[18px]" style={{ color }} strokeWidth={1.8} />
-        </div>
-        {ch && <span className={cn('text-[11px] font-bold px-1.5 py-0.5 rounded-full', ch.positive ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600')}>{ch.text}</span>}
+/** Ажлын урсгалын үе шат — самбарын дээд талын шугам */
+const STAGES: { key: string; label: string; statuses: string[]; icon: typeof Inbox }[] = [
+  { key: 'new', label: 'Шинэ, үнэ', statuses: ['draft', 'quotation_sent'], icon: Inbox },
+  { key: 'pay', label: 'Баталгаажсан', statuses: ['confirmed'], icon: CreditCard },
+  { key: 'file', label: 'Файл, эх бэлтгэл', statuses: ['pending_file', 'file_review', 'file_rejected'], icon: Edit3 },
+  { key: 'prod', label: 'Үйлдвэрт', statuses: ['in_production', 'finishing', 'on_hold'], icon: Factory },
+  { key: 'ship', label: 'Хүргэлтэнд', statuses: ['partially_dispatched', 'dispatched'], icon: Truck },
+]
+
+const money = (n: number) => `${Math.round(n).toLocaleString('en-US')}₮`
+const num = (v: unknown) => Number(v) || 0
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+const isPaid = (o: Order) => o.payment_status === 'paid' || ['in_production', 'finishing', 'dispatched', 'delivered', 'completed'].includes(o.status)
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 11 ? 'Өглөөний мэнд' : h < 18 ? 'Өдрийн мэнд' : 'Оройн мэнд'
+}
+
+/* ───────────── Жижиг бүрэлдэхүүн ───────────── */
+function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={`rounded-2xl border border-border bg-card ${className}`}>{children}</div>
+}
+
+function Stat({ label, value, sub, icon: Icon, href }: { label: string; value: string; sub?: string; icon: typeof Inbox; href?: string }) {
+  const body = (
+    <Card className="h-full p-4 transition-colors hover:border-[#0B57D0]/40">
+      <div className="flex items-center justify-between">
+        <span className="text-[13px] text-muted-foreground">{label}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF4FF] text-[#0B57D0]"><Icon className="h-4 w-4" /></span>
       </div>
-      <div className="text-xl font-extrabold text-foreground tracking-tight">{value}</div>
-      <div className="text-[11px] text-muted-foreground mt-0.5">{label}</div>
-      {sub && <div className="text-[10px] text-muted-foreground/60 mt-0.5">{sub}</div>}
-    </div>
+      <div className="mt-2 text-[26px] font-semibold leading-tight tracking-tight text-foreground">{value}</div>
+      {sub && <div className="mt-1 text-[12.5px] text-muted-foreground">{sub}</div>}
+    </Card>
   )
+  return href ? <Link href={href} className="block">{body}</Link> : body
 }
 
-/* ═══ Alert Item ═══ */
-function AlertItem({ severity, message, action, href }: { severity: 'high' | 'medium' | 'low'; message: string; action?: string; href?: string }) {
-  const cfg = { high: { bg: 'bg-red-50', border: 'border-red-200', text: 'text-red-700', icon: '🚨' }, medium: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-700', icon: '⚠️' }, low: { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', icon: 'ℹ️' } }[severity]
+function Attention({ icon: Icon, label, count, href, tone = 'amber' }: { icon: typeof Inbox; label: string; count: number; href: string; tone?: 'amber' | 'red' | 'blue' }) {
+  if (!count) return null
+  const c = tone === 'red' ? 'bg-red-50 text-red-700' : tone === 'blue' ? 'bg-[#EEF4FF] text-[#0B57D0]' : 'bg-amber-50 text-amber-800'
   return (
-    <a href={href || '#'} className={`flex items-center gap-3 px-4 py-2.5 rounded-xl ${cfg.bg} border ${cfg.border} ${cfg.text} text-sm font-medium no-underline hover:shadow-sm transition-shadow`}>
-      <span className="text-base flex-shrink-0">{cfg.icon}</span>
-      <span className="flex-1">{message}</span>
-      {action && <span className="text-[10px] font-bold underline flex-shrink-0">{action}</span>}
-    </a>
+    <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${c}`}><Icon className="h-4 w-4" /></span>
+      <span className="flex-1 text-[14px] text-foreground">{label}</span>
+      <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${c}`}>{count}</span>
+      <ArrowRight className="h-4 w-4 text-muted-foreground" />
+    </Link>
   )
 }
 
-/* ═══ SYSTEM TAB COMPONENT ═══ */
-const SOURCE_CFG: Record<string, { label: string; icon: string; color: string }> = {
-  web: { label: 'Веб апп', icon: '🌐', color: '#3B82F6' },
-  user_app: { label: 'Хэрэглэгчийн апп', icon: '📱', color: '#10B981' },
-  driver_app: { label: 'Жолоочийн апп', icon: '🚗', color: '#06B6D4' },
-  vendor_app: { label: 'Vendor апп', icon: '🏭', color: '#F59E0B' },
-  backend: { label: 'Backend', icon: '🖥️', color: '#8B5CF6' },
-  webhook: { label: 'Webhook', icon: '🔗', color: '#EC4899' },
-  payment: { label: 'Төлбөр', icon: '💳', color: '#EF4444' },
-  queue: { label: 'Queue', icon: '📮', color: '#F97316' },
-  integration: { label: 'Интеграц', icon: '🔌', color: '#6366F1' },
-}
+/* ───────────── Нүүр самбар ───────────── */
+export default function AdminHome() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [kpi, setKpi] = useState<Kpi | null>(null)
+  const [alerts, setAlerts] = useState<Alerts | null>(null)
+  const [inquiries, setInquiries] = useState(0)
+  const [briefs, setBriefs] = useState({ new: 0, quote: 0 })
+  const [designs, setDesigns] = useState(0)
+  const [errors, setErrors] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [updated, setUpdated] = useState<Date | null>(null)
+  const [name, setName] = useState('')
 
-const SEV_CFG: Record<string, { label: string; color: string; bg: string }> = {
-  critical: { label: 'CRITICAL', color: '#DC2626', bg: '#FEF2F2' },
-  high: { label: 'HIGH', color: '#EF4444', bg: '#FEF2F2' },
-  medium: { label: 'MEDIUM', color: '#F59E0B', bg: '#FFF8EB' },
-  low: { label: 'LOW', color: '#6B7280', bg: '#F3F4F6' },
-}
-
-function SystemTab({ services }: { services: { name: string; icon: string; port: number }[] }) {
-  const [errorSummary, setErrorSummary] = useState<ErrorSummary | null>(null)
-  const [errorFilter, setErrorFilter] = useState<string>('')
-  const [loadingErrors, setLoadingErrors] = useState(true)
-
-  useEffect(() => {
-    let mounted = true
-    const load = async () => {
-      try {
-        const data = await apiFetch<ErrorSummary>('/errors/summary')
-        if (mounted) setErrorSummary(data)
-      } catch {}
-      if (mounted) setLoadingErrors(false)
-    }
-    load()
-    const timer = setInterval(load, 15000)
-    return () => {
-      mounted = false
-      clearInterval(timer)
-    }
+  const load = useCallback(async () => {
+    setLoading(true)
+    const [o, k, a, inq, br, dr, er] = await Promise.all([
+      apiFetch<Order[] | { data?: Order[] }>('/orders').catch(() => []),
+      apiFetch<Kpi>('/orders/ops/summary').catch(() => null),
+      apiFetch<Alerts>('/orders/ops/alerts').catch(() => null),
+      apiFetch<unknown>('/inquiries?status=new').catch(() => null),
+      apiFetch<Counts & { items?: { scope?: string; status?: string }[] }>('/design-briefs?status=new').catch(() => null),
+      apiFetch<unknown[]>('/design-requests/pending').catch(() => []),
+      apiFetch<{ unresolved?: number; total_unresolved?: number; open?: number }>('/errors/summary').catch(() => null),
+    ])
+    setOrders(Array.isArray(o) ? o : o?.data || [])
+    setKpi(k)
+    setAlerts(a)
+    const inqList = Array.isArray(inq) ? inq : (inq as { items?: unknown[]; data?: unknown[] })?.items || (inq as { data?: unknown[] })?.data || []
+    setInquiries(Array.isArray(inqList) ? inqList.length : 0)
+    setBriefs({ new: br?.counts?.new || 0, quote: (br?.items || []).filter((b) => b.scope === 'quote').length })
+    setDesigns(Array.isArray(dr) ? dr.length : 0)
+    setErrors(num(er?.unresolved ?? er?.total_unresolved ?? er?.open))
+    setUpdated(new Date())
+    setLoading(false)
   }, [])
 
-  const filteredErrors = (errorSummary?.recent || []).filter(e =>
-    !errorFilter || e.source === errorFilter
-  )
+  useEffect(() => {
+    try { const u = JSON.parse(localStorage.getItem('user') || '{}'); setName((u.full_name || '').split(' ')[0] || '') } catch {}
+    load()
+    const t = setInterval(load, 60_000)
+    return () => clearInterval(t)
+  }, [load])
 
-  async function resolveError(id: string) {
-    await apiFetch(`/errors/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'resolved' }), headers: { 'Content-Type': 'application/json' } }).catch(() => {})
-    apiFetch<ErrorSummary>('/errors/summary').then(d => setErrorSummary(d)).catch(() => {})
-  }
+  const stats = useMemo(() => {
+    const today = dayKey(new Date())
+    const now = new Date()
+    const todayOrders = orders.filter((o) => o.created_at && dayKey(new Date(o.created_at)) === today)
+    const month = orders.filter((o) => {
+      if (!o.created_at || !isPaid(o) || o.status === 'cancelled') return false
+      const d = new Date(o.created_at)
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+    })
+    // Сүүлийн 14 хоногийн төлөгдсөн орлого
+    const days: { key: string; label: string; value: number }[] = []
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+      days.push({ key: dayKey(d), label: `${d.getMonth() + 1}/${d.getDate()}`, value: 0 })
+    }
+    for (const o of orders) {
+      if (!o.created_at || !isPaid(o) || o.status === 'cancelled') continue
+      const day = days.find((x) => x.key === dayKey(new Date(o.created_at!)))
+      if (day) day.value += num(o.total_price)
+    }
+    const stage = STAGES.map((s) => {
+      const list = orders.filter((o) => s.statuses.includes(o.status))
+      return { ...s, count: list.length, value: list.reduce((a, o) => a + num(o.total_price), 0) }
+    })
+    const latest = [...orders].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 8)
+    return {
+      todayCount: todayOrders.length,
+      todayValue: todayOrders.reduce((a, o) => a + num(o.total_price), 0),
+      monthValue: month.reduce((a, o) => a + num(o.total_price), 0),
+      monthCount: month.length,
+      days,
+      stage,
+      latest,
+    }
+  }, [orders])
+
+  const maxDay = Math.max(1, ...stats.days.map((d) => d.value))
+  const attentionTotal = inquiries + briefs.new + designs + (alerts?.total_alerts || 0)
 
   return (
-    <div>
-      <RealtimeSignalPanel />
-      {/* Service Control Panel */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
-        {services.map(svc => (
-          <div key={svc.name} className="rounded-xl border border-border bg-card p-5 hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">{svc.icon}</span>
-                <span className="text-sm font-bold text-foreground">{svc.name}</span>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg">🟢 Online</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2 mb-3 text-center">
-              <div className="bg-muted rounded-lg py-2"><div className="text-xs font-bold text-foreground">99.9%</div><div className="text-[9px] text-muted-foreground">Uptime</div></div>
-              <div className="bg-muted rounded-lg py-2"><div className="text-xs font-bold text-emerald-600">&lt;50ms</div><div className="text-[9px] text-muted-foreground">Response</div></div>
-              <div className="bg-muted rounded-lg py-2"><div className="text-xs font-bold text-foreground">0.1%</div><div className="text-[9px] text-muted-foreground">Error rate</div></div>
-            </div>
-            <div className="text-[10px] text-muted-foreground/70">Port: {svc.port}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Error Summary KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="text-xs text-muted-foreground">Нийт алдаа</div>
-          <div className="text-2xl font-extrabold text-foreground">{errorSummary?.total || 0}</div>
+    <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">
+      {/* Мэндчилгээ */}
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#0B57D0]">
+            {new Date().toLocaleDateString('mn-MN', { weekday: 'long', month: 'long', day: 'numeric' })}
+          </p>
+          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-foreground sm:text-[30px]">
+            {greeting()}{name ? `, ${name}` : ''}
+          </h1>
+          <p className="mt-1 text-[14px] text-muted-foreground">
+            {attentionTotal ? `${attentionTotal} зүйл таны анхаарлыг хүлээж байна.` : 'Анхаарах зүйл алга — бүх зүйл хэвийн.'}
+          </p>
         </div>
-        <div className={`rounded-xl border p-4 ${(errorSummary?.open || 0) > 0 ? 'bg-red-50 border-red-200' : 'bg-emerald-50 border-emerald-200'}`}>
-          <div className={`text-xs ${(errorSummary?.open || 0) > 0 ? 'text-red-600' : 'text-emerald-600'}`}>Нээлттэй</div>
-          <div className={`text-2xl font-extrabold ${(errorSummary?.open || 0) > 0 ? 'text-red-700' : 'text-emerald-700'}`}>{errorSummary?.open || 0}</div>
-        </div>
-        <div className={`rounded-xl border p-4 ${(errorSummary?.critical || 0) > 0 ? 'bg-red-50 border-red-200' : 'bg-white border-border'}`}>
-          <div className="text-xs text-red-600">🚨 Critical</div>
-          <div className="text-2xl font-extrabold text-red-700">{errorSummary?.critical || 0}</div>
-        </div>
-        <div className="bg-amber-50 rounded-xl border border-amber-200 p-4">
-          <div className="text-xs text-amber-600">⚠️ High</div>
-          <div className="text-2xl font-extrabold text-amber-700">{errorSummary?.high || 0}</div>
+        <div className="flex items-center gap-2">
+          {updated && <span className="text-[12px] text-muted-foreground">Шинэчилсэн {updated.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' })}</span>}
+          <button onClick={load} disabled={loading} className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-[13px] text-foreground transition-colors hover:border-[#0B57D0] hover:text-[#0B57D0] disabled:opacity-60">
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Шинэчлэх
+          </button>
         </div>
       </div>
 
-      {/* Error Center + Source breakdown */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        {/* Error list */}
-        <div className="xl:col-span-2 rounded-xl border border-border bg-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between flex-wrap gap-2">
-            <h2 className="text-sm font-bold text-foreground">🔴 Алдааны төв</h2>
-            <div className="flex gap-1">
-              <button onClick={() => setErrorFilter('')} className={`px-2 py-1 text-[10px] font-medium rounded-lg ${!errorFilter ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>Бүгд</button>
-              {Object.entries(SOURCE_CFG).slice(0, 5).map(([k, v]) => (
-                <button key={k} onClick={() => setErrorFilter(k)} className={`px-2 py-1 text-[10px] font-medium rounded-lg ${errorFilter === k ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>{v.icon}</button>
-              ))}
-            </div>
+      {/* Гол үзүүлэлт */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Өнөөдрийн захиалга" value={String(stats.todayCount)} sub={money(stats.todayValue)} icon={Package} href="/admin/orders" />
+        <Stat label="Энэ сарын орлого" value={money(stats.monthValue)} sub={`${stats.monthCount} төлөгдсөн захиалга`} icon={TrendingUp} href="/admin/reports" />
+        <Stat label="Идэвхтэй захиалга" value={String(kpi?.active.count ?? '—')} sub={kpi ? money(kpi.active.value) : undefined} icon={Clock} href="/admin/orders" />
+        <Stat label="Үйлдвэрт буй" value={String(kpi?.production.count ?? '—')} sub={kpi ? money(kpi.production.value) : undefined} icon={Factory} href="/admin/workflow" />
+      </div>
+
+      {/* Ажлын урсгал */}
+      <Card className="mt-4 p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold text-foreground">Ажлын урсгал</h2>
+          <Link href="/admin/workflow" className="flex items-center gap-1 text-[13px] text-[#0B57D0] hover:underline">Дэлгэрэнгүй <ArrowRight className="h-3.5 w-3.5" /></Link>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {stats.stage.map((s, i) => {
+            const Icon = s.icon
+            return (
+              <Link key={s.key} href={`/admin/orders?status=${s.statuses[0]}`} className="relative rounded-xl bg-muted/50 p-3 transition-colors hover:bg-[#EEF4FF]">
+                <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground"><Icon className="h-3.5 w-3.5" />{i + 1}. {s.label}</div>
+                <div className="mt-1.5 text-[22px] font-semibold text-foreground">{s.count}</div>
+                <div className="text-[12px] text-muted-foreground">{money(s.value)}</div>
+              </Link>
+            )
+          })}
+        </div>
+      </Card>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_380px]">
+        {/* Сүүлийн захиалгууд */}
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-5">
+            <h2 className="text-[15px] font-semibold text-foreground">Сүүлийн захиалгууд</h2>
+            <Link href="/admin/orders" className="flex items-center gap-1 text-[13px] text-[#0B57D0] hover:underline">Бүгд <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
-          {loadingErrors ? (
-            <div className="p-5"><div className="animate-pulse space-y-2">{[1,2,3].map(i => <div key={i} className="h-12 bg-gray-100 rounded-lg" />)}</div></div>
-          ) : filteredErrors.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground/70">
-              <div className="text-3xl mb-2">✅</div>
-              <div className="text-sm font-medium">Нээлттэй алдаа байхгүй</div>
-              <div className="text-xs text-muted-foreground/50 mt-1">Бүх систем хэвийн</div>
-            </div>
+          {stats.latest.length === 0 ? (
+            <p className="px-5 py-10 text-center text-[14px] text-muted-foreground">{loading ? 'Уншиж байна…' : 'Захиалга алга'}</p>
           ) : (
-            <div className="divide-y divide-[#F3F4F6]">
-              {filteredErrors.slice(0, 10).map(err => {
-                const sourceKey = err.source || 'backend'
-                const severityKey = err.severity || 'low'
-                const src = SOURCE_CFG[sourceKey] || { label: sourceKey, icon: '❓', color: '#999' }
-                const sev = SEV_CFG[severityKey] || SEV_CFG.low
+            <div className="divide-y divide-border">
+              {stats.latest.map((o) => {
+                const st = STATUS[o.status] || { label: o.status, color: '#6B7280' }
                 return (
-                  <div key={err.id} className="px-5 py-3 hover:bg-muted/50 transition-colors">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <span className="text-sm">{src.icon}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: src.color + '12', color: src.color }}>{src.label}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: sev.bg, color: sev.color }}>{sev.label}</span>
-                          {(err.occurrence_count || 0) > 1 && <span className="text-[10px] text-muted-foreground/70">×{err.occurrence_count}</span>}
-                        </div>
-                        <div className="text-xs text-foreground/80 truncate">{err.message}</div>
-                        <div className="flex gap-3 mt-1 text-[10px] text-muted-foreground/50">
-                          {err.endpoint && <span className="font-mono">{err.http_method} {err.endpoint}</span>}
-                          {err.http_status && <span className={err.http_status >= 500 ? 'text-red-400' : 'text-amber-400'}>{err.http_status}</span>}
-                          <span>{err.created_at ? new Date(err.created_at).toLocaleString('mn') : ''}</span>
-                        </div>
+                  <Link key={o.id} href={`/admin/orders?id=${o.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 sm:px-5">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[14px] font-medium text-foreground">{o.product_name || 'Захиалга'}</div>
+                      <div className="truncate text-[12.5px] text-muted-foreground">
+                        {[o.customer_name, o.customer_phone].filter(Boolean).join(' · ') || '—'}
+                        {o.created_at && ` · ${new Date(o.created_at).toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`}
                       </div>
-                      <button onClick={() => resolveError(err.id)} className="text-[10px] font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200 hover:bg-emerald-100 flex-shrink-0">
-                        ✓ Шийдэх
-                      </button>
                     </div>
-                  </div>
+                    <span className="hidden shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline" style={{ color: st.color, background: `${st.color}14` }}>{st.label}</span>
+                    <span className="w-[96px] shrink-0 text-right text-[14px] font-semibold text-foreground">{money(num(o.total_price))}</span>
+                  </Link>
                 )
               })}
             </div>
           )}
-        </div>
+        </Card>
 
-        {/* Source breakdown + Queue */}
-        <div className="space-y-5">
-          {/* By source */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="text-sm font-bold text-foreground mb-3">Эх үүсвэрээр</h2>
-            <div className="space-y-2">
-              {(errorSummary?.by_source || []).map(s => {
-                const sourceKey = s.source || 'backend'
-                const cfg = SOURCE_CFG[sourceKey] || { label: sourceKey, icon: '❓', color: '#999' }
-                return (
-                  <div key={sourceKey} className="flex items-center justify-between text-xs cursor-pointer hover:bg-muted rounded-lg px-2 py-1.5 -mx-2" onClick={() => setErrorFilter(sourceKey)}>
-                    <div className="flex items-center gap-2">
-                      <span>{cfg.icon}</span>
-                      <span className="text-muted-foreground">{cfg.label}</span>
-                    </div>
-                    <span className="font-bold" style={{ color: cfg.color }}>{s.count}</span>
-                  </div>
-                )
-              })}
-              {!(errorSummary?.by_source?.length) && <div className="text-xs text-muted-foreground/50 text-center py-4">Алдаа байхгүй ✅</div>}
+        <div className="space-y-4">
+          {/* Анхаарах */}
+          <Card className="p-2">
+            <h2 className="px-3 pb-1 pt-2 text-[15px] font-semibold text-foreground">Анхаарах</h2>
+            {attentionTotal === 0 && !loading && <p className="px-3 py-4 text-[14px] text-muted-foreground">Одоогоор хүлээгдэж буй зүйл алга ✓</p>}
+            <Attention icon={Inbox} label="Шинэ үнийн санал хүсэлт" count={inquiries} href="/admin/inquiries" tone="blue" />
+            <Attention icon={Edit3} label="Шинэ эх бэлтгэлийн захиалга" count={briefs.new} href="/admin/design-briefs" tone="blue" />
+            <Attention icon={Pencil} label="Дизайнер хүлээж буй хүсэлт" count={designs} href="/admin/design-requests" />
+            <Attention icon={AlertTriangle} label="Хугацаа хэтэрсэн" count={alerts?.delayed.count || 0} href="/admin/orders" tone="red" />
+            <Attention icon={Zap} label="Яаралтай захиалга" count={alerts?.urgent.count || 0} href="/admin/orders" tone="red" />
+            <Attention icon={UserX} label="Үйлдвэр оноогоогүй" count={alerts?.no_vendor.count || 0} href="/admin/workflow" />
+            <Attention icon={FileWarning} label="Файл 24+ цаг хүлээж буй" count={alerts?.file_pending.count || 0} href="/admin/orders" />
+            <Attention icon={Clock} label="2+ хоног хөдлөөгүй" count={alerts?.stale.count || 0} href="/admin/orders" />
+            <Attention icon={AlertTriangle} label="Системийн алдаа" count={errors} href="/admin/system" tone="red" />
+          </Card>
+
+          {/* 14 хоногийн орлого */}
+          <Card className="p-4">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="text-[15px] font-semibold text-foreground">Орлого · 14 хоног</h2>
+              <span className="text-[13px] text-muted-foreground">{money(stats.days.reduce((a, d) => a + d.value, 0))}</span>
             </div>
-          </div>
-
-          {/* Queue Monitor */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="text-sm font-bold text-foreground mb-3">📮 Queue (BullMQ)</h2>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-amber-50 rounded-lg py-2"><div className="text-lg font-extrabold text-amber-600">0</div><div className="text-[9px] text-amber-500">Хүлээж буй</div></div>
-              <div className="bg-blue-50 rounded-lg py-2"><div className="text-lg font-extrabold text-blue-600">0</div><div className="text-[9px] text-blue-500">Ажиллаж буй</div></div>
-              <div className="bg-red-50 rounded-lg py-2"><div className="text-lg font-extrabold text-red-600">0</div><div className="text-[9px] text-red-500">Алдаатай</div></div>
+            <div className="flex h-[120px] items-end gap-1" role="img" aria-label="Сүүлийн 14 хоногийн орлого">
+              {stats.days.map((d) => (
+                <div key={d.key} className="group relative flex flex-1 flex-col items-center justify-end" title={`${d.label}: ${money(d.value)}`}>
+                  <div className="w-full rounded-t-md bg-[#0B57D0]/85 transition-colors group-hover:bg-[#0B57D0]" style={{ height: `${Math.max(2, (d.value / maxDay) * 100)}%`, opacity: d.value ? 1 : 0.25 }} />
+                </div>
+              ))}
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ═══ MAIN DASHBOARD ═══ */
-export default function AdminDashboard() {
-  const router = useRouter()
-  const [orders, setOrders] = useState<AdminOrder[]>([])
-  const [users, setUsers] = useState<AdminUser[]>([])
-  const [quotes, setQuotes] = useState<QuoteRecord[]>([])
-  const [summary, setSummary] = useState<ReportSummary | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [user, setUser] = useState<AdminUser | null>(null)
-  const [now] = useState(() => Date.now())
-
-  useEffect(() => {
-    void Promise.resolve().then(() => {
-      const token = getToken()
-      if (!token) { router.push('/login'); return }
-      try { setUser(JSON.parse(localStorage.getItem('user') || '{}') as AdminUser) } catch {}
-
-      Promise.all([
-        apiFetch<AdminOrder[]>('/orders').catch(() => []),
-        apiFetch<AdminUser[]>('/admin/users').catch(() => []),
-        apiFetch<QuoteRecord[]>('/quote').catch(() => []),
-        apiFetch<ReportSummary>('/reports/summary').catch(() => null),
-      ]).then(([o, u, q, s]) => {
-        setOrders(Array.isArray(o) ? o : [])
-        setUsers(Array.isArray(u) ? u : [])
-        setQuotes(Array.isArray(q) ? q : [])
-        setSummary(s)
-      }).finally(() => setLoading(false))
-    })
-  }, [router])
-
-  /* ── Computed ── */
-  const stats = useMemo(() => {
-    const paid = orders.filter(o => !['CANCELLED', 'DRAFT'].includes(o.status))
-    const revenue = paid.reduce((s, o) => s + Number(o.total_price || 0), 0)
-    const pending = orders.filter(o => ['DRAFT', 'QUOTATION_SENT', 'PENDING_FILE'].includes(o.status))
-    const pendingValue = pending.reduce((s, o) => s + Number(o.total_price || 0), 0)
-
-    // Pipeline
-    const pipeline: Record<string, { count: number; value: number }> = {}
-    orders.forEach(o => {
-      const s = o.status || 'DRAFT'
-      if (!pipeline[s]) pipeline[s] = { count: 0, value: 0 }
-      pipeline[s].count++
-      pipeline[s].value += Number(o.total_price || 0)
-    })
-
-    // Status breakdown
-    const statusCounts: Record<string, number> = {}
-    orders.forEach(o => { statusCounts[o.status || 'DRAFT'] = (statusCounts[o.status || 'DRAFT'] || 0) + 1 })
-
-    // Daily revenue (last 7 days)
-    const dailyRevenue: { date: string; value: number }[] = []
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(); d.setDate(d.getDate() - i)
-      const ds = d.toISOString().split('T')[0]
-      const dayOrders = orders.filter(o => o.created_at?.startsWith(ds))
-      dailyRevenue.push({ date: d.toLocaleDateString('mn', { month: 'short', day: 'numeric' }), value: dayOrders.reduce((s, o) => s + Number(o.total_price || 0), 0) })
-    }
-
-    // User breakdown
-    const roleCount: Record<string, number> = {}
-    users.forEach(u => { roleCount[u.role || 'customer'] = (roleCount[u.role || 'customer'] || 0) + 1 })
-
-    // Conversion rate
-    const convRate = quotes.length > 0 ? Math.round((orders.filter(o => o.status !== 'CANCELLED').length / quotes.length) * 100) : 0
-
-    return { revenue, pendingValue, pipeline, statusCounts, dailyRevenue, roleCount, convRate, pending }
-  }, [orders, users, quotes])
-
-  /* ── Alerts ── */
-  const alerts = useMemo(() => {
-    const list: { severity: 'high' | 'medium' | 'low'; message: string; action?: string; href?: string }[] = []
-
-    // Stuck orders (> 48h in same status)
-    const stuckOrders = orders.filter(o => {
-      if (['COMPLETED', 'CANCELLED', 'DELIVERED'].includes(o.status)) return false
-      const timestamp = o.updated_at || o.created_at
-      if (!timestamp) return false
-      const updated = new Date(timestamp).getTime()
-      return (now - updated) > 48 * 3600000
-    })
-    if (stuckOrders.length > 0) list.push({ severity: 'high', message: `${stuckOrders.length} захиалга 48+ цаг шилжилтгүй байна`, action: 'Харах →', href: '/admin/orders' })
-
-    // High value pending
-    const highValue = orders.filter(o => ['DRAFT', 'PENDING_FILE'].includes(o.status) && Number(o.total_price) > 500000)
-    if (highValue.length > 0) list.push({ severity: 'medium', message: `${highValue.length} өндөр дүнтэй захиалга хүлээгдэж байна (₮500K+)`, action: 'Харах →', href: '/admin/orders' })
-
-    // Low conversion
-    if (stats.convRate < 15 && quotes.length > 5) list.push({ severity: 'medium', message: `Хөрвүүлэлтийн хувь бага: ${stats.convRate}%`, href: '/admin/reports' })
-
-    // Profit warning from reports
-    if (summary?.total_profit != null && summary.total_profit < 0) list.push({ severity: 'high', message: `Нийт ашиг сөрөг: ${fmt(summary.total_profit)}`, action: 'Тайлан →', href: '/admin/reports' })
-
-    if (list.length === 0) list.push({ severity: 'low', message: 'Бүх зүйл хэвийн ажиллаж байна ✓' })
-
-    return list
-  }, [orders, quotes, summary, stats.convRate, now])
-
-  /* ── Insights ── */
-  const insights = useMemo(() => {
-    const list: string[] = []
-    const topProduct = orders.reduce((acc: Record<string, number>, o) => { acc[o.product_name || 'Unknown'] = (acc[o.product_name || 'Unknown'] || 0) + 1; return acc }, {})
-    const topEntry = Object.entries(topProduct).sort((a, b) => b[1] - a[1])[0]
-    if (topEntry) list.push(`📦 Хамгийн эрэлттэй бүтээгдэхүүн: "${topEntry[0]}" (${topEntry[1]} захиалга)`)
-
-    if (summary?.avg_margin_rate) list.push(`📊 Дундаж margin: ${Number(summary.avg_margin_rate).toFixed(1)}%`)
-    if (stats.convRate > 0) list.push(`🎯 Хөрвүүлэлт: Үнийн санал → Захиалга = ${stats.convRate}%`)
-
-    const todayOrders = orders.filter(o => o.created_at && new Date(o.created_at).toDateString() === new Date().toDateString())
-    if (todayOrders.length > 0) list.push(`📈 Өнөөдөр ${todayOrders.length} захиалга, ₮${todayOrders.reduce((s, o) => s + Number(o.total_price || 0), 0).toLocaleString()} орлого`)
-
-    return list
-  }, [orders, summary, stats.convRate])
-
-  const [dashTab, setDashTab] = useState<'business' | 'system' | 'actions'>('business')
-
-  if (loading) return (
-    <div className="p-4 md:p-6 max-w-[1400px] mx-auto">
-      <div className="animate-pulse space-y-5">
-        <div className="flex justify-between items-center">
-          <div><div className="h-7 w-48 bg-muted rounded-lg mb-2" /><div className="h-4 w-64 bg-muted/60 rounded" /></div>
-          <div className="flex gap-2"><div className="h-8 w-20 bg-muted rounded-lg" /><div className="h-8 w-24 bg-muted rounded-lg" /></div>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          {[1,2,3,4,5,6].map(i => (
-            <div key={i} className="rounded-xl border border-border bg-card p-4 space-y-3">
-              <div className="h-9 w-9 bg-muted rounded-lg" />
-              <div className="h-6 w-20 bg-muted rounded" />
-              <div className="h-3 w-16 bg-muted/60 rounded" />
+            <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
+              <span>{stats.days[0]?.label}</span><span>{stats.days[13]?.label}</span>
             </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-          <div className="xl:col-span-2 rounded-xl border border-border bg-card p-5 h-[220px]" />
-          <div className="rounded-xl border border-border bg-card p-5 h-[220px]" />
-        </div>
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-          <div className="xl:col-span-2 rounded-xl border border-border bg-card p-5 h-[240px]" />
-          <div className="rounded-xl border border-border bg-card p-5 h-[240px]" />
-        </div>
-      </div>
-    </div>
-  )
+          </Card>
 
-  const today = new Date().toLocaleDateString('mn-MN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
-  const s = summary
-
-  // System services for infra tab
-  const systemServices = [
-    { name: 'Backend API', endpoint: '/health', icon: '🖥️', port: 4000 },
-    { name: 'WebSocket Chat', endpoint: '/chat', icon: '💬', port: 4000 },
-    { name: 'Database (PostgreSQL)', endpoint: 'db', icon: '🗄️', port: 5432 },
-    { name: 'Redis Cache', endpoint: 'redis', icon: '⚡', port: 6379 },
-    { name: 'BullMQ Queue', endpoint: 'queue', icon: '📮', port: 6379 },
-  ]
-
-  return (
-    <div className="p-4 md:p-6 max-w-[1400px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-foreground tracking-tight">Control Tower</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{user?.email ? `${user.full_name || user.email} — ` : ''}{today}</p>
-        </div>
-        <div className="flex gap-2">
-          <a href="/admin/reports" className="px-3 py-1.5 text-xs font-semibold bg-white border border-border rounded-lg hover:border-primary transition-colors no-underline text-muted-foreground">📊 Тайлан</a>
-          <a href="/admin/orders" className="px-3 py-1.5 text-xs font-bold bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors no-underline">📋 Захиалгууд</a>
-        </div>
-      </div>
-
-      {/* ═══ ALERTS ═══ */}
-      {alerts.length > 0 && alerts[0].severity !== 'low' && (
-        <div className="space-y-2 mb-4">
-          {alerts.filter(a => a.severity !== 'low').map((a, i) => <AlertItem key={i} {...a} />)}
-        </div>
-      )}
-
-      {/* ═══ LAYER TABS ═══ */}
-      <div className="flex gap-1 mb-5">
-        {[
-          { key: 'business' as const, label: '📈 Бизнес', desc: 'KPI, Pipeline, Орлого' },
-          { key: 'system' as const, label: '🖥️ Систем', desc: 'Инфра, Сервисүүд, Лог' },
-          { key: 'actions' as const, label: '⚡ Үйлдэл', desc: 'Шууд хяналт' },
-        ].map(t => (
-          <button key={t.key} onClick={() => setDashTab(t.key)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-              dashTab === t.key ? 'bg-primary text-white shadow-md shadow-orange-500/20' : 'bg-white text-muted-foreground border border-border hover:border-primary'
-            }`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* ═══ BUSINESS TAB ═══ */}
-      {dashTab === 'business' && <>
-
-      {/* ═══ KPI CARDS ═══ */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
-        <KpiCard icon={Wallet} label="Нийт орлого" value={fmt(stats.revenue)}
-          change={s?.previous ? change(s.total_revenue, s.previous.total_revenue) : null}
-          sub={`${orders.filter(o => o.status !== 'CANCELLED').length} захиалга`} onClick={() => router.push('/admin/reports')} />
-        <KpiCard icon={TrendingUp} label="Цэвэр ашиг" value={s ? fmt(s.total_profit) : '—'} color={Number(s?.total_profit || 0) < 0 ? '#EF4444' : '#10B981'}
-          change={s?.previous ? change(s.total_profit, s.previous.total_profit) : null}
-          onClick={() => router.push('/admin/reports')} />
-        <KpiCard icon={Clock} label="Хүлээгдэж буй" value={fmt(stats.pendingValue)} color="#F59E0B"
-          sub={`${stats.pending.length} захиалга`} onClick={() => router.push('/admin/orders')} />
-        <KpiCard icon={Landmark} label="Шимтгэл" value={s ? fmt(s.total_commission) : '—'} color="#8B5CF6" />
-        <KpiCard icon={Users} label="Хэрэглэгчид" value={String(users.length)} color="#3B82F6"
-          sub={`${stats.roleCount['vendor'] || 0} vendor, ${stats.roleCount['designer'] || 0} designer`} />
-        <KpiCard icon={Target} label="Хөрвүүлэлт" value={`${stats.convRate}%`} color="#EC4899"
-          sub={`${quotes.length} санал → ${orders.length} захиалга`} />
-      </div>
-
-      {/* ═══ PIPELINE + INSIGHTS ═══ */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
-        {/* Pipeline */}
-        <div className="xl:col-span-2 rounded-xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-foreground">Захиалгын Pipeline</h2>
-            <a href="/admin/orders" className="text-xs text-primary font-semibold no-underline hover:underline">Бүгдийг харах →</a>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          {/* Шуурхай холбоос */}
+          <Card className="grid grid-cols-2 gap-2 p-3">
             {[
-              { key: 'PENDING_FILE', label: 'Хүлээгдэж буй', icon: '⏳', color: '#F59E0B' },
-              { key: 'FILE_REVIEW', label: 'Файл шалгалт', icon: '🔍', color: '#8B5CF6' },
-              { key: 'IN_PRODUCTION', label: 'Үйлдвэрлэлд', icon: '🏭', color: '#EC4899' },
-              { key: 'DISPATCHED', label: 'Хүргэлтэнд', icon: '🚚', color: '#06B6D4' },
-              { key: 'COMPLETED', label: 'Дууссан', icon: '✅', color: '#10B981' },
-            ].map(stage => {
-              const data = stats.pipeline[stage.key] || { count: 0, value: 0 }
-              const maxCount = Math.max(...Object.values(stats.pipeline).map(p => p.count || 0), 1)
-              const barWidth = (data.count / maxCount) * 100
-              return (
-                <div key={stage.key} className="bg-muted rounded-xl p-3 hover:shadow-md transition-all cursor-pointer group" onClick={() => router.push('/admin/orders')}>
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <span className="text-sm">{stage.icon}</span>
-                    <span className="text-[11px] text-muted-foreground truncate">{stage.label}</span>
-                  </div>
-                  <div className="text-xl font-extrabold mb-2 group-hover:scale-105 transition-transform origin-left" style={{ color: stage.color }}>{data.count}</div>
-                  {/* Energy Bar */}
-                  <div className="h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden mb-1.5">
-                    <div className="h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${barWidth}%`, background: `linear-gradient(90deg, ${stage.color}, ${stage.color}88)`, boxShadow: data.count > 0 ? `0 0 8px ${stage.color}44` : 'none' }} />
-                  </div>
-                  <div className="text-[10px] text-muted-foreground/50">{fmt(data.value)}</div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Insights */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-base font-bold text-foreground mb-3">🧠 Ухаалаг мэдээлэл</h2>
-          <div className="space-y-2.5">
-            {insights.map((ins, i) => {
-              const dotColor = ins.includes('🔴') || ins.includes('анхааруулга') ? '#EF4444' : ins.includes('📈') || ins.includes('өслөө') ? '#10B981' : ins.includes('💡') ? '#F59E0B' : '#3B82F6'
-              return (
-              <div key={i} className="flex items-start gap-3 text-xs text-muted-foreground bg-muted rounded-lg px-3 py-2.5 leading-relaxed hover:bg-muted transition-colors">
-                <div className="w-2 h-2 rounded-full mt-1 flex-shrink-0" style={{ background: dotColor, boxShadow: `0 0 6px ${dotColor}44` }} />
-                <span>{ins}</span>
-              </div>
-              )
-            })}
-            {alerts.filter(a => a.severity === 'low').map((a, i) => (
-              <div key={i} className="text-xs text-emerald-600 bg-emerald-50 rounded-lg px-3 py-2.5">{a.message}</div>
+              { href: '/admin/products', label: 'Бүтээгдэхүүн' },
+              { href: '/admin/pricing-catalog', label: 'Үнийн каталог' },
+              { href: '/admin/customers', label: 'Харилцагч' },
+              { href: '/admin/chat', label: 'Чат' },
+            ].map((l) => (
+              <Link key={l.href} href={l.href} className="rounded-xl bg-muted/50 px-3 py-2.5 text-center text-[13px] font-medium text-foreground transition-colors hover:bg-[#EEF4FF] hover:text-[#0B57D0]">{l.label}</Link>
             ))}
-          </div>
+          </Card>
         </div>
       </div>
-
-      {/* ═══ CHART + STATUS BREAKDOWN ═══ */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
-        {/* Revenue chart */}
-        <div className="xl:col-span-2 rounded-xl border border-border bg-card p-5">
-          <h2 className="text-base font-bold text-foreground mb-4">Орлогын чиг хандлага (7 хоног)</h2>
-          <VBarChart
-            data={(stats.dailyRevenue || []).map(d => ({ label: d.date, value: Number(d.value) || 0 }))}
-            height={180}
-            color="#FF6B00"
-            currency
-            gradient
-          />
-        </div>
-
-        {/* Status breakdown — VChart Donut */}
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-base font-bold text-foreground mb-3">Захиалгын төлөв</h2>
-          <DonutChart
-            data={Object.entries(stats.statusCounts).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([status, count]) => {
-              const cfg = STATUS_MAP[status] || { label: status, color: '#999' }
-              return { label: cfg.label, value: count as number, color: cfg.color }
-            })}
-            height={220}
-            centerText={String(orders.length)}
-            centerLabel="Нийт"
-          />
-        </div>
-      </div>
-
-      {/* ═══ RECENT ORDERS + QUICK ACTIONS ═══ */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
-        {/* Recent orders */}
-        <div className="xl:col-span-2 rounded-xl border border-border bg-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-border flex justify-between items-center">
-            <h2 className="text-base font-bold text-foreground">Сүүлийн захиалгууд</h2>
-            <a href="/admin/orders" className="text-xs text-primary font-semibold no-underline">Бүгдийг →</a>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-[10px] text-muted-foreground uppercase tracking-wider border-b border-border">
-                  <th className="text-left px-5 py-2.5">ID</th>
-                  <th className="text-left px-3 py-2.5">Хэрэглэгч</th>
-                  <th className="text-left px-3 py-2.5">Бүтээгдэхүүн</th>
-                  <th className="text-right px-3 py-2.5">Дүн</th>
-                  <th className="text-center px-3 py-2.5">Төлөв</th>
-                  <th className="text-right px-5 py-2.5">Огноо</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.slice(0, 8).map((o, i) => {
-                  const st = STATUS_MAP[o.status] || { label: o.status, color: '#999' }
-                  return (
-                    <tr key={o.id || i} className="border-t border-border/50 hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => router.push('/admin/orders')}>
-                      <td className="px-5 py-2.5 font-mono text-muted-foreground/70">#{(o.id || '').slice(-6)}</td>
-                      <td className="px-3 py-2.5 font-medium text-foreground">{o.customer_name || o.customer_email || 'Зочин'}</td>
-                      <td className="px-3 py-2.5 text-muted-foreground truncate max-w-[140px]">{o.product_name || '—'}</td>
-                      <td className="px-3 py-2.5 text-right font-bold text-primary">{fmt(Number(o.total_price || 0))}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: st.color + '15', color: st.color }}>{st.label}</span>
-                      </td>
-                      <td className="px-5 py-2.5 text-right text-muted-foreground/70">{o.created_at ? new Date(o.created_at).toLocaleDateString('mn') : ''}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Quick Actions + User Breakdown + System */}
-        <div className="space-y-5">
-          {/* Quick actions */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="text-base font-bold text-foreground mb-3">Шууд үйлдлүүд</h2>
-            <div className="space-y-1.5">
-              {[
-                { label: 'Захиалгууд', icon: '📋', href: '/admin/orders' },
-                { label: 'Шинэ бүтээгдэхүүн', icon: '➕', href: '/admin/products' },
-                { label: 'Vendor удирдлага', icon: '🏭', href: '/admin/vendors' },
-                { label: 'Ашгийн тайлан', icon: '📊', href: '/admin/reports' },
-                { label: 'Тохиргоо', icon: '⚙️', href: '/admin/settings' },
-              ].map(a => (
-                <a key={a.label} href={a.href} className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-foreground/80 font-medium no-underline hover:bg-muted transition-colors">
-                  <span>{a.icon}</span> {a.label} <span className="ml-auto text-muted-foreground/40">→</span>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* User breakdown */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="text-sm font-bold text-foreground mb-3">Хэрэглэгчийн бүтэц</h2>
-            <div className="space-y-2">
-              {[
-                { role: 'admin', label: 'Админ', color: '#FF6B00' },
-                { role: 'vendor', label: 'Vendor', color: '#F59E0B' },
-                { role: 'designer', label: 'Дизайнер', color: '#8B5CF6' },
-                { role: 'sales', label: 'Борлуулалт', color: '#3B82F6' },
-                { role: 'courier', label: 'Курьер', color: '#10B981' },
-                { role: 'customer', label: 'Хэрэглэгч', color: '#6B7280' },
-              ].map(r => (
-                <div key={r.role} className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ background: r.color }} />
-                    <span className="text-muted-foreground">{r.label}</span>
-                  </div>
-                  <span className="font-bold" style={{ color: r.color }}>{stats.roleCount[r.role] || 0}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* System status mini */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-bold text-foreground">Систем</h2>
-              <button onClick={() => setDashTab('system')} className="text-[10px] text-primary font-semibold hover:underline">Дэлгэрэнгүй →</button>
-            </div>
-            <div className="space-y-2">
-              {systemServices.slice(0, 3).map(svc => (
-                <div key={svc.name} className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">{svc.icon} {svc.name}</span>
-                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">online</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-      </>}
-
-      {/* ═══════════════════════════════════════════
-         SYSTEM / INFRA TAB
-         ═══════════════════════════════════════════ */}
-      {dashTab === 'system' && <SystemTab services={systemServices} />}
-
-      {/* ═══════════════════════════════════════════
-         ACTIONS TAB
-         ═══════════════════════════════════════════ */}
-      {dashTab === 'actions' && (
-        <div>
-          {/* Quick Actions Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
-            {[
-              { icon: '📋', label: 'Захиалга удирдах', desc: 'Захиалга үүсгэх, засах, vendor солих', href: '/admin/orders', color: '#FF6B00' },
-              { icon: '🏭', label: 'Vendor удирдлага', desc: 'Vendor бүртгэх, tier шинэчлэх', href: '/admin/vendors', color: '#8B5CF6' },
-              { icon: '📊', label: 'Ашгийн тайлан', desc: 'Санхүүгийн дэлгэрэнгүй тайлан', href: '/admin/reports', color: '#10B981' },
-              { icon: '🎨', label: 'Дизайн хүсэлт', desc: 'Дизайнер томилох, хянах', href: '/admin/design-requests', color: '#3B82F6' },
-              { icon: '⚙️', label: 'Систем тохиргоо', desc: 'Үнэ, шимтгэл, feature flags', href: '/admin/settings', color: '#F59E0B' },
-              { icon: '🔗', label: 'Webhook / Интеграц', desc: 'Event-driven integration', href: '/admin/webhooks', color: '#EC4899' },
-              { icon: '📦', label: 'Бүтээгдэхүүн', desc: 'Каталог удирдах', href: '/admin/products', color: '#06B6D4' },
-              { icon: '👥', label: 'Хэрэглэгчид', desc: 'CRM, хэрэглэгчийн мэдээлэл', href: '/admin/customers', color: '#6366F1' },
-              { icon: '💬', label: 'Чат', desc: 'Хэрэглэгчтэй харилцах', href: '/admin/chat', color: '#F97316' },
-            ].map(a => (
-              <a key={a.label} href={a.href} className="rounded-xl border border-border bg-card p-5 no-underline hover:shadow-md hover:-translate-y-0.5 transition-all group">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style={{ background: a.color + '12' }}>{a.icon}</div>
-                  <div>
-                    <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">{a.label}</div>
-                    <div className="text-[11px] text-muted-foreground">{a.desc}</div>
-                  </div>
-                  <span className="ml-auto text-muted-foreground/40 group-hover:text-primary transition-colors">→</span>
-                </div>
-              </a>
-            ))}
-          </div>
-
-          {/* Debug: Order lookup */}
-          <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="text-base font-bold text-foreground mb-3">🔍 Захиалга хайх (Debug)</h2>
-            <div className="flex gap-2">
-              <input placeholder="Захиалгын ID оруулах..." className="flex-1 px-3 py-2.5 border border-border rounded-lg text-sm outline-none focus:border-primary transition-colors font-mono bg-card text-foreground" />
-              <button className="px-4 py-2.5 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-bold transition-colors">Хайх</button>
-            </div>
-            <div className="text-xs text-muted-foreground/70 mt-2">Захиалгын бүрэн event flow, лог, timeline, алдааг харна</div>
-          </div>
-        </div>
-      )}
-
-      {/* Speed Dial FAB */}
-      <SpeedDial />
     </div>
-  )
-}
-
-/* ═══ Speed Dial Component ═══ */
-function SpeedDial() {
-  const [open, setOpen] = useState(false)
-  const router = useRouter()
-  const actions = [
-    { icon: '📦', label: 'Шинэ захиалга', href: '/admin/orders', color: '#FF6B00' },
-    { icon: '📊', label: 'Тайлан харах', href: '/admin/reports', color: '#3B82F6' },
-    { icon: '🔔', label: 'Мэдэгдэл илгээх', href: '/admin/marketing', color: '#8B5CF6' },
-    { icon: '⚙️', label: 'Системийн лог', href: '/admin/system', color: '#10B981' },
-  ]
-
-  return (
-    <>
-      {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 98 }} />}
-      <div style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 99, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
-        {open && actions.map((a, i) => (
-          <div key={i} onClick={() => { router.push(a.href); setOpen(false) }}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer',
-              padding: '8px 14px 8px 12px', borderRadius: 12,
-              background: 'white', border: '1px solid #E5E7EB',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-              animation: `fadeIn 0.15s ease ${i * 0.05}s both`,
-            }}>
-            <span style={{ fontSize: 16 }}>{a.icon}</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#333', whiteSpace: 'nowrap' }}>{a.label}</span>
-          </div>
-        ))}
-        <button onClick={() => setOpen(!open)} style={{
-          width: 48, height: 48, borderRadius: 16, border: 'none',
-          background: open ? '#333' : '#FF6B00', color: '#fff',
-          fontSize: 20, cursor: 'pointer',
-          boxShadow: open ? '0 4px 16px rgba(0,0,0,0.15)' : '0 4px 20px rgba(255,107,0,0.3)',
-          transition: 'all 0.2s', transform: open ? 'rotate(45deg)' : 'none',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>+</button>
-      </div>
-      <style>{`@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}`}</style>
-    </>
   )
 }

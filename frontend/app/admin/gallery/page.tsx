@@ -187,7 +187,7 @@ export default function AdminGalleryPage() {
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="flex items-center gap-2 px-5 py-2.5 bg-[#FF6B00] text-white rounded-lg text-sm font-semibold hover:bg-[#e55f00] transition-colors cursor-pointer disabled:opacity-50">
+          className="flex items-center gap-2 px-5 py-2.5 bg-[#0B57D0] text-white rounded-lg text-sm font-semibold hover:bg-[#e55f00] transition-colors cursor-pointer disabled:opacity-50">
           <Upload className="w-4 h-4" strokeWidth={1.5} />
           {uploading ? 'Оруулж байна...' : 'Зураг оруулах'}
         </button>
@@ -242,7 +242,7 @@ export default function AdminGalleryPage() {
                 </div>
               </div>
               {img.is_featured && (
-                <span className="absolute top-2 left-2 z-10 text-[9px] font-bold bg-[#FF6B00] text-white px-2 py-0.5 rounded">⭐ Онцлох</span>
+                <span className="absolute top-2 left-2 z-10 text-[9px] font-bold bg-[#0B57D0] text-white px-2 py-0.5 rounded">⭐ Онцлох</span>
               )}
               {/* Info */}
               <div className="p-2.5">
@@ -259,7 +259,7 @@ export default function AdminGalleryPage() {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="aspect-square rounded-xl border-2 border-dashed border-[var(--border)] flex flex-col items-center justify-center gap-2 text-[var(--text3)] hover:border-[#FF6B00] hover:text-[#FF6B00] transition-colors cursor-pointer disabled:opacity-50">
+            className="aspect-square rounded-xl border-2 border-dashed border-[var(--border)] flex flex-col items-center justify-center gap-2 text-[var(--text3)] hover:border-[#0B57D0] hover:text-[#0B57D0] transition-colors cursor-pointer disabled:opacity-50">
             <Plus className="w-8 h-8" strokeWidth={1} />
             <span className="text-xs font-semibold">{uploading ? 'Оруулж байна...' : 'Нэмэх'}</span>
           </button>
@@ -275,13 +275,13 @@ export default function AdminGalleryPage() {
               <div>
                 <label className="text-xs font-semibold text-[var(--text2)] mb-1 block">Гарчиг (Caption)</label>
                 <input value={editCaption} onChange={e => setEditCaption(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#FF6B00]"
+                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#0B57D0]"
                   placeholder="Корпорэйт нэрийн хуудас" />
               </div>
               <div>
                 <label className="text-xs font-semibold text-[var(--text2)] mb-1 block">Ангилал</label>
                 <select value={editCategory} onChange={e => setEditCategory(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                   <option value="">— Сонгох —</option>
                   {galleryCats.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -289,23 +289,23 @@ export default function AdminGalleryPage() {
               <div>
                 <label className="text-xs font-semibold text-[var(--text2)] mb-1 block">Тайлбар</label>
                 <input value={editDescription} onChange={e => setEditDescription(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#FF6B00]"
+                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#0B57D0]"
                   placeholder="350gsm, soft-touch ламинат" />
               </div>
               <div>
                 <label className="text-xs font-semibold text-[var(--text2)] mb-1 block">Alt текст (SEO)</label>
                 <input value={editAlt} onChange={e => setEditAlt(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#FF6B00]"
+                  className="w-full px-3 py-2.5 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-sm text-[var(--text)] outline-none focus:border-[#0B57D0]"
                   placeholder="Зургийн тайлбар (SEO)..." />
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" checked={editFeatured} onChange={e => setEditFeatured(e.target.checked)} className="accent-[#FF6B00] w-4 h-4" />
+                <input type="checkbox" checked={editFeatured} onChange={e => setEditFeatured(e.target.checked)} className="accent-[#0B57D0] w-4 h-4" />
                 ⭐ Онцлох зураг
               </label>
             </div>
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setEditingId(null)} className="px-4 py-2 text-sm text-[var(--text2)] bg-[var(--surface2)] border border-[var(--border)] rounded-lg cursor-pointer">Болих</button>
-              <button onClick={saveEdit} className="px-4 py-2 text-sm text-white bg-[#FF6B00] rounded-lg font-semibold cursor-pointer hover:bg-[#e55f00]">Хадгалах</button>
+              <button onClick={saveEdit} className="px-4 py-2 text-sm text-white bg-[#0B57D0] rounded-lg font-semibold cursor-pointer hover:bg-[#e55f00]">Хадгалах</button>
             </div>
           </div>
         </div>

@@ -171,7 +171,7 @@ const STATUS_COLORS: Record<InquiryStatus, string> = {
   reviewing: 'bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
   quoted:    'bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400',
   confirmed: 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400',
-  in_work:   'bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
+  in_work:   'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400',
   completed: 'bg-green-200 dark:bg-green-900/30 text-green-800 dark:text-green-300',
   cancelled: 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400',
 };
@@ -984,7 +984,7 @@ export default function AdminInquiriesPage() {
       <div className="flex gap-2 mb-4 flex-wrap">
         {STATUS_OPTS.map(o => (
           <button key={o.v} onClick={() => setStatusFilter(o.v)}
-            className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${statusFilter === o.v ? 'bg-orange-500 text-white' : 'border border-gray-200 dark:border-gray-700 text-gray-500 hover:border-gray-300'}`}>
+            className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${statusFilter === o.v ? 'bg-blue-500 text-white' : 'border border-gray-200 dark:border-gray-700 text-gray-500 hover:border-gray-300'}`}>
             {o.l}
           </button>
         ))}
@@ -1064,7 +1064,7 @@ export default function AdminInquiriesPage() {
 
       {loading ? (
         <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
         </div>
       ) : (
         <div className="space-y-2">
@@ -1138,7 +1138,7 @@ export default function AdminInquiriesPage() {
                 </div>
                 <div className="text-right flex-shrink-0">
                   {displayPrice && (
-                    <p className="text-sm font-medium text-orange-500">{displayPrice}</p>
+                    <p className="text-sm font-medium text-blue-500">{displayPrice}</p>
                   )}
                   {pricingSource && (
                     <p className={`mt-1 text-[10px] font-semibold ${inq.pricing_snapshot?.source === 'server' ? 'text-green-600' : 'text-amber-600'}`}>
@@ -1202,7 +1202,7 @@ export default function AdminInquiriesPage() {
                               statusDisabled && !statusActive
                                 ? 'cursor-not-allowed border-gray-200 text-gray-300 dark:border-gray-800 dark:text-gray-600'
                                 : inq.status === s
-                                  ? 'border-orange-500 text-orange-600'
+                                  ? 'border-blue-500 text-blue-600'
                                   : 'border-gray-200 dark:border-gray-700 text-gray-500 hover:border-gray-300'
                             }`}
                           >
@@ -1283,7 +1283,7 @@ export default function AdminInquiriesPage() {
                       <button
                         onClick={() => setBroadcastMode(false)}
                         disabled={inquiryBusy}
-                        className={`flex-1 py-1.5 text-xs rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${!broadcastMode ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/10 text-orange-600' : 'border-gray-200 dark:border-gray-700 text-gray-500'}`}
+                        className={`flex-1 py-1.5 text-xs rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${!broadcastMode ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/10 text-blue-600' : 'border-gray-200 dark:border-gray-700 text-gray-500'}`}
                       >
                         Нэг vendor
                       </button>
@@ -1310,7 +1310,7 @@ export default function AdminInquiriesPage() {
                         </select>
                         <button onClick={() => assignVendor(inq.id)}
                           disabled={!assignVendorId || inquiryBusy}
-                          className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50">
+                          className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50">
                           {assignActive ? '...' : 'Хуваарилах'}
                         </button>
                       </div>

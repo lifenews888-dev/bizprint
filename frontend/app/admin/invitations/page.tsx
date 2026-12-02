@@ -58,7 +58,7 @@ export default function AdminInvitations() {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           {[
-            { label: 'Нийт урилга', value: stats.total, color: '#FF6B00' },
+            { label: 'Нийт урилга', value: stats.total, color: '#0B57D0' },
             { label: 'Идэвхтэй', value: stats.active, color: '#10B981' },
             { label: 'Нийт зочид', value: stats.totalGuests, color: '#8B5CF6' },
             { label: 'Ирнэ гэсэн', value: stats.attending, color: '#F59E0B' },

@@ -81,7 +81,7 @@ const lbl: CSSProperties = { fontSize: 11, fontWeight: 600, color: 'var(--text2)
 const btn = (bg: string, color: string): CSSProperties => ({ padding: '8px 16px', background: bg, color, border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' })
 
 function MiniPreview({ cd, zones, w = 180, h = 110 }: { cd?: CanvasData; zones?: LayoutZone[]; w?: number; h?: number }) {
-  const accent = cd?.accent || '#FF6B00'
+  const accent = cd?.accent || '#0B57D0'
   const bg = cd?.bg || '#fff'
   const tl = cd?.textLight || '#6B7280'
   const td = cd?.textDark || '#111'
@@ -594,7 +594,7 @@ export default function AdminBusinessCardsPage() {
         name: `Layout ${allLayouts.length + 1}`,
         name_mn: `Загвар ${allLayouts.length + 1}`,
         type: 'business',
-        canvas_data: { accent: '#FF6B00', bg: '#FFFFFF', textDark: '#111111', textLight: '#6B7280' },
+        canvas_data: { accent: '#0B57D0', bg: '#FFFFFF', textDark: '#111111', textLight: '#6B7280' },
         front_json: DEFAULT_ZONES.map(z => ({ ...z })),
         back_json: baseZonesForSide('back'),
       }})
@@ -653,12 +653,12 @@ export default function AdminBusinessCardsPage() {
             try {
               const res = await apiFetch<BusinessCardLayout>(`/admin/business-cards/${productId}/layouts`, { method: 'POST', body: {
                 name: `Layout ${allLayouts.length + 1}`, name_mn: `Загвар ${allLayouts.length + 1}`,
-                type: 'business', canvas_data: { accent: '#FF6B00', bg: '#FFFFFF', textDark: '#111111', textLight: '#6B7280' },
+                type: 'business', canvas_data: { accent: '#0B57D0', bg: '#FFFFFF', textDark: '#111111', textLight: '#6B7280' },
                 front_json: baseZonesForSide('front'), back_json: baseZonesForSide('back'),
               }})
               if (res?.id) { await load(); setEditIdx(allLayouts.length); setView('editor') }
             } catch (e: unknown) { alert(errorMessage(e, 'Алдаа')) }
-          }} style={{ ...btn('#FF6B00', '#fff'), opacity: saving ? 0.6 : 1 }}>{saving ? 'Үүсгэж байна...' : '+ Шинэ загвар'}</button>
+          }} style={{ ...btn('#0B57D0', '#fff'), opacity: saving ? 0.6 : 1 }}>{saving ? 'Үүсгэж байна...' : '+ Шинэ загвар'}</button>
         </div>
 
         {loading ? (
@@ -668,14 +668,14 @@ export default function AdminBusinessCardsPage() {
             <div style={{ fontSize: 40, marginBottom: 12 }}>!</div>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Загвар ачаалсангүй</div>
             <div style={{ fontSize: 12, marginTop: 6, maxWidth: 420, marginLeft: 'auto', marginRight: 'auto' }}>{loadError}</div>
-            <button onClick={load} style={{ ...btn('#FF6B00', '#fff'), marginTop: 16 }}>Дахин ачаалах</button>
+            <button onClick={load} style={{ ...btn('#0B57D0', '#fff'), marginTop: 16 }}>Дахин ачаалах</button>
           </div>
         ) : allLayouts.length === 0 ? (
           <div style={{ textAlign: 'center', padding: 60, color: 'var(--text3)' }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>□</div>
             <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Загвар байхгүй</div>
             <div style={{ fontSize: 12, marginTop: 6 }}>Анхны нэрийн хуудасны бүтээгдэхүүн болон default загварыг үүсгээд засварлаж эхэлнэ.</div>
-            <button disabled={saving} onClick={createStarterProduct} style={{ ...btn('#FF6B00', '#fff'), marginTop: 16, opacity: saving ? 0.6 : 1 }}>
+            <button disabled={saving} onClick={createStarterProduct} style={{ ...btn('#0B57D0', '#fff'), marginTop: 16, opacity: saving ? 0.6 : 1 }}>
               {saving ? 'Үүсгэж байна...' : 'Анхны загвар үүсгэх'}
             </button>
           </div>
@@ -686,7 +686,7 @@ export default function AdminBusinessCardsPage() {
                 key={l.id || idx}
                 onClick={() => { setEditIdx(idx); setView('editor'); setLayoutEditorSide('front'); setSelectedZoneKey(null) }}
                 style={{ cursor: 'pointer', borderRadius: 10, border: '1px solid var(--border)', overflow: 'hidden', background: 'var(--surface)', transition: 'all .15s' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = '#FF6B00'; (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 12px rgba(255,107,0,0.15)' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = '#0B57D0'; (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 12px rgba(11,87,208,0.15)' }}
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; (e.currentTarget as HTMLElement).style.boxShadow = 'none' }}
               >
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, padding: 8, background: 'var(--surface2)' }}>
@@ -736,7 +736,7 @@ export default function AdminBusinessCardsPage() {
                     await apiFetch(`/admin/business-cards/${productId}/pricing`, { method: 'POST', body: { tiers } })
                     alert('Үнэ хадгалагдлаа!')
                   } catch (e: unknown) { alert(errorMessage(e, 'Алдаа')) }
-                }} style={btn('#FF6B00', '#fff')}>Үнэ хадгалах</button>
+                }} style={btn('#0B57D0', '#fff')}>Үнэ хадгалах</button>
               </div>
             </div>
 
@@ -789,7 +789,7 @@ export default function AdminBusinessCardsPage() {
                   <label style={lbl}>Төрөл</label>
                   <div style={{ display: 'flex', gap: 4 }}>
                     {([['standard', 'Энгийн'], ['laminated', 'Лактай'], ['embossed', 'Бүрэлттэй']] as const).map(([k, label]) => (
-                      <button key={k} onClick={() => setCalcType(k)} style={{ padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: calcType === k ? 700 : 400, border: calcType === k ? '2px solid #FF6B00' : '1px solid var(--border)', background: calcType === k ? '#FFF7ED' : 'var(--surface)', color: 'var(--text)', cursor: 'pointer' }}>{label}</button>
+                      <button key={k} onClick={() => setCalcType(k)} style={{ padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: calcType === k ? 700 : 400, border: calcType === k ? '2px solid #0B57D0' : '1px solid var(--border)', background: calcType === k ? '#EEF4FF' : 'var(--surface)', color: 'var(--text)', cursor: 'pointer' }}>{label}</button>
                     ))}
                   </div>
                 </div>
@@ -816,7 +816,7 @@ export default function AdminBusinessCardsPage() {
                       <div style={{ fontSize: 10, color: 'var(--text3)' }}>НӨАТ</div>
                       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>₮{vat.toLocaleString()}</div>
                     </div>
-                    <div style={{ background: '#FF6B00', borderRadius: 8, padding: 10, textAlign: 'center' }}>
+                    <div style={{ background: '#0B57D0', borderRadius: 8, padding: 10, textAlign: 'center' }}>
                       <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)' }}>Нийт</div>
                       <div style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>₮{(sub + vat).toLocaleString()}</div>
                     </div>
@@ -868,7 +868,7 @@ export default function AdminBusinessCardsPage() {
               <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 2 }}>{edSide === 'front' ? 'Өвөр тал' : 'Ар тал'} · {currentZones.length} элемент · 90×55 мм</div>
             </div>
           </div>
-          <button onClick={() => saveLayout(i)} disabled={saving} style={{ ...btn('#FF6B00', '#fff'), minWidth: 120, opacity: saving ? 0.5 : 1 }}>{saving ? 'Хадгалж байна...' : 'Хадгалах'}</button>
+          <button onClick={() => saveLayout(i)} disabled={saving} style={{ ...btn('#0B57D0', '#fff'), minWidth: 120, opacity: saving ? 0.5 : 1 }}>{saving ? 'Хадгалж байна...' : 'Хадгалах'}</button>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '280px minmax(720px, 1fr)', gap: 16, alignItems: 'start' }}>
@@ -882,7 +882,7 @@ export default function AdminBusinessCardsPage() {
             {/* Side toggle */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 12 }}>
               {(['front', 'back'] as const).map(s => (
-                <button key={s} onClick={() => setEdSide(s)} style={{ padding: '9px 0', borderRadius: 9, border: edSide === s ? '1px solid #FF6B00' : '1px solid var(--border)', cursor: 'pointer', fontSize: 12, fontWeight: 700, background: edSide === s ? '#FF6B00' : 'var(--surface2)', color: edSide === s ? '#fff' : 'var(--text3)' }}>
+                <button key={s} onClick={() => setEdSide(s)} style={{ padding: '9px 0', borderRadius: 9, border: edSide === s ? '1px solid #0B57D0' : '1px solid var(--border)', cursor: 'pointer', fontSize: 12, fontWeight: 700, background: edSide === s ? '#0B57D0' : 'var(--surface2)', color: edSide === s ? '#fff' : 'var(--text3)' }}>
                   {s === 'front' ? 'Өвөр' : 'Ар тал'}
                 </button>
               ))}
@@ -890,8 +890,8 @@ export default function AdminBusinessCardsPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
               {(['front', 'back'] as const).map(s => (
-                <button key={s} onClick={() => { setEdSide(s); setSelectedZoneKey(null) }} style={{ padding: 8, borderRadius: 10, border: edSide === s ? '2px solid #FF6B00' : '1px solid var(--border)', background: 'var(--surface2)', cursor: 'pointer', textAlign: 'left' }}>
-                  <div style={{ fontSize: 10, color: edSide === s ? '#FF6B00' : 'var(--text3)', fontWeight: 800, marginBottom: 6 }}>{s === 'front' ? 'Өвөр загвар' : 'Ар загвар'}</div>
+                <button key={s} onClick={() => { setEdSide(s); setSelectedZoneKey(null) }} style={{ padding: 8, borderRadius: 10, border: edSide === s ? '2px solid #0B57D0' : '1px solid var(--border)', background: 'var(--surface2)', cursor: 'pointer', textAlign: 'left' }}>
+                  <div style={{ fontSize: 10, color: edSide === s ? '#0B57D0' : 'var(--text3)', fontWeight: 800, marginBottom: 6 }}>{s === 'front' ? 'Өвөр загвар' : 'Ар загвар'}</div>
                   <MiniPreview cd={l.canvas_data} zones={s === 'front' ? zones : backZones} w={110} h={68} />
                 </button>
               ))}
@@ -916,7 +916,7 @@ export default function AdminBusinessCardsPage() {
                 return updated
               })
               setSelectedZoneKey(null)
-            }} style={{ width: '100%', padding: '10px 0', borderRadius: 10, border: '1px dashed #FF6B00', background: '#FFF7ED', cursor: 'pointer', fontSize: 12, fontWeight: 800, color: '#FF6B00', marginBottom: 12 }}>
+            }} style={{ width: '100%', padding: '10px 0', borderRadius: 10, border: '1px dashed #0B57D0', background: '#EEF4FF', cursor: 'pointer', fontSize: 12, fontWeight: 800, color: '#0B57D0', marginBottom: 12 }}>
               🎲 Давтагдашгүй random
             </button>
 
@@ -1055,7 +1055,7 @@ export default function AdminBusinessCardsPage() {
               }
 
               updateLayout(i, zoneKey, result)
-            }} style={{ width: '100%', padding: '10px 0', borderRadius: 10, border: '1px dashed #FF6B00', background: '#FFF7ED', cursor: 'pointer', fontSize: 12, fontWeight: 800, color: '#FF6B00', marginBottom: 12 }}>
+            }} style={{ width: '100%', padding: '10px 0', borderRadius: 10, border: '1px dashed #0B57D0', background: '#EEF4FF', cursor: 'pointer', fontSize: 12, fontWeight: 800, color: '#0B57D0', marginBottom: 12 }}>
               🎲 2 талыг unique random
             </button>
             )}
@@ -1077,7 +1077,7 @@ export default function AdminBusinessCardsPage() {
             <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text2)', marginBottom: 6 }}>Фон зураг ({edSide === 'front' ? 'Өвөр' : 'Ар'}):</div>
               {l.id && productId ? (
-                <label style={{ display: 'block', padding: '10px', borderRadius: 8, border: '2px dashed var(--border)', textAlign: 'center', cursor: 'pointer', fontSize: 11, color: '#FF6B00', fontWeight: 600 }}>
+                <label style={{ display: 'block', padding: '10px', borderRadius: 8, border: '2px dashed var(--border)', textAlign: 'center', cursor: 'pointer', fontSize: 11, color: '#0B57D0', fontWeight: 600 }}>
                   📤 Зураг оруулах
                   <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
                     const file = e.target.files?.[0]
@@ -1119,7 +1119,7 @@ export default function AdminBusinessCardsPage() {
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {(['front', 'back'] as const).map(s => (
-                  <button key={s} onClick={() => setEdSide(s)} style={{ padding: '7px 12px', borderRadius: 999, border: edSide === s ? '1px solid #FF6B00' : '1px solid var(--border)', background: edSide === s ? '#FF6B00' : 'var(--surface)', color: edSide === s ? '#fff' : 'var(--text2)', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>
+                  <button key={s} onClick={() => setEdSide(s)} style={{ padding: '7px 12px', borderRadius: 999, border: edSide === s ? '1px solid #0B57D0' : '1px solid var(--border)', background: edSide === s ? '#0B57D0' : 'var(--surface)', color: edSide === s ? '#fff' : 'var(--text2)', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>
                     {s === 'front' ? 'Өвөр' : 'Ар'}
                   </button>
                 ))}
@@ -1138,7 +1138,7 @@ export default function AdminBusinessCardsPage() {
 
                 {/* Zones */}
                 {currentZones.map((z, zIdx) => {
-                  const accent = l.canvas_data?.accent || '#FF6B00'
+                  const accent = l.canvas_data?.accent || '#0B57D0'
                   const textDark = l.canvas_data?.textDark || '#111'
                   const textLight = l.canvas_data?.textLight || '#6B7280'
                   const color = z.fill === 'accent' ? accent : z.fill === 'light' ? textLight : textDark
@@ -1169,11 +1169,11 @@ export default function AdminBusinessCardsPage() {
                       }}
                       style={{
                         position: 'absolute', left: z.x, top: z.y, width: z.w || 'auto', height: z.h || 'auto',
-                        border: selectedZoneKey === z.key ? '1.5px solid #FF6B00' : '1px dashed rgba(0,0,0,0.28)', borderRadius: 4, cursor: 'grab',
+                        border: selectedZoneKey === z.key ? '1.5px solid #0B57D0' : '1px dashed rgba(0,0,0,0.28)', borderRadius: 4, cursor: 'grab',
                         display: 'flex', alignItems: 'center', justifyContent: isSpecial ? 'center' : 'flex-start',
                         padding: isSpecial ? 0 : '0 4px',
                         fontSize: z.fontSize || 12, fontWeight: z.fontWeight === 'bold' ? 700 : 400, color,
-                        background: isSpecial ? 'rgba(15,23,42,0.05)' : selectedZoneKey === z.key ? 'rgba(255,107,0,0.05)' : 'transparent',
+                        background: isSpecial ? 'rgba(15,23,42,0.05)' : selectedZoneKey === z.key ? 'rgba(11,87,208,0.05)' : 'transparent',
                         userSelect: 'none',
                       }}
                     >
@@ -1189,11 +1189,11 @@ export default function AdminBusinessCardsPage() {
                           {[9, 11, 13, 16, 18, 22, 28].map(fs => (
                             <button key={fs} onClick={() => {
                               const updated = [...currentZones]; updated[zIdx] = { ...z, fontSize: fs }; updateLayout(i, zoneKey, updated)
-                            }} style={{ width: 22, height: 22, borderRadius: 4, border: z.fontSize === fs ? '2px solid #FF6B00' : '1px solid #ddd', background: z.fontSize === fs ? '#FFF7ED' : '#fff', fontSize: 9, cursor: 'pointer', fontWeight: z.fontSize === fs ? 700 : 400, color: '#333' }}>{fs}</button>
+                            }} style={{ width: 22, height: 22, borderRadius: 4, border: z.fontSize === fs ? '2px solid #0B57D0' : '1px solid #ddd', background: z.fontSize === fs ? '#EEF4FF' : '#fff', fontSize: 9, cursor: 'pointer', fontWeight: z.fontSize === fs ? 700 : 400, color: '#333' }}>{fs}</button>
                           ))}
                           <button onClick={() => {
                             const updated = [...currentZones]; updated[zIdx] = { ...z, fontWeight: z.fontWeight === 'bold' ? 'normal' : 'bold' }; updateLayout(i, zoneKey, updated)
-                          }} style={{ width: 22, height: 22, borderRadius: 4, border: z.fontWeight === 'bold' ? '2px solid #FF6B00' : '1px solid #ddd', background: z.fontWeight === 'bold' ? '#FFF7ED' : '#fff', fontSize: 10, cursor: 'pointer', fontWeight: 700, color: '#333' }}>B</button>
+                          }} style={{ width: 22, height: 22, borderRadius: 4, border: z.fontWeight === 'bold' ? '2px solid #0B57D0' : '1px solid #ddd', background: z.fontWeight === 'bold' ? '#EEF4FF' : '#fff', fontSize: 10, cursor: 'pointer', fontWeight: 700, color: '#333' }}>B</button>
                         </div>
                       )}
                       {/* Delete button */}
@@ -1308,7 +1308,7 @@ export default function AdminBusinessCardsPage() {
           <button onClick={() => setView('grid')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer', fontSize: 13, color: 'var(--text)' }}>
             ← Буцах
           </button>
-          <button onClick={savePricing} disabled={saving} style={{ ...btn('#FF6B00', '#fff'), opacity: saving ? 0.5 : 1 }}>{saving ? 'Хадгалж байна...' : 'Үнэ хадгалах'}</button>
+          <button onClick={savePricing} disabled={saving} style={{ ...btn('#0B57D0', '#fff'), opacity: saving ? 0.5 : 1 }}>{saving ? 'Хадгалж байна...' : 'Үнэ хадгалах'}</button>
         </div>
 
         <div>
@@ -1366,7 +1366,7 @@ export default function AdminBusinessCardsPage() {
                 <label style={lbl}>Төрөл</label>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {([['standard', 'Энгийн'], ['laminated', 'Лактай'], ['embossed', 'Бүрэлттэй']] as const).map(([k, label]) => (
-                    <button key={k} onClick={() => setCalcType(k)} style={{ padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: calcType === k ? 700 : 400, border: calcType === k ? '2px solid #FF6B00' : '1px solid var(--border)', background: calcType === k ? '#FFF7ED' : 'var(--surface)', color: 'var(--text)', cursor: 'pointer' }}>{label}</button>
+                    <button key={k} onClick={() => setCalcType(k)} style={{ padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: calcType === k ? 700 : 400, border: calcType === k ? '2px solid #0B57D0' : '1px solid var(--border)', background: calcType === k ? '#EEF4FF' : 'var(--surface)', color: 'var(--text)', cursor: 'pointer' }}>{label}</button>
                   ))}
                 </div>
               </div>
@@ -1383,7 +1383,7 @@ export default function AdminBusinessCardsPage() {
                 <div style={{ fontSize: 10, color: 'var(--text3)', marginBottom: 4 }}>НӨАТ</div>
                 <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>₮{calcVat.toLocaleString()}</div>
               </div>
-              <div style={{ background: '#FF6B00', borderRadius: 8, padding: 12, textAlign: 'center' }}>
+              <div style={{ background: '#0B57D0', borderRadius: 8, padding: 12, textAlign: 'center' }}>
                 <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)', marginBottom: 4 }}>Нийт</div>
                 <div style={{ fontSize: 16, fontWeight: 700, color: '#fff' }}>₮{calcTotal.toLocaleString()}</div>
               </div>

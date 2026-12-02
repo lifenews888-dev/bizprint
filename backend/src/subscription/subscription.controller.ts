@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Body, Param, Query, Req, UseGuards,
+  Controller, Get, Post, Patch, Delete, Body, Param, Query, Req, UseGuards,
 } from '@nestjs/common';
 import { SubscriptionService } from './subscription.service';
 import { UsageService } from './usage.service';
@@ -209,5 +209,12 @@ export class SubscriptionController {
   @Post('admin/product-pricing/:id/toggle')
   toggleProductPricing(@Param('id') id: string) {
     return this.svc.toggleProductPricing(id);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'superadmin')
+  @Delete('admin/product-pricing/:id')
+  deleteProductPricing(@Param('id') id: string) {
+    return this.svc.deleteProductPricing(id);
   }
 }

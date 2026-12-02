@@ -91,7 +91,7 @@ export default function AdminMachinesPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {[
-          { label: 'Нийт', value: items.length, color: '#FF6B00' },
+          { label: 'Нийт', value: items.length, color: '#0B57D0' },
           { label: 'Бэлэн', value: items.filter(m => m.status === 'available').length, color: '#10B981' },
           { label: 'Ачаалалтай', value: items.filter(m => m.status === 'busy').length, color: '#F59E0B' },
           { label: 'Засвартай', value: items.filter(m => m.status === 'maintenance').length, color: '#EF4444' },

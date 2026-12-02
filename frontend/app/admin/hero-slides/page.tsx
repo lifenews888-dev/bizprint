@@ -245,7 +245,7 @@ export default function AdminHeroSlides() {
           <DialogHeader><DialogTitle>{editingId ? 'Слайд засах' : 'Шинэ слайд'}</DialogTitle></DialogHeader>
 
           {/* Live preview */}
-          <div className="relative rounded-xl overflow-hidden h-[200px] mb-4" style={{ background: form.image_url ? `url(${form.image_url}) center/cover` : 'linear-gradient(135deg, #FF6B00, #F59E0B)' }}>
+          <div className="relative rounded-xl overflow-hidden h-[200px] mb-4" style={{ background: form.image_url ? `url(${form.image_url}) center/cover` : 'linear-gradient(135deg, #0B57D0, #F59E0B)' }}>
             <div className="absolute inset-0" style={{ background: form.overlay || 'rgba(0,0,0,0.3)' }} />
             <div className={cn('absolute inset-0 flex flex-col p-6 z-10',
               form.position === 'center' ? 'items-center justify-center text-center' :
@@ -263,7 +263,7 @@ export default function AdminHeroSlides() {
                   <span className={cn('px-4 py-2 rounded-lg text-sm font-semibold',
                     form.cta_style === 'outline' ? 'border border-white/50 text-white' :
                     form.cta_style === 'ghost' ? 'text-white bg-white/10' :
-                    'bg-white text-[#FF6B00]'
+                    'bg-white text-[#0B57D0]'
                   )}>{form.cta_text}</span>
                 )}
                 {form.cta2_text && <span className="px-4 py-2 rounded-lg text-sm font-semibold border border-white/30 text-white">{form.cta2_text}</span>}

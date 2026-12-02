@@ -111,7 +111,7 @@ export default function AdminB2BPage() {
           <div className="flex items-center justify-between mb-3">
             <h1 className="font-medium" style={{ color: 'var(--text)' }}>B2B компаниуд</h1>
             <button onClick={() => setModal({ open: true, data: { status: 'active', paymentTerms: 'prepaid', discountRate: 0, creditLimit: 0 } })}
-              className="px-3 py-1.5 text-white rounded-lg text-xs font-medium" style={{ background: '#FF6B00' }}>
+              className="px-3 py-1.5 text-white rounded-lg text-xs font-medium" style={{ background: '#0B57D0' }}>
               + Нэмэх
             </button>
           </div>
@@ -129,7 +129,7 @@ export default function AdminB2BPage() {
                 className="w-full text-left p-4 transition-colors hover:opacity-80"
                 style={{
                   borderBottom: '1px solid var(--border)',
-                  background: selected?.id === c.id ? 'rgba(255,107,0,0.05)' : 'transparent',
+                  background: selected?.id === c.id ? 'rgba(11,87,208,0.05)' : 'transparent',
                 }}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
@@ -232,7 +232,7 @@ export default function AdminB2BPage() {
                   {selected.members.map(m => (
                     <div key={m.id} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: 'var(--surface2)' }}>
                       <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0"
-                        style={{ background: 'rgba(255,107,0,0.1)', color: '#FF6B00' }}>
+                        style={{ background: 'rgba(11,87,208,0.1)', color: '#0B57D0' }}>
                         {(m.user?.name ?? 'U').charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -283,7 +283,7 @@ export default function AdminB2BPage() {
               <button onClick={() => setModal({ open: false, data: {} })}
                 className="flex-1 py-2.5 rounded-xl text-sm" style={{ border: '1px solid var(--border)', color: 'var(--text2)' }}>Цуцлах</button>
               <button onClick={save} disabled={saving}
-                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50" style={{ background: '#FF6B00' }}>
+                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50" style={{ background: '#0B57D0' }}>
                 {saving ? 'Хадгалж байна...' : 'Хадгалах'}
               </button>
             </div>
@@ -306,7 +306,7 @@ export default function AdminB2BPage() {
               <button onClick={() => setCreditModal({ open: false, company: null, limit: '' })}
                 className="flex-1 py-2.5 rounded-xl text-sm" style={{ border: '1px solid var(--border)', color: 'var(--text2)' }}>Цуцлах</button>
               <button onClick={saveCredit}
-                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium" style={{ background: '#FF6B00' }}>Хадгалах</button>
+                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium" style={{ background: '#0B57D0' }}>Хадгалах</button>
             </div>
           </div>
         </div>

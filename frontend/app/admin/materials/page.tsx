@@ -143,7 +143,7 @@ export default function AdminMaterialsPage() {
             {seeding ? 'Seed хийж байна...' : 'Default seed'}
           </button>
           <button onClick={openCreate}
-            className="px-4 py-2 text-white rounded-lg text-sm font-medium" style={{ background: '#FF6B00' }}>
+            className="px-4 py-2 text-white rounded-lg text-sm font-medium" style={{ background: '#0B57D0' }}>
             + Нэмэх
           </button>
         </div>
@@ -189,8 +189,8 @@ export default function AdminMaterialsPage() {
             <button key={t.id} onClick={() => { setTab(t.id); setSearch(''); setSizeFilter(''); }}
               className="px-4 py-2.5 text-sm font-medium -mb-px transition-colors flex items-center gap-2"
               style={{
-                borderBottom: `2px solid ${tab === t.id ? '#FF6B00' : 'transparent'}`,
-                color: tab === t.id ? '#FF6B00' : 'var(--text3)',
+                borderBottom: `2px solid ${tab === t.id ? '#0B57D0' : 'transparent'}`,
+                color: tab === t.id ? '#0B57D0' : 'var(--text3)',
               }}>
               {t.label}
               <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--surface2)', color: 'var(--text3)' }}>{t.count}</span>
@@ -440,7 +440,7 @@ export default function AdminMaterialsPage() {
               <button onClick={() => setModal({ open: false, mode: 'create', data: {} })}
                 className="flex-1 py-2.5 rounded-xl text-sm" style={{ border: '1px solid var(--border)', color: 'var(--text2)' }}>Цуцлах</button>
               <button onClick={save} disabled={saving}
-                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50" style={{ background: '#FF6B00' }}>
+                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50" style={{ background: '#0B57D0' }}>
                 {saving ? 'Хадгалж байна...' : 'Хадгалах'}
               </button>
             </div>

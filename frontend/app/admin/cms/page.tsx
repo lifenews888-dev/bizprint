@@ -35,7 +35,7 @@ const cardStyle: React.CSSProperties = {
   background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 24,
 }
 const primaryBtn: React.CSSProperties = {
-  background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8,
+  background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 8,
   padding: '8px 20px', fontWeight: 600, cursor: 'pointer', fontSize: 13, fontFamily: font,
 }
 const secondaryBtn: React.CSSProperties = {
@@ -61,7 +61,7 @@ function Field({ label, value, onChange, type = 'text', placeholder = '' }: {
         <textarea style={textareaStyle} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
       ) : type === 'color' ? (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input type="color" value={value || '#FF6B00'} onChange={e => onChange(e.target.value)}
+          <input type="color" value={value || '#0B57D0'} onChange={e => onChange(e.target.value)}
             style={{ width: 40, height: 34, border: 'none', cursor: 'pointer', background: 'none' }} />
           <input style={{ ...inputStyle, flex: 1 }} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
         </div>
@@ -77,7 +77,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
       <div onClick={() => onChange(!value)} style={{
         width: 42, height: 24, borderRadius: 12, cursor: 'pointer', position: 'relative', transition: 'background 0.2s',
-        background: value ? '#FF6B00' : 'var(--surface3)',
+        background: value ? '#0B57D0' : 'var(--surface3)',
       }}>
         <div style={{
           width: 18, height: 18, borderRadius: '50%', background: '#fff', position: 'absolute', top: 3,
@@ -242,7 +242,7 @@ export default function AdminCmsPage() {
         </div>
 
         <h3 style={{ ...sectionTitle, marginTop: 24 }}>Дизайн & Горим</h3>
-        <Field label="Үндсэн өнгө" value={f('site_primary_color')} onChange={v => sf('site_primary_color', v)} type="color" placeholder="#FF6B00" />
+        <Field label="Үндсэн өнгө" value={f('site_primary_color')} onChange={v => sf('site_primary_color', v)} type="color" placeholder="#0B57D0" />
         <Toggle label="Засвар горим (Maintenance mode)" value={fb('site_maintenance')} onChange={v => sfb('site_maintenance', v)} />
 
         <SaveButton onClick={() => saveBulk(keys)} />
@@ -265,7 +265,7 @@ export default function AdminCmsPage() {
         <h3 style={{ ...sectionTitle, marginTop: 24 }}>Зарлал (Announcement)</h3>
         <Toggle label="Зарлал харуулах" value={fb('header_announcement_active')} onChange={v => sfb('header_announcement_active', v)} />
         <Field label="Зарлалын текст" value={f('header_announcement')} onChange={v => sf('header_announcement', v)} placeholder="Урамшуулал..." />
-        <Field label="Зарлалын өнгө" value={f('header_announcement_color')} onChange={v => sf('header_announcement_color', v)} type="color" placeholder="#FF6B00" />
+        <Field label="Зарлалын өнгө" value={f('header_announcement_color')} onChange={v => sf('header_announcement_color', v)} type="color" placeholder="#0B57D0" />
 
         <h3 style={{ ...sectionTitle, marginTop: 24 }}>CTA товч</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px' }}>
@@ -351,8 +351,8 @@ export default function AdminCmsPage() {
                   <td style={{ padding: '8px 14px' }}>
                     <span style={{
                       padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 600,
-                      background: item.nav_type === 'MEGA' ? 'rgba(255,107,0,0.1)' : item.nav_type === 'DROPDOWN' ? 'rgba(59,130,246,0.1)' : 'var(--surface3)',
-                      color: item.nav_type === 'MEGA' ? '#FF6B00' : item.nav_type === 'DROPDOWN' ? '#3B82F6' : 'var(--text2)',
+                      background: item.nav_type === 'MEGA' ? 'rgba(11,87,208,0.1)' : item.nav_type === 'DROPDOWN' ? 'rgba(59,130,246,0.1)' : 'var(--surface3)',
+                      color: item.nav_type === 'MEGA' ? '#0B57D0' : item.nav_type === 'DROPDOWN' ? '#3B82F6' : 'var(--text2)',
                     }}>{item.nav_type}</span>
                   </td>
                   <td style={{ padding: '8px 14px' }}>
@@ -513,8 +513,8 @@ export default function AdminCmsPage() {
                 setPayments(active ? current.filter(x => x !== p) : [...current, p])
               }} style={{
                 padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                background: active ? '#FF6B00' : 'var(--surface2)', color: active ? '#fff' : 'var(--text2)',
-                border: `1px solid ${active ? '#FF6B00' : 'var(--border)'}`,
+                background: active ? '#0B57D0' : 'var(--surface2)', color: active ? '#fff' : 'var(--text2)',
+                border: `1px solid ${active ? '#0B57D0' : 'var(--border)'}`,
               }}>{p.toUpperCase()}</button>
             )
           })}

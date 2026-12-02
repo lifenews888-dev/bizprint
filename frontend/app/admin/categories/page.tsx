@@ -44,7 +44,7 @@ type Tab = 'categories' | 'attributes'
 const slugify = (s: string) => s.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
 
 const ICONS = ['📦','🖨️','📋','🎨','📣','📷','🏷️','📰','🗂️','✉️','🎁','🔖','📐','🖼️','📌']
-const COLORS = ['#FF6B00','#3B82F6','#10B981','#F59E0B','#8B5CF6','#EC4899','#06B6D4','#84CC16','#EF4444','#6366F1']
+const COLORS = ['#0B57D0','#3B82F6','#10B981','#F59E0B','#8B5CF6','#EC4899','#06B6D4','#84CC16','#EF4444','#6366F1']
 const ATTR_TYPES = [
   { value: 'select', label: 'Сонголт' },
   { value: 'number', label: 'Тоо' },
@@ -53,7 +53,7 @@ const ATTR_TYPES = [
   { value: 'dimensions', label: 'Хэмжээс' },
 ]
 
-const EMPTY_CAT = { name:'', name_mn:'', slug:'', description:'', icon:'📦', color:'#FF6B00', parent_id: null as string|null, sort_order:0, is_active:true, show_in_mega_menu:false, menu_group:'' }
+const EMPTY_CAT = { name:'', name_mn:'', slug:'', description:'', icon:'📦', color:'#0B57D0', parent_id: null as string|null, sort_order:0, is_active:true, show_in_mega_menu:false, menu_group:'' }
 const MENU_GROUPS = [
   { value: '', label: '— Сонгоно уу —' },
   { value: 'offset', label: '🖨️ Офсет хэвлэл' },
@@ -74,7 +74,7 @@ function ActionBtn({ label, onClick, danger, title }: { label:string; onClick:()
   return (
     <button onClick={onClick} title={title}
       style={{ background:'var(--surface2)', border:'1px solid var(--border)', borderRadius:6, padding:'5px 8px', cursor:'pointer', fontSize:13, lineHeight:1 }}
-      onMouseEnter={e=>(e.currentTarget.style.borderColor = danger ? '#e24b4a' : '#FF6B00')}
+      onMouseEnter={e=>(e.currentTarget.style.borderColor = danger ? '#e24b4a' : '#0B57D0')}
       onMouseLeave={e=>(e.currentTarget.style.borderColor = 'var(--border)')}>
       {label}
     </button>
@@ -137,7 +137,7 @@ export default function AdminCategoriesPage() {
   }
   function openCatEdit(c: Category) {
     setCatEdit(c)
-    setCatForm({ name:c.name, name_mn:c.name_mn||'', slug:c.slug||'', description:c.description||'', icon:c.icon||'📦', color:c.color||'#FF6B00', parent_id:c.parent_id, sort_order:c.sort_order||0, is_active:c.is_active, show_in_mega_menu:c.show_in_mega_menu||false, menu_group:c.menu_group||'' })
+    setCatForm({ name:c.name, name_mn:c.name_mn||'', slug:c.slug||'', description:c.description||'', icon:c.icon||'📦', color:c.color||'#0B57D0', parent_id:c.parent_id, sort_order:c.sort_order||0, is_active:c.is_active, show_in_mega_menu:c.show_in_mega_menu||false, menu_group:c.menu_group||'' })
     setCatModal(true)
   }
   async function saveCat() {
@@ -210,7 +210,7 @@ export default function AdminCategoriesPage() {
 
       <div style={{ display:'flex', gap:4, borderBottom:'1px solid var(--border)', marginBottom:24 }}>
         {([['categories','Ангилалууд'],['attributes','Параметрүүд']] as [Tab,string][]).map(([k,lbl])=>(
-          <button key={k} onClick={()=>setTab(k)} style={{ background:'none', border:'none', padding:'10px 18px', fontSize:14, fontWeight:600, cursor:'pointer', color:tab===k?'#FF6B00':'var(--text2)', borderBottom:tab===k?'2px solid #FF6B00':'2px solid transparent', marginBottom:-1 }}>
+          <button key={k} onClick={()=>setTab(k)} style={{ background:'none', border:'none', padding:'10px 18px', fontSize:14, fontWeight:600, cursor:'pointer', color:tab===k?'#0B57D0':'var(--text2)', borderBottom:tab===k?'2px solid #0B57D0':'2px solid transparent', marginBottom:-1 }}>
             {lbl}
           </button>
         ))}
@@ -246,10 +246,10 @@ export default function AdminCategoriesPage() {
                       {cat.name_mn && <div style={{fontSize:11, color:'var(--text2)'}}>{cat.name_mn}</div>}
                     </div>
                     {cat.show_in_mega_menu && (
-                      <span style={{ background:'rgba(255,107,0,0.15)', color:'#FF6B00', borderRadius:20, padding:'2px 8px', fontSize:10, fontWeight:600 }}>🧭 Меню</span>
+                      <span style={{ background:'rgba(11,87,208,0.15)', color:'#0B57D0', borderRadius:20, padding:'2px 8px', fontSize:10, fontWeight:600 }}>🧭 Меню</span>
                     )}
                     {(cat.children?.length||0) > 0 && (
-                      <span style={{ background:'rgba(255,107,0,0.15)', color:'#FF6B00', borderRadius:20, padding:'2px 8px', fontSize:11, fontWeight:600 }}>
+                      <span style={{ background:'rgba(11,87,208,0.15)', color:'#0B57D0', borderRadius:20, padding:'2px 8px', fontSize:11, fontWeight:600 }}>
                         {cat.children!.length}
                       </span>
                     )}
@@ -302,7 +302,7 @@ export default function AdminCategoriesPage() {
               <div style={{padding:20, color:'var(--text2)', fontSize:13, textAlign:'center'}}>Бүтээгдэхүүн байхгүй</div>
             ) : products.map(p=>(
               <button key={p.id} onClick={()=>{setSelProduct(p.id); fetchAttrs(p.id)}}
-                style={{width:'100%', textAlign:'left', background:'none', border:'none', padding:'10px 16px', cursor:'pointer', fontSize:13, color:selProduct===p.id?'#FF6B00':'var(--text)', borderLeft:selProduct===p.id?'3px solid #FF6B00':'3px solid transparent', fontWeight:selProduct===p.id?600:400}}>
+                style={{width:'100%', textAlign:'left', background:'none', border:'none', padding:'10px 16px', cursor:'pointer', fontSize:13, color:selProduct===p.id?'#0B57D0':'var(--text)', borderLeft:selProduct===p.id?'3px solid #0B57D0':'3px solid transparent', fontWeight:selProduct===p.id?600:400}}>
                 {p.name_mn||p.name}
               </button>
             ))}
@@ -332,7 +332,7 @@ export default function AdminCategoriesPage() {
                     <span style={{fontSize:12, color:'var(--text2)'}}>
                       {Array.isArray(a.options)&&a.options.length>0 ? a.options.join(', ') : a.unit||'—'}
                     </span>
-                    <span style={{fontSize:12, fontWeight:600, color:a.required?'#FF6B00':'var(--text3)'}}>
+                    <span style={{fontSize:12, fontWeight:600, color:a.required?'#0B57D0':'var(--text3)'}}>
                       {a.required?'Тийм':'Үгүй'}
                     </span>
                     <div style={{display:'flex', gap:6, justifyContent:'flex-end'}}>
@@ -360,7 +360,7 @@ export default function AdminCategoriesPage() {
             <Label>Монгол нэр</Label>
             <input value={catForm.name_mn} onChange={e=>setCatForm(f=>({...f, name_mn:e.target.value}))} placeholder="Business Card" style={{...inp, marginBottom:14}} />
             <Label>Slug</Label>
-            <input value={catForm.slug} onChange={e=>setCatForm(f=>({...f, slug:e.target.value}))} style={{...inp, fontFamily:'monospace', color:'#FF6B00', marginBottom:14}} />
+            <input value={catForm.slug} onChange={e=>setCatForm(f=>({...f, slug:e.target.value}))} style={{...inp, fontFamily:'monospace', color:'#0B57D0', marginBottom:14}} />
             <Label>Тайлбар</Label>
             <textarea value={catForm.description} onChange={e=>setCatForm(f=>({...f, description:e.target.value}))} rows={2} style={{...inp, resize:'vertical', marginBottom:14}} />
             <Label>Эх ангилал (дэд бол)</Label>
@@ -374,7 +374,7 @@ export default function AdminCategoriesPage() {
             <div style={{display:'flex', flexWrap:'wrap', gap:6, marginBottom:16}}>
               {ICONS.map(ic=>(
                 <button key={ic} onClick={()=>setCatForm(f=>({...f, icon:ic}))}
-                  style={{width:36, height:36, borderRadius:8, fontSize:18, border:catForm.icon===ic?'2px solid #FF6B00':'1px solid var(--border)', background:catForm.icon===ic?'rgba(255,107,0,0.12)':'var(--surface2)', cursor:'pointer'}}>
+                  style={{width:36, height:36, borderRadius:8, fontSize:18, border:catForm.icon===ic?'2px solid #0B57D0':'1px solid var(--border)', background:catForm.icon===ic?'rgba(11,87,208,0.12)':'var(--surface2)', cursor:'pointer'}}>
                   {ic}
                 </button>
               ))}
@@ -397,7 +397,7 @@ export default function AdminCategoriesPage() {
               <div style={{fontSize:12, fontWeight:700, color:'var(--text3)', marginBottom:8}}>🧭 МЕГА МЕНЮ ТОХИРГОО</div>
               <div style={{display:'flex', alignItems:'center', gap:10, marginBottom:10}}>
                 <button onClick={()=>setCatForm(f=>({...f, show_in_mega_menu:!f.show_in_mega_menu}))}
-                  style={{width:44, height:24, borderRadius:12, border:'none', background:catForm.show_in_mega_menu?'#FF6B00':'var(--border)', cursor:'pointer', position:'relative', transition:'background 0.2s'}}>
+                  style={{width:44, height:24, borderRadius:12, border:'none', background:catForm.show_in_mega_menu?'#0B57D0':'var(--border)', cursor:'pointer', position:'relative', transition:'background 0.2s'}}>
                   <span style={{position:'absolute', top:3, left:catForm.show_in_mega_menu?22:2, width:18, height:18, borderRadius:'50%', background:'var(--surface)', transition:'left 0.2s'}} />
                 </button>
                 <span style={{fontSize:13}}>Мега меню-д харуулах</span>
@@ -415,7 +415,7 @@ export default function AdminCategoriesPage() {
             </div>
             <div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
               <button onClick={()=>setCatModal(false)} style={{padding:'10px 18px', background:'var(--surface2)', color:'var(--text)', border:'1px solid var(--border)', borderRadius:8, fontWeight:600, fontSize:14, cursor:'pointer'}}>Болих</button>
-              <button onClick={saveCat} disabled={catSaving} style={{padding:'10px 20px', background:catSaving?'var(--border)':'#FF6B00', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:14, cursor:catSaving?'not-allowed':'pointer'}}>
+              <button onClick={saveCat} disabled={catSaving} style={{padding:'10px 20px', background:catSaving?'var(--border)':'#0B57D0', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:14, cursor:catSaving?'not-allowed':'pointer'}}>
                 {catSaving?'Хадгалж байна...':catEdit?'Хадгалах':'Нэмэх'}
               </button>
             </div>
@@ -439,7 +439,7 @@ export default function AdminCategoriesPage() {
             <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:16}}>
               {ATTR_TYPES.map(t=>(
                 <button key={t.value} onClick={()=>setAttrForm(f=>({...f, type:t.value}))}
-                  style={{padding:'9px 12px', borderRadius:8, border:attrForm.type===t.value?'2px solid #FF6B00':'1px solid var(--border)', background:attrForm.type===t.value?'rgba(255,107,0,0.1)':'var(--surface2)', color:attrForm.type===t.value?'#FF6B00':'var(--text)', cursor:'pointer', fontWeight:600, fontSize:13}}>
+                  style={{padding:'9px 12px', borderRadius:8, border:attrForm.type===t.value?'2px solid #0B57D0':'1px solid var(--border)', background:attrForm.type===t.value?'rgba(11,87,208,0.1)':'var(--surface2)', color:attrForm.type===t.value?'#0B57D0':'var(--text)', cursor:'pointer', fontWeight:600, fontSize:13}}>
                   {t.label}
                 </button>
               ))}
@@ -449,7 +449,7 @@ export default function AdminCategoriesPage() {
                 <Label>Сонголтууд</Label>
                 <div style={{display:'flex', gap:8, marginBottom:8}}>
                   <input value={newOption} onChange={e=>setNewOption(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addOption()} placeholder="Сонголт нэмэх (Enter)" style={{...inp, margin:0, flex:1}} />
-                  <button onClick={addOption} style={{padding:'9px 14px', background:'#FF6B00', color:'#fff', border:'none', borderRadius:8, cursor:'pointer', fontWeight:700}}>+</button>
+                  <button onClick={addOption} style={{padding:'9px 14px', background:'#0B57D0', color:'#fff', border:'none', borderRadius:8, cursor:'pointer', fontWeight:700}}>+</button>
                 </div>
                 <div style={{display:'flex', flexWrap:'wrap', gap:6, marginBottom:16}}>
                   {attrForm.options.map((op,i)=>(
@@ -471,14 +471,14 @@ export default function AdminCategoriesPage() {
             <input value={attrForm.default_value} onChange={e=>setAttrForm(f=>({...f, default_value:e.target.value}))} placeholder="Үндсэн утга" style={{...inp, marginBottom:14}} />
             <div style={{display:'flex', alignItems:'center', gap:10, marginBottom:20}}>
               <button onClick={()=>setAttrForm(f=>({...f, required:!f.required}))}
-                style={{width:44, height:24, borderRadius:12, border:'none', background:attrForm.required?'#FF6B00':'var(--border)', cursor:'pointer', position:'relative', transition:'background 0.2s'}}>
+                style={{width:44, height:24, borderRadius:12, border:'none', background:attrForm.required?'#0B57D0':'var(--border)', cursor:'pointer', position:'relative', transition:'background 0.2s'}}>
                 <span style={{position:'absolute', top:3, left:attrForm.required?22:2, width:18, height:18, borderRadius:'50%', background:'var(--surface)', transition:'left 0.2s'}} />
               </button>
               <span style={{fontSize:14}}>Заавал бөглөх</span>
             </div>
             <div style={{display:'flex', gap:10, justifyContent:'flex-end'}}>
               <button onClick={()=>setAttrModal(false)} style={{padding:'10px 18px', background:'var(--surface2)', color:'var(--text)', border:'1px solid var(--border)', borderRadius:8, fontWeight:600, fontSize:14, cursor:'pointer'}}>Болих</button>
-              <button onClick={saveAttr} disabled={attrSaving} style={{padding:'10px 20px', background:attrSaving?'var(--border)':'#FF6B00', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:14, cursor:attrSaving?'not-allowed':'pointer'}}>
+              <button onClick={saveAttr} disabled={attrSaving} style={{padding:'10px 20px', background:attrSaving?'var(--border)':'#0B57D0', color:'#fff', border:'none', borderRadius:8, fontWeight:700, fontSize:14, cursor:attrSaving?'not-allowed':'pointer'}}>
                 {attrSaving?'Хадгалж байна...':attrEdit?'Хадгалах':'Нэмэх'}
               </button>
             </div>

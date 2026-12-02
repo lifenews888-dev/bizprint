@@ -39,7 +39,7 @@ function KpiCard({ icon, label, value, sub, color }: { icon: string; label: stri
   return (
     <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 hover:shadow-sm transition-shadow">
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style={{ background: (color || '#FF6B00') + '12' }}>{icon}</div>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style={{ background: (color || '#0B57D0') + '12' }}>{icon}</div>
         <span className="text-xs text-[#888] font-medium">{label}</span>
       </div>
       <div className="text-2xl font-extrabold text-[#111] tracking-tight">{value}</div>
@@ -98,7 +98,7 @@ export default function CapacityDashboard() {
         </div>
         <div className="flex items-center gap-2">
           <div className="text-[10px] text-[#999] bg-[#F3F4F6] px-2 py-1 rounded">30 секунд тутам шинэчлэгдэнэ</div>
-          <button onClick={fetchAll} className="px-3 py-2 text-xs font-semibold bg-white border border-[#E5E7EB] rounded-lg hover:border-[#FF6B00] transition-colors">
+          <button onClick={fetchAll} className="px-3 py-2 text-xs font-semibold bg-white border border-[#E5E7EB] rounded-lg hover:border-[#0B57D0] transition-colors">
             🔄 Шинэчлэх
           </button>
         </div>
@@ -132,7 +132,7 @@ export default function CapacityDashboard() {
                 </div>
                 <div>
                   <div className="text-xs text-[#888] mb-1">Ашиглагдаж буй</div>
-                  <div className="text-xl font-extrabold text-[#FF6B00]">{fmt(o.used_capacity)}</div>
+                  <div className="text-xl font-extrabold text-[#0B57D0]">{fmt(o.used_capacity)}</div>
                   <div className="text-[10px] text-[#999]">нэгж/өдөр</div>
                 </div>
                 <div>
@@ -189,7 +189,7 @@ export default function CapacityDashboard() {
         ].map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              tab === t.key ? 'bg-[#FF6B00] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#FF6B00]'
+              tab === t.key ? 'bg-[#0B57D0] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#0B57D0]'
             }`}>
             {t.label} <span className="text-[10px] opacity-75">({t.count})</span>
           </button>

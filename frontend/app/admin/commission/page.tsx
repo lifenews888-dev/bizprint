@@ -323,7 +323,7 @@ export default function CommissionPage() {
                     }}>
                       <div style={{
                         width: 36, height: 36, borderRadius: 8,
-                        background: 'var(--orange-10)', display: 'flex',
+                        background: 'var(--blue-10)', display: 'flex',
                         alignItems: 'center', justifyContent: 'center',
                         fontSize: 14, fontWeight: 700, color: 'var(--orange)', flexShrink: 0,
                       }}>
@@ -415,7 +415,7 @@ export default function CommissionPage() {
                 }}>
                   <div style={{
                     width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-                    background: 'var(--orange-10)', display: 'flex',
+                    background: 'var(--blue-10)', display: 'flex',
                     alignItems: 'center', justifyContent: 'center', fontSize: 14,
                   }}>
                     💳

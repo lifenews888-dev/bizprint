@@ -125,7 +125,7 @@ export default function AdminUsersPage() {
         {Object.entries(ROLE_LABELS).map(([k, v]) => {
           const count = roleCounts[k] || 0
           const active = roleFilter === k
-          const color = k === 'all' ? '#FF6B00' : ROLE_COLOR[k] || '#888'
+          const color = k === 'all' ? '#0B57D0' : ROLE_COLOR[k] || '#888'
           return (
             <button key={k} onClick={() => setRoleFilter(k)} className={cn(
               'px-3.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors border',
@@ -163,7 +163,7 @@ export default function AdminUsersPage() {
             <p style={{ fontSize: 12, color: '#F59E0B', marginTop: 12, padding: '8px 12px', background: 'rgba(245,158,11,0.1)', borderRadius: 8 }}>Гэрээ байгуулсны дараа идэвхжинэ</p>
           )}
           <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <button onClick={save} style={{ padding: '10px 24px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Хадгалах</button>
+            <button onClick={save} style={{ padding: '10px 24px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Хадгалах</button>
             <button onClick={reset} style={{ padding: '10px 24px', background: 'var(--surface2)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontSize: 13 }}>Болих</button>
           </div>
         </div>
@@ -283,7 +283,7 @@ export default function AdminUsersPage() {
                   ) : (
                     <div style={{ fontSize: 12, color: '#F59E0B', marginBottom: 6 }}>Гэрээ оруулаагүй</div>
                   )}
-                  <label style={{ display: 'inline-block', marginTop: 8, padding: '6px 14px', background: '#FF6B00', color: '#fff', borderRadius: 6, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+                  <label style={{ display: 'inline-block', marginTop: 8, padding: '6px 14px', background: '#0B57D0', color: '#fff', borderRadius: 6, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
                     Гэрээ оруулах
                     <input type="file" accept=".pdf,.doc,.docx,.jpg,.png" hidden onChange={e => { if (e.target.files?.[0]) uploadContract(detail.id, 'contract_url', e.target.files[0]) }} />
                   </label>
@@ -324,7 +324,7 @@ export default function AdminUsersPage() {
           <div style={{ background: 'var(--surface)', borderRadius: 20, width: '100%', maxWidth: 520, border: '1px solid var(--border)', overflow: 'hidden', boxShadow: '0 25px 60px rgba(0,0,0,0.2)' }} onClick={e => e.stopPropagation()}>
 
             {/* Modal Header */}
-            <div style={{ background: 'linear-gradient(135deg,#FF6B00,#F59E0B)', padding: '20px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: 'linear-gradient(135deg,#0B57D0,#F59E0B)', padding: '20px 28px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>Мэдэгдэл илгээх</div>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Dashboard + имэйл</div>
@@ -413,7 +413,7 @@ export default function AdminUsersPage() {
                 </div>
                 <button onClick={() => setBcForm({ ...bcForm, send_email: !bcForm.send_email })} style={{
                   width: 44, height: 24, borderRadius: 12, border: 'none', cursor: 'pointer', position: 'relative', transition: 'background .2s',
-                  background: bcForm.send_email ? '#FF6B00' : 'var(--border)',
+                  background: bcForm.send_email ? '#0B57D0' : 'var(--border)',
                 }}>
                   <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#fff', position: 'absolute', top: 3, left: bcForm.send_email ? 23 : 3, transition: 'left .2s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
                 </button>
@@ -423,7 +423,7 @@ export default function AdminUsersPage() {
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={sendBroadcast} disabled={bcSending || !bcForm.title || !bcForm.message} style={{
                   flex: 1, padding: '12px', borderRadius: 10, border: 'none', fontSize: 14, fontWeight: 700, cursor: bcSending ? 'wait' : 'pointer',
-                  background: (!bcForm.title || !bcForm.message) ? '#D1D5DB' : '#FF6B00', color: '#fff', transition: 'all .15s',
+                  background: (!bcForm.title || !bcForm.message) ? '#D1D5DB' : '#0B57D0', color: '#fff', transition: 'all .15s',
                 }}>
                   {bcSending ? 'Илгээж байна...' : 'Илгээх'}
                 </button>

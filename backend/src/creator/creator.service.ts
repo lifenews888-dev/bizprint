@@ -768,6 +768,21 @@ export class CreatorService {
   }
 
   /** Get top creators by rating */
+  async setApplicationLevel(id: string, level: string) {
+    if (!['starter', 'pro', 'expert', 'elite'].includes(level)) throw new BadRequestException('Түвшин буруу');
+    const app = await this.applicationRepo.findOne({ where: { id } });
+    if (!app) throw new NotFoundException('Хүсэлт олдсонгүй');
+    app.level = level;
+    return this.applicationRepo.save(app);
+  }
+
+  async toggleSuspend(id: string) {
+    const app = await this.applicationRepo.findOne({ where: { id } });
+    if (!app) throw new NotFoundException('Хүсэлт олдсонгүй');
+    app.is_suspended = !app.is_suspended;
+    return this.applicationRepo.save(app);
+  }
+
   /** Нийтийн зах (/marketplace): батлагдсан бүтээгчид — имэйл, утасгүй */
   async publicCreators(onlyUserId?: string) {
     const where: any = { status: 'approved' as any }
@@ -779,14 +794,15 @@ export class CreatorService {
     const users = await this.userRepo.find({ where: { id: In(apps.map((a) => a.user_id)) } as any }).catch(() => [] as User[])
     const out = []
     for (const a of apps) {
+      if (a.is_suspended) continue
       const stats = await this.getCreatorRatingStats(a.user_id)
       const u: any = users.find((x: any) => x.id === a.user_id)
-      const level = stats.count >= 50 && stats.avg >= 4.8 ? 'elite' : stats.count >= 20 && stats.avg >= 4.5 ? 'expert' : stats.count >= 5 && stats.avg >= 4 ? 'pro' : 'starter'
+      const computed = stats.count >= 50 && stats.avg >= 4.8 ? 'elite' : stats.count >= 20 && stats.avg >= 4.5 ? 'expert' : stats.count >= 5 && stats.avg >= 4 ? 'pro' : 'starter'
       out.push({
         id: a.user_id,
         name: a.full_name,
         avatar: u?.avatar_url || undefined,
-        level,
+        level: a.level && a.level !== 'starter' ? a.level : computed,
         rating: Math.round((stats.avg || 0) * 10) / 10,
         reviewCount: stats.count,
         tags: [...(a.skills || []), ...((a as any).capabilities || [])].filter(Boolean).slice(0, 8),

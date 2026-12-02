@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { apiFetch } from '@/lib/api'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#0B57D0'
 
 export default function SystemControlCenter() {
   const [health, setHealth] = useState<any>(null)

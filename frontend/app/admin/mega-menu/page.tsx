@@ -122,14 +122,14 @@ export default function MegaMenuManager() {
 
   // Homepage background theme
   const [bgTheme, setBgTheme] = useState<BgTheme>({
-    mode: 'gradient', main: 'var(--bg)', heroGlow: true, glowColor: '#FF6B00', glowOpacity: 0.04,
+    mode: 'gradient', main: 'var(--bg)', heroGlow: true, glowColor: '#0B57D0', glowOpacity: 0.04,
     sections: { feature: 'var(--surface)', categories: 'var(--bg)', products: 'var(--bg)', cta: 'var(--bg)' },
   })
 
   // Quick links (header right side shortcuts)
   const [quickLinks, setQuickLinks] = useState<QuickLink[]>([])
   const [qlDialog, setQlDialog] = useState(false)
-  const [qlForm, setQlForm] = useState({ label: '', url: '', icon: '', color: '#FF6B00' })
+  const [qlForm, setQlForm] = useState({ label: '', url: '', icon: '', color: '#0B57D0' })
   const [editingQlIdx, setEditingQlIdx] = useState<number | null>(null)
 
   // Feature strip (top bar: Хурдан хүргэлт, 24 цагт бэлэн г.м.)
@@ -151,7 +151,7 @@ export default function MegaMenuManager() {
 
   // Column form
   const [colDialog, setColDialog] = useState(false)
-  const [colForm, setColForm] = useState({ title: '', icon: '', color: '#FF6B00' })
+  const [colForm, setColForm] = useState({ title: '', icon: '', color: '#0B57D0' })
   const [editingColId, setEditingColId] = useState<string | null>(null)
 
   // Category form
@@ -349,7 +349,7 @@ export default function MegaMenuManager() {
         await apiFetch(`/admin/mega-menu/${menuId}/columns`, { method: 'POST', body: { ...colForm, order: (menu?.columns?.length || 0) } })
       }
       toast.success('Багана хадгалагдлаа')
-      setColDialog(false); setEditingColId(null); setColForm({ title: '', icon: '', color: '#FF6B00' }); load()
+      setColDialog(false); setEditingColId(null); setColForm({ title: '', icon: '', color: '#0B57D0' }); load()
     } catch { toast.error('Алдаа') }
   }
 
@@ -360,7 +360,7 @@ export default function MegaMenuManager() {
   }
 
   const editColumn = (col: MegaMenuColumn) => {
-    setColForm({ title: col.title || '', icon: col.icon || '', color: col.color || '#FF6B00' })
+    setColForm({ title: col.title || '', icon: col.icon || '', color: col.color || '#0B57D0' })
     setEditingColId(col.id); setColDialog(true)
   }
 
@@ -567,7 +567,7 @@ export default function MegaMenuManager() {
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">Header баруун талд харагдах shortcut линкүүд (Дэлгүүр, Хэвлэл, AI Quote г.м.)</p>
             <Button size="sm" onClick={() => {
-              setQlForm({ label: '', url: '', icon: '', color: '#FF6B00' }); setEditingQlIdx(null); setQlDialog(true)
+              setQlForm({ label: '', url: '', icon: '', color: '#0B57D0' }); setEditingQlIdx(null); setQlDialog(true)
             }}><Plus className="h-4 w-4 mr-1" />Линк нэмэх</Button>
           </div>
 
@@ -580,12 +580,12 @@ export default function MegaMenuManager() {
           {quickLinks.map((ql, idx) => (
             <div key={idx} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
               <span className="text-xs text-muted-foreground/50 w-5 text-center">{idx + 1}</span>
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: (ql.color || '#FF6B00') + '15' }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: (ql.color || '#0B57D0') + '15' }}>
                 {ql.icon ? <DynamicIcon name={ql.icon} className="h-4 w-4" /> : <span className="text-sm">🔗</span>}
               </div>
               <span className="font-semibold text-sm text-foreground flex-1">{ql.label}</span>
               <code className="text-[11px] text-muted-foreground/50 font-mono">{ql.url}</code>
-              <div className="w-3 h-3 rounded-full shrink-0" style={{ background: ql.color || '#FF6B00' }} />
+              <div className="w-3 h-3 rounded-full shrink-0" style={{ background: ql.color || '#0B57D0' }} />
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => moveQl(idx, -1)} disabled={idx === 0}>↑</Button>
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => moveQl(idx, 1)} disabled={idx === quickLinks.length - 1}>↓</Button>
               <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => {
@@ -607,14 +607,14 @@ export default function MegaMenuManager() {
             <Label className="text-xs font-semibold mb-2 block">Бэлэн загвар</Label>
             <div className="grid grid-cols-4 gap-2">
               {[
-                { name: 'Default', main: 'var(--bg)', glow: true, glowColor: '#FF6B00', glowOp: 0.04, feature: 'var(--surface)' },
-                { name: 'Warm Glow', main: '#FFFBF5', glow: true, glowColor: '#FF6B00', glowOp: 0.08, feature: '#FFF7ED' },
+                { name: 'Default', main: 'var(--bg)', glow: true, glowColor: '#0B57D0', glowOp: 0.04, feature: 'var(--surface)' },
+                { name: 'Warm Glow', main: '#FFFBF5', glow: true, glowColor: '#0B57D0', glowOp: 0.08, feature: '#EEF4FF' },
                 { name: 'Cool Blue', main: '#F8FAFF', glow: true, glowColor: '#3B82F6', glowOp: 0.06, feature: '#EFF6FF' },
-                { name: 'Dark', main: '#0A0A0A', glow: true, glowColor: '#FF6B00', glowOp: 0.06, feature: '#111111' },
+                { name: 'Dark', main: '#0A0A0A', glow: true, glowColor: '#0B57D0', glowOp: 0.06, feature: '#111111' },
                 { name: 'Purple Haze', main: '#FAF5FF', glow: true, glowColor: '#8B5CF6', glowOp: 0.06, feature: '#F5F3FF' },
                 { name: 'Emerald', main: '#F0FDF4', glow: true, glowColor: '#10B981', glowOp: 0.05, feature: '#ECFDF5' },
                 { name: 'Neutral', main: '#FAFAFA', glow: false, glowColor: '#000', glowOp: 0, feature: '#F5F5F5' },
-                { name: 'Sunset', main: '#FFFAF0', glow: true, glowColor: '#F97316', glowOp: 0.07, feature: '#FFF7ED' },
+                { name: 'Sunset', main: '#FFFAF0', glow: true, glowColor: '#2563EB', glowOp: 0.07, feature: '#EEF4FF' },
               ].map(preset => (
                 <button key={preset.name} onClick={() => {
                   const theme = { ...bgTheme, main: preset.main, heroGlow: preset.glow, glowColor: preset.glowColor, glowOpacity: preset.glowOp, sections: { ...bgTheme.sections, feature: preset.feature } }
@@ -719,7 +719,7 @@ export default function MegaMenuManager() {
       {tab === 'columns' && (
         <div className="space-y-3">
           <div className="flex justify-end">
-            <Button size="sm" onClick={() => { setColForm({ title: '', icon: '', color: '#FF6B00' }); setEditingColId(null); setColDialog(true) }}>
+            <Button size="sm" onClick={() => { setColForm({ title: '', icon: '', color: '#0B57D0' }); setEditingColId(null); setColDialog(true) }}>
               <Plus className="h-4 w-4 mr-1" /> Багана нэмэх
             </Button>
           </div>
@@ -741,7 +741,7 @@ export default function MegaMenuManager() {
                           <button onClick={() => toggleExpand(col.id)} className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer bg-transparent border-none">
                             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </button>
-                          <div className="w-2 h-2 rounded-full shrink-0" style={{ background: col.color || '#FF6B00' }} />
+                          <div className="w-2 h-2 rounded-full shrink-0" style={{ background: col.color || '#0B57D0' }} />
                           {col.icon && <DynamicIcon name={col.icon} className="h-4 w-4 text-muted-foreground" />}
                           <span className="font-semibold text-sm text-foreground flex-1">{col.title}</span>
                           <Badge variant="secondary" className="text-[10px]">{cats.length} категори</Badge>

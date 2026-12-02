@@ -5,7 +5,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { Button } from '@/components/ui/button'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#0B57D0'
 
 const TIERS = ['free', 'pro', 'business', 'enterprise']
 const TIER_COLORS: Record<string, string> = { free: '#6B7280', pro: '#2563EB', business: '#7C3AED', enterprise: '#059669' }
@@ -309,7 +309,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text, #374151)' }}>
       <div onClick={() => onChange(!checked)} style={{
-        width: 36, height: 20, borderRadius: 10, background: checked ? '#FF6B00' : '#D1D5DB',
+        width: 36, height: 20, borderRadius: 10, background: checked ? '#0B57D0' : '#D1D5DB',
         position: 'relative', transition: 'background 0.2s', cursor: 'pointer',
       }}>
         <div style={{

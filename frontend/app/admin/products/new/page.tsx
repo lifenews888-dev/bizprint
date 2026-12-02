@@ -51,7 +51,7 @@ export default function NewProductPage() {
         <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)' }}>Шинэ бүтээгдэхүүн</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={() => router.back()} style={{ padding: '8px 16px', borderRadius: 8, background: 'var(--surface2)', color: 'var(--text2)', border: '1px solid var(--border)', cursor: 'pointer', fontSize: 13 }}>Буцах</button>
-          <button onClick={handleSave} disabled={saving} style={{ padding: '8px 20px', borderRadius: 8, background: '#FF6B00', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, opacity: saving ? 0.6 : 1 }}>{saving ? 'Хадгалж байна...' : 'Хадгалах'}</button>
+          <button onClick={handleSave} disabled={saving} style={{ padding: '8px 20px', borderRadius: 8, background: '#0B57D0', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, opacity: saving ? 0.6 : 1 }}>{saving ? 'Хадгалж байна...' : 'Хадгалах'}</button>
         </div>
       </div>
 
@@ -81,7 +81,7 @@ export default function NewProductPage() {
         <div style={{ display: 'flex', gap: 16 }}>
           {CHECKBOX_FIELDS.map(t => (
             <label key={t.key} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13, color: 'var(--text2)' }}>
-              <input type="checkbox" checked={form[t.key]} onChange={e => set(t.key, e.target.checked)} style={{ accentColor: '#FF6B00' }} />{t.label}
+              <input type="checkbox" checked={form[t.key]} onChange={e => set(t.key, e.target.checked)} style={{ accentColor: '#0B57D0' }} />{t.label}
             </label>
           ))}
         </div>

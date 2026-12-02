@@ -655,7 +655,7 @@ function ToggleRow({
         type="checkbox"
         checked={checked}
         onChange={e => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF6B00]"
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B57D0]"
       />
       <span>
         <span className="block text-sm font-medium">{label}</span>

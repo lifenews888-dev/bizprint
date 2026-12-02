@@ -86,7 +86,7 @@ export default function AdminQuoteConfigPage() {
           <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', margin: 0 }}>Тооцоолуурын үнэ тохиргоо</h1>
           <p style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>Instant Quote тооцоолуурын үнэ, материал, размер</p>
         </div>
-        <button onClick={seed} style={{ padding: '8px 16px', border: '1px solid #FF6B00', background: 'transparent', color: '#FF6B00', borderRadius: 10, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
+        <button onClick={seed} style={{ padding: '8px 16px', border: '1px solid #0B57D0', background: 'transparent', color: '#0B57D0', borderRadius: 10, fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>
           + Seed анхны өгөгдөл
         </button>
       </div>
@@ -97,7 +97,7 @@ export default function AdminQuoteConfigPage() {
         <div style={{ textAlign: 'center', padding: 60 }}>
           <p style={{ fontSize: 36, marginBottom: 8 }}>💰</p>
           <p style={{ color: 'var(--text3)', marginBottom: 16 }}>Тохиргоо байхгүй байна</p>
-          <button onClick={seed} style={{ padding: '10px 20px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={seed} style={{ padding: '10px 20px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             Seed ажиллуулах
           </button>
         </div>
@@ -109,13 +109,13 @@ export default function AdminQuoteConfigPage() {
               <button key={c.product_type} onClick={() => setSelected({ ...c })}
                 style={{
                   padding: '12px 14px', borderRadius: 10, textAlign: 'left', cursor: 'pointer',
-                  border: selected?.product_type === c.product_type ? '1.5px solid #FF6B00' : '1px solid var(--border)',
-                  background: selected?.product_type === c.product_type ? 'rgba(255,107,0,0.08)' : 'var(--surface)',
+                  border: selected?.product_type === c.product_type ? '1.5px solid #0B57D0' : '1px solid var(--border)',
+                  background: selected?.product_type === c.product_type ? 'rgba(11,87,208,0.08)' : 'var(--surface)',
                   display: 'flex', alignItems: 'center', gap: 10,
                 }}>
                 <span style={{ fontSize: 20 }}>{c.icon}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: selected?.product_type === c.product_type ? '#FF6B00' : 'var(--text)' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: selected?.product_type === c.product_type ? '#0B57D0' : 'var(--text)' }}>
                     {c.name_mn}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text3)' }}>
@@ -226,7 +226,7 @@ export default function AdminQuoteConfigPage() {
                       </div>
                     ))}
                     <button onClick={() => upd('volume_discounts', [...(selected.volume_discounts || []), { min_qty: 500, discount_percent: 10 }])}
-                      style={{ padding: '6px 0', background: 'none', border: 'none', color: '#FF6B00', fontSize: 11, cursor: 'pointer', textAlign: 'left' }}>
+                      style={{ padding: '6px 0', background: 'none', border: 'none', color: '#0B57D0', fontSize: 11, cursor: 'pointer', textAlign: 'left' }}>
                       + Хямдрал нэмэх
                     </button>
                   </div>
@@ -234,7 +234,7 @@ export default function AdminQuoteConfigPage() {
 
                 {/* Save */}
                 <button onClick={save} disabled={saving}
-                  style={{ width: '100%', padding: '12px 0', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.5 : 1 }}>
+                  style={{ width: '100%', padding: '12px 0', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.5 : 1 }}>
                   {saving ? 'Хадгалж байна...' : '💾 Хадгалах'}
                 </button>
               </div>

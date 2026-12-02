@@ -163,7 +163,7 @@ export default function AdminCampaignsPage() {
                   <td style={{ padding: '10px 12px', color: 'var(--text2)' }}>{c.title}</td>
                   <td style={{ padding: '10px 12px', textAlign: 'right' }}>{Number(c.recipient_count || 0).toLocaleString()}</td>
                   <td style={{ padding: '10px 12px', textAlign: 'right' }}>{c.orders?.length || 0}</td>
-                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#FF6B00', fontWeight: 600 }}>
+                  <td style={{ padding: '10px 12px', textAlign: 'right', color: '#0B57D0', fontWeight: 600 }}>
                     {Number(c.total_amount || 0) > 0 ? `₮${Number(c.total_amount).toLocaleString()}` : '—'}
                   </td>
                   <td style={{ padding: '10px 12px' }}>
@@ -192,7 +192,7 @@ export default function AdminCampaignsPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 10, marginBottom: 18, fontSize: 12 }}>
               <Info label="И-мэйл" value={detail.customer_contact_email} />
-              <Info label="Утас" value={detail.customer_contact_phone ? <a href={`tel:${detail.customer_contact_phone}`} style={{ color: '#FF6B00' }}>{detail.customer_contact_phone}</a> : undefined} />
+              <Info label="Утас" value={detail.customer_contact_phone ? <a href={`tel:${detail.customer_contact_phone}`} style={{ color: '#0B57D0' }}>{detail.customer_contact_phone}</a> : undefined} />
               <Info label="Хэрэглэгчид" value={Number(detail.recipient_count || 0).toLocaleString()} />
               <Info label="Төсөв" value={`₮${Number(detail.estimated_budget || 0).toLocaleString()}`} />
               <Info label="Эхлэх" value={detail.start_date ? new Date(detail.start_date).toLocaleDateString('mn-MN') : '—'} />
@@ -227,7 +227,7 @@ export default function AdminCampaignsPage() {
                           .reduce((s, [, v]) => s + v.total, 0),
                       }))
                     }} placeholder="Нэгж үнэ" style={{ padding: '5px 8px', border: '1px solid var(--border)', borderRadius: 4, fontSize: 12, background: 'var(--surface)', color: 'var(--text)' }} />
-                    <span style={{ textAlign: 'right', fontWeight: 600, color: '#FF6B00' }}>₮{Number(quoteForm.lines[o.id]?.total || 0).toLocaleString()}</span>
+                    <span style={{ textAlign: 'right', fontWeight: 600, color: '#0B57D0' }}>₮{Number(quoteForm.lines[o.id]?.total || 0).toLocaleString()}</span>
                   </div>
                 ))}
               </div>
@@ -238,14 +238,14 @@ export default function AdminCampaignsPage() {
               <textarea value={quoteForm.notes} onChange={e => setQuoteForm(p => ({ ...p, notes: e.target.value }))} rows={3} style={{ width: '100%', padding: 10, marginTop: 6, background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, color: 'var(--text)', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }} />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, background: 'rgba(255,107,0,0.08)', borderRadius: 8, marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, background: 'rgba(11,87,208,0.08)', borderRadius: 8, marginBottom: 16 }}>
               <span style={{ fontSize: 13, fontWeight: 600 }}>Нийт дүн</span>
-              <span style={{ fontSize: 18, fontWeight: 800, color: '#FF6B00' }}>₮{quoteForm.totalAmount.toLocaleString()}</span>
+              <span style={{ fontSize: 18, fontWeight: 800, color: '#0B57D0' }}>₮{quoteForm.totalAmount.toLocaleString()}</span>
             </div>
 
             <div style={{ display: 'flex', gap: 8 }}>
               {detail.status === 'submitted' && (
-                <button onClick={submitQuote} disabled={busy} style={{ flex: 1, padding: 12, background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
+                <button onClick={submitQuote} disabled={busy} style={{ flex: 1, padding: 12, background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>
                   {busy ? 'Илгээж байна...' : '💼 Үнийн санал илгээх'}
                 </button>
               )}
@@ -272,7 +272,7 @@ function Kpi({ label, value, color }: { label: string; value: React.ReactNode; c
 }
 
 function FilterBtn({ active, color, children, onClick }: { active: boolean; color?: string; children: React.ReactNode; onClick: () => void }) {
-  const c = color || '#FF6B00'
+  const c = color || '#0B57D0'
   return (
     <button onClick={onClick} style={{ padding: '5px 12px', borderRadius: 99, border: 'none', background: active ? c : 'var(--surface2)', color: active ? '#fff' : 'var(--text2)', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
       {children}

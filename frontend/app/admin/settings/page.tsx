@@ -14,7 +14,7 @@ type SettingValue = string | number | boolean
 interface SettingRecord { key: string; value: SettingValue }
 
 const SETTING_GROUPS: SettingGroup[] = [
-  { key: 'pricing', label: 'Үнэ & Татвар', icon: '💰', color: '#FF6B00', settings: [
+  { key: 'pricing', label: 'Үнэ & Татвар', icon: '💰', color: '#0B57D0', settings: [
     { key: 'tax_rate', label: 'НӨАТ хувь', type: 'number', default_value: 10, unit: '%', min: 0, max: 30, desc: 'Нэмэгдсэн өртгийн албан татвар' },
     { key: 'platform_fee', label: 'Платформ хураамж', type: 'number', default_value: 5, unit: '%', min: 0, max: 20, desc: 'BizPrint-ийн нэмэлт хураамж' },
     { key: 'default_margin_rate', label: 'Default margin', type: 'number', default_value: 25, unit: '%', min: 5, max: 100, desc: 'Vendor cost дээрх маржин' },
@@ -60,7 +60,7 @@ const SETTING_GROUPS: SettingGroup[] = [
     { key: 'enable_referral', label: 'Referral систем', type: 'boolean', default_value: false },
     { key: 'maintenance_mode', label: '🔧 Maintenance горим', type: 'boolean', default_value: false, desc: 'Идэвхжүүлбэл сайт хэрэглэгчдэд хаагдана' },
   ]},
-  { key: 'notifications', label: 'Мэдэгдэл', icon: '🔔', color: '#F97316', settings: [
+  { key: 'notifications', label: 'Мэдэгдэл', icon: '🔔', color: '#2563EB', settings: [
     { key: 'email_notifications', label: 'Имэйл мэдэгдэл', type: 'boolean', default_value: true },
     { key: 'sms_notifications', label: 'SMS мэдэгдэл', type: 'boolean', default_value: false },
     { key: 'admin_email', label: 'Админ имэйл', type: 'string', default_value: 'admin@bizprint.mn', desc: 'Системийн мэдэгдэл авах имэйл' },
@@ -137,7 +137,7 @@ export default function AdminSettingsPage() {
         </div>
         {changed.size > 0 && (
           <button onClick={saveAll} disabled={saving}
-            className="px-5 py-2.5 bg-[#FF6B00] hover:bg-[#E55D00] text-white rounded-xl text-sm font-bold transition-colors shadow-lg shadow-orange-500/20 flex items-center gap-2">
+            className="px-5 py-2.5 bg-[#0B57D0] hover:bg-[#0842A0] text-white rounded-xl text-sm font-bold transition-colors shadow-lg shadow-blue-500/20 flex items-center gap-2">
             {saving ? '⏳ Хадгалж байна...' : `💾 Хадгалах (${changed.size})`}
           </button>
         )}
@@ -156,7 +156,7 @@ export default function AdminSettingsPage() {
                 }`}>
                 <span className="text-lg">{g.icon}</span>
                 <span className={`text-sm flex-1 ${isActive ? 'font-bold text-[#111]' : 'font-medium text-[#555]'}`}>{g.label}</span>
-                {hasChanges && <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />}
+                {hasChanges && <span className="w-2 h-2 rounded-full bg-[#0B57D0]" />}
               </button>
             )
           })}
@@ -182,11 +182,11 @@ export default function AdminSettingsPage() {
                 const isDefault = value === s.default_value || String(value) === String(s.default_value)
 
                 return (
-                  <div key={s.key} className={`px-6 py-4 flex items-center justify-between gap-6 ${isChanged ? 'bg-orange-50/30' : ''}`}>
+                  <div key={s.key} className={`px-6 py-4 flex items-center justify-between gap-6 ${isChanged ? 'bg-blue-50/30' : ''}`}>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-[#111]">{s.label}</span>
-                        {isChanged && <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />}
+                        {isChanged && <span className="w-1.5 h-1.5 rounded-full bg-[#0B57D0]" />}
                         {!isDefault && <span className="text-[9px] text-[#999] bg-[#F3F4F6] px-1.5 py-0.5 rounded">өөрчилсөн</span>}
                       </div>
                       {s.desc && <p className="text-[11px] text-[#888] mt-0.5">{s.desc}</p>}
@@ -197,7 +197,7 @@ export default function AdminSettingsPage() {
                       {/* Boolean toggle */}
                       {s.type === 'boolean' && (
                         <button onClick={() => updateSetting(s.key, !Boolean(value))}
-                          className={`w-12 h-7 rounded-full transition-colors flex-shrink-0 relative ${Boolean(value) ? 'bg-[#FF6B00]' : 'bg-[#D1D5DB]'}`}>
+                          className={`w-12 h-7 rounded-full transition-colors flex-shrink-0 relative ${Boolean(value) ? 'bg-[#0B57D0]' : 'bg-[#D1D5DB]'}`}>
                           <div className={`w-5 h-5 bg-white rounded-full shadow absolute top-1 transition-all ${Boolean(value) ? 'left-6' : 'left-1'}`} />
                         </button>
                       )}
@@ -207,7 +207,7 @@ export default function AdminSettingsPage() {
                         <div className="flex items-center gap-1.5">
                           <input type="number" value={Number(value)} min={s.min} max={s.max}
                             onChange={e => updateSetting(s.key, Number(e.target.value))}
-                            className="w-24 px-2.5 py-1.5 border border-[#E5E7EB] rounded-lg text-sm text-right outline-none focus:border-[#FF6B00] transition-colors" />
+                            className="w-24 px-2.5 py-1.5 border border-[#E5E7EB] rounded-lg text-sm text-right outline-none focus:border-[#0B57D0] transition-colors" />
                           {s.unit && <span className="text-xs text-[#888] font-medium">{s.unit}</span>}
                         </div>
                       )}
@@ -215,14 +215,14 @@ export default function AdminSettingsPage() {
                       {/* String input */}
                       {s.type === 'string' && (
                         <input value={String(value)} onChange={e => updateSetting(s.key, e.target.value)}
-                          className="w-48 px-2.5 py-1.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] transition-colors"
+                          className="w-48 px-2.5 py-1.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] transition-colors"
                           type={s.sensitive ? 'password' : 'text'} />
                       )}
 
                       {/* Select */}
                       {s.type === 'select' && (
                         <select value={String(value)} onChange={e => updateSetting(s.key, e.target.value)}
-                          className="px-2.5 py-1.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" style={{ appearance: 'auto' }}>
+                          className="px-2.5 py-1.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" style={{ appearance: 'auto' }}>
                           {s.options?.map(o => <option key={o} value={o}>{o}</option>)}
                         </select>
                       )}
@@ -230,7 +230,7 @@ export default function AdminSettingsPage() {
                       {/* Reset to default */}
                       {!isDefault && (
                         <button onClick={() => updateSetting(s.key, s.default_value)} title="Default руу буцаах"
-                          className="text-[10px] text-[#999] hover:text-[#FF6B00] transition-colors flex-shrink-0">↩</button>
+                          className="text-[10px] text-[#999] hover:text-[#0B57D0] transition-colors flex-shrink-0">↩</button>
                       )}
                     </div>
                   </div>
@@ -241,20 +241,20 @@ export default function AdminSettingsPage() {
 
           {/* Changed summary */}
           {changed.size > 0 && (
-            <div className="mt-4 bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-center justify-between">
+            <div className="mt-4 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center justify-between">
               <div>
-                <div className="text-sm font-bold text-orange-700">{changed.size} тохиргоо өөрчлөгдсөн</div>
-                <div className="text-xs text-orange-500 mt-0.5">
+                <div className="text-sm font-bold text-blue-700">{changed.size} тохиргоо өөрчлөгдсөн</div>
+                <div className="text-xs text-blue-500 mt-0.5">
                   {Array.from(changed).slice(0, 5).join(', ')}{changed.size > 5 ? ` +${changed.size - 5}` : ''}
                 </div>
               </div>
               <div className="flex gap-2">
                 <button onClick={() => { setChanged(new Set()); window.location.reload() }}
-                  className="px-3 py-1.5 text-xs font-medium text-orange-600 border border-orange-300 rounded-lg hover:bg-orange-100 transition-colors">
+                  className="px-3 py-1.5 text-xs font-medium text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-100 transition-colors">
                   Цуцлах
                 </button>
                 <button onClick={saveAll} disabled={saving}
-                  className="px-4 py-1.5 text-xs font-bold bg-[#FF6B00] text-white rounded-lg hover:bg-[#E55D00] transition-colors">
+                  className="px-4 py-1.5 text-xs font-bold bg-[#0B57D0] text-white rounded-lg hover:bg-[#0842A0] transition-colors">
                   {saving ? '⏳' : '💾 Хадгалах'}
                 </button>
               </div>

@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react'
    ═══════════════════════════════════════════════════ */
 const CAPABILITIES = [
   {
-    key: 'order_lifecycle', label: 'Захиалгын удирдлага', icon: '📋', color: '#FF6B00',
+    key: 'order_lifecycle', label: 'Захиалгын удирдлага', icon: '📋', color: '#0B57D0',
     desc: 'Захиалга үүсэх, батлагдах, үйлдвэрлэл, хүргэлт',
     events: [
       { key: 'order.created', label: 'Үүссэн' },
@@ -182,7 +182,7 @@ export default function AdminWebhooksPage() {
           <p className="text-sm text-[#888] mt-1">Event-driven интеграцийн удирдлагын систем</p>
         </div>
         <button onClick={() => { resetForm(); setShowForm(true) }}
-          className="px-4 py-2 bg-[#FF6B00] hover:bg-[#E55D00] text-white rounded-lg text-sm font-bold transition-colors">
+          className="px-4 py-2 bg-[#0B57D0] hover:bg-[#0842A0] text-white rounded-lg text-sm font-bold transition-colors">
           + Интеграц нэмэх
         </button>
       </div>
@@ -212,7 +212,7 @@ export default function AdminWebhooksPage() {
         <div className="text-center py-16 text-[#999]">
           <div className="text-5xl mb-3">🔗</div>
           <div className="text-sm mb-4">Интеграц бүртгэгдээгүй</div>
-          <button onClick={() => { resetForm(); setShowForm(true) }} className="px-4 py-2 bg-[#FF6B00] text-white rounded-lg text-sm font-bold">+ Эхний интеграц</button>
+          <button onClick={() => { resetForm(); setShowForm(true) }} className="px-4 py-2 bg-[#0B57D0] text-white rounded-lg text-sm font-bold">+ Эхний интеграц</button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -290,7 +290,7 @@ export default function AdminWebhooksPage() {
               <button onClick={resetForm} className="w-7 h-7 rounded-lg bg-[#F3F4F6] flex items-center justify-center text-[#888] text-sm cursor-pointer border-none">✕</button>
             </div>
             <div className="px-6 pt-3 pb-1 flex gap-1 flex-shrink-0">
-              {STEPS.map((_, i) => <div key={i} className={`flex-1 h-1 rounded-full transition-colors ${i <= formStep ? 'bg-[#FF6B00]' : 'bg-[#E5E7EB]'}`} />)}
+              {STEPS.map((_, i) => <div key={i} className={`flex-1 h-1 rounded-full transition-colors ${i <= formStep ? 'bg-[#0B57D0]' : 'bg-[#E5E7EB]'}`} />)}
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -300,25 +300,25 @@ export default function AdminWebhooksPage() {
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Интеграцийн нэр *</label>
                     <input value={name} onChange={e => setName(e.target.value)} placeholder="Жишээ: Хүргэлтийн мэдэгдэл"
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Тайлбар</label>
                     <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Юунд зориулагдсан интеграц вэ"
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00] resize-none" rows={2} />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] resize-none" rows={2} />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-3 block">Интеграцийн төрөл *</label>
                     <div className="space-y-2">
                       {INTEGRATION_TYPES.map(t => (
                         <div key={t.key} onClick={() => setIntegrationType(t.key)}
-                          className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${integrationType === t.key ? 'border-[#FF6B00] bg-orange-50/50' : 'border-[#E5E7EB] hover:border-[#FF6B00]'}`}>
+                          className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${integrationType === t.key ? 'border-[#0B57D0] bg-blue-50/50' : 'border-[#E5E7EB] hover:border-[#0B57D0]'}`}>
                           <span className="text-2xl">{t.icon}</span>
                           <div>
                             <div className="text-sm font-semibold text-[#111]">{t.label}</div>
                             <div className="text-[11px] text-[#888]">{t.desc}</div>
                           </div>
-                          {integrationType === t.key && <span className="ml-auto text-[#FF6B00] text-lg">✓</span>}
+                          {integrationType === t.key && <span className="ml-auto text-[#0B57D0] text-lg">✓</span>}
                         </div>
                       ))}
                     </div>
@@ -331,7 +331,7 @@ export default function AdminWebhooksPage() {
                 <div className="space-y-3">
                   <div className="flex justify-between items-center mb-2">
                     <label className="text-xs font-semibold text-[#555]">Чадамж сонгох</label>
-                    <span className="text-[10px] text-[#FF6B00] font-bold">{selectedCapabilities.size} сонгосон</span>
+                    <span className="text-[10px] text-[#0B57D0] font-bold">{selectedCapabilities.size} сонгосон</span>
                   </div>
                   {CAPABILITIES.map(cap => {
                     const isSelected = selectedCapabilities.has(cap.key)
@@ -360,7 +360,7 @@ export default function AdminWebhooksPage() {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <label className="text-xs font-semibold text-[#555]">Event бүртгэл</label>
-                    <span className="text-[10px] text-[#FF6B00] font-bold">{selectedEvents.size} event</span>
+                    <span className="text-[10px] text-[#0B57D0] font-bold">{selectedEvents.size} event</span>
                   </div>
                   {filteredEvents.length === 0 && (
                     <div className="text-center py-8 text-[#999] text-sm">
@@ -395,7 +395,7 @@ export default function AdminWebhooksPage() {
                           {cap.events.map(ev => (
                             <label key={ev.key} className="flex items-center gap-2 py-1.5 px-1 -mx-1 rounded cursor-pointer hover:bg-[#FAFAFA]">
                               <input type="checkbox" checked={selectedEvents.has(ev.key)} onChange={() => toggleEvent(ev.key)}
-                                className="w-3.5 h-3.5 rounded accent-[#FF6B00]" />
+                                className="w-3.5 h-3.5 rounded accent-[#0B57D0]" />
                               <span className="text-xs text-[#333] flex-1">{ev.label}</span>
                               <span className="text-[10px] text-[#CCC] font-mono">{ev.key}</span>
                             </label>
@@ -413,23 +413,23 @@ export default function AdminWebhooksPage() {
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Endpoint URL *</label>
                     <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://api.example.mn/webhook"
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-mono outline-none focus:border-[#FF6B00]" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-mono outline-none focus:border-[#0B57D0]" />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#555] mb-1 block">Secret key (HMAC SHA256)</label>
                     <input type="password" value={secret} onChange={e => setSecret(e.target.value)} placeholder="whsec_..."
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Timeout (сек)</label>
                       <input type="number" min={1} max={30} value={timeout_} onChange={e => setTimeout_(Number(e.target.value))}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-[#555] mb-1 block">Max retries</label>
                       <input type="number" min={0} max={20} value={maxRetries} onChange={e => setMaxRetries(Number(e.target.value))}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#FF6B00]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
                     </div>
                   </div>
                   {/* Summary */}
@@ -460,12 +460,12 @@ export default function AdminWebhooksPage() {
               </button>
               {formStep < STEPS.length - 1 ? (
                 <button onClick={() => setFormStep(formStep + 1)}
-                  className="px-6 py-2.5 bg-[#FF6B00] hover:bg-[#E55D00] text-white rounded-lg text-sm font-bold transition-colors">
+                  className="px-6 py-2.5 bg-[#0B57D0] hover:bg-[#0842A0] text-white rounded-lg text-sm font-bold transition-colors">
                   Дараах →
                 </button>
               ) : (
                 <button onClick={handleSubmit} disabled={!name.trim() || !url.trim()}
-                  className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-colors ${name.trim() && url.trim() ? 'bg-[#FF6B00] hover:bg-[#E55D00] text-white' : 'bg-[#E5E7EB] text-[#999]'}`}>
+                  className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-colors ${name.trim() && url.trim() ? 'bg-[#0B57D0] hover:bg-[#0842A0] text-white' : 'bg-[#E5E7EB] text-[#999]'}`}>
                   {editing ? '✓ Хадгалах' : '✓ Бүртгэх'}
                 </button>
               )}

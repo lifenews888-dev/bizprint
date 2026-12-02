@@ -48,6 +48,20 @@ export class CreatorController {
     return this.creatorService.approveApplication(id, req.user.id);
   }
 
+  /** Admin: бүтээгчийн түвшин оноох */
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch('applications/:id/level')
+  setLevel(@Param('id') id: string, @Body('level') level: string) {
+    return this.creatorService.setApplicationLevel(id, level);
+  }
+
+  /** Admin: бүтээгчийг түр зогсоох / сэргээх */
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch('applications/:id/suspend')
+  suspend(@Param('id') id: string) {
+    return this.creatorService.toggleSuspend(id);
+  }
+
   /** Admin: reject application */
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch('applications/:id/reject')

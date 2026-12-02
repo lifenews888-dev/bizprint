@@ -51,7 +51,7 @@ export default function AdminMenusPage() {
     <div style={{ padding: 24, fontFamily: "'DM Sans','Segoe UI',system-ui,sans-serif" }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div><h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Цэс удирдлага</h1><p style={{ color: 'var(--text2)', fontSize: 13, margin: '4px 0 0' }}>Навигацийн цэсний зүйлс</p></div>
-        <button onClick={() => { reset(); setEditing({}) }} style={{ padding: '10px 20px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>+ Шинэ цэс</button>
+        <button onClick={() => { reset(); setEditing({}) }} style={{ padding: '10px 20px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>+ Шинэ цэс</button>
       </div>
 
       {editing !== null && (
@@ -74,7 +74,7 @@ export default function AdminMenusPage() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-            <button onClick={save} style={{ padding: '10px 24px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Хадгалах</button>
+            <button onClick={save} style={{ padding: '10px 24px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>Хадгалах</button>
             <button onClick={reset} style={{ padding: '10px 24px', background: 'var(--surface2)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontSize: 13 }}>Болих</button>
           </div>
         </div>

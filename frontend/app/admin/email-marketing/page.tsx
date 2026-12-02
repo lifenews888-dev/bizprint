@@ -68,10 +68,10 @@ const EMAIL_TEMPLATES = [
   },
 ]
 
-const inputClass = 'h-10 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100'
-const areaClass = 'min-h-28 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100'
-const buttonClass = 'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange-600 px-4 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
-const ghostButtonClass = 'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-orange-200 hover:bg-orange-50'
+const inputClass = 'h-10 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100'
+const areaClass = 'min-h-28 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100'
+const buttonClass = 'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
+const ghostButtonClass = 'inline-flex h-10 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50'
 const mutedButtonClass = 'inline-flex h-9 items-center justify-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600 transition hover:bg-white'
 
 const csvEscape = (value: string) => {
@@ -294,7 +294,7 @@ export default function AdminEmailMarketingPage() {
       </section>
 
       {message && (
-        <div className="mb-5 rounded-md border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800">
+        <div className="mb-5 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
           {message}
         </div>
       )}
@@ -302,7 +302,7 @@ export default function AdminEmailMarketingPage() {
       <section className="mb-5 grid gap-5 xl:grid-cols-[1fr_1.2fr]">
         <div className="rounded-md border border-slate-200 bg-white p-5">
           <div className="mb-4 flex items-center gap-2">
-            <UserPlus size={18} className="text-orange-600" />
+            <UserPlus size={18} className="text-blue-600" />
             <h2 className="font-bold">Гараар контакт нэмэх</h2>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
@@ -320,7 +320,7 @@ export default function AdminEmailMarketingPage() {
         <div className="rounded-md border border-slate-200 bg-white p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <FileSpreadsheet size={18} className="text-orange-600" />
+              <FileSpreadsheet size={18} className="text-blue-600" />
               <h2 className="font-bold">Excel / CSV import</h2>
             </div>
             <button className={ghostButtonClass} onClick={syncUsers} disabled={busy === 'sync'}>
@@ -358,7 +358,7 @@ export default function AdminEmailMarketingPage() {
 
       <section className="mb-5 rounded-md border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center gap-2">
-          <Send size={18} className="text-orange-600" />
+          <Send size={18} className="text-blue-600" />
           <h2 className="font-bold">Campaign үүсгэх</h2>
         </div>
         <div className="mb-4 flex flex-wrap gap-2">
