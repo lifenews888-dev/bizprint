@@ -6,6 +6,7 @@ import { FilesService } from './files.service'
 import { PdfInspectorService, PreflightResult, PreflightIssue } from '../ai/pdf-inspector/pdf-inspector.service'
 import * as fs from 'fs'
 import * as path from 'path'
+import { diskPath } from './file-retention.service'
 
 /* ═══════════════════════════════════════
  *  Production Gate Service
@@ -53,7 +54,8 @@ export class ProductionGateService {
 
     if (isPdf) {
       // Read file buffer from disk
-      const filePath = path.resolve(process.cwd(), file.path)
+      // file.path нь «/uploads/…» (URL зам) — дискний uploads хавтас руу хөрвүүлнэ (өмнө нь «/uploads» гэж үндсэн хавтаснаас хайж олдохгүй байв)
+      const filePath = diskPath(file.path) || path.resolve(process.cwd(), file.path.replace(/^\/+/, ''))
       if (!fs.existsSync(filePath)) {
         return this.buildResult(file, null, false, ['Файл олдсонгүй: ' + file.path])
       }

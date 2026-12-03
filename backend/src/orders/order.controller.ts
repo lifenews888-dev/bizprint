@@ -161,8 +161,15 @@ export class OrdersController {
 
   @Get(':id')
   @UseGuards(JwtAuthGuard)
-  getOne(@Param('id') id: string, @Request() req: any) {
-    return this.ordersService.getOrderForUser(id, req.user);
+  async getOne(@Param('id') id: string, @Request() req: any) {
+    const order: any = await this.ordersService.getOrderForUser(id, req.user);
+    // барааны мөр (хэвлэлийн эх файлын сонголт, specs) — дэлгэрэнгүйд хэрэгтэй
+    if (!order.items) {
+      order.items = await this.ordersService['ordersRepo'].manager
+        .query('SELECT id, product_id, quantity, unit_price, total_price, specs FROM order_items WHERE order_id = $1 ORDER BY created_at', [id])
+        .catch(() => []);
+    }
+    return order;
   }
 
   @Get(':id/files')
