@@ -12,7 +12,7 @@ import { Heart, Search, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { catalog, catSlug, getItem, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
 import { USE_CASES, products, productsOfCat, productsOfUseCase, subsOfCat, type UseCase } from '@/lib/pricing/taxonomy'
-import { cartItemFor, defaultLine, money, notifyCartAdded } from '@/lib/pricing/cart'
+import { defaultLine, money } from '@/lib/pricing/cart'
 import { BLUE } from './blue'
 import { scrollToHash } from './SiteNav'
 
@@ -29,16 +29,10 @@ export function cardPrice(t: ProductType) {
 }
 
 export function ProductCard({ t }: { t: ProductType }) {
-  const { addToCart, toggleWishlist, isWished } = useStore()
+  const { toggleWishlist, isWished } = useStore()
   const price = cardPrice(t)
   const quick = defaultLine(t)
   const wished = isWished(`type:${t.slug}`)
-  const add = () => {
-    if (!quick) return
-    const c = cartItemFor(t, quick.line, quick.priced)
-    addToCart(c.item, c.qty)
-    notifyCartAdded(c.added)
-  }
   return (
     <div className="group flex flex-col rounded-xl border border-gray-200 bg-white p-2.5 transition-shadow duration-300 hover:shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
       <Link href={`/product/${t.slug}`} className="relative block aspect-square overflow-hidden rounded-lg bg-gray-100">
@@ -47,10 +41,11 @@ export function ProductCard({ t }: { t: ProductType }) {
       <Link href={`/product/${t.slug}`} className="mt-2.5 line-clamp-2 text-[17px] leading-snug text-gray-900 hover:underline">{t.name}</Link>
       <p className="mt-1 text-[16px] font-bold text-gray-900">{money(price.value)}{price.from && <span className="font-normal text-gray-500">{price.per ? ` / ${price.per}` : ''}-аас</span>}</p>
       <div className="mt-auto flex items-center gap-1.5 pt-3">
+        {/* Шууд сагсанд нэмэхгүй: захиалга бүрт хэвлэлийн эх файлын сонголт (файл бэлэн / зөвлөгөө / загвар) заавал хийгдэнэ */}
         {quick ? (
-          <button type="button" onClick={add} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white transition-colors hover:bg-[#0842A0]" style={{ background: BLUE }}>
-            <ShoppingCart size={14} /> Сагсанд нэмэх
-          </button>
+          <Link href={`/product/${t.slug}#artwork`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white transition-colors hover:bg-[#0842A0]" style={{ background: BLUE }}>
+            <ShoppingCart size={14} /> Захиалах
+          </Link>
         ) : (
           <Link href={`/product/${t.slug}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white hover:bg-[#0842A0]" style={{ background: BLUE }}>
             Хэмжээ сонгох
