@@ -43,7 +43,8 @@ function CheckoutPayContent() {
     if (!invoice?.invoiceId) return
     setChecking(true)
     try {
-      const res = await fetch(`${API_URL}/api/payment/bonum/status/${invoice.invoiceId}`)
+      // Bonum-аас шууд асууна (webhook хоцорсон/ирээгүй үед ч баталгаажна)
+      const res = await fetch(`${API_URL}/api/payment/bonum/reconcile/${invoice.invoiceId}`, { method: 'POST' })
       const data = await res.json()
       if (data.paid) {
         setPaid(true)
@@ -65,7 +66,10 @@ function CheckoutPayContent() {
       n += 1
       if (n > 180) { clearInterval(t); return }
       try {
-        const res = await fetch(`${API_URL}/api/payment/bonum/status/${invoice.invoiceId}`)
+        // 30 сек тутамд Bonum-аас шууд асууна, бусад үед манай өгөгдлийн сангаас (webhook)
+        const res = n % 6 === 0
+          ? await fetch(`${API_URL}/api/payment/bonum/reconcile/${invoice.invoiceId}`, { method: 'POST' })
+          : await fetch(`${API_URL}/api/payment/bonum/status/${invoice.invoiceId}`)
         const data = await res.json()
         if (data?.paid) {
           clearInterval(t)

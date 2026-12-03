@@ -462,6 +462,44 @@ export class PaymentController {
     }
   }
 
+  // Webhook ирээгүй үед Bonum-аас нэхэмжлэхийн төлөвийг шууд асууж баталгаажуулна.
+  // Нийтэд нээлттэй (төлбөрийн хуудасны «Төлбөр шалгах»), гэхдээ ЗӨВХӨН Bonum-ын хариугаар PAID болгоно.
+  @Post('bonum/reconcile/:invoiceId')
+  @Throttle({ default: { limit: 6, ttl: 60000 } })
+  async bonumReconcile(@Param('invoiceId') invoiceId: string) {
+    if (!/^[0-9a-f]{16,128}$/i.test(invoiceId || '')) throw new BadRequestException('invoiceId буруу')
+    const created = await this.logRepo.findOne({
+      where: { provider: 'bonum', event_type: 'create', invoice_id: invoiceId },
+      order: { created_at: 'DESC' },
+    }).catch(() => null)
+    const order = (await this.orderRepo.findOne({ where: { invoice_no: invoiceId } }))
+      || (created?.order_id ? await this.orderRepo.findOne({ where: { id: created.order_id } }) : null)
+    if (!order) throw new NotFoundException('Нэхэмжлэх олдсонгүй')
+    if (order.payment_status === 'paid') return { paid: true, status: 'paid', orderId: order.id }
+
+    let r: Awaited<ReturnType<BonumService['getInvoiceStatus']>>
+    try { r = await this.bonum.getInvoiceStatus(invoiceId) }
+    catch (e: any) { return { paid: false, status: order.payment_status, error: String(e?.message || e).slice(0, 200) } }
+
+    this.logRepo.save(this.logRepo.create({
+      order_id: order.id, invoice_id: invoiceId, provider: 'bonum', event_type: 'reconcile',
+      status: r.state || `HTTP_${r.httpStatus}`, amount: r.amount ?? undefined, raw_payload: r.raw, checksum_valid: false,
+    })).catch(() => {})
+
+    if (r.paid) {
+      const due = Math.round(Number(order.total_price))
+      if (r.amount !== null && Math.round(r.amount) + 1 < due) {
+        await this.orderRepo.update(order.id, { payment_status: 'amount_mismatch' }).catch(() => {})
+        return { paid: false, status: 'amount_mismatch', orderId: order.id }
+      }
+      await this.orderRepo.update(order.id, { payment_status: 'paid', payment_method: 'bonum', invoice_no: invoiceId })
+      void this.prinity?.markPaid(order.id, { amount: r.amount ?? Number(order.total_price), method: 'bonum', ref: invoiceId })
+      this.logger.log(`Order ${order.id} PAID via Bonum reconcile. Invoice: ${invoiceId}`)
+      return { paid: true, status: 'paid', orderId: order.id }
+    }
+    return { paid: false, status: order.payment_status, bonum: { httpStatus: r.httpStatus, state: r.state } }
+  }
+
   @Get('bonum/providers')
   async bonumProviders() {
     return this.bonum.getProviders()

@@ -167,12 +167,29 @@ export class BonumService {
     }
   }
 
-  async getInvoiceStatus(invoiceId: string): Promise<any> {
+  /**
+   * Нэхэмжлэхийн төлөвийг Bonum-аас шууд асууна (webhook ирээгүй үеийн нөөц шалгалт).
+   * Гарын авлагад энэ endpoint «(тест)» гэж тэмдэглэгдсэн тул production дээр хариу өгөхгүй байж болно —
+   * тэр үед httpStatus/raw-г буцааж, хэн ч «төлөгдсөн» гэж таамаглахгүй.
+   */
+  async getInvoiceStatus(invoiceId: string): Promise<{ httpStatus: number; raw: any; paid: boolean; amount: number | null; state: string }> {
     const token = await this.getToken();
     const res = await fetch(
-      `${this.BASE}/bonum-gateway/ecommerce/invoices/${invoiceId}`,
-      { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
+      `${this.BASE}/bonum-gateway/ecommerce/invoices/${encodeURIComponent(invoiceId)}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': 'mn' } },
     );
-    return res.ok ? await res.json() : null;
+    const text = await res.text().catch(() => '');
+    let raw: any = text;
+    try { raw = JSON.parse(text); } catch { /* текст хэвээр */ }
+    const d = raw && typeof raw === 'object' ? (raw.data ?? raw.body ?? raw) : {};
+    const state = String(d?.status || d?.invoiceStatus || d?.paymentStatus || raw?.status || '').toUpperCase();
+    const amt = Number(d?.amount ?? d?.paidAmount ?? NaN);
+    return {
+      httpStatus: res.status,
+      raw,
+      paid: res.ok && (state === 'PAID' || state === 'SUCCESS'),
+      amount: Number.isFinite(amt) ? amt : null,
+      state,
+    };
   }
 }
