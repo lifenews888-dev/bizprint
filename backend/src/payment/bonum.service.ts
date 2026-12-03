@@ -144,8 +144,15 @@ export class BonumService {
         `${this.BASE}/bonum-gateway/ecommerce/invoices/payment-providers`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
-      return res.ok ? await res.json() : [];
-    } catch {
+      if (!res.ok) {
+        const err = (await res.text().catch(() => '')).slice(0, 300);
+        this.logger.error(`Bonum providers failed: ${res.status} ${err}`);
+        return [];
+      }
+      return await res.json();
+    } catch (e: any) {
+      // Нууц код биш, зөвхөн Bonum-ын хариу/статус (auth failed: 401 ... гэх мэт)
+      this.logger.error(`Bonum providers error: ${String(e?.message || e).slice(0, 300)}`);
       return [];
     }
   }
