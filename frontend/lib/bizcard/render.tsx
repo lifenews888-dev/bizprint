@@ -6,7 +6,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
-import { BLEED, FIELDS, FONT_CSS, PT, TRIM, valueOf, type CardData, type Design, type El, type IconName, type Side, type TextEl } from './design'
+import { BLEED, FIELDS, FONT_CSS, PT, SOCIALS, TRIM, valueOf, type CardData, type Design, type El, type IconName, type Side, type TextEl } from './design'
 
 /* ---------------- Ачаалал (кэштэй) ---------------- */
 const imgCache = new Map<string, Promise<HTMLImageElement | null>>()
@@ -42,7 +42,7 @@ export function loadQr(value: string, fg = '#000000', bg = '#ffffff') {
     const p = new Promise<string>((res) => setTimeout(() => {
       const div = document.createElement('div')
       const root = createRoot(div)
-      flushSync(() => root.render(<QRCodeSVG value={value} size={1024} level="M" fgColor={fg} bgColor={bg} marginSize={0} />))
+      flushSync(() => root.render(<QRCodeSVG value={value} size={1024} level={value.length > 120 ? 'L' : 'M'} fgColor={fg} bgColor={bg} marginSize={0} />))
       // HTML DOM-оос авсан SVG-д xmlns байдаггүй — үгүй бол зураг болж ачаалагдахгүй
       let svg = div.innerHTML
       if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
@@ -94,7 +94,7 @@ export async function prepare(d: Design, data: CardData) {
 }
 
 /* ---------------- Текст ---------------- */
-const ICONS: Record<IconName, string[]> = {
+const ICONS: Partial<Record<IconName, string[]>> = {
   phone: ['M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'],
   mail: ['M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'm22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'],
   web: ['M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z', 'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20', 'M2 12h20'],
@@ -102,6 +102,25 @@ const ICONS: Record<IconName, string[]> = {
 }
 
 function drawIcon(ctx: CanvasRenderingContext2D, name: IconName, x: number, y: number, size: number, color: string) {
+  const social = SOCIALS.find((x) => x.key === name)
+  if (social) {
+    // сошиал: текстийн өнгөөр дугуй тэмдэг, дотор нь товчлол (брэндийн лого биш — хэвлэлд цэвэр)
+    ctx.save()
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = contrast(color)
+    ctx.font = `700 ${size * (social.abbr.length > 1 ? 0.42 : 0.62)}px Arial, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    try { (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px' } catch { /* */ }
+    ctx.fillText(social.abbr, x + size / 2, y + size / 2 + size * 0.04)
+    ctx.restore()
+    return
+  }
+  const paths = ICONS[name]
+  if (!paths) return
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(size / 24, size / 24)
@@ -109,8 +128,14 @@ function drawIcon(ctx: CanvasRenderingContext2D, name: IconName, x: number, y: n
   ctx.lineWidth = 2
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  for (const d of ICONS[name]) ctx.stroke(new Path2D(d))
+  for (const d of paths) ctx.stroke(new Path2D(d))
   ctx.restore()
+}
+const contrast = (hex: string) => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex)
+  if (!m) return '#ffffff'
+  const n = parseInt(m[1], 16)
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 160 ? '#111827' : '#ffffff'
 }
 
 const setFont = (ctx: CanvasRenderingContext2D, el: TextEl, px: number) => {
@@ -191,7 +216,8 @@ function contain(ctx: CanvasRenderingContext2D, im: HTMLImageElement, x: number,
   ctx.drawImage(im, x + dx, y + (H - h) / 2, w, h)
 }
 
-export type DrawOpts = { s: number; withBleed?: boolean; data: CardData; placeholders?: boolean }
+/** mask=true — цэгэн лакны маск: цагаан дэвсгэр дээр зөвхөн spot элементүүд хараар */
+export type DrawOpts = { s: number; withBleed?: boolean; data: CardData; placeholders?: boolean; mask?: boolean }
 
 /**
  * Нэг талыг зурна. withBleed=true бол canvas нь (90+6)×(55+6) мм, үгүй бол 90×55 мм.
@@ -203,9 +229,9 @@ export function drawSide(ctx: CanvasRenderingContext2D, side: Side, o: DrawOpts)
   const W = (TRIM.w + (o.withBleed ? 2 * BLEED : 0)) * s
   const H = (TRIM.h + (o.withBleed ? 2 * BLEED : 0)) * s
   ctx.save()
-  ctx.fillStyle = side.bgColor || '#ffffff'
+  ctx.fillStyle = o.mask ? '#ffffff' : side.bgColor || '#ffffff'
   ctx.fillRect(0, 0, W, H)
-  if (side.bg) {
+  if (side.bg && !o.mask) {
     const im = imageNow(side.bg)
     if (im) {
       if (o.withBleed) cover(ctx, im, W, H)
@@ -219,8 +245,23 @@ export function drawSide(ctx: CanvasRenderingContext2D, side: Side, o: DrawOpts)
     }
   }
   ctx.translate(off, off)
-  for (const e of side.els) drawEl(ctx, e, o)
+  for (const e of side.els) if (!o.mask || e.spot) drawEl(ctx, o.mask ? blacken(e) : e, o)
   ctx.restore()
+}
+
+const blacken = (e: El): El => ('color' in e ? ({ ...e, color: '#000000' } as El) : e)
+
+/** Логоны дүрсийг (тунгалаг хэсгийг тооцож) хар болгоно — лакны маскт */
+function silhouette(im: HTMLImageElement) {
+  const c = document.createElement('canvas')
+  c.width = im.naturalWidth
+  c.height = im.naturalHeight
+  const x = c.getContext('2d')!
+  x.drawImage(im, 0, 0)
+  x.globalCompositeOperation = 'source-in'
+  x.fillStyle = '#000000'
+  x.fillRect(0, 0, c.width, c.height)
+  return c
 }
 
 function drawEl(ctx: CanvasRenderingContext2D, e: El, o: DrawOpts) {
@@ -246,12 +287,14 @@ function drawEl(ctx: CanvasRenderingContext2D, e: El, o: DrawOpts) {
     }
     case 'logo': {
       const im = imageNow(o.data.logo)
-      if (im) contain(ctx, im, e.x * s, e.y * s, e.w * s, e.h * s, e.align || 'center')
+      if (im && o.mask) contain(ctx, silhouette(im) as unknown as HTMLImageElement, e.x * s, e.y * s, e.w * s, e.h * s, e.align || 'center')
+      else if (im) contain(ctx, im, e.x * s, e.y * s, e.w * s, e.h * s, e.align || 'center')
       else if (o.placeholders) placeholder(ctx, e.x * s, e.y * s, e.w * s, e.h * s, 'ЛОГО', s)
       return
     }
     case 'qr': {
       const im = o.data.qr ? imageNow(qrKey(o.data.qr, e.color || '#000000', e.bg || '#ffffff')) : null
+      if (im && o.mask) { ctx.fillStyle = '#000000'; ctx.fillRect(e.x * s, e.y * s, e.w * s, e.w * s); return }
       if (im) {
         const pad = e.bg && e.bg !== 'transparent' ? 1.2 * s : 0
         if (pad) {
@@ -264,7 +307,36 @@ function drawEl(ctx: CanvasRenderingContext2D, e: El, o: DrawOpts) {
       } else if (o.placeholders) placeholder(ctx, e.x * s, e.y * s, e.w * s, e.w * s, 'QR', s)
       return
     }
-    case 'text': {
+    case 'stamps': {
+      // N дугуй, 1–2 эгнээ; дугуйн доторх дугаар бүдэг
+      const rows = e.count > 6 ? 2 : 1
+      const cols = Math.ceil(e.count / rows)
+      const d = Math.min((e.w / cols) * 0.82, (e.h / rows) * 0.82)
+      const gx = (e.w - cols * d) / Math.max(1, cols - 1)
+      const gy = rows > 1 ? (e.h - rows * d) / (rows - 1) : 0
+      ctx.save()
+      ctx.strokeStyle = e.color
+      ctx.lineWidth = Math.max(1, 0.3 * s)
+      ctx.fillStyle = e.color
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = `600 ${d * 0.38 * s}px Montserrat, sans-serif`
+      for (let i = 0; i < e.count; i++) {
+        const r = Math.floor(i / cols)
+        const c = i % cols
+        const cx = (e.x + c * (d + gx) + d / 2) * s
+        const cy = (e.y + r * (d + gy) + d / 2) * s
+        ctx.beginPath()
+        ctx.arc(cx, cy, (d / 2) * s, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.globalAlpha = i === e.count - 1 ? 1 : 0.35
+        ctx.fillText(i === e.count - 1 ? '★' : String(i + 1), cx, cy)
+        ctx.globalAlpha = 1
+      }
+      ctx.restore()
+      return
+    }
+        case 'text': {
       const v = valueOf(e, o.data)
       if (v) drawText(ctx, e, v, s)
       else if (o.placeholders && e.key !== 'custom') {
@@ -295,10 +367,10 @@ function placeholder(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
 }
 
 /** Тухайн талыг шинэ canvas-д зурна (PDF, жижиг зураг) */
-export function renderCanvas(side: Side, data: CardData, pxPerMm: number, withBleed: boolean) {
+export function renderCanvas(side: Side, data: CardData, pxPerMm: number, withBleed: boolean, mask = false) {
   const c = document.createElement('canvas')
   c.width = Math.round((TRIM.w + (withBleed ? 2 * BLEED : 0)) * pxPerMm)
   c.height = Math.round((TRIM.h + (withBleed ? 2 * BLEED : 0)) * pxPerMm)
-  drawSide(c.getContext('2d')!, side, { s: pxPerMm, withBleed, data })
+  drawSide(c.getContext('2d')!, side, { s: pxPerMm, withBleed, data, mask })
   return c
 }

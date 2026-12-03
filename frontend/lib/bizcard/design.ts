@@ -13,8 +13,9 @@ export const PRINT_DPI = 600
 export const MIN_DPI = 200 // үүнээс доош бол «бүдэг хэвлэгдэнэ» гэж анхааруулна
 export const PT = 0.3528 // 1pt = 0.3528 мм
 
-export type FieldKey = 'name' | 'title' | 'company' | 'slogan' | 'phone' | 'phone2' | 'email' | 'web' | 'address' | 'extra'
-export type IconName = 'phone' | 'mail' | 'web' | 'pin'
+export type SocialKey = 'facebook' | 'instagram' | 'tiktok' | 'telegram' | 'linkedin' | 'youtube' | 'whatsapp' | 'wechat'
+export type FieldKey = 'name' | 'title' | 'company' | 'slogan' | 'phone' | 'phone2' | 'email' | 'web' | 'address' | 'extra' | SocialKey
+export type IconName = 'phone' | 'mail' | 'web' | 'pin' | SocialKey
 export type Align = 'left' | 'center' | 'right'
 
 export type TextEl = {
@@ -40,7 +41,10 @@ export type QrEl = { id: string; kind: 'qr'; x: number; y: number; w: number; co
 export type RectEl = { id: string; kind: 'rect'; x: number; y: number; w: number; h: number; color: string; radius?: number }
 export type LineEl = { id: string; kind: 'line'; x: number; y: number; w: number; h: number; color: string }
 export type ImageEl = { id: string; kind: 'image'; src: string; x: number; y: number; w: number; h: number }
-export type El = TextEl | LogoEl | QrEl | RectEl | LineEl | ImageEl
+/** Тамганы карт (loyalty) — ар талд N дугуй */
+export type StampsEl = { id: string; kind: 'stamps'; x: number; y: number; w: number; h: number; count: number; color: string }
+/** spot — цэгэн лак (spot UV) түрхэх элемент; хэвлэлийн PDF-д тусдаа маск хуудас гарна */
+export type El = (TextEl | LogoEl | QrEl | RectEl | LineEl | ImageEl | StampsEl) & { spot?: boolean }
 
 export type Side = { bg: string | null; bgColor: string; els: El[] }
 export type Design = { front: Side; back: Side | null }
@@ -70,8 +74,47 @@ export const FIELDS: { key: FieldKey; label: string; ph: string; icon?: IconName
   { key: 'email', label: 'Имэйл', ph: 'name@company.mn', icon: 'mail', type: 'email' },
   { key: 'web', label: 'Вэб сайт', ph: 'www.company.mn', icon: 'web' },
   { key: 'address', label: 'Хаяг', ph: 'Чингэлтэй дүүрэг, 6-р хороо, …', icon: 'pin' },
-  { key: 'extra', label: 'Нэмэлт мөр', ph: 'Facebook, Instagram …' },
+  { key: 'extra', label: 'Нэмэлт мөр', ph: 'Нэмэлт мэдээлэл' },
 ]
+/** Сошиал хаягууд — хэрэглэгч хүссэнээ нэмнэ (хуучин засварлагчаас) */
+export const SOCIALS: { key: SocialKey; label: string; ph: string; abbr: string; url: string }[] = [
+  { key: 'facebook', label: 'Facebook', ph: 'bizprintpro', abbr: 'f', url: 'https://facebook.com/' },
+  { key: 'instagram', label: 'Instagram', ph: '@bizprint', abbr: 'IG', url: 'https://instagram.com/' },
+  { key: 'tiktok', label: 'TikTok', ph: '@bizprintmn', abbr: 'TT', url: 'https://tiktok.com/@' },
+  { key: 'telegram', label: 'Telegram', ph: '@bizprint', abbr: 'TG', url: 'https://t.me/' },
+  { key: 'linkedin', label: 'LinkedIn', ph: 'bat-erdene', abbr: 'in', url: 'https://linkedin.com/in/' },
+  { key: 'youtube', label: 'YouTube', ph: '@bizprint', abbr: 'YT', url: 'https://youtube.com/@' },
+  { key: 'whatsapp', label: 'WhatsApp', ph: '+976 9911 2233', abbr: 'WA', url: 'https://wa.me/' },
+  { key: 'wechat', label: 'WeChat', ph: 'wechat ID', abbr: 'WC', url: '' },
+]
+for (const x of SOCIALS) FIELDS.push({ key: x.key, label: x.label, ph: x.ph, icon: x.key })
+export const isSocial = (k: string): k is SocialKey => SOCIALS.some((x) => x.key === k)
+
+/* ---------------- QR кодын агуулга ---------------- */
+export type QrMode = 'link' | 'vcard' | 'digital' | 'loyalty'
+const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')
+/** Утсандаа шууд хадгалах контакт (vCard 3.0) — утасны камераар уншуулахад «Хадгалах» гарна */
+export function vcard(d: CardData) {
+  const L = ['BEGIN:VCARD', 'VERSION:3.0']
+  if (d.name) {
+    const parts = d.name.trim().split(/\s+/)
+    // «Б. Өлзийбаяр» → овог (эцгийн нэр) = Б., нэр = Өлзийбаяр
+    L.push(`N:${esc(parts.length > 1 ? parts[0] : '')};${esc(parts.slice(1).join(' ') || parts[0])};;;`, `FN:${esc(d.name)}`)
+  }
+  if (d.company) L.push(`ORG:${esc(d.company)}`)
+  if (d.title) L.push(`TITLE:${esc(d.title)}`)
+  if (d.phone) L.push(`TEL;TYPE=CELL:${d.phone.replace(/[^\d+]/g, '')}`)
+  if (d.phone2) L.push(`TEL;TYPE=WORK:${d.phone2.replace(/[^\d+]/g, '')}`)
+  if (d.email) L.push(`EMAIL:${d.email.trim()}`)
+  if (d.web) L.push(`URL:${/^https?:/.test(d.web) ? d.web : 'https://' + d.web.trim()}`)
+  if (d.address) L.push(`ADR;TYPE=WORK:;;${esc(d.address)};;;;`)
+  for (const x of SOCIALS) {
+    const v = d[x.key]?.trim()
+    if (v && x.url) L.push(`URL;TYPE=${x.key}:${/^https?:/.test(v) ? v : x.url + v.replace(/^@/, '')}`)
+  }
+  L.push('END:VCARD')
+  return L.join('\n')
+}
 export const fieldLabel = (k: string) => FIELDS.find((f) => f.key === k)?.label || 'Текст'
 
 /** Монгол кирилл (Ө, Ү) бүрэн дэмждэг Google фонтууд */
@@ -348,3 +391,22 @@ export function checkDesign(
 }
 const hasKey = (d: Design, k: FieldKey) => [d.front, d.back].some((s) => s?.els.some((e) => e.kind === 'text' && e.key === k))
 const outside = (x: number, y: number, w: number, h: number) => x < SAFE - 0.3 || y < SAFE - 0.3 || x + w > TRIM.w - SAFE + 0.3 || y + h > TRIM.h - SAFE + 0.3
+
+/* ---------------- Тамганы карт (loyalty) ---------------- */
+/** Ар талыг тамганы карт болгоно: гарчиг, N дугуй, урамшуулал, QR */
+export function stampBack(base: Side | null, o: { count: number; title: string; reward: string; color: string; ink: string; font: string }): Side {
+  const n = Math.max(4, Math.min(12, Math.round(o.count)))
+  const tt = (key: TextEl['key'], text: string, y: number, size: number, weight = 400, color = o.ink): TextEl =>
+    ({ id: uid(), kind: 'text', key, text, x: 6, y, w: 58, size, font: o.font, weight, color, align: 'left' })
+  return {
+    bg: base?.bg ?? null,
+    bgColor: base?.bgColor || '#ffffff',
+    els: [
+      tt('custom', o.title || 'Урамшууллын карт', 6, 10, 700),
+      tt('custom', o.reward || `${n} дахь худалдан авалт үнэгүй`, 12.5, 7, 400, o.color),
+      { id: uid(), kind: 'stamps', x: 6, y: 20, w: 58, h: 25, count: n, color: o.color },
+      { id: uid(), kind: 'qr', x: 68, y: 22, w: 16, color: '#000000', bg: '#ffffff' },
+      { id: uid(), kind: 'text', key: 'custom', text: 'Уншуулж тамга авна', x: 66, y: 40, w: 20, size: 6, font: o.font, weight: 400, color: o.ink, align: 'center' },
+    ],
+  }
+}

@@ -19,6 +19,16 @@ export async function buildPdf(d: Design, data: CardData, dpi = PRINT_DPI): Prom
     const c = renderCanvas(side, data, dpi / 25.4, true)
     pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, W, H, undefined, 'FAST')
   })
+  // Цэгэн лак (spot UV): сонгосон элемент бүхий тал бүрт хар-цагаан маск хуудас (хар = лак)
+  sides.forEach((side, i) => {
+    if (!side.els.some((e) => e.spot)) return
+    pdf.addPage([W, H], 'landscape')
+    const m = renderCanvas(side, data, dpi / 25.4, true, true)
+    pdf.addImage(m.toDataURL('image/png'), 'PNG', 0, 0, W, H, undefined, 'FAST')
+    pdf.setFontSize(4)
+    pdf.setTextColor(150)
+    pdf.text(`LAK MASK - ${i === 0 ? 'NUUR' : 'AR'}`, 1.2, 1.8)
+  })
   return pdf.output('blob')
 }
 

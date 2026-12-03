@@ -7,9 +7,35 @@ const btn = 'inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-l
 const on = 'border-blue-600 bg-blue-50 text-blue-700'
 const num = 'h-8 w-16 rounded-lg border border-gray-200 px-2 text-[12px] outline-none focus:border-blue-500'
 
-const KIND: Record<El['kind'], string> = { text: 'Текст', logo: 'Лого', qr: 'QR код', rect: 'Дөрвөлжин', line: 'Зураас', image: 'Зураг' }
+const KIND: Record<El['kind'], string> = { text: 'Текст', logo: 'Лого', qr: 'QR код', rect: 'Дөрвөлжин', line: 'Зураас', image: 'Зураг', stamps: 'Тамганы дугуйнууд' }
 
-export default function ElementPanel({ el, onChange, onDelete, admin = false }: { el: El; onChange: (el: El) => void; onDelete?: () => void; admin?: boolean }) {
+/** RGB ↔ CMYK (хэвлэлийн өнгийг ойролцоогоор оруулах — хуучин засварлагчаас) */
+export function hexToCmyk(hex: string): [number, number, number, number] {
+  const n = parseInt((hex || '#000000').replace('#', '').padEnd(6, '0').slice(0, 6), 16)
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255
+  const k = 1 - Math.max(r, g, b)
+  if (k >= 1) return [0, 0, 0, 100]
+  return [(1 - r - k) / (1 - k), (1 - g - k) / (1 - k), (1 - b - k) / (1 - k), k].map((v) => Math.round(v * 100)) as [number, number, number, number]
+}
+export function cmykToHex(c: number, m: number, y: number, k: number) {
+  const f = (v: number) => Math.round(255 * (1 - v / 100) * (1 - k / 100)).toString(16).padStart(2, '0')
+  return `#${f(c)}${f(m)}${f(y)}`
+}
+function Cmyk({ color, onChange }: { color: string; onChange: (hex: string) => void }) {
+  const v = hexToCmyk(color)
+  return (
+    <span className="flex items-center gap-1 text-[11px] text-gray-500">
+      {(['C', 'M', 'Y', 'K'] as const).map((l, i) => (
+        <label key={l} className="flex items-center gap-0.5">{l}
+          <input type="number" min={0} max={100} className="h-7 w-11 rounded border border-gray-200 px-1 text-[11px]" value={v[i]}
+            onChange={(e) => { const n = [...v] as [number, number, number, number]; n[i] = Math.max(0, Math.min(100, Number(e.target.value) || 0)); onChange(cmykToHex(...n)) }} />
+        </label>
+      ))}
+    </span>
+  )
+}
+
+export default function ElementPanel({ el, onChange, onDelete, admin = false, spot = false }: { el: El; onChange: (el: El) => void; onDelete?: () => void; admin?: boolean; spot?: boolean }) {
   const set = (p: Partial<El>) => onChange({ ...el, ...p } as El)
   const round = (n: number) => Math.round(n * 10) / 10
   return (
@@ -70,6 +96,24 @@ export default function ElementPanel({ el, onChange, onDelete, admin = false }: 
           {el.kind === 'qr' && <label className="flex items-center gap-1">Дэвсгэр <input type="color" value={el.bg || '#ffffff'} onChange={(e) => set({ bg: e.target.value })} /></label>}
           {el.kind === 'rect' && <label>Булан <input type="number" step="0.5" className={num} value={el.radius || 0} onChange={(e) => set({ radius: Number(e.target.value) || 0 })} /></label>}
         </div>
+      )}
+
+      {admin && 'color' in el && typeof el.color === 'string' && <Cmyk color={el.color} onChange={(c) => set({ color: c } as Partial<El>)} />}
+
+      {el.kind === 'stamps' && (
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-gray-600">
+          <label className="flex items-center gap-1">Тамганы тоо
+            <input type="number" min={4} max={12} className={num} value={el.count} onChange={(e) => set({ count: Math.max(4, Math.min(12, Number(e.target.value) || 10)) } as Partial<El>)} />
+          </label>
+          <label className="flex items-center gap-1">Өнгө <input type="color" value={el.color} onChange={(e) => set({ color: e.target.value } as Partial<El>)} /></label>
+        </div>
+      )}
+
+      {(spot || admin) && (
+        <label className="flex items-center gap-2 text-[12px] text-gray-700">
+          <input type="checkbox" checked={!!el.spot} onChange={(e) => set({ spot: e.target.checked || undefined })} />
+          Цэгэн лак (гялгар тодруулга) түрхэх
+        </label>
       )}
 
       {admin && (

@@ -19,7 +19,7 @@ import { BIZCARD_COUNT } from '@/lib/bizcard-templates'
 const unwrap = <T,>(r: unknown): T => (r && typeof r === 'object' && 'success' in (r as object) && 'data' in (r as object) ? (r as { data: T }).data : (r as T))
 const inp = 'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
 const btn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition disabled:opacity-50'
-const KIND: Record<El['kind'], string> = { text: 'Текст', logo: 'Лого', qr: 'QR', rect: 'Дөрвөлжин', line: 'Зураас', image: 'Зураг' }
+const KIND: Record<El['kind'], string> = { text: 'Текст', logo: 'Лого', qr: 'QR', rect: 'Дөрвөлжин', line: 'Зураас', image: 'Зураг', stamps: 'Тамганы дугуйнууд' }
 
 type Draft = Omit<DesignRow, 'id'> & { id?: string }
 const blank = (): Draft => ({ code: '', name: 'Шинэ загвар', category: 'Энгийн', tags: [], design: fromPreset('left'), thumb_url: null, legacy_code: null, is_active: false, sort_order: 100 })
@@ -296,6 +296,7 @@ function DesignEditor({ initial, onClose }: { initial: Draft; onClose: (changed:
               <button className={`${btn} border border-gray-200 py-1.5`} onClick={() => add({ id: uid(), kind: 'qr', x: 66, y: 32, w: 18, color: '#000000', bg: '#ffffff' })}><QrCode className="h-3.5 w-3.5" /> QR байр</button>
               <button className={`${btn} border border-gray-200 py-1.5`} onClick={() => add({ id: uid(), kind: 'rect', x: 0, y: 50, w: 90, h: 5, color: '#0b5cff' })}><Square className="h-3.5 w-3.5" /> Дөрвөлжин</button>
               <button className={`${btn} border border-gray-200 py-1.5`} onClick={() => add({ id: uid(), kind: 'line', x: 6, y: 28, w: 14, h: 0.5, color: '#0b5cff' })}>— Зураас</button>
+              <button className={`${btn} border border-gray-200 py-1.5`} onClick={() => add({ id: uid(), kind: 'stamps', x: 6, y: 20, w: 58, h: 25, count: 10, color: firstColor(side) })}>◯ Тамганы дугуй</button>
               <label className={`${btn} cursor-pointer border border-gray-200 py-1.5`}><Upload className="h-3.5 w-3.5" /> Зураг/дүрс<input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onImage(e.target.files?.[0])} /></label>
             </div>
           )}

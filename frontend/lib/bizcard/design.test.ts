@@ -58,3 +58,20 @@ describe('давхцал', () => {
     expect(checkDesign(d, SAMPLE, () => null).some((i) => /давхцаж/.test(i.text))).toBe(true)
   })
 })
+
+import { stampBack, vcard } from './design'
+describe('хуучин засварлагчаас авсан боломжууд', () => {
+  it('vCard: нэр, утас, сошиал', () => {
+    const v = vcard({ name: 'Б. Өлзийбаяр', phone: '9911-2233', email: 'a@b.mn', facebook: 'bizprintpro', instagram: '@bizprint' })
+    expect(v).toContain('N:Б.;Өлзийбаяр;;;')
+    expect(v).toContain('TEL;TYPE=CELL:99112233')
+    expect(v).toContain('URL;TYPE=facebook:https://facebook.com/bizprintpro')
+    expect(v).toContain('URL;TYPE=instagram:https://instagram.com/bizprint')
+  })
+  it('тамганы карт аюулгүй бүсэд, шалгалтад алдаагүй', () => {
+    const back = stampBack(null, { count: 10, title: 'Кофе карт', reward: '10 дахь үнэгүй', color: '#0b5cff', ink: '#111', font: 'Inter' })
+    const d = { ...fromPreset('left'), back }
+    expect(back.els.some((e) => e.kind === 'stamps')).toBe(true)
+    expect(checkDesign(d, { ...SAMPLE }, () => null).filter((i) => i.side === 'back')).toHaveLength(0)
+  })
+})

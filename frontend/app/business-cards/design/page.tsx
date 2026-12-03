@@ -11,8 +11,8 @@ import { AlertTriangle, ArrowLeft, Check, FileUp, ImagePlus, Layers, Loader2, Pl
 import CardCanvas from '@/components/bizcard/CardCanvas'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import {
-  FIELDS, FONTS, PRESETS, TRIM, applyPreset, checkDesign, clone, fromPreset, isDark, restyle, uid,
-  type CardData, type Design, type El, type FieldKey, type Side, type TextEl,
+  FIELDS, FONTS, PRESETS, TRIM, applyPreset, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
+  type CardData, type Design, type El, type FieldKey, type QrMode, type Side, type TextEl,
 } from '@/lib/bizcard/design'
 import { imageSize, loadImage, measureText } from '@/lib/bizcard/render'
 import { getDesign, uploadFile } from '@/lib/bizcard/api'
@@ -44,7 +44,8 @@ const usedKeys = (d: Design) => new Set([d.front, d.back].flatMap((s) => s?.els 
 const readAsDataUrl = (f: Blob) => new Promise<string>((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(f) })
 
 type Mode = 'template' | 'own' | 'full'
-type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number }
+type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; qrMode?: QrMode; qrExtra?: string }
+type Program = { id: string; name: string; required_stamps?: number; reward_description?: string }
 
 function Editor() {
   const sp = useSearchParams()
@@ -56,6 +57,12 @@ function Editor() {
   const [design, setDesign] = useState<Design | null>(null)
   const [name, setName] = useState('')
   const [data, setData] = useState<CardData>({})
+  // QR: холбоос | контакт хадгалах | дижитал нэрийн хуудас | урамшууллын (тамганы) карт
+  const [qrMode, setQrMode] = useState<QrMode>('link')
+  const [qrExtra, setQrExtra] = useState('') // дижитал картын эсвэл loyalty-ийн холбоос
+  const [programs, setPrograms] = useState<Program[] | null>(null)
+  const [newProg, setNewProg] = useState({ name: '', stamps: 10, reward: '' })
+  const [digital, setDigital] = useState<string | null | undefined>(undefined)
   const [sideKey, setSideKey] = useState<'front' | 'back'>('front')
   const [selected, setSelected] = useState<string | null>(null)
   const [guides, setGuides] = useState(true)
@@ -77,7 +84,7 @@ function Editor() {
         const raw = localStorage.getItem(DRAFT)
         const d: Draft | null = raw ? JSON.parse(raw) : null
         if (d && d.code === code && d.design) {
-          setDesign(d.design); setData(d.data || {}); setPaperId(d.paper || 'standard'); setQty(d.qty || 500)
+          setDesign(d.design); setData(d.data || {}); setPaperId(d.paper || 'standard'); setQty(d.qty || 500); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || '')
           setName(code === 'OWN' ? 'Өөрийн дэвсгэр' : code === 'FULL' ? 'Бэлэн дизайн' : '')
           if (code !== 'OWN' && code !== 'FULL') getDesign(code).then((r) => alive && r && setName(r.name))
           return
@@ -100,11 +107,11 @@ function Editor() {
       try {
         const safe = { ...data, logo: data.logo?.startsWith('blob:') ? undefined : data.logo }
         const des = JSON.parse(JSON.stringify(design, (_k, v) => (typeof v === 'string' && v.startsWith('blob:') ? null : v)))
-        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty } satisfies Draft))
+        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, qrMode, qrExtra } satisfies Draft))
       } catch { /* хэт том (лого) — алгасна */ }
     }, 400)
     return () => clearTimeout(t)
-  }, [design, data, paperId, qty, code, mode])
+  }, [design, data, paperId, qty, code, mode, qrMode, qrExtra])
 
   const side: Side | null = design ? (sideKey === 'back' ? design.back : design.front) : null
   const setSide = useCallback((fn: (s: Side) => Side) => {
@@ -119,6 +126,12 @@ function Editor() {
   const deleteEl = (id: string) => { setSide((s) => ({ ...s, els: s.els.filter((e) => e.id !== id) })); setSelected(null) }
   const selectedEl = side?.els.find((e) => e.id === selected) || null
 
+  /** Дүрслэл, шалгалт, PDF-д ашиглах өгөгдөл — QR-ийн агуулгыг сонголтоос бодно */
+  const view: CardData = useMemo(() => {
+    const qr = qrMode === 'vcard' ? (data.name || data.phone ? vcard(data) : '') : qrMode === 'link' ? data.qr || '' : qrExtra
+    return { ...data, qr: qr || undefined }
+  }, [data, qrMode, qrExtra])
+
   // зургийн хэмжээ мэдэгдмэгц шалгалтыг шинэчилнэ
   useEffect(() => {
     const urls = [design?.front.bg, design?.back?.bg, data.logo].filter(Boolean) as string[]
@@ -127,8 +140,8 @@ function Editor() {
 
   const issues = useMemo(() => {
     if (!design || mode === 'full') return []
-    try { return checkDesign(design, data, imageSize, (el, v) => measureText(el, v)) } catch { return [] }
-  }, [design, data, mode])
+    try { return checkDesign(design, view, imageSize, (el, v) => measureText(el, v)) } catch { return [] }
+  }, [design, view, mode])
   const errors = issues.filter((i) => i.level === 'error')
 
   const paper = PAPERS.find((p) => p.id === paperId) || PAPERS[0]
@@ -138,7 +151,8 @@ function Editor() {
 
   /* ---------- Мэдээлэл ---------- */
   const keys = design ? usedKeys(design) : new Set<string>()
-  const missing = FIELDS.filter((f) => !keys.has(f.key))
+  const missing = FIELDS.filter((f) => !keys.has(f.key) && !isSocial(f.key))
+  const missingSocial = FIELDS.filter((f) => !keys.has(f.key) && isSocial(f.key))
   const addField = (k: FieldKey) => {
     if (!design) return
     const s = design.front
@@ -157,13 +171,60 @@ function Editor() {
   }
   const ensureQr = (v: string) => {
     setData((d) => ({ ...d, qr: v }))
-    if (!design || !v) return
+    placeQr(!!v)
+  }
+  const placeQr = (want: boolean) => {
+    if (!design || !want) return
     const has = [design.front, design.back].some((s) => s?.els.some((e) => e.kind === 'qr'))
     if (!has) {
       const target = design.back && design.back.els.length < 3 ? 'back' : 'front'
       const el: El = target === 'back' ? { id: uid(), kind: 'qr', x: 36, y: 12, w: 18, color: '#000000', bg: '#ffffff' } : { id: uid(), kind: 'qr', x: 68, y: 33, w: 16, color: '#000000', bg: '#ffffff' }
       setDesign((d) => d && (target === 'back' ? { ...d, back: { ...d.back!, els: [...d.back!.els, el] } } : { ...d, front: { ...d.front, els: [...d.front.els, el] } }))
     }
+  }
+
+  const chooseQr = async (m: QrMode) => {
+    setQrMode(m)
+    setQrExtra('')
+    placeQr(true)
+    if ((m === 'digital' || m === 'loyalty') && !getToken()) return
+    if (m === 'digital' && digital === undefined) {
+      const r = await apiFetch<{ slug?: string; data?: { slug?: string } }>('/digital-card/my').catch(() => null)
+      const slug = r?.slug || r?.data?.slug
+      const url = slug ? `${window.location.origin}/u/${slug}` : null
+      setDigital(url)
+      if (url) setQrExtra(url)
+    } else if (m === 'digital' && digital) setQrExtra(digital)
+    if (m === 'loyalty' && programs === null) {
+      const r = await apiFetch<Program[] | { data: Program[] }>('/loyalty/my-programs').catch(() => [])
+      setPrograms(Array.isArray(r) ? r : r?.data || [])
+    }
+  }
+  const pickProgram = (p: Program) => {
+    setQrExtra(`${window.location.origin}/loyalty/${p.id}`)
+    if (!newProg.reward && p.reward_description) setNewProg((n) => ({ ...n, reward: p.reward_description || '' }))
+    setNewProg((n) => ({ ...n, stamps: p.required_stamps || n.stamps, name: p.name }))
+  }
+  const createProgram = async () => {
+    setError('')
+    try {
+      setBusy('Урамшууллын хөтөлбөр үүсгэж байна…')
+      const r = await apiFetch<{ program?: Program; data?: { program?: Program } }>('/loyalty/from-card-order', {
+        method: 'POST',
+        body: { name: newProg.name || data.company || data.name || 'Урамшуулал', required_stamps: newProg.stamps, reward_type: 'free', reward_description: newProg.reward || undefined },
+      })
+      const p = r?.program || r?.data?.program
+      if (!p) throw new Error('Хөтөлбөр үүссэнгүй')
+      setPrograms((xs) => [p, ...(xs || [])])
+      pickProgram(p)
+    } catch (e) { setError((e as Error).message) } finally { setBusy('') }
+  }
+  const makeStampBack = () => {
+    if (!design) return
+    const t = design.front.els.find((e): e is TextEl => e.kind === 'text')
+    const accent = design.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'title')?.color || '#0b5cff'
+    setDesign({ ...design, back: stampBack(design.back, { count: newProg.stamps, title: newProg.name || data.company || 'Урамшууллын карт', reward: newProg.reward, color: accent, ink: t?.color || '#1f2937', font: t?.font || 'Montserrat' }) })
+    setSideKey('back')
   }
 
   const onLogo = async (f?: File) => {
@@ -242,11 +303,11 @@ function Editor() {
       } else {
         setBusy('Хэвлэлийн PDF бэлтгэж байна…')
         const pdfDesign = mode === 'full' && !files.current.fullBack && !design.back?.bg ? { ...design, back: null } : design
-        const pdf = await buildPdf(pdfDesign, data)
+        const pdf = await buildPdf(pdfDesign, view)
         setBusy('Хэвлэлийн файл хуулж байна…')
         printUrl = await uploadFile(pdf, `business-card-${tag}.pdf`)
       }
-      const thumb = await buildThumb(design, data).catch(() => null)
+      const thumb = await buildThumb(design, view).catch(() => null)
       if (thumb) thumbUrl = await uploadFile(thumb, `bizcard-thumb-${tag}.jpg`).catch(() => '')
 
       setBusy('Сагсанд нэмж байна…')
@@ -257,11 +318,12 @@ function Editor() {
       const product = await apiFetch<{ id?: string; data?: { id: string } }>('/products/bizcard', { auth: false }).catch(() => null)
       const productId = product?.id || product?.data?.id
       const c = cartItemFor(type, l, p, productId)
-      const cleanData = { ...data, logo: logoUrl || undefined }
+      const cleanData = { ...view, logo: logoUrl || undefined }
       const specs = {
         ...c.item.specs,
         business_card: {
-          source: 'designer-v2', template: code, template_name: name, mode, paper: paper.name, pieces,
+          source: 'designer-v2', template: code, template_name: name, mode, paper: paper.name, pieces, qr_mode: qrMode,
+          spot_lacquer: [design.front, design.back].some((x) => x?.els.some((e) => e.spot)),
           data: cleanData, design: { ...done, front: { ...done.front }, back: done.back },
           print_file_url: printUrl, back_file_url: backUrl || null, thumb_url: thumbUrl || null, logo_url: logoUrl || null,
           size: `${TRIM.w}×${TRIM.h} мм, bleed 3 мм`,
@@ -344,6 +406,16 @@ function Editor() {
                       </label>
                     ))}
                   </div>
+                  {missingSocial.length > 0 && (
+                    <div className="mt-3">
+                      <p className="mb-1 text-[12px] text-gray-500">Сошиал хаяг нэмэх</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {missingSocial.map((f) => (
+                          <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {missing.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {missing.map((f) => (
@@ -366,10 +438,54 @@ function Editor() {
                     </label>
                     {data.logo && <button className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Лого хасах" onClick={() => { files.current.logo = undefined; setData((d) => ({ ...d, logo: undefined })) }}><Trash2 className="h-4 w-4" /></button>}
                   </div>
-                  <label className="mt-3 block">
-                    <span className="mb-1 flex items-center gap-1 text-[12.5px] text-gray-600"><QrCode className="h-3.5 w-3.5" /> QR кодонд орох холбоос</span>
-                    <input className={input} placeholder="https://facebook.com/… эсвэл вэб сайт" value={data.qr || ''} onChange={(e) => ensureQr(e.target.value)} />
-                  </label>
+                  <p className="mt-4 flex items-center gap-1 text-[12.5px] text-gray-600"><QrCode className="h-3.5 w-3.5" /> QR код уншуулахад юу нээгдэх вэ?</p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    {([['link', 'Холбоос', 'Вэб, Facebook…'], ['vcard', 'Утсанд хадгалах', 'Контакт шууд хадгална'], ['digital', 'Дижитал нэрийн хуудас', 'bizprint.mn/u/…'], ['loyalty', 'Урамшууллын карт', 'Тамга цуглуулах']] as [QrMode, string, string][]).map(([m, t, d]) => (
+                      <button key={m} onClick={() => chooseQr(m)} className={`rounded-xl border p-2 text-left ${qrMode === m ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <span className="block text-[12.5px] font-medium text-gray-900">{t}</span>
+                        <span className="block text-[11px] text-gray-500">{d}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {qrMode === 'link' && (
+                    <input className={`${input} mt-2`} placeholder="https://facebook.com/… эсвэл вэб сайт" value={data.qr || ''} onChange={(e) => ensureQr(e.target.value)} />
+                  )}
+                  {qrMode === 'vcard' && <p className="mt-2 text-[12px] leading-5 text-gray-500">Таны нэр, утас, имэйл, хаяг, сошиал QR-т орно. Уншуулсан хүний утсанд «Контакт хадгалах» гарна.</p>}
+                  {(qrMode === 'digital' || qrMode === 'loyalty') && !getToken() && (
+                    <p className="mt-2 text-[12px] text-gray-600">Үүнийг ашиглахын тулд <Link className="text-blue-700 underline" href={`/login?next=${encodeURIComponent('/business-cards/design?t=' + code)}`}>нэвтэрнэ үү</Link>.</p>
+                  )}
+                  {qrMode === 'digital' && getToken() && (
+                    digital
+                      ? <p className="mt-2 break-all text-[12px] text-green-700">QR → {digital}</p>
+                      : digital === null && <p className="mt-2 text-[12px] text-gray-600">Танд дижитал нэрийн хуудас алга. <Link className="text-blue-700 underline" href="/dashboard/customer/digital-card" target="_blank">Энд үүсгээд</Link> дахин сонгоно уу.</p>
+                  )}
+                  {qrMode === 'loyalty' && getToken() && (
+                    <div className="mt-2 space-y-2 rounded-xl bg-gray-50 p-3 text-[12.5px]">
+                      {programs && programs.length > 0 && (
+                        <select className={input} value={programs.find((p) => qrExtra.endsWith(p.id))?.id || ''} onChange={(e) => { const p = programs.find((x) => x.id === e.target.value); if (p) pickProgram(p) }}>
+                          <option value="">— Өмнөх хөтөлбөрөөс сонгох —</option>
+                          {programs.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.required_stamps || 10} тамга)</option>)}
+                        </select>
+                      )}
+                      {!qrExtra && (
+                        <>
+                          <input className={input} placeholder="Хөтөлбөрийн нэр (жнь: Кофе шоп карт)" value={newProg.name} onChange={(e) => setNewProg({ ...newProg, name: e.target.value })} />
+                          <div className="flex gap-2">
+                            <label className="flex items-center gap-1 text-gray-600">Тамга <input type="number" min={4} max={12} className={`${input} w-16`} value={newProg.stamps} onChange={(e) => setNewProg({ ...newProg, stamps: Math.max(4, Math.min(12, Number(e.target.value) || 10)) })} /></label>
+                            <input className={input} placeholder="Шагнал (жнь: 10 дахь кофе үнэгүй)" value={newProg.reward} onChange={(e) => setNewProg({ ...newProg, reward: e.target.value })} />
+                          </div>
+                          <button className="w-full rounded-xl bg-blue-700 py-2 text-white disabled:opacity-50" disabled={!!busy} onClick={createProgram}>Шинэ хөтөлбөр үүсгэх</button>
+                        </>
+                      )}
+                      {qrExtra && (
+                        <>
+                          <p className="break-all text-green-700">QR → {qrExtra}</p>
+                          <button className="w-full rounded-xl border border-blue-600 py-2 font-medium text-blue-700" onClick={makeStampBack}>Ар талыг тамганы карт болгох ({newProg.stamps} дугуй)</button>
+                          <p className="text-[11.5px] text-gray-500">Үйлчлүүлэгч QR уншуулж утасны дугаараараа тамга цуглуулна. Хөтөлбөрөө «Миний самбар»-аас хянана.</p>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </section>
 
                 <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -456,11 +572,11 @@ function Editor() {
                 <div className="mx-auto max-w-[760px]">
                   <CardCanvas
                     side={side}
-                    data={data}
+                    data={view}
                     selected={selected}
                     onSelect={mode === 'full' ? undefined : setSelected}
                     onChange={changeEl}
-                    movable={(e) => e.kind === 'text' || e.kind === 'logo' || e.kind === 'qr'}
+                    movable={(e) => e.kind === 'text' || e.kind === 'logo' || e.kind === 'qr' || e.kind === 'stamps'}
                     guides={guides}
                   />
                   {guides && (
@@ -472,9 +588,9 @@ function Editor() {
                   )}
                 </div>
               )}
-              {selectedEl && (selectedEl.kind === 'text' || selectedEl.kind === 'logo' || selectedEl.kind === 'qr') && (
+              {selectedEl && (selectedEl.kind === 'text' || selectedEl.kind === 'logo' || selectedEl.kind === 'qr' || selectedEl.kind === 'stamps' || (paperId === 'lacquer' && selectedEl.kind !== 'line')) && (
                 <div className="mx-auto mt-4 max-w-[760px]">
-                  <ElementPanel el={selectedEl} onChange={changeEl} onDelete={() => deleteEl(selectedEl.id)} />
+                  <ElementPanel el={selectedEl} spot={paperId === 'lacquer'} onChange={changeEl} onDelete={() => deleteEl(selectedEl.id)} />
                 </div>
               )}
             </div>
@@ -510,6 +626,13 @@ function Editor() {
                   </button>
                 ))}
               </div>
+              {paperId === 'lacquer' && (
+                <p className="mt-2 rounded-xl bg-amber-50 p-3 text-[12.5px] leading-5 text-amber-800">
+                  Цэгэн лак: нэрийн хуудас дээрх нэр, лого зэргийг сонгоод «Цэгэн лак түрхэх»-ийг тэмдэглэвэл зөвхөн тэр хэсэг гялалзана.
+                  Юу ч сонгохгүй бол бүтэн гадаргууд лак түрхэнэ.
+                  {[design.front, design.back].some((x) => x?.els.some((e) => e.spot)) && <b className="block">Сонгосон: {[design.front, design.back].flatMap((x) => x?.els.filter((e) => e.spot) || []).length} хэсэг</b>}
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {QTYS.map((q) => {
                   const pr = priceLine(lineFor(paper, q, 'x'))
