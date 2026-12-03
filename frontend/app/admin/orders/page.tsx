@@ -56,7 +56,8 @@ type AdminOrder = {
   created_at?: string
   is_delayed?: boolean
   notes?: string
-  options?: { artwork?: ArtSummary }
+  options?: { artwork?: ArtSummary; staff_confirm?: boolean; shipping_address?: string }
+  payment_method?: string
   items?: Array<{ id: string; specs?: { product_name?: string; artwork?: { mode: string; note?: string; files?: Array<{ name: string; url: string }> } } }>
 }
 type ArtSummary = { ready?: number; later?: number; chat?: number; design?: number; files?: number; needs_contact?: boolean }
@@ -399,7 +400,7 @@ export default function AdminOrdersPage() {
                     <div style={{ fontWeight: 500, fontSize: 13 }}>{o.customer_name || '—'}</div>
                     <div style={{ fontSize: 11, color: 'var(--text3)' }}>{o.customer_email || ''}</div>
                   </td>
-                  <td style={{ padding: '8px 12px', color: 'var(--text2)', fontSize: 12 }}>{o.product_name || '—'}<div><ArtBadges a={o.options?.artwork} /></div></td>
+                  <td style={{ padding: '8px 12px', color: 'var(--text2)', fontSize: 12 }}>{o.product_name || '—'}<div>{o.options?.staff_confirm && o.status === 'draft' && <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 99, background: '#FEE2E2', color: '#B91C1C', fontWeight: 700, marginRight: 4 }}>📞 Утсаар баталгаажуулах{o.payment_method === 'cash' ? ' · бэлэн' : ''}</span>}<ArtBadges a={o.options?.artwork} /></div></td>
                   <td style={{ padding: '8px 12px', fontSize: 12 }}>
                     {vendorName ? (
                       <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#EFF6FF', color: '#1D4ED8' }}>{vendorName}</span>
@@ -488,7 +489,9 @@ export default function AdminOrdersPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px', marginBottom: 20 }}>
                 {[
                   { label: 'Хэрэглэгч', value: detail.customer_name || '—' },
-                  { label: 'Утас', value: detail.customer_phone || '—' },
+                  { label: 'Утас', value: detail.customer_phone ? <a href={`tel:${detail.customer_phone}`} style={{ color: '#0B57D0' }}>{detail.customer_phone}</a> : '—' },
+                  { label: 'Төлбөрийн хэлбэр', value: ({ cash: 'Бэлэн мөнгө', bank: 'Банк шилжүүлэг', invoice: 'Нэхэмжлэх', bonum: 'Онлайн (QPay/карт)' } as Record<string, string>)[detail.payment_method || ''] || detail.payment_method || '—' },
+                  { label: 'Хүргэх хаяг', value: detail.options?.shipping_address || '—' },
                   { label: 'И-мэйл', value: detail.customer_email || '—' },
                   { label: 'Тоо ширхэг', value: detail.quantity || '—' },
                   { label: 'Нэгж үнэ', value: detail.unit_price ? `₮${fmt(Number(detail.unit_price))}` : '—' },

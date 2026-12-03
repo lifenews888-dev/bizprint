@@ -267,7 +267,10 @@ export class CartService {
   }
 
   // ── POST /cart/quote/confirm ───────────────────────────────────────────────
-  async confirmQuote(customerId: string, quotationId: string, paymentMethod?: string, referralCode?: string) {
+  async confirmQuote(
+    customerId: string, quotationId: string, paymentMethod?: string, referralCode?: string,
+    contact: { name?: string; phone?: string; email?: string; address?: string } = {},
+  ) {
     const quotation = await this.quotationRepo.findOne({
       where: { id: quotationId },
       relations: ['items'],
@@ -324,8 +327,15 @@ export class CartService {
         payment_status: 'pending',
         status: OrderStatus.DRAFT,
         sales_agent_id: salesAgentId || undefined,
+        // checkout-д бичсэн холбоо барих мэдээлэл (өмнө нь хадгалагддаггүй байсан — админд «—» харагдана)
+        customer_name: (contact.name || customer?.full_name || '').trim().slice(0, 120) || undefined,
+        customer_phone: (contact.phone || customer?.phone || '').trim().slice(0, 40) || undefined,
+        customer_email: (contact.email || customer?.email || '').trim().slice(0, 160) || undefined,
         options: {
           quote_pricing_validation: quotePricingValidation.validation,
+          ...(contact.address?.trim() ? { shipping_address: contact.address.trim().slice(0, 500) } : {}),
+          // Бэлэн/дансаар/нэхэмжлэхээр — хэрэглэгч өөрөө баталгаажуулахгүй; ажилтан холбогдож баталгаажуулна
+          ...(paymentMethod && paymentMethod !== 'bonum' ? { staff_confirm: true } : {}),
         },
         notes: `Quote ${quotation.quote_number}-аас үүсгэгдсэн`,
       }),

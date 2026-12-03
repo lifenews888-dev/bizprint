@@ -21,7 +21,7 @@ const PAYMENT_METHODS = [
   { value: 'bonum', label: '💳 Онлайн төлбөр', desc: 'QPay, банкны апп, Visa/Mastercard — шууд баталгаажна' },
   { value: 'bank', label: '🏦 Банк шилжүүлэг', desc: 'ХХБ дансаар шилжүүлэх' },
   { value: 'invoice', label: '📄 Нэхэмжлэх (Invoice)', desc: 'Байгууллагын нэр дээр нэхэмжлэх' },
-  { value: 'cash', label: '💵 Бэлэн мөнгө', desc: 'Хүргэлтийн үед төлөх' },
+  { value: 'cash', label: '💵 Бэлэн мөнгө', desc: 'Захиалгаа авахдаа эсвэл хүргэлтээр төлнө — манай ажилтан утсаар баталгаажуулна' },
 ]
 
 type CheckoutCartItem = {
@@ -441,6 +441,12 @@ function CheckoutInner() {
   }
 
   // Clear cart on successful order
+  // Бэлэн төлбөрийн захиалга үүссэн даруйд сагсыг хоосолно (төлбөр хүлээх шаардлагагүй)
+  useEffect(() => {
+    if (step === 3 && order && payMethod === 'cash') store.clearCart()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, order, payMethod])
+
   const onOrderSuccess = () => {
     store.clearCart()
     setStep(4)
@@ -548,23 +554,16 @@ function CheckoutInner() {
             </div>
           )}
 
-          {/* Cash */}
+          {/* Cash — хэрэглэгч өөрөө баталгаажуулахгүй: ажилтан холбогдож захиалга, төлбөрийг баталгаажуулна */}
           {payMethod === 'cash' && (
             <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 14, padding: 20, marginBottom: 20 }}>
-              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#92400E' }}>💵 Бэлэн төлбөр</p>
-              <p style={{ fontSize: 13, color: '#92400E', margin: '0 0 16px' }}>Хүргэлтийн үед бэлэн мөнгөөр төлнө</p>
-              {paymentStatus !== 'paid' && paymentData?.invoice_code && (
-                <button onClick={() => {
-                  // Бэлэн төлбөрийг хүргэлтийн үед курьер/админ баталгаажуулна (POST /payment/confirm — зөвхөн админ).
-                  // Хэрэглэгч энд зөвхөн захиалгаа баталгаажуулна; төлбөр «хүлээгдэж буй» хэвээр үлдэнэ.
-                  onOrderSuccess()
-                }} style={{
-                  width: '100%', padding: '14px', background: '#059669', color: '#fff', border: 'none',
-                  borderRadius: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer',
-                }}>
-                  ✅ Захиалга баталгаажуулах — хүргэлтээр бэлнээр төлнө
-                </button>
-              )}
+              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#92400E' }}>💵 Бэлэн төлбөр — баталгаажуулалт хүлээгдэж байна</p>
+              <ol style={{ fontSize: 13, color: '#92400E', margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+                <li>Манай ажилтан ажлын цагаар {form.customer_phone ? <b>{form.customer_phone}</b> : 'таны утас'} руу холбогдож захиалга, файлыг тань тодруулна.</li>
+                <li>Баталгаажсаны дараа хэвлэлд орно.</li>
+                <li>Төлбөрийг захиалгаа авахдаа эсвэл хүргэлтээр бэлнээр төлнө.</li>
+              </ol>
+              <p style={{ fontSize: 12, color: '#B45309', margin: '10px 0 0' }}>Яаралтай бол 7200-0444 утсаар холбогдоно уу.</p>
             </div>
           )}
 

@@ -70,7 +70,12 @@ export class CartController {
   @Post('quote/confirm')
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(IdempotencyInterceptor)
-  confirmQuote(@Req() req: any, @Body() body: { quotation_id: string; payment_method?: string; referral_code?: string }) {
-    return this.cartService.confirmQuote(req.user.id, body.quotation_id, body.payment_method, body.referral_code)
+  confirmQuote(@Req() req: any, @Body() body: {
+    quotation_id: string; payment_method?: string; referral_code?: string
+    customer_name?: string; customer_phone?: string; customer_email?: string; shipping_address?: string
+  }) {
+    return this.cartService.confirmQuote(req.user.id, body.quotation_id, body.payment_method, body.referral_code, {
+      name: body.customer_name, phone: body.customer_phone, email: body.customer_email, address: body.shipping_address,
+    })
   }
 }
