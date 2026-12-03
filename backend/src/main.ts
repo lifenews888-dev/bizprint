@@ -83,6 +83,8 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Админы сайтын каталог (~250KB JSON) хадгалахад 100KB-ийн анхны хязгаар хүрэлцэхгүй
+  app.useBodyParser('json', { limit: '5mb' });
 
   // CSP — strict in production, permissive in dev so the Next.js HMR /
   // chat widget / inline analytics scripts don't choke. The frontend lives
