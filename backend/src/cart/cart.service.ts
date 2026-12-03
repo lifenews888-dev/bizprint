@@ -85,8 +85,24 @@ export class CartService {
     // Stock guard: refuse to add items that don't exist, are inactive, are
     // explicitly out of stock, or would exceed the available stock_quantity
     // (when the vendor tracks finite inventory).
-    const product = await this.productRepo.findOne({ where: { id: data.product_id } })
+    // Шинэ каталогийн бараа сагсанд slug-аар (ж: "brochure-a4-broshur") ирж болно —
+    // UUID биш утгыг uuid баганаар хайвал Postgres алдаа өгдөг тул slug-аар хайна.
+    const rawId = String(data.product_id || '').trim()
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId)
+    let product = rawId && isUuid ? await this.productRepo.findOne({ where: { id: rawId } }) : null
+    if (!product && rawId && !isUuid) {
+      // Каталогийн дэд бараа ("brochure-a4-broshur") DB-д дэд ангиллынхаа slug-аар ("brochure")
+      // хадгалагддаг — бүтэн slug, specs.catalog.sub, дараа нь угтвар slug-уудаар хайна.
+      const parts = rawId.split('-')
+      const candidates = [rawId, String(data.specs?.catalog?.sub || '')]
+      for (let i = parts.length - 1; i >= 1; i--) candidates.push(parts.slice(0, i).join('-'))
+      for (const slug of [...new Set(candidates)].filter(c => /^[a-z0-9-]{2,60}$/.test(c))) {
+        product = await this.productRepo.findOne({ where: { slug } })
+        if (product) break
+      }
+    }
     if (!product) throw new NotFoundException('Бүтээгдэхүүн олдсонгүй')
+    data = { ...data, product_id: product.id }
     if (!product.is_active) throw new BadRequestException('Энэ бүтээгдэхүүн идэвхгүй байна')
     if (product.is_out_of_stock) throw new BadRequestException('Бүтээгдэхүүн дууссан байна')
     const requestedQty = Math.max(1, Number(data.quantity) || 1)
@@ -526,6 +542,8 @@ export class CartService {
     if (pricingMode === 'catalog' && specs?.catalog?.line) {
       const server = priceCatalogLine(product.price_formula as CatalogFormula, specs.catalog.line as CatalogLine)
       if (server) unitPrice = this.roundMoney(server.total / Math.max(1, quantity))
+      // SECURITY: каталогийн мөрийг сервер бодож чадахгүй бол хөтчийн үнэд итгэхгүй.
+      else throw new BadRequestException('Каталогийн үнийг тооцож чадсангүй — бараагаа дахин сонгоно уу')
     }
     const delta = submitted > 0 ? this.roundMoney(submitted - unitPrice) : 0
 

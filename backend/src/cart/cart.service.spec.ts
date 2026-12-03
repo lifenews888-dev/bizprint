@@ -197,6 +197,28 @@ describe('CartService pricing', () => {
     }));
   });
 
+  it('resolves a catalog sub-product slug to its parent product row', async () => {
+    const { service, deps } = makeService();
+    const uuid = '11111111-2222-4333-8444-555555555555';
+    deps.productRepo.findOne.mockImplementation(async ({ where }: any) =>
+      where?.slug === 'brochure'
+        ? { id: uuid, is_active: true, is_out_of_stock: false, stock_quantity: null, base_price: 2420, pricing_mode: 'fixed' }
+        : null);
+    deps.cartRepo.findOne.mockResolvedValue({ id: 'cart-1', status: CartStatus.ACTIVE, items: [] });
+
+    await service.addItem('user-1', { product_id: 'brochure-a4-broshur', quantity: 1, unit_price: 2420, specs: {} });
+
+    expect(deps.productRepo.findOne).not.toHaveBeenCalledWith({ where: { id: 'brochure-a4-broshur' } });
+    expect(deps.itemRepo.create).toHaveBeenCalledWith(expect.objectContaining({ product_id: uuid, unit_price: 2420 }));
+  });
+
+  it('rejects an unknown slug with a clear not-found error', async () => {
+    const { service, deps } = makeService();
+    deps.productRepo.findOne.mockResolvedValue(null);
+    await expect(service.addItem('user-1', { product_id: 'no-such-thing', quantity: 1, specs: {} }))
+      .rejects.toThrow('Бүтээгдэхүүн олдсонгүй');
+  });
+
   it('uses quotation item totals as authoritative when confirming a quote', async () => {
     const { service, deps } = makeService();
     const quotation = {
