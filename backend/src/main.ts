@@ -76,13 +76,22 @@ async function bootstrap() {
       fatal.forEach(m => console.error('   - ' + m))
       process.exit(1)
     }
-  } else {
+  }
+  // Нууц утгагүй тохиргооны товч (зөвхөн нэр/хост) — deploy бүрийн дараа логоос шалгахад.
+  try {
+    const { shouldSynchronizeSchema } = require('./config/db-sync')
+    let bonumHost = 'unset'
+    try { bonumHost = process.env.BONUM_API_BASE ? new URL(process.env.BONUM_API_BASE).host : 'unset (default testapi)' } catch { bonumHost = 'invalid' }
+    console.warn(`[config] NODE_ENV=${process.env.NODE_ENV || 'unset'} bonum=${bonumHost} db_synchronize=${shouldSynchronizeSchema()} backend_url=${process.env.BACKEND_URL ? 'set' : 'default'}`)
+  } catch {}
+  if (process.env.NODE_ENV !== 'production') {
     // Dev mode — just warn
     if (!process.env.BONUM_APP_SECRET) console.warn('⚠️  BONUM_APP_SECRET not set — Bonum payments will fail')
     if (!process.env.BONUM_CHECKSUM_KEY) console.warn('⚠️  BONUM_CHECKSUM_KEY not set — webhook signatures will not be verified')
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // rawBody: Bonum webhook-ийн x-checksum-v2-ыг Bonum-ын илгээсэн яг тэр байтаас тооцохын тулд
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   // Админы сайтын каталог (~250KB JSON) хадгалахад 100KB-ийн анхны хязгаар хүрэлцэхгүй
   app.useBodyParser('json', { limit: '5mb' });
 

@@ -276,8 +276,11 @@ export class PaymentController {
       })).catch(() => {})
       throw new UnauthorizedException('Missing webhook signature')
     }
+    // Bonum нь compact JSON-ийн яг тэр байтаас HMAC тооцдог тул raw body-г ашиглана.
+    // (Дахин serialize хийвэл тоо/unicode-ийн бичлэг зөрж жинхэнэ webhook-ийг татгалзаж болзошгүй.)
+    const rawBody: Buffer | undefined = req?.rawBody
     const expected = createHmac('sha256', CHECKSUM_KEY)
-      .update(JSON.stringify(body))
+      .update(rawBody && rawBody.length ? rawBody : Buffer.from(JSON.stringify(body), 'utf8'))
       .digest('hex')
     if (!safeEqualHex(expected, String(checksum).trim().toLowerCase())) {
       this.logger.warn(`Invalid webhook checksum for invoice ${body?.body?.invoiceId}`)
@@ -324,6 +327,14 @@ export class PaymentController {
     if (status === 'SUCCESS' || status === 'PAID') {
       const order = await this.orderRepo.findOne({ where: { invoice_no: invoiceId } })
       if (order) {
+        // SECURITY: төлсөн дүн захиалгын дүнгээс бага бол PAID болгохгүй.
+        const paid = Math.round(Number(body?.body?.amount))
+        const due = Math.round(Number(order.total_price))
+        if (!Number.isFinite(paid) || paid + 1 < due) {
+          this.logger.error(`Bonum amount mismatch for order ${order.id}: paid=${body?.body?.amount} due=${order.total_price} invoice=${invoiceId}`)
+          await this.orderRepo.update(order.id, { payment_status: 'amount_mismatch' }).catch(() => {})
+          return { ok: true, flagged: 'amount_mismatch' }
+        }
         // NOTE: Only updating payment_status — order status transitions go through
         // the FROZEN state machine via OrdersService.updateOrder() elsewhere.
         await this.orderRepo.update(order.id, { payment_status: 'paid' })
