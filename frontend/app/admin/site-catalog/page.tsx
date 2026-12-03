@@ -17,6 +17,8 @@ type Ver = { id: number; version: string; note: string | null; created_by: strin
 type Tab = 'products' | 'categories' | 'history'
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
+/** API зарим үед {success, data}-аар ороодог, заримдаа шууд буцаадаг — хоёуланг нь хүлээн авна */
+const unwrap = <T,>(r: unknown): T => (r && typeof r === 'object' && 'success' in (r as object) && 'data' in (r as object) ? (r as { data: T }).data : (r as T))
 const UNIT: Record<string, string> = { m2: 'м²', pcs: 'ширхэг', pack: 'багц', tier: 'шатлал', lm: 'урт метр' }
 const input = 'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
 const btn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium transition disabled:opacity-50'
@@ -42,10 +44,10 @@ export default function SiteCatalogPage() {
 
   async function load() {
     try {
-      const r = await apiFetch<{ data: { id?: number; version?: string; updated_at?: string; data: Doc | null } }>('/site-catalog', { auth: false, cache: 'no-store' })
-      const d = r?.data?.data
+      const r = unwrap<{ id?: number; version?: string; updated_at?: string; data: Doc | null }>(await apiFetch('/site-catalog', { auth: false, cache: 'no-store' }))
+      const d = r?.data
       if (d) {
-        setDoc(clone(d)); setSaved(JSON.stringify(d)); setMeta(r.data); setFromBundle(false)
+        setDoc(clone(d)); setSaved(JSON.stringify(d)); setMeta(r); setFromBundle(false)
       } else {
         const b = clone(bundledCatalog) as Doc
         setDoc(b); setSaved(''); setMeta(null); setFromBundle(true)
@@ -56,8 +58,8 @@ export default function SiteCatalogPage() {
   }
   async function loadHistory() {
     try {
-      const r = await apiFetch<{ data: Ver[] }>('/site-catalog/admin/history')
-      setHistory(r?.data || [])
+      const r = unwrap<Ver[]>(await apiFetch('/site-catalog/admin/history'))
+      setHistory(Array.isArray(r) ? r : [])
     } catch { setHistory([]) }
   }
   useEffect(() => { load(); loadHistory() }, [])
@@ -75,8 +77,8 @@ export default function SiteCatalogPage() {
     if (!doc) return
     setBusy(true); setMsg(null)
     try {
-      const r = await apiFetch<{ data: { id: number; version: string; items: number; types: number } }>('/site-catalog', { method: 'PUT', body: { data: doc, note: note || (fromBundle ? 'Анхны хувилбар (сайтын catalog.json-оос)' : null) } })
-      setMsg({ ok: true, text: `Хадгаллаа (#${r.data.id}, ${r.data.types} бүтээгдэхүүн, ${r.data.items} үнэ). Сайт ~1 минутын дотор шинэчлэгдэнэ.` })
+      const r = unwrap<{ id: number; version: string; items: number; types: number }>(await apiFetch('/site-catalog', { method: 'PUT', body: { data: doc, note: note || (fromBundle ? 'Анхны хувилбар (сайтын catalog.json-оос)' : null) } }))
+      setMsg({ ok: true, text: `Хадгаллаа (#${r?.id}, ${r?.types} бүтээгдэхүүн, ${r?.items} үнэ). Сайт ~1 минутын дотор шинэчлэгдэнэ.` })
       setNote('')
       await load(); await loadHistory()
     } catch (e) {

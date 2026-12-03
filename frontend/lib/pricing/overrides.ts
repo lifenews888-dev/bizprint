@@ -30,7 +30,9 @@ export async function fetchCatalogPatch(): Promise<CatalogPatch | null> {
     const res = await fetch(`${API}/api/site-catalog`, { next: { revalidate: 60, tags: ['site-catalog'] }, signal: AbortSignal.timeout(4000) })
     if (!res.ok) return null
     const j = await res.json()
-    const doc = (j?.data?.data !== undefined ? j.data.data : j?.data) as CatalogDoc | null
+    // {id, version, data} эсвэл {success, data: {id, version, data}}
+    const body = j && 'success' in j && j.data && typeof j.data === 'object' && 'data' in j.data ? j.data : j
+    const doc = (body?.data ?? null) as CatalogDoc | null
     return makeCatalogPatch(doc)
   } catch {
     return null
