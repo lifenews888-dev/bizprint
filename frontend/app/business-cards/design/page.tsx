@@ -90,6 +90,11 @@ function Editor() {
           return
         }
       } catch { /* ноорог эвдэрсэн */ }
+      // каталогт «өөрийн мэдээллээр харах»-д оруулсан нэр, албан тушаал, утсыг шууд бөглөнө
+      try {
+        const m = JSON.parse(localStorage.getItem('bp_bizcard_preview_v1') || 'null')
+        if (m && (m.name || m.title || m.phone)) setData((x) => ({ ...x, name: m.name || x.name, title: m.title || x.title, phone: m.phone || x.phone }))
+      } catch { /* */ }
       if (mode === 'own') { setDesign(fromPreset('left')); setName('Өөрийн дэвсгэр'); return }
       if (mode === 'full') { setDesign({ front: { bg: null, bgColor: '#ffffff', els: [] }, back: { bg: null, bgColor: '#ffffff', els: [] } }); setName('Бэлэн дизайн'); return }
       const r = await getDesign(code)

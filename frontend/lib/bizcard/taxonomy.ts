@@ -93,7 +93,8 @@ export function classify(hex: string): string | null {
   const { h, s, l } = c
   if (l > 0.82 && l < 0.97 && s > 0.2 && h >= 25 && h <= 60) return 'cream'
   if (l > 0.93) return 'white'
-  if (l < 0.13) return 'black'
+  // бараан бүдэг өнгө (#1f2937 г.м. текстийн хар) — хар гэж тооцно; тод хөх (#0a1f44) цэнхэр хэвээр
+  if (l < 0.13 || (l < 0.24 && s < 0.5)) return 'black'
   if (s < 0.14) return l > 0.82 ? 'white' : l < 0.25 ? 'black' : 'gray'
   if (h >= 20 && h < 50 && l < 0.42) return 'brown'
   if (h >= 40 && h < 55 && s < 0.75 && l < 0.6) return 'gold'
