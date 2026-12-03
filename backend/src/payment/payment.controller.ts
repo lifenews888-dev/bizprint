@@ -207,13 +207,26 @@ export class PaymentController {
     // have a positive total; the invoice is always issued for the DB amount.
     const order = await this.orderRepo.findOne({ where: { id: body.orderId } }).catch(() => null)
     if (!order) return { error: 'Захиалга олдсонгүй' }
-    if (order.payment_status === 'paid') return { error: 'Захиалгын төлбөр аль хэдийн төлөгдсөн' }
+    if (order.payment_status === 'paid') return { paid: true, invoiceId: order.invoice_no || '' }
     const dbAmount = Math.round(Number(order.total_price))
     if (!(dbAmount > 0)) return { error: 'Захиалгын дүн тодорхойгүй' }
     const requestedAmount = Math.round(body.amount)
     if (Math.abs(dbAmount - requestedAmount) > 1) {
       this.logger.warn(`Amount mismatch for order ${body.orderId}: DB=${dbAmount}, Requested=${requestedAmount}`)
       return { error: 'Төлбөрийн дүн буруу байна' }
+    }
+
+    // Хуудсыг дахин ачаалах, «дахин оролдох» бүрт шинэ нэхэмжлэх үүсгэвэл өмнөх нэхэмжлэхээр төлсөн
+    // төлбөр захиалгаас салж болзошгүй. Хүчинтэй (50 минутаас бага настай, ижил дүнтэй) нэхэмжлэх байвал түүнийгээ буцаана.
+    const recent = await this.logRepo.findOne({
+      where: { order_id: order.id, provider: 'bonum', event_type: 'create', invoice_id: order.invoice_no || '__none__' },
+      order: { created_at: 'DESC' },
+    }).catch(() => null)
+    const link = recent?.raw_payload?.response?.followUpLink
+    if (recent && link && order.payment_status === 'pending'
+      && Date.now() - new Date(recent.created_at).getTime() < 50 * 60 * 1000
+      && Math.round(Number(recent.amount)) === dbAmount) {
+      return { invoiceId: recent.invoice_id, followUpLink: link, reused: true }
     }
 
     try {
@@ -233,15 +246,16 @@ export class PaymentController {
       this.logRepo.save(this.logRepo.create({
         order_id: body.orderId,
         invoice_id: invoice.invoiceId,
+        transaction_id: invoice.transactionId,
         provider: 'bonum',
         event_type: 'create',
         status: 'PENDING',
-        amount: body.amount,
+        amount: dbAmount,
         raw_payload: { request: body, response: invoice },
         checksum_valid: true,
       })).catch(() => {})
 
-      return invoice
+      return { invoiceId: invoice.invoiceId, followUpLink: invoice.followUpLink }
     } catch (e: any) {
       this.logger.error(`Bonum create error: ${e.message}`)
       return { error: e.message || 'Төлбөрийн систем алдаа гарлаа' }
@@ -251,9 +265,21 @@ export class PaymentController {
   // Bonum төлбөрийн дараа хэрэглэгчийн хөтчийг callback URL руу (GET) буцаадаг —
   // API-ийн 404 биш, сайтын захиалга хянах хуудас руу шилжүүлнэ. Төлөвийг өөрчлөхгүй.
   @Get('bonum/webhook')
-  bonumReturn(@Res() res: any) {
+  async bonumReturn(@Res() res: any, @Req() req: any) {
     const site = (process.env.FRONTEND_URL || 'https://bizprint.mn').replace(/\/+$/, '')
-    return res.redirect(302, `${site}/track?paid=1`)
+    const id = String(req?.query?.order || '')
+    const order = /^[0-9a-f-]{36}$/i.test(id)
+      ? await this.orderRepo.findOne({ where: { id } }).catch(() => null)
+      : null
+    if (!order) return res.redirect(302, `${site}/track?paid=1`)
+    // Төлбөрийн хуудас руу буцаана: тэр нь webhook ирэхийг хүлээж «Төлбөр амжилттай»-г харуулна.
+    const q = new URLSearchParams({
+      orderId: order.id,
+      amount: String(Math.round(Number(order.total_price) || 0)),
+      desc: `BizPrint захиалга #${String((order as any).order_number || order.id).slice(0, 12)}`,
+      return: '1',
+    })
+    return res.redirect(302, `${site}/checkout/pay?${q.toString()}`)
   }
 
   @Post('bonum/webhook')
@@ -305,7 +331,11 @@ export class PaymentController {
     }
     const checksumValid = true
 
-    const invoiceId = body?.body?.invoiceId || body?.invoiceId
+    const type = String(body?.type || 'PAYMENT')
+    const txn = body?.body?.transactionId ? String(body.body.transactionId) : ''
+    let invoiceId = body?.body?.invoiceId || body?.invoiceId
+    // Гарын авлага (3.3): амжилттай webhook-д body.status = "PAID", амжилтгүйд дээд түвшний status = "FAILED"
+    // ба body.invoiceStatus = EXPIRED | CANCELLED | FAILED, invoiceId ирэхгүй — transactionId-аар олно.
     const status = body?.body?.status || body?.status
 
     // Always log the webhook attempt
@@ -321,7 +351,18 @@ export class PaymentController {
       ip_address: req?.ip || req?.headers?.['x-forwarded-for'],
     })).catch(() => {})
 
-    if (!invoiceId) return { ok: false, error: 'No invoiceId' }
+    // Картын токен, subscription-ийн webhook-ийг одоогоор ашиглахгүй — 200 буцааж Bonum-ыг дахин илгээхгүй болгоно.
+    if (type !== 'PAYMENT') return { ok: true, ignored: type }
+
+    // Манай үүсгэсэн нэхэмжлэхийн бүртгэл (create log) — invoiceId эсвэл transactionId-аар.
+    const created = await this.logRepo.findOne({
+      where: invoiceId
+        ? { provider: 'bonum', event_type: 'create', invoice_id: invoiceId }
+        : { provider: 'bonum', event_type: 'create', transaction_id: txn || '__none__' },
+      order: { created_at: 'DESC' },
+    }).catch(() => null)
+    if (!invoiceId && created?.invoice_id) invoiceId = created.invoice_id
+    if (!invoiceId) return { ok: true, error: 'Unknown invoice' }
 
     // SECURITY FIX 2: Idempotency check — prevent double processing
     const alreadyPaid = await this.orderRepo.findOne({
@@ -332,8 +373,14 @@ export class PaymentController {
       return { ok: true, skipped: true }
     }
 
+    // Захиалгыг invoice_no-оор, олдохгүй бол (дараа нь шинэ нэхэмжлэх үүссэн) create log-ийн order_id-аар олно.
+    const findOrder = async () =>
+      (await this.orderRepo.findOne({ where: { invoice_no: invoiceId } }))
+      || (created?.order_id ? await this.orderRepo.findOne({ where: { id: created.order_id } }) : null)
+
     if (status === 'SUCCESS' || status === 'PAID') {
-      const order = await this.orderRepo.findOne({ where: { invoice_no: invoiceId } })
+      const order = await findOrder()
+      if (order && order.payment_status === 'paid') return { ok: true, skipped: true }
       if (order) {
         // SECURITY: төлсөн дүн захиалгын дүнгээс бага бол PAID болгохгүй.
         const paid = Math.round(Number(body?.body?.amount))
@@ -345,17 +392,20 @@ export class PaymentController {
         }
         // NOTE: Only updating payment_status — order status transitions go through
         // the FROZEN state machine via OrdersService.updateOrder() elsewhere.
-        await this.orderRepo.update(order.id, { payment_status: 'paid' })
+        await this.orderRepo.update(order.id, { payment_status: 'paid', payment_method: 'bonum', invoice_no: invoiceId })
         void this.prinity?.markPaid(order.id, { amount: Number(body?.body?.amount || order.total_price), method: 'bonum', ref: String(invoiceId) })
         this.logger.log(`Order ${order.id} PAID via Bonum. Invoice: ${invoiceId}, Amount: ${body?.body?.amount}`)
       } else {
         this.logger.warn(`Order not found for invoiceId: ${invoiceId}`)
       }
     } else if (status === 'FAILED') {
+      // Зөвхөн захиалгын ОДООГИЙН нэхэмжлэх амжилтгүй болсон үед тэмдэглэнэ —
+      // хуучин нэхэмжлэхийн хугацаа дуусах нь шинэ, хүлээгдэж буй нэхэмжлэхийг дарахгүй.
       const order = await this.orderRepo.findOne({ where: { invoice_no: invoiceId } })
-      if (order) {
-        await this.orderRepo.update(order.id, { payment_status: 'failed' })
-        this.logger.log(`Order ${order.id} payment FAILED`)
+      if (order && order.payment_status !== 'paid') {
+        const inv = String(body?.body?.invoiceStatus || 'FAILED').toUpperCase()
+        await this.orderRepo.update(order.id, { payment_status: inv === 'EXPIRED' ? 'expired' : 'failed' })
+        this.logger.log(`Order ${order.id} payment ${inv}`)
       }
     }
 
@@ -370,7 +420,9 @@ export class PaymentController {
       where: {
         payment_status: 'pending',
         payment_method: 'bonum',
-        created_at: LessThan(oneHourAgo),
+        // updated_at — нэхэмжлэх үүсгэх үед шинэчлэгддэг (expiresIn = 3600с); created_at-аар бол
+        // хуучин захиалгад шинээр үүсгэсэн хүчинтэй нэхэмжлэх шууд «expired» болдог байв.
+        updated_at: LessThan(oneHourAgo),
       },
     })
     for (const order of expired) {

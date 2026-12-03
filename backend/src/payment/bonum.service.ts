@@ -96,14 +96,17 @@ export class BonumService {
     description?: string;
     providers?: string[];
     items?: Array<{ title: string; amount: number; count: number; image?: string; remark?: string }>;
-  }): Promise<{ invoiceId: string; followUpLink: string }> {
-    const token = await this.getToken();
-    const backendUrl = process.env.BACKEND_URL || 'https://api.bizprint.mn';
+  }): Promise<{ invoiceId: string; followUpLink: string; transactionId: string }> {
+    const backendUrl = (process.env.BACKEND_URL || 'https://api.bizprint.mn').replace(/\/+$/, '');
+    // transactionId — манай давтагдашгүй ID. Амжилтгүй/хугацаа дууссан webhook-д invoiceId ирдэггүй,
+    // зөвхөн transactionId ирдэг тул үүгээр захиалгаа олно (payment_logs.transaction_id).
+    const transactionId = `BP-${params.orderId.slice(0, 8)}-${Date.now()}`;
 
     const body = {
       amount: Math.round(params.amount),
-      callback: `${backendUrl}/api/payment/bonum/webhook`,
-      transactionId: `BP-${params.orderId.slice(0, 8)}-${Date.now()}`,
+      // ?order= — Bonum төлбөрийн дараа хэрэглэгчийг энэ хаяг руу (GET) буцаахад тухайн захиалгын хуудас руу шилжүүлнэ.
+      callback: `${backendUrl}/api/payment/bonum/webhook?order=${encodeURIComponent(params.orderId)}`,
+      transactionId,
       expiresIn: 3600,
       // Only providers enabled on this merchant — full 4-list caused DB column overflow
       providers: params.providers || ['QPAY', 'E_COMMERCE'],
@@ -116,7 +119,7 @@ export class BonumService {
       ]).map(it => ({ remark: '', image: '', ...it })),
     };
 
-    const res = await fetch(`${this.BASE}/bonum-gateway/ecommerce/invoices`, {
+    const send = async (token: string) => fetch(`${this.BASE}/bonum-gateway/ecommerce/invoices`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -125,6 +128,13 @@ export class BonumService {
       },
       body: JSON.stringify(body),
     });
+    let res = await send(await this.getToken());
+    if (res.status === 401) {
+      // Токен Bonum талд хүчингүй болсон (жишээ нь сервер дахин эхэлсэн, өөр instance) — нэг удаа шинэчилж дахин оролдоно.
+      this.accessToken = '';
+      this.tokenExpiry = new Date(0);
+      res = await send(await this.getToken());
+    }
 
     if (!res.ok) {
       const err = await res.text().catch(() => '');
@@ -134,7 +144,7 @@ export class BonumService {
 
     const data: any = await res.json();
     this.logger.log(`Bonum invoice created: ${data.invoiceId} for order ${params.orderId}`);
-    return { invoiceId: data.invoiceId, followUpLink: data.followUpLink };
+    return { invoiceId: data.invoiceId, followUpLink: data.followUpLink, transactionId };
   }
 
   async getProviders(): Promise<any> {

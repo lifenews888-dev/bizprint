@@ -29,7 +29,8 @@ function CheckoutPayContent() {
         body: JSON.stringify({ orderId, amount, description }),
       })
       const data = await res.json()
-      if (data.error) setError(data.error)
+      if (data.paid) { setPaid(true); clearCart() }
+      else if (data.error) setError(data.error)
       else {
         setInvoice(data)
         fbPixel.initiateCheckout({ value: amount, productName: description })
@@ -71,6 +72,13 @@ function CheckoutPayContent() {
           setPaid(true)
           clearCart()
           fbPixel.purchase({ orderId, value: amount, productName: description })
+        } else if (data?.status === 'expired' || data?.status === 'failed') {
+          // Нэхэмжлэхийн хугацаа дууссан / цуцлагдсан — шинэ нэхэмжлэх үүсгэх боломж өгнө.
+          clearInterval(t)
+          setInvoice(null)
+          setError(data.status === 'expired'
+            ? 'Нэхэмжлэхийн хугацаа (1 цаг) дууссан. «Дахин оролдох» дарж шинэ нэхэмжлэх үүсгэнэ үү.'
+            : 'Төлбөр амжилтгүй боллоо. «Дахин оролдох» дарж дахин төлнө үү.')
         }
       } catch {}
     }, 5000)
@@ -126,13 +134,13 @@ function CheckoutPayContent() {
 
         {invoice && !loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <a href={invoice.followUpLink} target="_blank" rel="noopener noreferrer"
+            <a href={invoice.followUpLink}
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', padding: '16px 0', background: '#FF6B00', color: '#fff', fontWeight: 700, borderRadius: 12, fontSize: 16, textDecoration: 'none' }}>
               Төлбөр төлөх →
             </a>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '8px 0' }}>
-              {['QPay', 'Visa', 'Mastercard', 'SonoShop'].map(m => (
+              {['QPay', 'Банкны апп', 'Visa', 'Mastercard'].map(m => (
                 <span key={m} style={{ fontSize: 11, color: 'var(--text3)', background: 'var(--surface2)', padding: '4px 8px', borderRadius: 6, fontWeight: 500 }}>{m}</span>
               ))}
             </div>
@@ -143,7 +151,9 @@ function CheckoutPayContent() {
             </button>
 
             <p style={{ fontSize: 11, color: 'var(--text3)', textAlign: 'center' }}>
-              Төлбөр төлөгдмөгц энэ хуудас автоматаар шинэчлэгдэнэ
+              {params.get('return')
+                ? 'Банкнаас баталгаажуулалт ирэхийг хүлээж байна — хэдэн секундэд автоматаар шинэчлэгдэнэ.'
+                : 'Төлбөр төлөгдмөгц энэ хуудас автоматаар шинэчлэгдэнэ. Нэхэмжлэх 1 цаг хүчинтэй.'}
             </p>
           </div>
         )}
