@@ -1,4 +1,6 @@
 import { Injectable, Optional, BadRequestException, NotFoundException } from '@nestjs/common'
+import { artworkSummary, sanitizeArtwork, uploadPath } from '../orders/artwork'
+import { File as OrderFile, FileType } from '../files/file.entity'
 import { priceCatalogLine, type CatalogFormula, type CatalogLine } from '../products/catalog-pricing'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
@@ -113,7 +115,13 @@ export class CartService {
     }
 
     const cart = await this.getOrCreateCart(customerId)
-    const specs = data.specs || {}
+    const specs = { ...(data.specs || {}) }
+    // Хэвлэлийн эх файлын сонголт — зөвхөн манай серверт хуулсан файлын холбоосыг үлдээнэ
+    if ('artwork' in specs) {
+      const a = sanitizeArtwork(specs.artwork)
+      if (a) specs.artwork = a
+      else delete specs.artwork
+    }
     const pricingInput = this.normalizeCartItemPricing(product, specs, data.unit_price, requestedQty)
     const unitPrice = pricingInput.unitPrice
     if (unitPrice <= 0) {
@@ -359,6 +367,27 @@ export class CartService {
           }),
         )
       }
+    }
+
+    // Хэвлэлийн эх файл: захиалахдаа хуулсан файлуудыг захиалгын файлд бүртгэнэ (админ, үйлдвэр, 60 хоногийн хадгалалт)
+    const artSpecs = (quotation.items || []).map((qi) => qi.specs)
+    const art = artworkSummary(artSpecs)
+    if (art.ready || art.later || art.chat || art.design) {
+      try {
+        const fileRepo = this.orderRepo.manager.getRepository(OrderFile)
+        for (const sp of artSpecs) {
+          for (const f of (sp?.artwork?.files || []) as Array<{ url: string; name: string; size: number }>) {
+            await fileRepo.save(fileRepo.create({
+              order_id: order.id, filename: f.name, path: uploadPath(f.url), size: f.size || 0,
+              file_type: FileType.ORIGINAL, uploaded_by: customerId, uploaded_by_role: 'customer',
+              notes: sp?.product_name ? `Бараа: ${sp.product_name}` : undefined,
+            } as Partial<OrderFile>))
+          }
+        }
+      } catch (e) {
+        console.warn('artwork files register failed:', (e as Error).message)
+      }
+      await this.orderRepo.update(order.id, { options: { ...(order.options || {}), artwork: art } } as any).catch(() => {})
     }
 
     // Update quotation status

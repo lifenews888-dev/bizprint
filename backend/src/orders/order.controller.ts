@@ -25,6 +25,7 @@ import { FilesService } from '../files/files.service';
 import { PdfInspectorService } from '../ai/pdf-inspector/pdf-inspector.service';
 import { UploadService } from '../upload/upload.service';
 import { MailService } from '../mail/mail.service';
+import { sanitizeArtwork, uploadPath } from './artwork';
 
 @Controller('orders')
 export class OrdersController {
@@ -38,7 +39,7 @@ export class OrdersController {
   ) {}
 
   /** Хэвлэх эх хүлээн авах төлөвүүд (төлбөрийн дараа — үйлдвэрт орохоос өмнө) */
-  private static readonly ARTWORK_STATUSES = ['confirmed', 'pending_file', 'file_review', 'file_rejected'];
+  private static readonly ARTWORK_STATUSES = ['draft', 'confirmed', 'pending_file', 'file_review', 'file_rejected'];
 
   private assertOwner(order: { customer_id?: string }, user: any) {
     const staff = ['admin', 'superadmin', 'sales', 'designer', 'staff'].includes(user?.role);
@@ -193,6 +194,40 @@ export class OrdersController {
     @Request() req: any,
   ) {
     return this.ordersService.scheduleZoom(orderId, req.user.id, body.scheduled_at, body.notes);
+  }
+
+  /**
+   * Хэвлэлийн эх файл (том, AI/CDR/PSD г.м.) — эхлээд /print-network/files-д хуулж (500MB),
+   * дараа нь энд захиалгад бүртгэнэ. Зөвхөн манай серверт хуулсан файлын холбоосыг хүлээн авна.
+   */
+  @Post(':id/artwork-files')
+  @UseGuards(JwtAuthGuard)
+  async attachArtwork(@Param('id') orderId: string, @Body() body: { files?: unknown[]; note?: string }, @Request() req: any) {
+    const order = await this.ordersService.getOrderById(orderId);
+    this.assertOwner(order, req.user);
+    if (!OrdersController.ARTWORK_STATUSES.includes(order.status)) {
+      throw new BadRequestException(`Файл оруулах боломжгүй. Захиалгын төлөв: "${order.status}".`);
+    }
+    const a = sanitizeArtwork({ mode: 'ready', files: body?.files, note: body?.note });
+    if (!a?.files.length) throw new BadRequestException('Файл алга');
+    for (const f of a.files) {
+      await this.filesService.create({
+        order_id: orderId, filename: f.name, path: uploadPath(f.url), size: f.size,
+        uploaded_by: req.user?.id, uploaded_by_role: req.user?.role || 'customer',
+      } as any);
+    }
+    try {
+      if (order.status === 'pending_file' || order.status === 'file_rejected') {
+        await this.ordersService.updateOrder(orderId, { status: 'file_review' });
+      }
+      if (a.note) {
+        const repo = this.ordersService['ordersRepo'];
+        await repo.update(orderId, { notes: [order.notes, `Файлын тэмдэглэл: ${a.note}`].filter(Boolean).join('\n') });
+      }
+    } catch (e) {
+      console.log('artwork status warning:', (e as Error).message);
+    }
+    return { success: true, count: a.files.length, message: `${a.files.length} файл хүлээн авлаа. Манай эх бэлтгэлийн ажилтан шалгана.` };
   }
 
   @Post(':id/upload-file')

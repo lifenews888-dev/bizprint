@@ -56,6 +56,20 @@ type AdminOrder = {
   created_at?: string
   is_delayed?: boolean
   notes?: string
+  options?: { artwork?: ArtSummary }
+  items?: Array<{ id: string; specs?: { product_name?: string; artwork?: { mode: string; note?: string; files?: Array<{ name: string; url: string }> } } }>
+}
+type ArtSummary = { ready?: number; later?: number; chat?: number; design?: number; files?: number; needs_contact?: boolean }
+const ART: Record<string, [string, string]> = { ready: ['Файл ирсэн', '#16A34A'], later: ['Файл хүлээгдэж буй', '#D97706'], chat: ['Чатаар зөвлөх', '#DC2626'], design: ['Загвар гаргах', '#7C3AED'] }
+function ArtBadges({ a }: { a?: ArtSummary }) {
+  if (!a) return null
+  return (
+    <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', marginTop: 3 }}>
+      {(['chat', 'design', 'later', 'ready'] as const).filter((k) => a[k]).map((k) => (
+        <span key={k} style={{ fontSize: 10, padding: '1px 7px', borderRadius: 99, background: ART[k][1] + '18', color: ART[k][1], fontWeight: 600 }}>{ART[k][0]}{(a[k] || 0) > 1 ? ` ×${a[k]}` : ''}</span>
+      ))}
+    </span>
+  )
 }
 
 type OrderMetric = { count?: number; value?: number }
@@ -155,6 +169,13 @@ export default function AdminOrdersPage() {
   const openDetail = async (order: AdminOrder) => {
     setDetail(order)
     setGateResult(null)
+    // барааны мөр (хэвлэлийн эх файлын сонголт) — жагсаалтад ирдэггүй тул тусад нь
+    apiFetch<AdminOrder | { data?: AdminOrder }>(`/orders/${order.id}`)
+      .then((r) => {
+        const full = (r && 'data' in r && r.data ? r.data : r) as AdminOrder
+        if (full?.id === order.id) setDetail((d) => (d && d.id === order.id ? { ...d, items: full.items, options: full.options || d.options } : d))
+      })
+      .catch(() => {})
     try {
       const tl = await apiFetch<OrderTimelineResponse>(`/orders/${order.id}/timeline`)
       setTimeline(tl?.timeline || [])
@@ -378,7 +399,7 @@ export default function AdminOrdersPage() {
                     <div style={{ fontWeight: 500, fontSize: 13 }}>{o.customer_name || '—'}</div>
                     <div style={{ fontSize: 11, color: 'var(--text3)' }}>{o.customer_email || ''}</div>
                   </td>
-                  <td style={{ padding: '8px 12px', color: 'var(--text2)', fontSize: 12 }}>{o.product_name || '—'}</td>
+                  <td style={{ padding: '8px 12px', color: 'var(--text2)', fontSize: 12 }}>{o.product_name || '—'}<div><ArtBadges a={o.options?.artwork} /></div></td>
                   <td style={{ padding: '8px 12px', fontSize: 12 }}>
                     {vendorName ? (
                       <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: '#EFF6FF', color: '#1D4ED8' }}>{vendorName}</span>
@@ -445,6 +466,23 @@ export default function AdminOrdersPage() {
 
             {/* Body */}
             <div style={{ flex: 1, overflow: 'auto', padding: '16px 24px 24px' }}>
+
+              {/* Хэвлэлийн эх файл */}
+              {(detail.options?.artwork || detail.items?.some((it) => it.specs?.artwork)) && (
+                <div style={{ marginBottom: 16, padding: 12, borderRadius: 10, border: '1px solid var(--border)', background: 'var(--surface2)' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Хэвлэлийн эх файл <ArtBadges a={detail.options?.artwork} /></div>
+                  {detail.options?.artwork?.needs_contact && (
+                    <div style={{ fontSize: 12, color: '#B91C1C', marginBottom: 6 }}>⚠ Хэрэглэгчтэй холбогдож файл/загварыг тодруулна уу{detail.customer_phone ? ` — ${detail.customer_phone}` : ''}.</div>
+                  )}
+                  {detail.items?.filter((it) => it.specs?.artwork).map((it) => (
+                    <div key={it.id} style={{ fontSize: 12, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
+                      <b>{it.specs?.product_name || 'Бараа'}</b> — {ART[it.specs!.artwork!.mode]?.[0] || it.specs!.artwork!.mode}
+                      {it.specs!.artwork!.note && <div style={{ color: 'var(--text2)', whiteSpace: 'pre-wrap' }}>«{it.specs!.artwork!.note}»</div>}
+                      {it.specs!.artwork!.files?.map((f) => <div key={f.url}><a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#0B57D0' }}>⬇ {f.name}</a></div>)}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Info Grid */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px', marginBottom: 20 }}>

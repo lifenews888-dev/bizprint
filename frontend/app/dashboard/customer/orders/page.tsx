@@ -40,7 +40,7 @@ type Tab = 'all' | 'active' | 'completed' | 'cancelled'
 
 interface OrderItem {
   id: string
-  specs?: { product_name?: string; business_card?: { print_file_url?: string | null } }
+  specs?: { product_name?: string; business_card?: { print_file_url?: string | null }; artwork?: { mode: 'ready' | 'later' | 'chat' | 'design'; files?: unknown[]; note?: string } }
   product_id?: string
   quantity: number
   unit_price?: number | string
@@ -54,7 +54,7 @@ interface CustomerOrder {
   total_price?: number | string
   created_at: string
   items?: OrderItem[]
-  options?: { product_type?: string }
+  options?: { product_type?: string; artwork?: { ready?: number; later?: number; chat?: number; design?: number; files?: number } }
   zoom_join_url?: string
   zoom_status?: string
   zoom_scheduled_at?: string
@@ -194,6 +194,11 @@ export default function OrdersPage() {
                           <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
                             <span>
                               {item.specs?.product_name || item.product_id?.slice(0, 8)}
+                              {item.specs?.artwork && (
+                                <span style={{ marginLeft: 8, fontSize: 11.5, padding: '1px 8px', borderRadius: 99, background: item.specs.artwork.mode === 'ready' ? '#DCFCE7' : '#FEF3C7', color: item.specs.artwork.mode === 'ready' ? '#166534' : '#92400E' }}>
+                                  {{ ready: `Файл илгээсэн (${item.specs.artwork.files?.length || 0})`, later: 'Файл хүлээгдэж байна', chat: 'Зөвлөгөө — бид холбогдоно', design: 'Загвар гаргуулна' }[item.specs.artwork.mode]}
+                                </span>
+                              )}
                               {item.specs?.business_card?.print_file_url && (
                                 <a href={item.specs.business_card.print_file_url} target="_blank" rel="noreferrer" download style={{ marginLeft: 8, color: O, fontWeight: 600 }}>⬇ Хэвлэлийн PDF</a>
                               )}
@@ -209,7 +214,7 @@ export default function OrdersPage() {
                     <ZoomSection order={o} onUpdate={(updated) => setOrders(prev => prev.map(ord => ord.id === updated.id ? { ...ord, ...updated } : ord))} />
 
                     <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                      {(o.status === 'pending_file' || o.status === 'file_rejected') && <ActionButton label="📁 Файл / лого илгээх" color="#D97706" onClick={() => router.push(`/dashboard/customer/orders/${o.id}/upload`)} />}
+                      {(o.status === 'pending_file' || o.status === 'file_rejected' || (['draft', 'confirmed'].includes(o.status) && !!(o.options?.artwork?.later || o.options?.artwork?.chat || o.options?.artwork?.design))) && <ActionButton label="📁 Файл / лого илгээх" color="#D97706" onClick={() => router.push(`/dashboard/customer/orders/${o.id}/upload`)} />}
                       <ActionButton label="💬 Чат" color="#3B82F6" onClick={() => router.push('/dashboard/customer/chat')} />
                       {(o.status === 'delivered' || o.status === 'completed') && <ActionButton label="⭐ Үнэлгээ" color="#F59E0B" onClick={() => {}} />}
                     </div>

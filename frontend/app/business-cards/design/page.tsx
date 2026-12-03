@@ -326,6 +326,9 @@ function Editor() {
       const cleanData = { ...view, logo: logoUrl || undefined }
       const specs = {
         ...c.item.specs,
+        // хэвлэлийн эх файл бэлэн (систем үүсгэсэн PDF) — бусад барааны «Файл бэлэн» сонголттой ижил бүртгэгдэнэ
+        artwork: { mode: 'ready', note: '', files: [{ url: printUrl, name: `Нэрийн хуудас ${tag}.pdf`, size: 0 }, ...(backUrl ? [{ url: backUrl, name: `Нэрийн хуудас ${tag} — ар.pdf`, size: 0 }] : [])] },
+        product_name: 'Нэрийн хуудас',
         business_card: {
           source: 'designer-v2', template: code, template_name: name, mode, paper: paper.name, pieces, qr_mode: qrMode,
           spot_lacquer: [design.front, design.back].some((x) => x?.els.some((e) => e.spot)),

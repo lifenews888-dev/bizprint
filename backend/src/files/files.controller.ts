@@ -6,8 +6,13 @@ import { FilesService } from './files.service'
 import { ProductionGateService } from './production-gate.service'
 import { FileType } from './file.entity'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
+import { RolesGuard } from '../auth/guards/roles.guard'
+import { Roles } from '../auth/decorators/roles.decorator'
 
+/** Захиалгын файлын удирдлага — зөвхөн ажилтан (хэрэглэгч өөрийн файлыг /orders/:id/files-аас харна) */
 @Controller('order-files')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin', 'superadmin', 'designer', 'sales', 'staff', 'factory', 'vendor')
 export class FilesController {
   constructor(
     private readonly filesService: FilesService,

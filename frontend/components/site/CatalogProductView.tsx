@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'lucide-react'
 import ItemBuilder from './ItemBuilder'
+import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
 import { apiFetch } from '@/lib/api'
@@ -43,8 +44,8 @@ function priceRows(items: Item[]): Array<[string, string, string]> {
 
 const PATHS = (t: ProductType) => [
   { icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ оруулна — эх бэлтгэлийг бид хийнэ.', href: t.slug === 'bizcard' ? '/business-cards' : `/templates?cat=${t.catSlug}`, cta: 'Загвар үзэх' },
-  { icon: FileUp, title: 'Өөрийн файлаар', text: 'PDF, AI, CDR файлаа захиалгын дараа илгээнэ. Бид хэвлэхийн өмнө шалгана.', href: '#order', cta: 'Захиалах' },
-  { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна.', href: '/design', cta: 'Дизайнер' },
+  { icon: FileUp, title: 'Өөрийн файлаар', text: 'PDF, AI, CDR, PSD файлаа захиалахдаа шууд хуулна. Бид хэвлэхийн өмнө шалгана.', href: '#artwork', cta: 'Файлаа оруулах' },
+  { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна. Энгийн эх бэлтгэл үнэгүй.', href: '#artwork', cta: 'Загвар гаргуулах' },
 ]
 
 export default function CatalogProductView({ type, productId }: { type: CatalogProduct | ProductType; productId?: string }) {
@@ -56,6 +57,9 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     () => '',
   )
   const { addToCart } = useStore()
+  const [artwork, setArtwork] = useState<Artwork>(EMPTY_ARTWORK)
+  const [uploading, setUploading] = useState(false)
+  const [artErr, setArtErr] = useState('')
   const fp = typeFromPrice(type)
   const sub = 'sub' in type ? type : undefined
   const siblings = sub ? productsOfSub(sub.sub).filter((t) => t.slug !== type.slug) : []
@@ -66,9 +70,30 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const needs = items.find((i) => i.needs)?.needs
 
   const add = async (line: Line, p: Priced) => {
-    const c = cartItemFor(type, line, p, productId)
+    const e = artworkError(artwork, uploading)
+    if (e) {
+      setArtErr(e)
+      document.getElementById('artwork')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    setArtErr('')
+    const base = cartItemFor(type, line, p, productId)
+    // эх файлын сонголт мөр бүрт — өөр файлтай ижил барааг сагсанд тусдаа мөр болгоно
+    const tag = artwork.files.map((f) => f.url).join('|') + artwork.mode + artwork.note
+    let h = 0
+    for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) | 0
+    const c = {
+      ...base,
+      item: {
+        ...base.item,
+        id: `${base.item.id}:a${(h >>> 0).toString(36)}`,
+        name: `${base.item.name} · ${artworkLabel(artwork)}`,
+        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: artwork.files, note: artwork.note.trim() } },
+      },
+    }
     addToCart(c.item, c.qty)
-    notifyCartAdded(c.added)
+    notifyCartAdded({ ...c.added, detail: `${c.added.detail} · ${artworkLabel(artwork)}` })
+    setArtwork(EMPTY_ARTWORK)
     try {
       const u = JSON.parse(localStorage.getItem('user') || '{}')
       if (u?.id && productId) {
@@ -142,8 +167,8 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               <span className="font-bold text-gray-900">{fmt(fp.inc)}/{fp.per}-аас</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
             </p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-[16px] leading-[1.55] text-gray-700">
-              <li>Төлбөрийн дараа хэвлэх файл эсвэл лого, мэдээллээ илгээнэ (info@bizprint.mn).</li>
-              <li>Файлгүй бол эх бэлтгэлийг бид хийж, загварыг батлуулсны дараа хэвлэнэ.</li>
+              <li>Файл бэлэн бол захиалахдаа шууд хуулна — хэвлэхийн өмнө манай эх бэлтгэлийн ажилтан шалгана.</li>
+              <li>Файлгүй бол чатаар зөвлөгөө авах эсвэл загвар гаргуулна — загварыг батлуулсны дараа хэвлэнэ.</li>
               <li>Хүргэлт Улаанбаатар хотод, эсвэл Логос Төвөөс очиж авна.</li>
             </ul>
 
@@ -157,6 +182,16 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               </Link>
             )}
 
+            <div id="artwork" className="mt-5 scroll-mt-24">
+              <ArtworkChoice
+                value={artwork}
+                onChange={(a) => { setArtwork(a); setArtErr('') }}
+                onUploading={setUploading}
+                productName={type.name}
+                templatesHref={type.slug === 'bizcard' || type.catSlug === 'business-card' ? '/business-cards' : `/templates?cat=${type.catSlug}`}
+              />
+              {artErr && <p className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
+            </div>
             <div id="order" className="mt-5 scroll-mt-24">
               <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
             </div>

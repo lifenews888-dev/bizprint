@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { Check, FileUp, Loader2, Palette, X } from 'lucide-react'
-import { apiUpload } from '@/lib/api'
+import { apiFetch, apiUpload } from '@/lib/api'
+import { PRINT_ACCEPT, checkPrintFile, uploadPrintFile } from '@/lib/print-upload'
 
 /**
  * Хэвлэх эх — төлбөрийн дараа заавал авна.
@@ -10,7 +11,7 @@ import { apiUpload } from '@/lib/api'
  *  2) Файлгүй: хаяг/бараан дээр гарах нэр, лого, имэйлээ үлдээнэ — BizPrint загварыг имэйлээр илгээнэ.
  */
 type Mode = 'file' | 'design'
-const ACCEPT = '.pdf,.ai,.eps,.psd,.cdr,.svg,.tif,.tiff,.jpg,.jpeg,.png,.zip,.rar'
+const ACCEPT = PRINT_ACCEPT
 const input = 'w-full rounded-[14px] border border-gray-200 bg-white px-4 py-3 text-[15px] text-gray-900 outline-none focus:border-gray-900'
 
 export default function ArtworkForm({ orderId, defaultEmail = '', onDone }: { orderId: string; defaultEmail?: string; onDone?: () => void }) {
@@ -34,11 +35,11 @@ export default function ArtworkForm({ orderId, defaultEmail = '', onDone }: { or
     setBusy(true)
     try {
       if (mode === 'file') {
-        for (const f of files) {
-          const fd = new FormData()
-          fd.append('file', f)
-          await apiUpload(`/orders/${orderId}/upload-file`, fd)
-        }
+        // том файл (AI, CDR, PSD …) — эхлээд хэвлэлийн файлын санд хуулж, дараа нь захиалгад бүртгэнэ
+        for (const f of files) { const bad = checkPrintFile(f); if (bad) throw new Error(bad) }
+        const up = []
+        for (const f of files) up.push(await uploadPrintFile(f))
+        await apiFetch(`/orders/${orderId}/artwork-files`, { method: 'POST', body: { files: up, note: notes.trim() || undefined } })
         setDone(`${files.length} файл хүлээн авлаа. Манай баг шалгаад үйлдвэрт оруулна.`)
       } else {
         const fd = new FormData()

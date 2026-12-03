@@ -21,6 +21,12 @@ const MAGIC: Record<string, number[][]> = {
   '.jpeg': [[0xff, 0xd8, 0xff]],
   '.tif': [[0x49, 0x49, 0x2a, 0x00], [0x4d, 0x4d, 0x00, 0x2a]],
   '.tiff': [[0x49, 0x49, 0x2a, 0x00], [0x4d, 0x4d, 0x00, 0x2a]],
+  // дизайны програмын эх файл (хэрэглэгч захиалахдаа илгээнэ)
+  '.ai': [[0x25, 0x50, 0x44, 0x46], [0x25, 0x21, 0x50, 0x53]], // PDF-д суурилсан эсвэл PostScript
+  '.eps': [[0x25, 0x21, 0x50, 0x53], [0xc5, 0xd0, 0xd3, 0xc6]],
+  '.psd': [[0x38, 0x42, 0x50, 0x53]], // 8BPS
+  '.cdr': [[0x52, 0x49, 0x46, 0x46], [0x50, 0x4b, 0x03, 0x04]], // RIFF (хуучин) эсвэл ZIP (X4+)
+  '.zip': [[0x50, 0x4b, 0x03, 0x04]],
 }
 
 export const printFileStorage = diskStorage({
@@ -36,7 +42,7 @@ export const printFileStorage = diskStorage({
 
 export function printFileFilter(_req: any, file: Express.Multer.File, cb: (e: Error | null, ok: boolean) => void) {
   const ext = path.extname(file.originalname || '').toLowerCase()
-  if (!MAGIC[ext]) return cb(new BadRequestException('Зөвхөн PDF, TIFF, PNG, JPG файл'), false)
+  if (!MAGIC[ext]) return cb(new BadRequestException('Зөвхөн PDF, AI, EPS, CDR, PSD, TIFF, PNG, JPG, ZIP файл'), false)
   cb(null, true)
 }
 
