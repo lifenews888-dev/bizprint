@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { listDesigns } from '@/lib/bizcard/api'
 import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, Pencil, X } from 'lucide-react'
 import ItemBuilder, { input, label } from '@/components/site/ItemBuilder'
 import { fmt, getType, vatPart, type Line, type Priced } from '@/lib/pricing'
@@ -44,6 +45,10 @@ export default function BizcardTemplateView({ code }: { code: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState<{ number: string } | null>(null)
+
+  // Энэ загварын текстгүй хувилбар админд орсон бол хэрэглэгч өөрөө онлайнаар засаж болно
+  const [editable, setEditable] = useState<string | null>(null)
+  useEffect(() => { listDesigns().then((r) => setEditable(r.find((d) => d.legacy_code === code)?.code || null)) }, [code])
 
   const logoUrl = useMemo(() => (logo && logo.type.startsWith('image/') ? URL.createObjectURL(logo) : ''), [logo])
   const set = (k: keyof Card, v: string) => setCard((c) => ({ ...c, [k]: v }))
@@ -130,6 +135,14 @@ export default function BizcardTemplateView({ code }: { code: string }) {
 
   return (
     <main className="min-h-screen bg-[#F7F5F2]">
+      {editable && (
+        <div className="mx-auto mb-4 max-w-6xl px-5">
+          <Link href={`/business-cards/design?t=${editable}`} className="flex items-center justify-between gap-3 rounded-2xl bg-blue-700 px-5 py-3 text-[14px] text-white">
+            <span>Энэ загварыг өөрөө онлайнаар бөглөж шууд захиалах боломжтой</span>
+            <span className="font-semibold">Өөрөө засах →</span>
+          </Link>
+        </div>
+      )}
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-10">
         <nav className="mb-5 flex items-center justify-between gap-3 text-[13px] text-gray-500">
           <Link href="/business-cards" className="inline-flex items-center gap-1.5 hover:text-gray-900"><ArrowLeft className="h-4 w-4" /> Бүх загвар</Link>

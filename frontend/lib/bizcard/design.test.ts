@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { SAFE, TRIM, PRESETS, STARTERS, SAMPLE, applyPreset, checkDesign, fromPreset, restyle, valueOf, type El, type TextEl } from './design'
+
+const inside = (e: El) => {
+  if (e.kind === 'rect' || e.kind === 'line') return true // чимэглэл bleed хүртэл гарч болно
+  const h = e.kind === 'text' ? e.size * 0.3528 * 1.25 : e.kind === 'qr' ? e.w : e.h
+  return e.x >= SAFE - 0.3 && e.y >= SAFE - 0.3 && e.x + e.w <= TRIM.w - SAFE + 0.3 && e.y + h <= TRIM.h - SAFE + 0.3
+}
+
+describe('нэрийн хуудасны загвар', () => {
+  it('бүх бэлдэц, эхлэлийн загвар аюулгүй бүсэд багтана', () => {
+    for (const p of PRESETS) {
+      const d = fromPreset(p.id)
+      for (const e of [...d.front.els, ...(d.back?.els || [])]) expect(inside(e), `${p.id} ${e.kind} ${(e as TextEl).key || ''}`).toBe(true)
+    }
+    for (const s of STARTERS) expect(s.design().front.els.length).toBeGreaterThan(2)
+  })
+
+  it('нэр, утас хоосон бол алдаа; бүрэн бол алдаагүй', () => {
+    const d = fromPreset('left')
+    expect(checkDesign(d, {}, () => null).filter((i) => i.level === 'error')).toHaveLength(2)
+    expect(checkDesign(d, SAMPLE, () => null)).toHaveLength(0)
+  })
+
+  it('чанар муу дэвсгэр, жижиг QR-ийг анхааруулна', () => {
+    const d = fromPreset('left', { frontBg: 'bg.jpg' })
+    const qr = d.front.els.find((e) => e.kind === 'qr')!
+    qr.w = 10
+    const issues = checkDesign(d, SAMPLE, (u) => (u === 'bg.jpg' ? { w: 400, h: 250 } : null))
+    expect(issues.some((i) => /чанар бага/.test(i.text))).toBe(true)
+    expect(issues.some((i) => /QR код жижиг/.test(i.text))).toBe(true)
+  })
+
+  it('бэлдэц солиход дэвсгэр, өнгө хэвээр; restyle өнгө, фонт солино', () => {
+    const d = fromPreset('left', { frontBg: 'x.jpg', bgColor: '#000000', tone: 'dark' })
+    const n = applyPreset(d, 'center')
+    expect(n.front.bg).toBe('x.jpg')
+    expect(n.front.bgColor).toBe('#000000')
+    const r = restyle(n, { ink: '#123456', font: 'Lora' })
+    const name = r.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'name')!
+    expect(name.color).toBe('#123456')
+    expect(name.font).toBe('Lora')
+  })
+
+  it('том үсэг, тогтмол текст', () => {
+    const el: TextEl = { id: 'a', kind: 'text', key: 'name', x: 0, y: 0, w: 10, size: 10, font: 'Inter', weight: 400, color: '#000', align: 'left', upper: true }
+    expect(valueOf(el, { name: 'Өлзий үүрээ' })).toBe('ӨЛЗИЙ ҮҮРЭЭ')
+    expect(valueOf({ ...el, key: 'custom', text: 'Сайн', upper: false }, {})).toBe('Сайн')
+  })
+})
