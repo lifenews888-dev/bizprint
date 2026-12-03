@@ -3,6 +3,8 @@ import { Throttle } from '@nestjs/throttler'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository, LessThan } from 'typeorm'
 import { Cron } from '@nestjs/schedule'
+import { ModuleRef } from '@nestjs/core'
+import { OrdersService } from '../orders/order.service'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { PaymentService } from './payment.service'
 import { QPayService } from './qpay.service'
@@ -30,6 +32,7 @@ export class PaymentController {
     private readonly bonum: BonumService,
     @InjectRepository(Order) private readonly orderRepo: Repository<Order>,
     @InjectRepository(PaymentLog) private readonly logRepo: Repository<PaymentLog>,
+    private readonly moduleRef: ModuleRef,
     @Optional() private readonly prinity?: PrinityOrderClient,
   ) {}
 
@@ -310,25 +313,46 @@ export class PaymentController {
       })).catch(() => {})
       throw new UnauthorizedException('Missing webhook signature')
     }
-    // Bonum нь compact JSON-ийн яг тэр байтаас HMAC тооцдог тул raw body-г ашиглана.
-    // (Дахин serialize хийвэл тоо/unicode-ийн бичлэг зөрж жинхэнэ webhook-ийг татгалзаж болзошгүй.)
+    // Гарын авлагын 7.1: HmacSHA256(compact JSON, MERCHANT_CHECKSUM_KEY) → hex.
+    // Бодит webhook (2026-12-04) нь raw body-ийн hex-тэй таараагүй тул Bonum-ын тооцож болох хэлбэрүүдийг
+    // бүгдийг шалгана: raw байт / дахин serialize хийсэн JSON / зөвхөн body хэсэг; hex ба base64; түлхүүрийн
+    // хоосон зай. Аль нь таарсныг логлож, дараа нь зөвхөн тэрийг үлдээнэ.
     const rawBody: Buffer | undefined = req?.rawBody
-    const expected = createHmac('sha256', CHECKSUM_KEY)
-      .update(rawBody && rawBody.length ? rawBody : Buffer.from(JSON.stringify(body), 'utf8'))
-      .digest('hex')
-    if (!safeEqualHex(expected, String(checksum).trim().toLowerCase())) {
-      this.logger.warn(`Invalid webhook checksum for invoice ${body?.body?.invoiceId}`)
+    const header = String(checksum).trim()
+    const keys = Array.from(new Set([CHECKSUM_KEY, CHECKSUM_KEY.trim()]))
+    const payloads: Array<[string, Buffer]> = [
+      ['raw', rawBody && rawBody.length ? rawBody : Buffer.from(JSON.stringify(body), 'utf8')],
+      ['json', Buffer.from(JSON.stringify(body), 'utf8')],
+      ['body', Buffer.from(JSON.stringify(body?.body ?? {}), 'utf8')],
+    ]
+    let matched = ''
+    const probe: string[] = []
+    for (const [ki, k] of keys.entries()) {
+      for (const [name, buf] of payloads) {
+        const mac = createHmac('sha256', k).update(buf).digest()
+        const hex = mac.toString('hex'), b64 = mac.toString('base64')
+        probe.push(`${name}${ki ? '/trim' : ''}:${hex.slice(0, 6)}`)
+        if (safeEqualHex(hex, header.toLowerCase())) { matched = `${name}${ki ? '/trim' : ''}/hex`; break }
+        if (b64 === header) { matched = `${name}${ki ? '/trim' : ''}/b64`; break }
+      }
+      if (matched) break
+    }
+    if (!matched) {
+      // Нууц мэдээлэл биш: HMAC-ийн эхний 6 тэмдэгт, header-ийн урт/эхлэл, түлхүүрийн урт — оношлоход хангалттай.
+      this.logger.warn(`Invalid webhook checksum for invoice ${body?.body?.invoiceId} — header(len=${header.length}):${header.slice(0, 6)} ours:${probe.join(',')} keyLen=${CHECKSUM_KEY.length} rawLen=${rawBody?.length ?? 0}`)
       this.logRepo.save(this.logRepo.create({
         invoice_id: body?.body?.invoiceId,
+        transaction_id: body?.body?.transactionId,
         provider: 'bonum',
         event_type: 'webhook',
         status: body?.status || body?.body?.status,
-        raw_payload: body,
+        raw_payload: { body, checksum_header: header, raw: rawBody ? rawBody.toString('utf8') : null },
         checksum_valid: false,
         ip_address: req?.ip || req?.headers?.['x-forwarded-for'],
       })).catch(() => {})
       throw new UnauthorizedException('Invalid webhook signature')
     }
+    if (matched !== 'raw/hex') this.logger.log(`Bonum checksum matched via ${matched}`)
     const checksumValid = true
 
     const type = String(body?.type || 'PAYMENT')
@@ -355,13 +379,16 @@ export class PaymentController {
     if (type !== 'PAYMENT') return { ok: true, ignored: type }
 
     // Манай үүсгэсэн нэхэмжлэхийн бүртгэл (create log) — invoiceId эсвэл transactionId-аар.
-    const created = await this.logRepo.findOne({
-      where: invoiceId
-        ? { provider: 'bonum', event_type: 'create', invoice_id: invoiceId }
-        : { provider: 'bonum', event_type: 'create', transaction_id: txn || '__none__' },
+    // Анхаар: webhook-ийн body.invoiceId нь манай үүсгэсэн нэхэмжлэхийн ID-аас ӨӨР байж болно
+    // (бодит webhook дээр QPay-ийн дэд нэхэмжлэхийн ID ирсэн). Тиймээс transactionId-аар (манай ID) эхэлж олно.
+    const created = (txn ? await this.logRepo.findOne({
+      where: { provider: 'bonum', event_type: 'create', transaction_id: txn },
       order: { created_at: 'DESC' },
-    }).catch(() => null)
-    if (!invoiceId && created?.invoice_id) invoiceId = created.invoice_id
+    }).catch(() => null) : null) || (invoiceId ? await this.logRepo.findOne({
+      where: { provider: 'bonum', event_type: 'create', invoice_id: invoiceId },
+      order: { created_at: 'DESC' },
+    }).catch(() => null) : null)
+    if (created?.invoice_id) invoiceId = created.invoice_id
     if (!invoiceId) return { ok: true, error: 'Unknown invoice' }
 
     // SECURITY FIX 2: Idempotency check — prevent double processing
@@ -394,6 +421,7 @@ export class PaymentController {
         // the FROZEN state machine via OrdersService.updateOrder() elsewhere.
         await this.orderRepo.update(order.id, { payment_status: 'paid', payment_method: 'bonum', invoice_no: invoiceId })
         void this.prinity?.markPaid(order.id, { amount: Number(body?.body?.amount || order.total_price), method: 'bonum', ref: String(invoiceId) })
+        await this.confirmPaidOrder(order.id)
         this.logger.log(`Order ${order.id} PAID via Bonum. Invoice: ${invoiceId}, Amount: ${body?.body?.amount}`)
       } else {
         this.logger.warn(`Order not found for invoiceId: ${invoiceId}`)
@@ -462,6 +490,24 @@ export class PaymentController {
     }
   }
 
+  /**
+   * Онлайнаар бүрэн төлөгдсөн захиалгыг «Ноорог»-оос «Баталгаажсан» болгоно.
+   * Төлөвийн машиныг (FROZEN) зөрчихгүйн тулд OrdersService.updateStatus-аар зөвшөөрөгдсөн
+   * алхмуудаар явна: draft → quotation_sent → confirmed (мэдэгдэл, үйлдвэр оноох зэрэг нь ажиллана).
+   */
+  private async confirmPaidOrder(orderId: string) {
+    try {
+      const orders = this.moduleRef.get(OrdersService, { strict: false })
+      const o = await this.orderRepo.findOne({ where: { id: orderId } })
+      if (!o) return
+      if (o.status === 'draft') await orders.updateStatus(orderId, 'quotation_sent')
+      const again = await this.orderRepo.findOne({ where: { id: orderId } })
+      if (again?.status === 'quotation_sent') await orders.updateStatus(orderId, 'confirmed')
+    } catch (e: any) {
+      this.logger.warn(`Paid order ${orderId} auto-confirm skipped: ${String(e?.message || e).slice(0, 200)}`)
+    }
+  }
+
   // Webhook ирээгүй үед Bonum-аас нэхэмжлэхийн төлөвийг шууд асууж баталгаажуулна.
   // Нийтэд нээлттэй (төлбөрийн хуудасны «Төлбөр шалгах»), гэхдээ ЗӨВХӨН Bonum-ын хариугаар PAID болгоно.
   @Post('bonum/reconcile/:invoiceId')
@@ -494,6 +540,7 @@ export class PaymentController {
       }
       await this.orderRepo.update(order.id, { payment_status: 'paid', payment_method: 'bonum', invoice_no: invoiceId })
       void this.prinity?.markPaid(order.id, { amount: r.amount ?? Number(order.total_price), method: 'bonum', ref: invoiceId })
+      await this.confirmPaidOrder(order.id)
       this.logger.log(`Order ${order.id} PAID via Bonum reconcile. Invoice: ${invoiceId}`)
       return { paid: true, status: 'paid', orderId: order.id }
     }
