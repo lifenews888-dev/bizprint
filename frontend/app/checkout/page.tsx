@@ -18,7 +18,7 @@ const inp: React.CSSProperties = {
 }
 
 const PAYMENT_METHODS = [
-  { value: 'qr', label: '📱 QR Код (Онлайн)', desc: 'QPay/SocialPay уншуулж төлөх' },
+  { value: 'bonum', label: '💳 Онлайн төлбөр', desc: 'QPay, банкны апп, Visa/Mastercard — шууд баталгаажна' },
   { value: 'bank', label: '🏦 Банк шилжүүлэг', desc: 'ХХБ дансаар шилжүүлэх' },
   { value: 'invoice', label: '📄 Нэхэмжлэх (Invoice)', desc: 'Байгууллагын нэр дээр нэхэмжлэх' },
   { value: 'cash', label: '💵 Бэлэн мөнгө', desc: 'Хүргэлтийн үед төлөх' },
@@ -133,7 +133,7 @@ function CheckoutInner() {
     customer_name: '', customer_phone: '', customer_email: '',
     product_name: '', quantity: 100, notes: '', delivery_address: '',
   })
-  const [payMethod, setPayMethod] = useState('bank')
+  const [payMethod, setPayMethod] = useState('bonum')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [order, setOrder] = useState<any>(null)
@@ -398,6 +398,17 @@ function CheckoutInner() {
       })
       const orderData = data?.data || data
       setOrder(orderData)
+
+      // Bonum (QPay, карт): төлбөрийн хуудас руу шилжинэ. Захиалга webhook-оор «төлөгдсөн» болно.
+      if (payMethod === 'bonum' && orderData?.id && Number(orderData?.total_price) > 0) {
+        const q = new URLSearchParams({
+          orderId: String(orderData.id),
+          amount: String(Math.round(Number(orderData.total_price))),
+          desc: `BizPrint захиалга #${String(orderData.order_number || orderData.id).slice(0, 12)}`,
+        })
+        router.push(`/checkout/pay?${q.toString()}`)
+        return
+      }
 
       // Create payment
       if (orderData?.id && orderData?.total_price) {

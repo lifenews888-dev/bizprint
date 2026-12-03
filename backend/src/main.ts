@@ -145,7 +145,7 @@ async function bootstrap() {
   app.enableCors({
     origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Api-Version'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Api-Version', 'X-Idempotency-Key'],
     credentials: true,
   });
 

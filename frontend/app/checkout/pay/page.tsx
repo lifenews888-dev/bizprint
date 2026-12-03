@@ -3,10 +3,12 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { API_URL } from '@/lib/api'
 import { fbPixel } from '@/components/FacebookPixel'
+import { useStore } from '@/lib/store'
 
 function CheckoutPayContent() {
   const params = useSearchParams()
   const router = useRouter()
+  const { clearCart } = useStore()
   const orderId = params.get('orderId') || params.get('order') || ''
   const amount = parseInt(params.get('amount') || '0')
   const description = decodeURIComponent(params.get('desc') || 'BizPrint захиалга')
@@ -53,6 +55,27 @@ function CheckoutPayContent() {
   }
 
   useEffect(() => { if (orderId && amount > 0) createInvoice() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Төлбөр webhook-оор баталгаажихыг 5 сек тутамд автоматаар шалгана (15 мин хүртэл).
+  useEffect(() => {
+    if (!invoice?.invoiceId || paid) return
+    let n = 0
+    const t = setInterval(async () => {
+      n += 1
+      if (n > 180) { clearInterval(t); return }
+      try {
+        const res = await fetch(`${API_URL}/api/payment/bonum/status/${invoice.invoiceId}`)
+        const data = await res.json()
+        if (data?.paid) {
+          clearInterval(t)
+          setPaid(true)
+          clearCart()
+          fbPixel.purchase({ orderId, value: amount, productName: description })
+        }
+      } catch {}
+    }, 5000)
+    return () => clearInterval(t)
+  }, [invoice?.invoiceId, paid]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (paid) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -120,7 +143,7 @@ function CheckoutPayContent() {
             </button>
 
             <p style={{ fontSize: 11, color: 'var(--text3)', textAlign: 'center' }}>
-              Төлбөр хийсний дараа "Төлбөр шалгах" дарна уу
+              Төлбөр төлөгдмөгц энэ хуудас автоматаар шинэчлэгдэнэ
             </p>
           </div>
         )}

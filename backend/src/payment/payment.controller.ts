@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Req, UseGuards, UnauthorizedException, ForbiddenException, Logger, NotFoundException, BadRequestException, Optional } from '@nestjs/common'
+import { Body, Controller, Get, Headers, Param, Post, Req, Res, UseGuards, UnauthorizedException, ForbiddenException, Logger, NotFoundException, BadRequestException, Optional } from '@nestjs/common'
 import { Throttle } from '@nestjs/throttler'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository, LessThan } from 'typeorm'
@@ -246,6 +246,14 @@ export class PaymentController {
       this.logger.error(`Bonum create error: ${e.message}`)
       return { error: e.message || 'Төлбөрийн систем алдаа гарлаа' }
     }
+  }
+
+  // Bonum төлбөрийн дараа хэрэглэгчийн хөтчийг callback URL руу (GET) буцаадаг —
+  // API-ийн 404 биш, сайтын захиалга хянах хуудас руу шилжүүлнэ. Төлөвийг өөрчлөхгүй.
+  @Get('bonum/webhook')
+  bonumReturn(@Res() res: any) {
+    const site = (process.env.FRONTEND_URL || 'https://bizprint.mn').replace(/\/+$/, '')
+    return res.redirect(302, `${site}/track?paid=1`)
   }
 
   @Post('bonum/webhook')
