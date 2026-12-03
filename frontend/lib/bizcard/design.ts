@@ -307,6 +307,23 @@ export function checkDesign(
         if (dpi < MIN_DPI) out.push({ level: 'warn', side: which, text: `${label}: дэвсгэр зургийн чанар бага (${Math.round(dpi)} dpi) — бүдэг хэвлэгдэж магадгүй. 1150×720 px-ээс том зураг оруулаарай.` })
       }
     }
+    // давхцсан текст
+    const boxes = s.els.flatMap((e) => {
+      if (e.kind !== 'text') return []
+      const v = valueOf(e, data)
+      if (!v) return []
+      const m = measure?.(e, v)
+      const h = m?.h ?? e.size * PT * 1.25
+      const w = m ? Math.min(e.w, m.wMax) : e.w
+      const x = e.align === 'center' ? e.x + (e.w - w) / 2 : e.align === 'right' ? e.x + e.w - w : e.x
+      return [{ e, x, y: e.y, w, h }]
+    })
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j]
+        const ov = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.5 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.4
+        if (ov) out.push({ level: 'warn', side: which, text: `${label}: «${fieldLabel((a.e as TextEl).key)}», «${fieldLabel((b.e as TextEl).key)}» давхцаж байна.` })
+      }
     for (const e of s.els) {
       if (e.kind === 'text') {
         const v = valueOf(e, data)

@@ -48,3 +48,13 @@ describe('нэрийн хуудасны загвар', () => {
     expect(valueOf({ ...el, key: 'custom', text: 'Сайн', upper: false }, {})).toBe('Сайн')
   })
 })
+
+describe('давхцал', () => {
+  it('давхцсан текстийг анхааруулна', () => {
+    const d = fromPreset('left')
+    const name = d.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'name')!
+    const title = d.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'title')!
+    title.y = name.y
+    expect(checkDesign(d, SAMPLE, () => null).some((i) => /давхцаж/.test(i.text))).toBe(true)
+  })
+})

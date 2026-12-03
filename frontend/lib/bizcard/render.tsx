@@ -6,7 +6,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
-import { BLEED, FONT_CSS, PT, TRIM, valueOf, type CardData, type Design, type El, type IconName, type Side, type TextEl } from './design'
+import { BLEED, FIELDS, FONT_CSS, PT, TRIM, valueOf, type CardData, type Design, type El, type IconName, type Side, type TextEl } from './design'
 
 /* ---------------- Ачаалал (кэштэй) ---------------- */
 const imgCache = new Map<string, Promise<HTMLImageElement | null>>()
@@ -43,7 +43,9 @@ export function loadQr(value: string, fg = '#000000', bg = '#ffffff') {
       const div = document.createElement('div')
       const root = createRoot(div)
       flushSync(() => root.render(<QRCodeSVG value={value} size={1024} level="M" fgColor={fg} bgColor={bg} marginSize={0} />))
-      const svg = div.innerHTML
+      // HTML DOM-оос авсан SVG-д xmlns байдаггүй — үгүй бол зураг болж ачаалагдахгүй
+      let svg = div.innerHTML
+      if (!/xmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
       setTimeout(() => root.unmount(), 0)
       res(svg)
     }, 0))
@@ -265,6 +267,14 @@ function drawEl(ctx: CanvasRenderingContext2D, e: El, o: DrawOpts) {
     case 'text': {
       const v = valueOf(e, o.data)
       if (v) drawText(ctx, e, v, s)
+      else if (o.placeholders && e.key !== 'custom') {
+        // засварлагчид хоосон талбарын жишээг бүдгээр харуулна (хэвлэлд гарахгүй)
+        const ph = FIELDS.find((f) => f.key === e.key)?.ph || ''
+        ctx.save()
+        ctx.globalAlpha = 0.3
+        drawText(ctx, e, e.upper ? ph.toLocaleUpperCase('mn') : ph, s)
+        ctx.restore()
+      }
       return
     }
   }
