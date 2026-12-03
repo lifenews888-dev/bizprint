@@ -310,20 +310,20 @@ export function restyle(d: Design, o: { ink?: string; accent?: string; font?: st
 }
 
 /* ---------------- Эхлэлийн загварууд (дэвсгэр зураггүй, өнгө + дүрс) ---------------- */
-export type Starter = { code: string; name: string; category: string; design: () => Design }
+export type Starter = { code: string; name: string; category: string; industry: string; style: string; design: () => Design }
 const withShapes = (d: Design, front: El[], back: El[] = []): Design => ({
   front: { ...d.front, els: [...front, ...d.front.els] },
   back: d.back ? { ...d.back, els: [...back, ...d.back.els] } : null,
 })
 export const STARTERS: Starter[] = [
-  { code: 'ST-01', name: 'Цагаан, цэнхэр зураас', category: 'Энгийн', design: () => withShapes(fromPreset('left'), [{ id: uid(), kind: 'rect', x: -3, y: 51, w: 96, h: 7, color: '#0b5cff' }], []) },
-  { code: 'ST-02', name: 'Хар, алтан', category: 'Тансаг', design: () => withShapes(fromPreset('left', { tone: 'dark', accent: '#d4af37' }), [{ id: uid(), kind: 'rect', x: 84, y: -3, w: 9, h: 61, color: '#d4af37' }]) },
-  { code: 'ST-03', name: 'Цэнхэр тал', category: 'Бизнес', design: () => withShapes(fromPreset('right', { accent: '#0b5cff' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 30, h: 61, color: '#0b5cff' }], [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 96, h: 61, color: '#0b5cff' }]) },
-  { code: 'ST-04', name: 'Голлуулсан, ногоон', category: 'Энгийн', design: () => withShapes(fromPreset('center', { accent: '#059669' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 96, h: 5, color: '#059669' }]) },
-  { code: 'ST-05', name: 'Хар цагаан минимал', category: 'Минимал', design: () => fromPreset('minimal') },
-  { code: 'ST-06', name: 'Улаан шугам', category: 'Бизнес', design: () => withShapes(fromPreset('split', { accent: '#dc2626' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 4.5, h: 61, color: '#dc2626' }]) },
-  { code: 'ST-07', name: 'Хар дэвсгэр, шар', category: 'Орчин үеийн', design: () => fromPreset('center', { tone: 'dark' }) },
-  { code: 'ST-08', name: 'Зөөлөн бор', category: 'Тансаг', design: () => fromPreset('left', { bgColor: '#f5efe6', accent: '#92400e', font: 'Playfair Display' }) },
+  { code: 'ST-01', name: 'Цагаан, цэнхэр зураас', category: 'Энгийн', industry: 'professional', style: 'modern', design: () => withShapes(fromPreset('left'), [{ id: uid(), kind: 'rect', x: -3, y: 51, w: 96, h: 7, color: '#0b5cff' }], []) },
+  { code: 'ST-02', name: 'Хар, алтан', category: 'Тансаг', industry: 'finance', style: 'elegant', design: () => withShapes(fromPreset('left', { tone: 'dark', accent: '#d4af37' }), [{ id: uid(), kind: 'rect', x: 84, y: -3, w: 9, h: 61, color: '#d4af37' }]) },
+  { code: 'ST-03', name: 'Цэнхэр тал', category: 'Бизнес', industry: 'construction', style: 'conservative', design: () => withShapes(fromPreset('right', { accent: '#0b5cff' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 30, h: 61, color: '#0b5cff' }], [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 96, h: 61, color: '#0b5cff' }]) },
+  { code: 'ST-04', name: 'Голлуулсан, ногоон', category: 'Энгийн', industry: 'health', style: 'modern', design: () => withShapes(fromPreset('center', { accent: '#059669' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 96, h: 5, color: '#059669' }]) },
+  { code: 'ST-05', name: 'Хар цагаан минимал', category: 'Минимал', industry: 'professional', style: 'minimal', design: () => fromPreset('minimal') },
+  { code: 'ST-06', name: 'Улаан шугам', category: 'Бизнес', industry: 'retail', style: 'bold', design: () => withShapes(fromPreset('split', { accent: '#dc2626' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 4.5, h: 61, color: '#dc2626' }]) },
+  { code: 'ST-07', name: 'Хар дэвсгэр, шар', category: 'Орчин үеийн', industry: 'it', style: 'modern', design: () => fromPreset('center', { tone: 'dark' }) },
+  { code: 'ST-08', name: 'Зөөлөн бор', category: 'Тансаг', industry: 'beauty', style: 'elegant', design: () => fromPreset('left', { bgColor: '#f5efe6', accent: '#92400e', font: 'Playfair Display' }) },
 ]
 
 /* ---------------- Хэвлэлийн шалгалт ---------------- */

@@ -374,3 +374,20 @@ export function renderCanvas(side: Side, data: CardData, pxPerMm: number, withBl
   drawSide(c.getContext('2d')!, side, { s: pxPerMm, withBleed, data, mask })
   return c
 }
+
+/** Дэвсгэр зургийн өнгөнүүд (өнгө таних) — 32×20 болгож пиксел бүрийг жинтэйгээр */
+export function imagePalette(url: string | null | undefined): { hex: string; w: number }[] | null {
+  const im = imageNow(url)
+  if (!im) return null
+  try {
+    const c = document.createElement('canvas')
+    c.width = 32; c.height = 20
+    const x = c.getContext('2d')!
+    x.drawImage(im, 0, 0, 32, 20)
+    const d = x.getImageData(0, 0, 32, 20).data
+    const out: { hex: string; w: number }[] = []
+    const n = d.length / 4
+    for (let i = 0; i < d.length; i += 4) out.push({ hex: '#' + [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join(''), w: 1 / n })
+    return out
+  } catch { return null }
+}

@@ -11,6 +11,9 @@ export type DesignInput = {
   code?: string
   name?: string
   category?: string
+  industry?: string | null
+  style?: string | null
+  colors?: string[]
   tags?: string[]
   design?: any
   thumb_url?: string | null
@@ -43,7 +46,7 @@ export function cleanDesign(d: any) {
   return { front, back: cleanSide(d.back, 'Ар тал') }
 }
 
-const COLS = 'id, code, name, category, tags, design, thumb_url, legacy_code, is_active, sort_order, created_at, updated_at'
+const COLS = 'id, code, name, category, industry, style, colors, tags, design, thumb_url, legacy_code, is_active, sort_order, created_at, updated_at'
 
 @Injectable()
 export class BizcardDesignsService {
@@ -73,6 +76,10 @@ export class BizcardDesignsService {
       out.name = n
     }
     if (b.category !== undefined) out.category = String(b.category || 'Энгийн').trim().slice(0, 60) || 'Энгийн'
+    const slug = (v: unknown) => (v ? String(v).trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40) || null : null)
+    if (b.industry !== undefined) out.industry = slug(b.industry)
+    if (b.style !== undefined) out.style = slug(b.style)
+    if (b.colors !== undefined) out.colors = (Array.isArray(b.colors) ? b.colors : []).map((c) => slug(c)).filter(Boolean).slice(0, 6)
     if (b.tags !== undefined) out.tags = (Array.isArray(b.tags) ? b.tags : []).map((t) => String(t).trim().slice(0, 40)).filter(Boolean).slice(0, 20)
     if (b.design !== undefined) out.design = JSON.stringify(cleanDesign(b.design))
     if (b.thumb_url !== undefined) {

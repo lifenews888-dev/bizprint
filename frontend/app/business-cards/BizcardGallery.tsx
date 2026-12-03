@@ -1,32 +1,77 @@
 'use client'
 
 /**
- * Нэрийн хуудас — эхлэх 4 зам (Vistaprint/MOO-гийн бүтэц):
- *   1) засагддаг загвараас сонгож өөрөө бөглөх  2) өөрийн дэвсгэр зураг оруулах
- *   3) бэлэн дизайн (PDF/зураг) оруулах          4) 389 загвараас сонгоод дизайнераар хийлгэх
+ * Нэрийн хуудас — эхлэх 4 зам + засагддаг загваруудын каталог.
+ * Шүүлтүүр нь Vistaprint-ийн бүтцээр (салбар, хэв маяг, өнгө, онцлог), өнгийг загвараас автоматаар таньна.
+ * Давуу тал: «Таны мэдээллээр харах» — нэр, утас, логогоо нэг удаа оруулахад бүх загвар таны мэдээллээр харагдана.
  */
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, FileUp, ImagePlus, LayoutTemplate, Search, UserRound } from 'lucide-react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { ArrowRight, Check, FileUp, ImagePlus, LayoutTemplate, Search, SlidersHorizontal, UserRound, X } from 'lucide-react'
 import CardThumb from '@/components/bizcard/CardThumb'
 import { listDesigns, starterRows } from '@/lib/bizcard/api'
-import type { DesignRow } from '@/lib/bizcard/design'
+import { SAMPLE, type CardData } from '@/lib/bizcard/design'
+import { COLORS, EMPTY_FILTERS, FEATURES, INDUSTRIES, STYLES, applyFilters, colorName, facetCounts, industryName, rowColors, styleName, type Filters, type Row } from '@/lib/bizcard/taxonomy'
 import { BIZCARD_COUNT, bizcardCodes, bizcardImg } from '@/lib/bizcard-templates'
 import { fmt, getType, typeFromPrice } from '@/lib/pricing'
 
 const PAGE = 48
+const MINE = 'bp_bizcard_preview_v1'
+
+function readFilters(sp: URLSearchParams): Filters {
+  return {
+    q: sp.get('q') || '',
+    industry: sp.get('industry') || '',
+    style: sp.get('style') || '',
+    colors: (sp.get('color') || '').split(',').filter(Boolean),
+    features: (sp.get('feature') || '').split(',').filter(Boolean),
+    sort: sp.get('sort') === 'new' ? 'new' : 'popular',
+  }
+}
 
 export default function BizcardGallery() {
   const type = getType('bizcard')
   const from = type ? typeFromPrice(type) : null
-  const [rows, setRows] = useState<DesignRow[]>(() => starterRows())
-  const [cat, setCat] = useState('')
+  const sp = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const [rows, setRows] = useState<Row[]>(() => starterRows())
+  const [f, setF] = useState<Filters>(() => readFilters(new URLSearchParams(sp.toString())))
+  const [panel, setPanel] = useState(false)
+  const [mine, setMine] = useState<{ name: string; title: string; phone: string; logo?: string }>({ name: '', title: '', phone: '' })
 
   useEffect(() => {
-    listDesigns().then((r) => setRows([...r, ...starterRows()]))
+    listDesigns().then((r) => setRows([...(r as Row[]), ...starterRows()]))
+    try { const m = JSON.parse(localStorage.getItem(MINE) || 'null'); if (m) setMine((x) => ({ ...x, ...m, logo: undefined })) } catch { /* */ }
   }, [])
-  const cats = useMemo(() => [...new Set(rows.map((r) => r.category))], [rows])
-  const shownRows = rows.filter((r) => !cat || r.category === cat)
+
+  // шүүлтүүрийг URL-д (хуваалцах, буцах товч, SEO)
+  useEffect(() => {
+    const q = new URLSearchParams()
+    if (f.q) q.set('q', f.q)
+    if (f.industry) q.set('industry', f.industry)
+    if (f.style) q.set('style', f.style)
+    if (f.colors.length) q.set('color', f.colors.join(','))
+    if (f.features.length) q.set('feature', f.features.join(','))
+    if (f.sort !== 'popular') q.set('sort', f.sort)
+    const next = q.toString()
+    if (next !== sp.toString()) router.replace(`${pathname}${next ? `?${next}` : ''}${typeof window !== 'undefined' ? window.location.hash : ''}`, { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f])
+
+  useEffect(() => {
+    try { localStorage.setItem(MINE, JSON.stringify({ name: mine.name, title: mine.title, phone: mine.phone })) } catch { /* */ }
+  }, [mine.name, mine.title, mine.phone])
+
+  const shown = useMemo(() => applyFilters(rows, f), [rows, f])
+  const counts = useMemo(() => facetCounts(rows, f), [rows, f])
+  const preview: CardData = useMemo(() => {
+    if (!mine.name && !mine.phone && !mine.title && !mine.logo) return SAMPLE
+    return { ...SAMPLE, name: mine.name || SAMPLE.name, title: mine.title || SAMPLE.title, phone: mine.phone || SAMPLE.phone, logo: mine.logo }
+  }, [mine])
+  const active = !!(f.q || f.industry || f.style || f.colors.length || f.features.length)
+  const toggle = (k: 'colors' | 'features', v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }))
 
   const paths = [
     { href: '#templates', icon: LayoutTemplate, t: 'Загвараас эхлэх', d: 'Мэдээллээ бөглөөд шууд захиална' },
@@ -35,9 +80,49 @@ export default function BizcardGallery() {
     { href: '#designer', icon: UserRound, t: 'Дизайнераар хийлгэх', d: `${BIZCARD_COUNT} загвараас сонгоно` },
   ]
 
+  const filterPanel = (
+    <div className="space-y-5 text-[13px]">
+      <label className="relative block">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Хайх: барилга, хар, тансаг…" className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 outline-none focus:border-blue-600" />
+      </label>
+      <Facet title="Салбар">
+        <Opt on={!f.industry} label="Бүгд" onClick={() => setF({ ...f, industry: '' })} />
+        {INDUSTRIES.filter((x) => counts.industry[x.id] || f.industry === x.id).map((x) => (
+          <Opt key={x.id} on={f.industry === x.id} label={x.name} n={counts.industry[x.id]} onClick={() => setF({ ...f, industry: f.industry === x.id ? '' : x.id })} />
+        ))}
+      </Facet>
+      <Facet title="Хэв маяг">
+        <Opt on={!f.style} label="Бүгд" onClick={() => setF({ ...f, style: '' })} />
+        {STYLES.filter((x) => counts.style[x.id] || f.style === x.id).map((x) => (
+          <Opt key={x.id} on={f.style === x.id} label={x.name} n={counts.style[x.id]} onClick={() => setF({ ...f, style: f.style === x.id ? '' : x.id })} />
+        ))}
+      </Facet>
+      <Facet title="Өнгө">
+        <div className="flex flex-wrap gap-2">
+          {COLORS.filter((x) => counts.colors[x.id] || f.colors.includes(x.id)).map((x) => (
+            <button key={x.id} title={`${x.name} (${counts.colors[x.id]})`} onClick={() => toggle('colors', x.id)}
+              className={`relative h-8 w-8 rounded-full border ${f.colors.includes(x.id) ? 'ring-2 ring-blue-600 ring-offset-2' : 'border-gray-300'}`} style={{ background: x.hex }}>
+              {f.colors.includes(x.id) && <Check className={`absolute inset-0 m-auto h-4 w-4 ${['white', 'cream', 'yellow'].includes(x.id) ? 'text-gray-900' : 'text-white'}`} />}
+            </button>
+          ))}
+        </div>
+      </Facet>
+      <Facet title="Онцлог">
+        {FEATURES.map((x) => (
+          <label key={x.id} className="flex cursor-pointer items-center justify-between gap-2 py-1 text-gray-700">
+            <span className="flex items-center gap-2"><input type="checkbox" checked={f.features.includes(x.id)} onChange={() => toggle('features', x.id)} />{x.name}</span>
+            <span className="text-[11.5px] text-gray-400">{counts.features[x.id]}</span>
+          </label>
+        ))}
+      </Facet>
+      {active && <button onClick={() => setF({ ...EMPTY_FILTERS, sort: f.sort })} className="text-[12.5px] text-blue-700 underline">Шүүлтүүрийг арилгах</button>}
+    </div>
+  )
+
   return (
     <main className="min-h-screen bg-[#F4F6FA]">
-      <section className="mx-auto max-w-6xl px-5 pb-6 pt-10 md:pt-14">
+      <section className="mx-auto max-w-7xl px-5 pb-6 pt-10 md:pt-14">
         <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-blue-700">Нэрийн хуудас · 90×55 мм</p>
         <h1 className="mt-2 max-w-3xl text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-gray-900 md:text-[44px]">Нэрийн хуудсаа хэдхэн минутад бүтээ</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-[1.6] text-gray-600">
@@ -58,41 +143,129 @@ export default function BizcardGallery() {
         </div>
       </section>
 
-      <section id="templates" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-12">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-gray-900">Өөрөө засах загварууд</h2>
-            <p className="text-[13px] text-gray-500">Текст, өнгө, фонт, байрлалыг нь сольж болно</p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {['', ...cats].map((c) => (
-              <button key={c || 'all'} onClick={() => setCat(c)} className={`rounded-full border px-3 py-1.5 text-[12.5px] ${cat === c ? 'border-blue-700 bg-blue-700 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'}`}>{c || 'Бүгд'}</button>
-            ))}
+      <section id="templates" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-12">
+        {/* Таны мэдээллээр харах */}
+        <div className="mb-5 rounded-2xl bg-white p-4">
+          <p className="text-[14px] font-medium text-gray-900">Бүх загварыг өөрийн мэдээллээр харах</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+            <input className="rounded-xl border border-gray-200 px-3 py-2 text-[14px] outline-none focus:border-blue-600" placeholder="Овог нэр" value={mine.name} onChange={(e) => setMine({ ...mine, name: e.target.value })} />
+            <input className="rounded-xl border border-gray-200 px-3 py-2 text-[14px] outline-none focus:border-blue-600" placeholder="Албан тушаал" value={mine.title} onChange={(e) => setMine({ ...mine, title: e.target.value })} />
+            <input className="rounded-xl border border-gray-200 px-3 py-2 text-[14px] outline-none focus:border-blue-600" placeholder="Утас" value={mine.phone} onChange={(e) => setMine({ ...mine, phone: e.target.value })} />
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 px-3 py-2 text-[13px] text-gray-700 hover:border-blue-500">
+              {mine.logo
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={mine.logo} alt="" className="h-6 w-10 object-contain" />
+                : <ImagePlus className="h-4 w-4" />}
+              {mine.logo ? 'Лого солих' : 'Лого'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) setMine({ ...mine, logo: URL.createObjectURL(x) }) }} />
+            </label>
           </div>
         </div>
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {shownRows.map((r) => (
-            <li key={r.code}>
-              <Link href={`/business-cards/design?t=${encodeURIComponent(r.code)}`} className="group block rounded-2xl bg-white p-3 transition hover:shadow-lg">
-                {r.thumb_url
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={r.thumb_url} alt={r.name} loading="lazy" className="block aspect-[90/55] w-full rounded-[6px] object-cover shadow-[0_6px_18px_-8px_rgba(15,23,42,.35)]" />
-                  : <CardThumb side={r.design.front} />}
-                <span className="mt-3 flex items-center justify-between gap-2">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13.5px] font-medium text-gray-900">{r.name}</span>
-                    <span className="block text-[11.5px] text-gray-500">{r.category}</span>
-                  </span>
-                  <span className="shrink-0 text-[12px] font-medium text-blue-700 opacity-80 group-hover:opacity-100">Засах →</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+
+        <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
+          <aside className="hidden lg:block">
+            <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl bg-white p-4">{filterPanel}</div>
+          </aside>
+
+          <div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-gray-900">Өөрөө засах загварууд</h2>
+                <p className="text-[13px] text-gray-500">{shown.length} загвар · текст, өнгө, фонт, байрлалыг нь сольж болно · хулганаа барихад ар тал харагдана</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => setPanel(true)} className="flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-3.5 py-2 text-[13px] lg:hidden"><SlidersHorizontal className="h-4 w-4" /> Шүүлтүүр</button>
+                <select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value as Filters['sort'] })} className="rounded-full border border-gray-300 bg-white px-3 py-2 text-[13px]">
+                  <option value="popular">Санал болгох</option>
+                  <option value="new">Шинэ</option>
+                </select>
+              </div>
+            </div>
+
+            {active && (
+              <div className="mb-4 flex flex-wrap gap-1.5">
+                {f.q && <Chip label={`«${f.q}»`} onX={() => setF({ ...f, q: '' })} />}
+                {f.industry && <Chip label={industryName(f.industry)} onX={() => setF({ ...f, industry: '' })} />}
+                {f.style && <Chip label={styleName(f.style)} onX={() => setF({ ...f, style: '' })} />}
+                {f.colors.map((c) => <Chip key={c} label={colorName(c)} onX={() => toggle('colors', c)} />)}
+                {f.features.map((c) => <Chip key={c} label={FEATURES.find((x) => x.id === c)?.name || c} onX={() => toggle('features', c)} />)}
+              </div>
+            )}
+
+            {shown.length === 0 ? (
+              <div className="rounded-2xl bg-white p-10 text-center text-[14px] text-gray-500">
+                Ийм загвар одоогоор алга. <button className="text-blue-700 underline" onClick={() => setF(EMPTY_FILTERS)}>Бүх загварыг харах</button> эсвэл <Link className="text-blue-700 underline" href="/business-cards/design?own=1">өөрийн дэвсгэрээр</Link> эхлээрэй.
+              </div>
+            ) : (
+              <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                {shown.map((r) => (
+                  <li key={r.code}>
+                    <Link href={`/business-cards/design?t=${encodeURIComponent(r.code)}`} className="group block rounded-2xl bg-white p-3 transition hover:shadow-lg">
+                      <span className="relative block">
+                        <CardThumb side={r.design.front} data={preview} />
+                        {r.design.back && r.design.back.els.length > 0 && (
+                          <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                            <CardThumb side={r.design.back} data={preview} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-3 flex items-start justify-between gap-2">
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13.5px] font-medium text-gray-900">{r.name}</span>
+                          <span className="block truncate text-[11.5px] text-gray-500">{[industryName(r.industry), styleName(r.style)].filter(Boolean).join(' · ') || r.category}</span>
+                        </span>
+                        <span className="flex shrink-0 gap-0.5 pt-1">
+                          {rowColors(r).map((c) => <span key={c} title={colorName(c)} className="h-3 w-3 rounded-full border border-gray-300" style={{ background: COLORS.find((x) => x.id === c)?.hex }} />)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </section>
+
+      {panel && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog">
+          <button className="absolute inset-0 bg-black/40" aria-label="Хаах" onClick={() => setPanel(false)} />
+          <div className="absolute inset-y-0 right-0 w-[86%] max-w-sm overflow-y-auto bg-white p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[16px] font-semibold">Шүүлтүүр</p>
+              <button onClick={() => setPanel(false)} aria-label="Хаах"><X className="h-5 w-5" /></button>
+            </div>
+            {filterPanel}
+            <button onClick={() => setPanel(false)} className="mt-6 w-full rounded-full bg-blue-700 py-3 text-[14px] font-medium text-white">{shown.length} загвар харах</button>
+          </div>
+        </div>
+      )}
 
       <LegacyGallery />
     </main>
+  )
+}
+
+function Facet({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-gray-500">{title}</p>
+      <div className="space-y-0.5">{children}</div>
+    </div>
+  )
+}
+function Opt({ on, label, n, onClick }: { on: boolean; label: string; n?: number; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left ${on ? 'bg-blue-50 font-medium text-blue-800' : 'text-gray-700 hover:bg-gray-50'}`}>
+      <span>{label}</span>{n != null && <span className="text-[11.5px] text-gray-400">{n}</span>}
+    </button>
+  )
+}
+function Chip({ label, onX }: { label: string; onX: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-[12.5px] text-blue-800">
+      {label}<button onClick={onX} aria-label="Хасах"><X className="h-3.5 w-3.5" /></button>
+    </span>
   )
 }
 
@@ -103,7 +276,7 @@ function LegacyGallery() {
   const digits = q.replace(/\D/g, '')
   const list = digits ? bizcardCodes.filter((c) => c.slice(6).includes(digits) || Number(c.slice(6)) === Number(digits)) : bizcardCodes
   return (
-    <section id="designer" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-16">
+    <section id="designer" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-16">
       <div className="rounded-3xl bg-white p-5 md:p-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

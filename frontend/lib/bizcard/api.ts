@@ -11,8 +11,8 @@ export async function listDesigns(): Promise<DesignRow[]> {
   return Array.isArray(rows) ? rows : []
 }
 
-export const starterRows = (): DesignRow[] =>
-  STARTERS.map((s, i) => ({ id: s.code, code: s.code, name: s.name, category: s.category, tags: [], design: s.design(), thumb_url: null, legacy_code: null, is_active: true, sort_order: 1000 + i }))
+export const starterRows = (): (DesignRow & { industry: string; style: string; colors: string[] })[] =>
+  STARTERS.map((s, i) => ({ id: s.code, code: s.code, name: s.name, category: s.category, industry: s.industry, style: s.style, colors: [] as string[], tags: [], design: s.design(), thumb_url: null, legacy_code: null, is_active: true, sort_order: 1000 + i }))
 
 export async function getDesign(code: string): Promise<DesignRow | null> {
   const st = starterRows().find((s) => s.code === code)
