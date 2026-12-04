@@ -328,7 +328,7 @@ export default function DesignerDashboard() {
         <div style={{ padding: '20px 16px', borderBottom: '1px solid #2A2A2A' }}>
           <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 4 }}>Дизайнер дашборд</div>
           <div style={{ fontSize: 18, fontWeight: 700 }}>🎨 Design Approval</div>
-          <div style={{ fontSize: 12, color: '#FF6B00', marginTop: 4 }}>{user?.full_name || user?.email}</div>
+          <div style={{ fontSize: 12, color: '#0B57D0', marginTop: 4 }}>{user?.full_name || user?.email}</div>
         </div>
 
         <div style={{ padding: '12px 8px', borderBottom: '1px solid #2A2A2A', display: 'flex', gap: 6 }}>
@@ -352,7 +352,7 @@ export default function DesignerDashboard() {
                   padding: '14px 16px',
                   cursor: 'pointer',
                   background: isSelected ? '#252525' : 'transparent',
-                  borderLeft: isSelected ? '3px solid #FF6B00' : '3px solid transparent',
+                  borderLeft: isSelected ? '3px solid #0B57D0' : '3px solid transparent',
                   borderBottom: '1px solid #1E1E1E',
                   transition: 'background 0.15s',
                 }}
@@ -425,8 +425,8 @@ export default function DesignerDashboard() {
                   style={{
                     padding: '12px 20px', fontSize: 13, fontWeight: 500, border: 'none',
                     background: 'transparent', cursor: 'pointer', position: 'relative',
-                    color: activeTab === tab ? '#FF6B00' : '#6B7280',
-                    borderBottom: activeTab === tab ? '2px solid #FF6B00' : '2px solid transparent',
+                    color: activeTab === tab ? '#0B57D0' : '#6B7280',
+                    borderBottom: activeTab === tab ? '2px solid #0B57D0' : '2px solid transparent',
                   }}
                 >
                   {tab === 'overview' ? '📋 Ерөнхий'
@@ -461,7 +461,7 @@ export default function DesignerDashboard() {
                   {selected.preview_url ? (
                     <img src={selected.preview_url} alt="preview" style={{ width: '100%', borderRadius: 8, objectFit: 'contain', maxHeight: 200 }} />
                   ) : selected.file_url ? (
-                    <a href={selected.file_url} target="_blank" rel="noreferrer" style={{ color: '#FF6B00', fontSize: 13 }}>
+                    <a href={selected.file_url} target="_blank" rel="noreferrer" style={{ color: '#0B57D0', fontSize: 13 }}>
                       📎 Файл татах
                     </a>
                   ) : (
@@ -472,7 +472,7 @@ export default function DesignerDashboard() {
                 {/* Upload new version */}
                 {!selected.approval_locked && (
                   <div style={{ background: '#1A1A1A', borderRadius: 12, padding: 16, gridColumn: '1 / -1' }}>
-                    <div style={{ fontSize: 12, color: '#FF6B00', marginBottom: 12, fontWeight: 700 }}>
+                    <div style={{ fontSize: 12, color: '#0B57D0', marginBottom: 12, fontWeight: 700 }}>
                       📤 ШИНЭ ХУВИЛБАР БАЙРШУУЛАХ (v{(selected.current_version || 0) + 1})
                     </div>
                     {/* Hidden file input */}
@@ -487,7 +487,7 @@ export default function DesignerDashboard() {
                     {/* Drag & drop upload area */}
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      onDragOver={e => { e.preventDefault(); e.currentTarget.style.borderColor = '#FF6B00' }}
+                      onDragOver={e => { e.preventDefault(); e.currentTarget.style.borderColor = '#0B57D0' }}
                       onDragLeave={e => { e.currentTarget.style.borderColor = '#333' }}
                       onDrop={e => {
                         e.preventDefault()
@@ -502,7 +502,7 @@ export default function DesignerDashboard() {
                       }}
                     >
                       {uploadingFile ? (
-                        <div style={{ color: '#FF6B00', fontSize: 13 }}>⏳ Байршуулж байна...</div>
+                        <div style={{ color: '#0B57D0', fontSize: 13 }}>⏳ Байршуулж байна...</div>
                       ) : fileUrl ? (
                         <div>
                           <div style={{ fontSize: 13, color: '#10B981', fontWeight: 600, marginBottom: 4 }}>✅ Файл бэлэн</div>
@@ -512,7 +512,7 @@ export default function DesignerDashboard() {
                       ) : (
                         <div>
                           <div style={{ fontSize: 24, marginBottom: 8 }}>📤</div>
-                          <div style={{ fontSize: 13, color: '#9CA3AF', marginBottom: 4 }}>Файл чирч тавих эсвэл <span style={{ color: '#FF6B00', fontWeight: 600 }}>энд дарна уу</span></div>
+                          <div style={{ fontSize: 13, color: '#9CA3AF', marginBottom: 4 }}>Файл чирч тавих эсвэл <span style={{ color: '#0B57D0', fontWeight: 600 }}>энд дарна уу</span></div>
                           <div style={{ fontSize: 11, color: '#4B5563' }}>PDF, PNG, JPG, AI, EPS — max 50MB</div>
                         </div>
                       )}
@@ -551,7 +551,7 @@ export default function DesignerDashboard() {
                         onClick={handleUploadVersion}
                         disabled={uploading || !fileUrl}
                         style={{
-                          padding: '10px 20px', background: uploading || !fileUrl ? '#333' : '#FF6B00',
+                          padding: '10px 20px', background: uploading || !fileUrl ? '#333' : '#0B57D0',
                           color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 13,
                         }}
                       >
@@ -620,10 +620,10 @@ export default function DesignerDashboard() {
                   Нийт {selected.versions?.length || 0} хувилбар
                 </div>
                 {(selected.versions || []).slice().reverse().map((v) => (
-                  <div key={v.id} style={{ background: '#1A1A1A', borderRadius: 12, padding: 16, marginBottom: 12, border: v.is_current ? '1px solid #FF6B00' : '1px solid #2A2A2A' }}>
+                  <div key={v.id} style={{ background: '#1A1A1A', borderRadius: 12, padding: 16, marginBottom: 12, border: v.is_current ? '1px solid #0B57D0' : '1px solid #2A2A2A' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ background: '#FF6B00', color: '#fff', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6 }}>v{v.version_number}</span>
+                        <span style={{ background: '#0B57D0', color: '#fff', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6 }}>v{v.version_number}</span>
                         {v.is_current && <span style={{ fontSize: 11, color: '#10B981' }}>● Одоогийн</span>}
                       </div>
                       <span style={{ fontSize: 11, color: '#6B7280' }}>{new Date(v.created_at).toLocaleString('mn-MN')}</span>
@@ -632,7 +632,7 @@ export default function DesignerDashboard() {
                     <div style={{ display: 'flex', gap: 12 }}>
                       {v.preview_url && <img src={v.preview_url} alt={`v${v.version_number}`} style={{ width: 100, height: 70, objectFit: 'cover', borderRadius: 6 }} />}
                       <div>
-                        {v.file_url && <a href={v.file_url} target="_blank" rel="noreferrer" style={{ color: '#FF6B00', fontSize: 12, display: 'block', marginBottom: 4 }}>📎 Файл татах</a>}
+                        {v.file_url && <a href={v.file_url} target="_blank" rel="noreferrer" style={{ color: '#0B57D0', fontSize: 12, display: 'block', marginBottom: 4 }}>📎 Файл татах</a>}
                         {v.issues && Object.entries(v.issues).some(([, val]) => val) && (
                           <div style={{ fontSize: 11, color: '#EF4444' }}>
                             ⚠ {Object.entries(v.issues).filter(([, val]) => val).map(([key]) => key).join(', ')}
@@ -659,7 +659,7 @@ export default function DesignerDashboard() {
                     }}>
                       <div style={{
                         width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-                        background: c.author_role === 'designer' ? '#FF6B00' : c.author_role === 'customer' ? '#3B82F6' : '#6B7280',
+                        background: c.author_role === 'designer' ? '#0B57D0' : c.author_role === 'customer' ? '#3B82F6' : '#6B7280',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: 13, fontWeight: 700, color: '#fff',
                       }}>
@@ -671,7 +671,7 @@ export default function DesignerDashboard() {
                         </div>
                         <div style={{
                           padding: '10px 14px', borderRadius: 12, fontSize: 13, lineHeight: 1.5,
-                          background: c.type === 'system' ? '#252525' : c.author_role === 'designer' ? '#FF6B0018' : '#1E3A5F',
+                          background: c.type === 'system' ? '#252525' : c.author_role === 'designer' ? '#0B57D018' : '#1E3A5F',
                           border: c.type === 'system' ? '1px solid #2A2A2A' : 'none',
                           color: c.type === 'system' ? '#6B7280' : '#E5E7EB',
                           fontStyle: c.type === 'system' ? 'italic' : 'normal',
@@ -697,7 +697,7 @@ export default function DesignerDashboard() {
                     <button
                       onClick={handleAddComment}
                       disabled={!comment.trim()}
-                      style={{ padding: '10px 16px', background: comment.trim() ? '#FF6B00' : '#333', color: '#fff', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}
+                      style={{ padding: '10px 16px', background: comment.trim() ? '#0B57D0' : '#333', color: '#fff', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}
                     >
                       Илгээх
                     </button>

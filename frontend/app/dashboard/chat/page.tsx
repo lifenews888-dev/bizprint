@@ -19,7 +19,7 @@ interface ChatMessage {
 }
 
 const ROLE_COLOR: Record<string, string> = {
-  admin: '#FF6B00', designer: '#8B5CF6', courier: '#10B981',
+  admin: '#0B57D0', designer: '#8B5CF6', courier: '#10B981',
   customer: '#3B82F6', vendor: '#F59E0B', user: '#3B82F6',
   sales: '#06B6D4', factory: '#EC4899',
 }
@@ -234,7 +234,7 @@ export default function CustomerChatPage() {
                 style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: 10,
                   padding: '12px 14px', border: 'none', borderBottom: '1px solid var(--border)',
-                  background: active ? 'rgba(255,107,0,0.08)' : 'transparent',
+                  background: active ? 'rgba(11,87,208,0.08)' : 'transparent',
                   cursor: 'pointer', textAlign: 'left', fontFamily: F, transition: 'background 0.15s',
                 }}
               >
@@ -278,9 +278,9 @@ export default function CustomerChatPage() {
                 fontSize: 11, fontWeight: 700,
               }}>{selected.role}</span>
               <button onClick={() => { setShowMsgSearch(!showMsgSearch); setMsgSearch('') }} style={{
-                background: showMsgSearch ? 'rgba(255,107,0,0.1)' : 'transparent', border: '1px solid var(--border)',
+                background: showMsgSearch ? 'rgba(11,87,208,0.1)' : 'transparent', border: '1px solid var(--border)',
                 borderRadius: 8, width: 32, height: 32, cursor: 'pointer', fontSize: 14,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', color: showMsgSearch ? '#FF6B00' : 'var(--text2)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', color: showMsgSearch ? '#0B57D0' : 'var(--text2)',
               }}>🔍</button>
             </div>
             {showMsgSearch && (
@@ -325,8 +325,8 @@ export default function CustomerChatPage() {
                       {replyName && (
                         <div style={{
                           padding: '6px 10px', borderRadius: 8, marginBottom: 6,
-                          background: mine ? 'rgba(255,255,255,0.15)' : 'rgba(255,107,0,0.06)',
-                          borderLeft: '3px solid ' + (mine ? 'rgba(255,255,255,0.5)' : '#FF6B00'),
+                          background: mine ? 'rgba(255,255,255,0.15)' : 'rgba(11,87,208,0.06)',
+                          borderLeft: '3px solid ' + (mine ? 'rgba(255,255,255,0.5)' : '#0B57D0'),
                           fontSize: 12, color: mine ? 'rgba(255,255,255,0.85)' : 'var(--text2)',
                         }}>
                           <div style={{ fontWeight: 600, fontSize: 11, marginBottom: 2 }}>{replyName}</div>
@@ -368,9 +368,9 @@ export default function CustomerChatPage() {
               {typingUser && (
                 <div style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', background: 'var(--surface)', borderRadius: 12, fontSize: 12, color: 'var(--text3)' }}>
                   <span style={{ display: 'flex', gap: 3 }}>
-                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#FF6B00', animation: 'typingBounce 1.4s ease-in-out infinite', animationDelay: '0s' }} />
-                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#FF6B00', animation: 'typingBounce 1.4s ease-in-out infinite', animationDelay: '0.2s' }} />
-                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#FF6B00', animation: 'typingBounce 1.4s ease-in-out infinite', animationDelay: '0.4s' }} />
+                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#0B57D0', animation: 'typingBounce 1.4s ease-in-out infinite', animationDelay: '0s' }} />
+                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#0B57D0', animation: 'typingBounce 1.4s ease-in-out infinite', animationDelay: '0.2s' }} />
+                    <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#0B57D0', animation: 'typingBounce 1.4s ease-in-out infinite', animationDelay: '0.4s' }} />
                   </span>
                   {typingUser} бичиж байна...
                 </div>
@@ -380,9 +380,9 @@ export default function CustomerChatPage() {
 
             {/* Reply bar */}
             {replyTo && (
-              <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'rgba(255,107,0,0.04)', display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ flex: 1, fontSize: 12, color: 'var(--text2)', borderLeft: '3px solid #FF6B00', paddingLeft: 10 }}>
-                  <div style={{ fontWeight: 600, color: '#FF6B00', fontSize: 11 }}>↩ {replyTo.sender_name || replyTo.sender_id}</div>
+              <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'rgba(11,87,208,0.04)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ flex: 1, fontSize: 12, color: 'var(--text2)', borderLeft: '3px solid #0B57D0', paddingLeft: 10 }}>
+                  <div style={{ fontWeight: 600, color: '#0B57D0', fontSize: 11 }}>↩ {replyTo.sender_name || replyTo.sender_id}</div>
                   <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 400 }}>{replyTo.message}</div>
                 </div>
                 <button onClick={() => setReplyTo(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--text3)', padding: 4 }}>✕</button>
@@ -401,7 +401,7 @@ export default function CustomerChatPage() {
               )}
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <button onClick={() => setShowEmoji(!showEmoji)}
-                  style={{ background: showEmoji ? 'rgba(255,107,0,0.1)' : 'transparent', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, cursor: 'pointer', fontSize: 16 }}>😊</button>
+                  style={{ background: showEmoji ? 'rgba(11,87,208,0.1)' : 'transparent', border: '1px solid var(--border)', borderRadius: 8, width: 36, height: 36, cursor: 'pointer', fontSize: 16 }}>😊</button>
                 <label style={{
                   border: '1px dashed var(--border)', padding: '8px 10px',
                   borderRadius: 8, cursor: 'pointer', fontSize: 13, color: 'var(--text2)',

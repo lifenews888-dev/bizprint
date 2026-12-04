@@ -86,7 +86,7 @@ export default function SalesQuotesPage() {
 
       {/* Stat strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 20 }}>
-        <StatCard label="Нийт санал" value={quotes.length.toString()} color="#FF6B00" icon="📋" />
+        <StatCard label="Нийт санал" value={quotes.length.toString()} color="#0B57D0" icon="📋" />
         <StatCard label="Илгээсэн" value={(byStatus['sent'] || 0).toString()} color="#378ADD" icon="📤" />
         <StatCard label="Захиалсан" value={(byStatus['ordered'] || 0).toString()} color="#10B981" icon="✓" />
         <StatCard label="Нийт дүн" value={totalValue.toLocaleString() + '₮'} color="#8B5CF6" icon="💰" />
@@ -116,9 +116,9 @@ export default function SalesQuotesPage() {
                 style={{
                   padding: '8px 14px',
                   borderRadius: 8,
-                  border: '1px solid ' + (active ? '#FF6B00' : 'var(--border)'),
-                  background: active ? 'rgba(255,107,0,0.1)' : 'var(--surface)',
-                  color: active ? '#FF6B00' : 'var(--text)',
+                  border: '1px solid ' + (active ? '#0B57D0' : 'var(--border)'),
+                  background: active ? 'rgba(11,87,208,0.1)' : 'var(--surface)',
+                  color: active ? '#0B57D0' : 'var(--text)',
                   cursor: 'pointer',
                   fontSize: 12,
                   fontWeight: 600,
@@ -161,7 +161,7 @@ export default function SalesQuotesPage() {
             alignItems: 'center',
             fontSize: 13,
           }}>
-            <code style={{ fontSize: 12, color: '#FF6B00', fontWeight: 700 }}>{q.quote_number}</code>
+            <code style={{ fontSize: 12, color: '#0B57D0', fontWeight: 700 }}>{q.quote_number}</code>
             <div>
               <div style={{ fontWeight: 600 }}>{q.customer_name || '—'}</div>
               <div style={{ fontSize: 11, color: 'var(--text3)' }}>{q.customer_email || '—'}</div>
@@ -171,7 +171,7 @@ export default function SalesQuotesPage() {
               {q.product_type && <div style={{ fontSize: 11, color: 'var(--text3)' }}>{q.product_type}</div>}
             </div>
             <span style={{ textAlign: 'right' }}>{Number(q.quantity || 0).toLocaleString()} ш</span>
-            <span style={{ textAlign: 'right', fontWeight: 700, color: '#FF6B00' }}>{Number(q.total_price || 0).toLocaleString()}₮</span>
+            <span style={{ textAlign: 'right', fontWeight: 700, color: '#0B57D0' }}>{Number(q.total_price || 0).toLocaleString()}₮</span>
             <span style={{ justifySelf: 'center', background: (ST_CLR[q.status] || '#888') + '20', color: ST_CLR[q.status] || '#888', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 600 }}>
               {ST_MN[q.status] || q.status}
             </span>

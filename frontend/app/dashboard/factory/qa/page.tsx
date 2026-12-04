@@ -119,7 +119,7 @@ export default function FactoryQaPage() {
             + NCL бүртгэх
           </button>
           <button onClick={() => setCpModal(true)}
-            className="px-4 py-2 text-white rounded-lg text-sm font-medium" style={{ background: '#FF6B00' }}>
+            className="px-4 py-2 text-white rounded-lg text-sm font-medium" style={{ background: '#0B57D0' }}>
             + Шалгалт нэмэх
           </button>
         </div>
@@ -146,8 +146,8 @@ export default function FactoryQaPage() {
           <button key={t.id} onClick={() => setTab(t.id)}
             className="px-4 py-2.5 text-sm font-medium -mb-px transition-colors"
             style={{
-              borderBottom: `2px solid ${tab === t.id ? '#FF6B00' : 'transparent'}`,
-              color: tab === t.id ? '#FF6B00' : t.warn ? '#D97706' : 'var(--text3)',
+              borderBottom: `2px solid ${tab === t.id ? '#0B57D0' : 'transparent'}`,
+              color: tab === t.id ? '#0B57D0' : t.warn ? '#D97706' : 'var(--text3)',
             }}>
             {t.label}
           </button>
@@ -158,7 +158,7 @@ export default function FactoryQaPage() {
         <div className="text-sm text-center py-12" style={{ color: 'var(--text3)' }}>
           Захиалгын дугаараар шалгалт хайх боломж нэмэгдэнэ.
           <br />
-          <button className="mt-3 hover:underline" style={{ color: '#FF6B00' }} onClick={() => setCpModal(true)}>
+          <button className="mt-3 hover:underline" style={{ color: '#0B57D0' }} onClick={() => setCpModal(true)}>
             Шинэ шалгалт нэмэх
           </button>
         </div>
@@ -251,7 +251,7 @@ export default function FactoryQaPage() {
             <div className="flex gap-3 mt-6">
               <button onClick={() => setCpModal(false)} className="flex-1 py-2.5 rounded-xl text-sm" style={{ border: '1px solid var(--border)', color: 'var(--text2)' }}>Цуцлах</button>
               <button onClick={saveCheckpoint} disabled={saving || !cpForm.orderId}
-                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50" style={{ background: '#FF6B00' }}>
+                className="flex-1 py-2.5 text-white rounded-xl text-sm font-medium disabled:opacity-50" style={{ background: '#0B57D0' }}>
                 {saving ? 'Хадгалж байна...' : 'Хадгалах'}
               </button>
             </div>

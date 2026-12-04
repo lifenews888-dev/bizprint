@@ -28,7 +28,7 @@ const LEVEL_CONFIG: Record<string, { label: string; color: string; bg: string }>
   starter: { label: 'Starter', color: '#6B7280', bg: 'rgba(107,114,128,0.12)' },
   pro:     { label: 'Pro',     color: '#3B82F6', bg: 'rgba(59,130,246,0.12)' },
   expert:  { label: 'Expert',  color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)' },
-  elite:   { label: 'Elite',   color: '#FF6B00', bg: 'rgba(255,107,0,0.12)' },
+  elite:   { label: 'Elite',   color: '#0B57D0', bg: 'rgba(11,87,208,0.12)' },
 }
 
 export default function CreatorPortfolioPage() {

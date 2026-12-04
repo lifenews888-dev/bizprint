@@ -155,7 +155,7 @@ export default function SalesReportsPage() {
               <button key={t.k} onClick={() => setRange(t.k)}
                 style={{
                   padding: '7px 14px', borderRadius: 6, border: 'none',
-                  background: active ? '#FF6B00' : 'transparent',
+                  background: active ? '#0B57D0' : 'transparent',
                   color: active ? '#fff' : 'var(--text2)',
                   fontSize: 12, fontWeight: 600, cursor: 'pointer',
                 }}>
@@ -172,7 +172,7 @@ export default function SalesReportsPage() {
         <>
           {/* KPI row */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 20 }}>
-            <Kpi label="Орлого" value={totalRevenue.toLocaleString() + '₮'} color="#FF6B00" icon="💰" />
+            <Kpi label="Орлого" value={totalRevenue.toLocaleString() + '₮'} color="#0B57D0" icon="💰" />
             <Kpi label="Нийт комисс" value={totalCommission.toLocaleString() + '₮'} color="#10B981" icon="🎯" />
             <Kpi label="Төлөгдсөн" value={paidCommission.toLocaleString() + '₮'} color="#378ADD" icon="✓" />
             <Kpi label="Хүлээгдэж буй" value={pendingCommission.toLocaleString() + '₮'} color="#F59E0B" icon="⏳" />
@@ -194,7 +194,7 @@ export default function SalesReportsPage() {
                     <div style={{
                       width: '100%',
                       height: h || 2,
-                      background: b.revenue > 0 ? 'linear-gradient(180deg, #FF6B00, #FFA25C)' : 'var(--surface2)',
+                      background: b.revenue > 0 ? 'linear-gradient(180deg, #0B57D0, #FFA25C)' : 'var(--surface2)',
                       borderRadius: '3px 3px 0 0',
                       transition: 'height 0.3s',
                       minHeight: 2,
@@ -216,7 +216,7 @@ export default function SalesReportsPage() {
             <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20 }}>
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 16 }}>🔻 Хөрвөлтийн юүлүүр</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <FunnelRow label="Хэрэглэгч бүртгүүлсэн" value={funnelCustomers} maxValue={Math.max(funnelCustomers, 1)} color="#FF6B00" />
+                <FunnelRow label="Хэрэглэгч бүртгүүлсэн" value={funnelCustomers} maxValue={Math.max(funnelCustomers, 1)} color="#0B57D0" />
                 <FunnelRow label="Үнийн санал үүсгэсэн" value={funnelQuotes} maxValue={Math.max(funnelCustomers, funnelQuotes, 1)} color="#378ADD" />
                 <FunnelRow label="Захиалга өгсөн" value={funnelOrders} maxValue={Math.max(funnelCustomers, funnelQuotes, funnelOrders, 1)} color="#8B5CF6" />
                 <FunnelRow label="Хүргэгдсэн" value={funnelPaid} maxValue={Math.max(funnelCustomers, funnelQuotes, funnelOrders, funnelPaid, 1)} color="#10B981" />
@@ -224,7 +224,7 @@ export default function SalesReportsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--text3)' }}>Хэрэглэгч → Захиалга</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#FF6B00' }}>{customerToOrder.toFixed(1)}%</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#0B57D0' }}>{customerToOrder.toFixed(1)}%</div>
                 </div>
                 <div>
                   <div style={{ fontSize: 11, color: 'var(--text3)' }}>Санал → Захиалга</div>
@@ -276,7 +276,7 @@ export default function SalesReportsPage() {
                         <div style={{ fontFamily: 'monospace', fontSize: 11, color: 'var(--text3)' }}>{c.id.slice(0, 8)}…</div>
                       </div>
                       <span style={{ fontSize: 12, color: 'var(--text2)' }}>{c.order_count} захиалга</span>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#FF6B00', minWidth: 90, textAlign: 'right' }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#0B57D0', minWidth: 90, textAlign: 'right' }}>
                         {Number(c.lifetime_value).toLocaleString()}₮
                       </span>
                     </div>
@@ -310,7 +310,7 @@ export default function SalesReportsPage() {
                           {o.product_name || '—'}
                         </div>
                       </div>
-                      <span style={{ textAlign: 'right', fontWeight: 700, color: '#FF6B00' }}>
+                      <span style={{ textAlign: 'right', fontWeight: 700, color: '#0B57D0' }}>
                         {Number(o.total_price || 0).toLocaleString()}₮
                       </span>
                       <span style={{ textAlign: 'right', fontWeight: 600, color: statusColor(o.status) }}>
@@ -325,7 +325,7 @@ export default function SalesReportsPage() {
 
           {/* Summary footer */}
           {summary && (
-            <div style={{ background: 'linear-gradient(135deg, rgba(255,107,0,0.05), rgba(139,92,246,0.05))', border: '1px solid var(--border)', borderRadius: 12, padding: 20 }}>
+            <div style={{ background: 'linear-gradient(135deg, rgba(11,87,208,0.05), rgba(139,92,246,0.05))', border: '1px solid var(--border)', borderRadius: 12, padding: 20 }}>
               <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>🌐 Нийт дүн (бүх хугацаа)</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16 }}>
                 <SumCell label="Нийт захиалга" value={summary.totalOrders.toString()} />
@@ -368,7 +368,7 @@ function FunnelRow({ label, value, maxValue, color }: { label: string; value: nu
   )
 }
 
-function SumCell({ label, value, color = '#FF6B00' }: { label: string; value: string; color?: string }) {
+function SumCell({ label, value, color = '#0B57D0' }: { label: string; value: string; color?: string }) {
   return (
     <div>
       <div style={{ fontSize: 11, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>

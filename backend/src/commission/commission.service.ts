@@ -426,9 +426,23 @@ export class CommissionService implements OnModuleInit {
       .orderBy('"totalCommission"', 'DESC')
       .limit(limit)
       .getRawMany();
+    // Борлуулагчид бусдын бүтэн нэр, холбоо барих мэдээлэл хэрэггүй — зөвхөн нэрийн эхний үг
+    const ids = rows.map((r) => r.salesUserId).filter(Boolean);
+    const names = new Map<string, string>();
+    if (ids.length) {
+      const us = await this.salesRepo.manager
+        .createQueryBuilder()
+        .select(['u.id as id', 'u.full_name as full_name'])
+        .from('users', 'u')
+        .where('u.id IN (:...ids)', { ids })
+        .getRawMany()
+        .catch(() => []);
+      for (const u of us) names.set(String(u.id), String(u.full_name || '').trim().split(/\s+/)[0] || 'Борлуулагч');
+    }
     return rows.map((r, i) => ({
       rank: i + 1,
       salesUserId: r.salesUserId,
+      name: names.get(String(r.salesUserId)) || 'Борлуулагч',
       orderCount: Number(r.orderCount || 0),
       totalCommission: Number(r.totalCommission || 0),
       totalRevenue: Number(r.totalRevenue || 0),

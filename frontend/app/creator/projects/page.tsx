@@ -5,7 +5,7 @@ import CommentThread from '@/components/CommentThread'
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   assigned: { label: 'Хүлээгдэж буй', color: '#3B82F6' },
-  in_progress: { label: 'Хийгдэж буй', color: '#FF6B00' },
+  in_progress: { label: 'Хийгдэж буй', color: '#0B57D0' },
   submitted: { label: 'Илгээсэн', color: '#8B5CF6' },
   revision: { label: 'Засвар хүссэн', color: '#F59E0B' },
   approved: { label: 'Батлагдсан', color: '#10B981' },
@@ -68,7 +68,7 @@ export default function CreatorProjectsPage() {
           { key: 'done' as const, label: `Дууссан (${done.length})` },
         ].map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === t.key ? 'bg-[#FF6B00] text-white' : 'bg-[var(--surface)] text-[var(--text2)] border border-[var(--border)]'}`}>
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === t.key ? 'bg-[#0B57D0] text-white' : 'bg-[var(--surface)] text-[var(--text2)] border border-[var(--border)]'}`}>
             {t.label}
           </button>
         ))}
@@ -87,7 +87,7 @@ export default function CreatorProjectsPage() {
             const st = STATUS_MAP[p.status] || { label: p.status, color: '#6B7280' }
             return (
               <div key={p.id}
-                className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 cursor-pointer hover:border-[#FF6B00]/40 transition-colors"
+                className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 cursor-pointer hover:border-[#0B57D0]/40 transition-colors"
                 onClick={() => openDetail(p)}>
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
@@ -107,11 +107,11 @@ export default function CreatorProjectsPage() {
                     </div>
                   </div>
                   <div className="text-right ml-4 shrink-0">
-                    <div className="text-lg font-bold text-[#FF6B00]">₮{Number(p.creator_payout).toLocaleString()}</div>
+                    <div className="text-lg font-bold text-[#0B57D0]">₮{Number(p.creator_payout).toLocaleString()}</div>
                     <div className="flex gap-2 mt-2">
                       {p.status === 'assigned' && (
                         <button onClick={e => { e.stopPropagation(); startWork(p.id) }}
-                          className="px-3 py-1.5 bg-[#FF6B00] text-white rounded-lg text-xs font-bold hover:bg-[#E55D00]">
+                          className="px-3 py-1.5 bg-[#0B57D0] text-white rounded-lg text-xs font-bold hover:bg-[#0842A0]">
                           Эхлүүлэх
                         </button>
                       )}
@@ -161,7 +161,7 @@ export default function CreatorProjectsPage() {
                 {/* Info grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <InfoCard label="Захиалагч" value={detail.customer_name || '—'} icon="👤" />
-                  <InfoCard label="Төлбөр" value={`₮${Number(detail.creator_payout || 0).toLocaleString()}`} icon="💰" color="#FF6B00" />
+                  <InfoCard label="Төлбөр" value={`₮${Number(detail.creator_payout || 0).toLocaleString()}`} icon="💰" color="#0B57D0" />
                   <InfoCard label="Тоо ширхэг" value={`${detail.quantity || 1}`} icon="📦" />
                   <InfoCard label="Засвар" value={`${detail.revision_count || 0}/${detail.max_revisions || 3}`} icon="🔄" />
                 </div>
@@ -274,7 +274,7 @@ export default function CreatorProjectsPage() {
                 <div className="flex gap-3 pt-2 border-t border-[var(--border)]">
                   {detail.status === 'assigned' && (
                     <button onClick={() => { startWork(detail.id) }}
-                      className="flex-1 py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] transition-colors">
+                      className="flex-1 py-3 bg-[#0B57D0] text-white rounded-xl text-sm font-bold hover:bg-[#0842A0] transition-colors">
                       Ажил эхлүүлэх
                     </button>
                   )}
@@ -319,7 +319,7 @@ function FileCard({ url, index }: { url: string; index: number }) {
 
   return (
     <a href={url} target="_blank" rel="noreferrer"
-      className="group block rounded-xl border border-[var(--border)] overflow-hidden hover:border-[#FF6B00]/40 transition-colors">
+      className="group block rounded-xl border border-[var(--border)] overflow-hidden hover:border-[#0B57D0]/40 transition-colors">
       {img ? (
         <div className="aspect-video bg-[var(--surface2)] relative">
           <img src={url} alt={name} className="w-full h-full object-cover" />
@@ -335,7 +335,7 @@ function FileCard({ url, index }: { url: string; index: number }) {
       )}
       <div className="px-2.5 py-2 flex items-center justify-between">
         <span className="text-[10px] text-[var(--text2)] truncate">{name}</span>
-        <span className="text-[9px] text-[#FF6B00] shrink-0 ml-1">↗</span>
+        <span className="text-[9px] text-[#0B57D0] shrink-0 ml-1">↗</span>
       </div>
     </a>
   )

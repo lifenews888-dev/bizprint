@@ -80,7 +80,7 @@ export default function VendorEarningsPage() {
               { l: 'Нийт орлого', v: Number(summary.totalGross || 0), c: 'var(--text)' },
               { l: 'Шимтгэл', v: Number(summary.totalCommission || 0), c: '#EF4444' },
               { l: 'Цэвэр орлого', v: Number(summary.totalNet || 0), c: '#10B981' },
-              { l: 'Хүлээгдэж байна', v: Number(summary.pendingPayout || 0), c: '#FF6B00' },
+              { l: 'Хүлээгдэж байна', v: Number(summary.pendingPayout || 0), c: '#0B57D0' },
             ].map(s => (
               <div key={s.l} style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
                 <p style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>{s.l}</p>
@@ -103,7 +103,7 @@ export default function VendorEarningsPage() {
                     style={{
                       width: '100%',
                       height: `${Math.max(h, 1)}%`,
-                      background: d.net > 0 ? 'linear-gradient(to top, #FF6B00, #FF8C42)' : 'var(--surface2)',
+                      background: d.net > 0 ? 'linear-gradient(to top, #0B57D0, #FF8C42)' : 'var(--surface2)',
                       borderRadius: '4px 4px 0 0',
                       transition: 'height 0.3s',
                       cursor: 'pointer',
