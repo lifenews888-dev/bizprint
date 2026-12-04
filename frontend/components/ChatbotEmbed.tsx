@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useSiteSettings } from '@/contexts/SiteSettingsContext'
+import { usePathname } from 'next/navigation'
+import { stickyCtaVisible } from '@/components/MobileStickyCTA'
 
 /**
  * Гадны чатботыг /admin/chatbot-д тавьсан embed кодоор харуулна.
@@ -60,6 +62,10 @@ function YriaChat({ url }: { url: string }) {
   }, [])
 
   const toggle = () => { setLoaded(true); setOpen(o => !o) }
+  // Утсан дээр доод самбарт «Чатаар» товч байгаа хуудсанд хөвөгч бөмбөлгийг нууна —
+  // бөмбөлөг үнэ, товч зэрэг агуулгыг дардаг байсан. Чат нээлттэй үед хаах товчоор харагдана.
+  const pathname = usePathname() || '/'
+  const hideLauncherMobile = stickyCtaVisible(pathname) && !open
 
   return (
     <>
@@ -90,7 +96,7 @@ function YriaChat({ url }: { url: string }) {
         onClick={toggle}
         aria-label={open ? 'Чат хаах' : 'Чат нээх'}
         aria-expanded={open}
-        className="group fixed bottom-[88px] right-4 z-[4001] md:bottom-5 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] text-white shadow-[0_14px_34px_rgba(139,92,246,0.40)] transition-transform hover:scale-105 sm:right-6"
+        className={`group fixed bottom-[88px] right-4 z-[4001] md:bottom-5 ${hideLauncherMobile ? 'hidden md:flex' : 'flex'} h-[52px] w-[52px] md:h-[60px] md:w-[60px] items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] text-white shadow-[0_14px_34px_rgba(139,92,246,0.40)] transition-transform hover:scale-105 sm:right-6`}
       >
         {!open && <span className="absolute inset-0 animate-ping rounded-full bg-[#FF6B00]/30 [animation-duration:2.6s]" />}
         {open ? (
