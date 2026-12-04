@@ -174,8 +174,11 @@ export default function RegisterPage() {
         try { localStorage.removeItem('bp_referral_code') } catch {}
         fbPixel.completeRegistration()
         setStep(totalSteps + 1) // success step
+        const next = searchParams.get('next')
         setTimeout(() => {
-          if (role === 'customer') router.push('/dashboard/customer')
+          // Checkout-оос ирсэн бол бүртгүүлсний дараа шууд захиалга руу буцаана
+          if (next?.startsWith('/') && !next.startsWith('//')) router.push(next)
+          else if (role === 'customer') router.push('/dashboard/customer')
           else router.push('/dashboard')
         }, 2000)
       }

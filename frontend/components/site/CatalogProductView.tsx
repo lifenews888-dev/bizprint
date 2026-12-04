@@ -73,7 +73,8 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     const e = artworkError(artwork, uploading)
     if (e) {
       setArtErr(e)
-      document.getElementById('artwork')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      // Алдааны бичиг эх файлын хэсгийн доор гардаг — утсан дээр харагдахаар тэр бичиг рүү гүйлгэнэ
+      setTimeout(() => (document.getElementById('artwork-error') || document.getElementById('artwork'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
       return
     }
     setArtErr('')
@@ -190,7 +191,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                 productName={type.name}
                 templatesHref={type.slug === 'bizcard' || type.catSlug === 'business-card' ? '/business-cards' : `/templates?cat=${type.catSlug}`}
               />
-              {artErr && <p className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
+              {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
               <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />

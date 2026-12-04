@@ -352,7 +352,7 @@ function CheckoutInner() {
 
       if (regularCheckoutBlocked) {
         setError(regularCheckoutRequiresLogin
-          ? 'Checkout хийхийн тулд эхлээд нэвтэрнэ үү'
+          ? 'Захиалга өгөхийн тулд эхлээд нэвтэрнэ үү'
           : cartSyncError || 'Захиалга үүсгэхийн тулд эхлээд сагсанд бараа нэмнэ үү')
         return
       }
@@ -706,13 +706,13 @@ function CheckoutInner() {
             (cartLoading || cartSyncing) && !hasCartItems ? (
               <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                  {cartSyncing ? 'Сагсыг сервертэй sync хийж байна...' : 'Сагс ачаалж байна...'}
+                  Сагс ачаалж байна...
                 </h3>
               </div>
             ) : hasCartItems ? (
               <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
                 <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>🛒 Сагсны бараа ({cartItemCount} ш)</h3>
-                {cartPricingAuditMessage && (
+                {false && cartPricingAuditMessage && (
                   <div style={{
                     marginBottom: 12,
                     border: `1px solid ${cartPricingAuditTone === 'warning' ? '#F59E0B' : cartPricingAuditTone === 'success' ? '#10B981' : '#BFDBFE'}`,
@@ -726,7 +726,7 @@ function CheckoutInner() {
                     {cartPricingAuditMessage}
                   </div>
                 )}
-                {(cartSyncing || cartSyncError || regularCheckoutRequiresLogin) && (
+                {(cartSyncing || cartSyncError) && !regularCheckoutRequiresLogin && (
                   <div style={{
                     marginBottom: 12,
                     border: `1px solid ${cartSyncError || regularCheckoutRequiresLogin ? '#F59E0B' : '#BFDBFE'}`,
@@ -737,9 +737,9 @@ function CheckoutInner() {
                     fontSize: 12,
                     fontWeight: 600,
                   }}>
-                    {regularCheckoutRequiresLogin
-                      ? 'Checkout хийхийн тулд нэвтэрнэ үү. Нэвтэрсний дараа сагс сервертэй sync хийгдэнэ.'
-                      : cartSyncError || 'Local cart сервертэй sync хийгдэж байна.'}
+                    {cartSyncError
+                      ? `Сагсыг хадгалахад алдаа гарлаа: ${cartSyncError}. Хуудсаа дахин ачаална уу, эсвэл 7200-0444 руу залгана уу.`
+                      : 'Сагсыг шалгаж байна...'}
                   </div>
                 )}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -752,7 +752,7 @@ function CheckoutInner() {
                         <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
                         <div style={{ fontSize: 12, color: 'var(--text3)' }}>{fmt(item.price)} × {item.qty}</div>
                         <div style={{
-                          display: 'inline-flex',
+                          display: 'none',
                           alignItems: 'center',
                           gap: 6,
                           marginTop: 6,
@@ -816,7 +816,29 @@ function CheckoutInner() {
 
           {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>⚠️ {error}</div>}
 
-          {showStepOneForm && (
+          {showStepOneForm && regularCheckoutRequiresLogin && (
+            <div style={{ background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 16, padding: 20 }}>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Захиалга өгөхийн тулд нэвтэрнэ үү</div>
+              <p style={{ fontSize: 14, color: 'var(--text2)', lineHeight: 1.6, margin: '0 0 14px' }}>
+                Таны сагс хадгалагдсан. Нэвтэрсний (эсвэл 1 минутад бүртгүүлсний) дараа энэ хуудас руу автоматаар буцаж ирээд төлбөрөө төлнө.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <button onClick={() => router.push('/login?next=' + encodeURIComponent('/checkout'))} style={{
+                  padding: '14px 10px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 12,
+                  fontWeight: 700, fontSize: 15, cursor: 'pointer',
+                }}>Нэвтрэх</button>
+                <button onClick={() => router.push('/register?next=' + encodeURIComponent('/checkout'))} style={{
+                  padding: '14px 10px', background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)',
+                  borderRadius: 12, fontWeight: 700, fontSize: 15, cursor: 'pointer',
+                }}>Бүртгүүлэх</button>
+              </div>
+              <a href="tel:72000444" style={{ display: 'block', textAlign: 'center', marginTop: 12, fontSize: 13, color: 'var(--text2)' }}>
+                Эсвэл утсаар захиалах: <b>7200-0444</b>
+              </a>
+            </div>
+          )}
+
+          {showStepOneForm && !regularCheckoutRequiresLogin && (
           <button
             onClick={() => {
               if (digitalCheckoutBlocked) {
@@ -825,7 +847,7 @@ function CheckoutInner() {
               }
               if (regularCheckoutBlocked) {
                 setError(regularCheckoutRequiresLogin
-                  ? 'Checkout хийхийн тулд эхлээд нэвтэрнэ үү'
+                  ? 'Захиалга өгөхийн тулд эхлээд нэвтэрнэ үү'
                   : cartSyncError || 'Захиалга үүсгэхийн тулд эхлээд сагсанд бараа нэмнэ үү')
                 return
               }

@@ -71,7 +71,7 @@ export default function LoginPage() {
           <div style={{ marginBottom: '32px' }}>
             <h2 style={{ fontSize: '26px', fontWeight: 700, color: '#111827', margin: '0 0 6px', letterSpacing: '-0.5px' }}>Тавтай морил</h2>
             <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
-              Бүртгэлгүй юу? <a href="/register" style={{ color: 'var(--orange)', textDecoration: 'none', fontWeight: 500 }}>Бүртгүүлэх</a>
+              Бүртгэлгүй юу? <a href={searchParams.get('next') ? `/register?next=${encodeURIComponent(searchParams.get('next') || '')}` : '/register'} style={{ color: 'var(--orange)', textDecoration: 'none', fontWeight: 500 }}>Бүртгүүлэх</a>
             </p>
           </div>
 
