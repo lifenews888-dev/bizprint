@@ -102,6 +102,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     section: 'Санхүү',
     items: [
+      { label: 'Ашиг', href: '/admin/profit', icon: DollarSign },
       { label: 'Тайлан', href: '/admin/reports', icon: BarChart3 },
       { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
       { label: 'Шимтгэл', href: '/admin/commission', icon: Wallet },

@@ -9,7 +9,8 @@ type Progress = {
   headline: string
   steps: Step[]
   staff?: {
-    vendors: Array<{ name: string; status: string; items: number }>
+    vendors: Array<{ group_id: string; name: string; status: string; items: number; subtotal: number; cost: number; cost_source: string | null }>
+    finance?: { revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; profit: number; margin_pct: number; estimated: boolean }
     design: { id: string; status: string; designer: string | null } | null
     delivery: { id: number; status: string; courier: string | null } | null
     unrouted: number
@@ -24,6 +25,7 @@ const DESIGN: Record<string, string> = {
 const DELIVERY: Record<string, string> = {
   pending: 'Хүргэгчгүй', assigned: 'Оноогдсон', picked_up: 'Авсан', on_the_way: 'Замд', in_transit: 'Замд', delivered: 'Хүргэсэн', failed: 'Хүргэж чадаагүй', cancelled: 'Цуцалсан',
 }
+const money = (n: number) => `${Math.round(n || 0).toLocaleString('en-US')}₮`
 const tone = (s: string) =>
   ['ready', 'approved', 'delivered'].includes(s) ? 'bg-emerald-100 text-emerald-800'
     : ['pending', 'failed', 'revision_requested'].includes(s) ? 'bg-amber-100 text-amber-800'
@@ -33,6 +35,21 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
   const [p, setP] = useState<Progress | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [edit, setEdit] = useState<{ id: string; value: string } | null>(null)
+
+  const saveCost = async () => {
+    if (!edit) return
+    setBusy(true)
+    try {
+      await apiFetch(`/admin/vendor-routing/groups/${edit.id}/cost`, { method: 'PATCH', body: JSON.stringify({ amount: Number(edit.value) }), headers: { 'Content-Type': 'application/json' } })
+      setEdit(null)
+      load()
+    } catch (e: any) {
+      setMsg(e?.message || 'Хадгалж чадсангүй')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const load = useCallback(() => {
     apiFetch<Progress>(`/orders/${orderId}/progress`).then(setP).catch(() => setP(null))
@@ -78,10 +95,28 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
               <span className="truncate">{s.design.designer || '—'}</span>
               <span className={`ml-auto rounded-full px-2 py-0.5 font-semibold ${tone(s.design.status)}`}>{DESIGN[s.design.status] || s.design.status}</span></div>
           )}
-          {s.vendors.map((v, i) => (
-            <div key={i} className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--text3)]">Үйлдвэр</span>
-              <span className="truncate">{v.name} · {v.items} мөр</span>
-              <span className={`ml-auto rounded-full px-2 py-0.5 font-semibold ${tone(v.status)}`}>{GROUP[v.status] || v.status}</span></div>
+          {s.vendors.map((v) => (
+            <div key={v.group_id}>
+              <div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--text3)]">Үйлдвэр</span>
+                <span className="truncate">{v.name} · {v.items} мөр</span>
+                <span className={`ml-auto rounded-full px-2 py-0.5 font-semibold ${tone(v.status)}`}>{GROUP[v.status] || v.status}</span></div>
+              <div className="ml-20 mt-1 flex items-center gap-2 text-[var(--text2)]">
+                {edit?.id === v.group_id ? (
+                  <>
+                    <input autoFocus inputMode="numeric" value={edit.value} onChange={(e) => setEdit({ id: v.group_id, value: e.target.value.replace(/\D/g, '') })}
+                      className="w-28 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-right" aria-label="Үйлдвэрийн үнэ" />
+                    <span>₮</span>
+                    <button onClick={saveCost} disabled={busy || !edit.value} className="rounded-full bg-[#0B57D0] px-3 py-1 font-semibold text-white disabled:opacity-60">Хадгалах</button>
+                    <button onClick={() => setEdit(null)} className="px-2 py-1">Болих</button>
+                  </>
+                ) : (
+                  <>
+                    <span>Үйлдвэрийн үнэ: <b className="text-[var(--text)]">{money(v.cost)}</b> / {money(v.subtotal)}{v.cost_source === 'manual' ? ' · үнийн санал' : v.cost_source ? ' · дүрмээр' : ' · шимтгэлээр'}</span>
+                    <button onClick={() => setEdit({ id: v.group_id, value: String(v.cost) })} className="ml-auto font-semibold text-[#0B57D0]">Засах</button>
+                  </>
+                )}
+              </div>
+            </div>
           ))}
           {s.delivery && (
             <div className="flex items-center gap-2"><span className="w-20 shrink-0 text-[var(--text3)]">Хүргэгч</span>
@@ -95,6 +130,22 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
             </div>
           )}
           {msg && <div className="text-[var(--text2)]">{msg}</div>}
+          {s.finance && (
+            <div className="mt-2 rounded-xl bg-[var(--surface)] p-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-semibold">Ашиг{s.finance.estimated ? ' (таамаг)' : ''}</span>
+                <span className={`text-base font-bold ${s.finance.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(s.finance.profit)} <span className="text-xs font-semibold text-[var(--text3)]">{s.finance.margin_pct}%</span></span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 text-[var(--text2)]">
+                <span>Орлого</span><span className="text-right">{money(s.finance.revenue)}</span>
+                <span>НӨАТ</span><span className="text-right">−{money(s.finance.vat)}</span>
+                <span>Үйлдвэр</span><span className="text-right">−{money(s.finance.vendor_cost)}</span>
+                {s.finance.designer_fee > 0 && <><span>Дизайнер</span><span className="text-right">−{money(s.finance.designer_fee)}</span></>}
+                {s.finance.courier_fee > 0 && <><span>Хүргэлт</span><span className="text-right">−{money(s.finance.courier_fee)}</span></>}
+                {s.finance.sales_commission > 0 && <><span>Борлуулагч</span><span className="text-right">−{money(s.finance.sales_commission)}</span></>}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

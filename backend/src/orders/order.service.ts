@@ -517,7 +517,8 @@ export class OrdersService {
         status: g ? g.status : legacyGroupStatus(o.status),
         group_id: g ? g.id : null,
         assigned_at: g?.assigned_at || null,
-        earnings: Math.round(gross * (1 - rate / 100)),
+        // Үйлдвэрийн үнэ тогтсон бол яг тэр дүн, үгүй бол шимтгэлийн хувиар
+        earnings: g && (g as any).cost_amount != null ? Math.round(Number((g as any).cost_amount)) : Math.round(gross * (1 - rate / 100)),
         items: items.map((i: any) => ({
           id: i.id,
           quantity: i.quantity,

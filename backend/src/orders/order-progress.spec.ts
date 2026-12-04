@@ -41,6 +41,8 @@ describe('order progress', () => {
     expect(p.steps.find((s) => s.key === 'production')?.detail).toBe('1/2 хэсэг бэлэн')
     expect(p.staff?.vendors.map((v) => v.name)).toEqual(['Монлойс', 'Стар принт'])
     expect(p.staff?.unrouted).toBe(1)
+    // 1 үйлдвэрийн үнэ тогтоогүй → шимтгэл 15%-иар; санхүү «таамаг»
+    expect(p.staff?.finance).toMatchObject({ revenue: 50000, vat: 4545, estimated: true })
   })
 
   it('cash order in production is not blocked on payment, delivered at the end', async () => {

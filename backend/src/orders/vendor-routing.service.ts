@@ -9,6 +9,7 @@ import { MailService } from '../mail/mail.service'
 import { EventBusService } from '../events/event-bus.service'
 import { BizEvent } from '../events/event-types'
 import { Setting } from '../settings/settings.entity'
+import { CommissionLog } from '../commission/commission.entity'
 import { NotificationService } from '../notifications/notification.service'
 import { OrdersService } from './order.service'
 import { OrderStatus } from './entities/order.entity'
@@ -27,7 +28,11 @@ import { OrderStatus } from './entities/order.entity'
 const ROUTING_KEY = 'vendor_routing'
 export const GROUP_FLOW = ['pending', 'accepted', 'in_production', 'ready'] as const
 
-export type VendorRouting = { types: Record<string, string>; categories: Record<string, string> }
+/**
+ * cost_rates — төрөл бүрийн үйлдвэрийн үнэ, үйлчлүүлэгчийн үнийн хувиар (жишээ нь 70 → үйлдвэрт 70%,
+ * BizPrint-д 30%). Тохируулаагүй бол үйлдвэрийн commission_rate-аар (100 − шимтгэл).
+ */
+export type VendorRouting = { types: Record<string, string>; categories: Record<string, string>; cost_rates: Record<string, number> }
 
 @Injectable()
 export class VendorRoutingService implements OnModuleInit {
@@ -87,6 +92,32 @@ export class VendorRoutingService implements OnModuleInit {
     return { updated: target.length }
   }
 
+  /**
+   * Админ: үйлдвэрийн үнийн санал ирмэгц хэсгийн бодит үнийг оруулна. Олгогдоогүй (pending)
+   * комиссыг шинэчилнэ; олгосон бол өөрчлөхгүй.
+   */
+  async setGroupCost(groupId: string, amount: number) {
+    const g = await this.groups.findOne({ where: { id: groupId } })
+    if (!g) throw new NotFoundException('Олдсонгүй')
+    const cost = Math.round(Number(amount))
+    if (!Number.isFinite(cost) || cost < 0) throw new BadRequestException('Дүн буруу')
+    const gross = Number(g.subtotal) || 0
+    const vendor = await this.groups.manager.getRepository(Vendor).findOne({ where: { id: g.vendor_id } })
+    const commissionRepo = this.groups.manager.getRepository(CommissionLog)
+    const row: any = await commissionRepo.findOne({ where: { order_id: g.order_id, vendor_id: vendor?.user_id || g.vendor_id } }).catch(() => null)
+    if (row && row.status !== 'pending') throw new BadRequestException('Үйлдвэрийн мөнгө олгогдсон тул өөрчлөх боломжгүй')
+    await this.groups.update(g.id, { cost_amount: cost, cost_source: 'manual' } as any)
+    if (row) {
+      const commission = gross - cost
+      await commissionRepo.update(row.id, {
+        net_amount: cost,
+        commission_amount: commission,
+        commission_rate: gross > 0 ? Math.round((commission / gross) * 10000) / 100 : 0,
+      })
+    }
+    return { id: g.id, cost_amount: cost, margin: gross - cost }
+  }
+
   async getRouting(): Promise<VendorRouting> {
     const row = await this.orders.manager.getRepository(Setting).findOne({ where: { key: ROUTING_KEY } }).catch(() => null)
     return parseRouting(row?.value)
@@ -98,7 +129,7 @@ export class VendorRoutingService implements OnModuleInit {
     const ids = [...new Set([...Object.values(routing.types), ...Object.values(routing.categories)])]
     const known = new Set(ids.length ? (await this.orders.manager.getRepository(Vendor).find({ where: { id: In(ids) }, select: ['id'] })).map((v) => v.id) : [])
     const keep = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([, id]) => known.has(id)))
-    const clean = { types: keep(routing.types), categories: keep(routing.categories) }
+    const clean = { types: keep(routing.types), categories: keep(routing.categories), cost_rates: routing.cost_rates }
     const repo = this.orders.manager.getRepository(Setting)
     const row = await repo.findOne({ where: { key: ROUTING_KEY } })
     const value = JSON.stringify(clean)
@@ -172,6 +203,8 @@ export class VendorRoutingService implements OnModuleInit {
         order_id: orderId,
         vendor_id: vendorId,
         subtotal: vLines.reduce((s, l) => s + (Number(l.total_price) || 0), 0),
+        cost_amount: vLines.reduce((s, l) => s + lineCost(l, routing, vendor.commission_rate), 0),
+        cost_source: 'rate',
         status: 'pending',
         assigned_at: new Date(),
       }))
@@ -273,7 +306,20 @@ export function parseRouting(raw: unknown): VendorRouting {
   let v: any = raw
   if (typeof raw === 'string') { try { v = JSON.parse(raw) } catch { v = null } }
   const clean = (o: any) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, x]) => k && typeof x === 'string' && x)) as Record<string, string>
-  return { types: clean(v?.types), categories: clean(v?.categories) }
+  const rates = Object.fromEntries(
+    Object.entries(v?.cost_rates && typeof v.cost_rates === 'object' ? v.cost_rates : {})
+      .map(([k, x]) => [k, Number(x)] as const)
+      .filter(([k, x]) => k && Number.isFinite(x) && x > 0 && x <= 100),
+  ) as Record<string, number>
+  return { types: clean(v?.types), categories: clean(v?.categories), cost_rates: rates }
+}
+
+/** Мөрийн үйлдвэрийн үнэ: төрлийн хувь, эсвэл үйлдвэрийн шимтгэлээр */
+export function lineCost(line: { total_price?: any; specs?: any }, routing: VendorRouting, vendorCommissionRate?: number | null): number {
+  const total = Number(line.total_price) || 0
+  const type = String(line.specs?.catalog?.type || '')
+  const pct = routing.cost_rates[type] ?? (100 - (vendorCommissionRate != null ? Number(vendorCommissionRate) : 15))
+  return Math.round((total * pct) / 100)
 }
 
 /** Мөр бүрийн үйлдвэр: төрлийн дүрэм → ангиллын дүрэм. Дүрэмгүй бол unrouted. */

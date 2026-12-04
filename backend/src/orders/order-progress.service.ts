@@ -29,7 +29,8 @@ export type OrderProgress = {
   steps: ProgressStep[]
   action: ProgressAction | null
   staff?: {
-    vendors: Array<{ name: string; status: string; items: number }>
+    vendors: Array<{ group_id: string; name: string; status: string; items: number; subtotal: number; cost: number; cost_source: string | null }>
+    finance: { revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; profit: number; margin_pct: number; estimated: boolean }
     design: { id: string; status: string; designer: string | null } | null
     delivery: { id: number; status: string; courier: string | null } | null
     unrouted: number
@@ -65,7 +66,39 @@ export class OrderProgressService {
   }
 
   async forOrder(order: Order, staff: boolean): Promise<OrderProgress> {
-    return (await this.build([order], staff))[0]
+    const p = (await this.build([order], staff))[0]
+    if (staff && p.staff) p.staff.finance = await this.finance(order, p)
+    return p
+  }
+
+  /**
+   * Захиалгын ашиг: НӨАТ-гүй орлого − үйлдвэрийн үнэ − дизайнерын хөлс − хүргэлтийн хөлс − борлуулагчийн шагнал.
+   * Үйлдвэрийн үнэ тогтоогүй (хуваарилагдаагүй мөртэй) бол «таамаг» гэж тэмдэглэнэ.
+   */
+  private async finance(order: any, p: OrderProgress) {
+    const m = this.groups.manager
+    const q = (sql: string, params?: any[]): Promise<any[]> => Promise.resolve().then(() => m.query(sql, params)).catch(() => [])
+    const revenue = Number(order.total_price) || 0
+    const vat = Math.round(revenue - revenue / 1.1)
+    const vendors = p.staff!.vendors
+    const vendor_cost = vendors.reduce((s, v) => s + v.cost, 0)
+    const settings: Array<{ key: string; value: string }> = await q(
+      `SELECT key, value FROM settings WHERE key IN ('designer_fee_per_job', 'courier_fee_per_delivery')`,
+    )
+    const setting = (k: string, d: number) => { const v = Number(settings.find((x) => x.key === k)?.value); return Number.isFinite(v) && v > 0 ? v : d }
+    const designRow: any = p.staff!.design ? await this.designs.findOne({ where: { id: p.staff!.design.id } }).catch(() => null) : null
+    const designer_fee = designRow ? Number(designRow.design_fee) || setting('designer_fee_per_job', 15000) : 0
+    const courier_fee = p.staff!.delivery ? setting('courier_fee_per_delivery', 5000) : 0
+    const sales: Array<{ amount: string }> = await q(
+      `SELECT commission_amount AS amount FROM sales_commissions WHERE order_id::text = $1 AND status <> 'cancelled'`, [String(order.id)],
+    )
+    const sales_commission = sales.reduce((s, r) => s + (Number(r.amount) || 0), 0)
+    const profit = Math.round(revenue - vat - vendor_cost - designer_fee - courier_fee - sales_commission)
+    return {
+      revenue, vat, vendor_cost, designer_fee, courier_fee, sales_commission, profit,
+      margin_pct: revenue > 0 ? Math.round((profit / (revenue - vat)) * 1000) / 10 : 0,
+      estimated: p.staff!.unrouted > 0 || vendors.some((v) => v.cost_source !== 'manual'),
+    }
   }
 
   private async build(list: Order[], staff: boolean): Promise<OrderProgress[]> {
@@ -78,19 +111,20 @@ export class OrderProgressService {
       this.deliveries.createQueryBuilder('d').leftJoinAndSelect('d.order', 'o').where('o.id IN (:...ids)', { ids }).getMany().catch(() => [] as Delivery[]),
     ])
     const vendorNames = new Map<string, string>()
+    const vendorRates = new Map<string, number>()
     if (staff && groups.length) {
       const vs = await this.groups.manager.getRepository(Vendor).find({ where: { id: In([...new Set(groups.map((g) => g.vendor_id))]) } })
-      vs.forEach((v) => vendorNames.set(v.id, v.company_name))
+      vs.forEach((v) => { vendorNames.set(v.id, v.company_name); if (v.commission_rate != null) vendorRates.set(v.id, Number(v.commission_rate)) })
     }
     return list.map((o) => this.one(o,
       items.filter((i) => i.order_id === o.id),
       groups.filter((g) => g.order_id === o.id),
       designs.filter((d) => d.order_id === o.id && d.status !== 'rejected').sort((a: any, b: any) => +new Date(b.created_at) - +new Date(a.created_at))[0] || null,
       deliveries.filter((d: any) => d.order?.id === o.id).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0] || null,
-      staff, vendorNames))
+      staff, vendorNames, vendorRates))
   }
 
-  private one(o: any, items: OrderItem[], groups: OrderVendorGroup[], design: DesignRequest | null, delivery: Delivery | null, staff: boolean, vendorNames: Map<string, string>): OrderProgress {
+  private one(o: any, items: OrderItem[], groups: OrderVendorGroup[], design: DesignRequest | null, delivery: Delivery | null, staff: boolean, vendorNames: Map<string, string>, vendorRates: Map<string, number>): OrderProgress {
     const status = String(o.status || 'draft')
     const cancelled = status === 'cancelled'
     const paid = PAID.includes(String(o.payment_status || ''))
@@ -168,12 +202,77 @@ export class OrderProgressService {
     if (staff) {
       const routed = new Set(groups.map((g) => g.id))
       out.staff = {
-        vendors: groups.map((g) => ({ name: vendorNames.get(g.vendor_id) || 'Үйлдвэр', status: g.status, items: items.filter((i) => i.vendor_group_id === g.id).length })),
+        vendors: groups.map((g: any) => {
+          const subtotal = Number(g.subtotal) || 0
+          return {
+            group_id: g.id, name: vendorNames.get(g.vendor_id) || 'Үйлдвэр', status: g.status,
+            items: items.filter((i) => i.vendor_group_id === g.id).length, subtotal,
+            cost: g.cost_amount != null ? Math.round(Number(g.cost_amount)) : Math.round(subtotal * (1 - (vendorRates.get(g.vendor_id) ?? 15) / 100)),
+            cost_source: g.cost_amount != null ? g.cost_source || 'rate' : null,
+          }
+        }),
+        finance: undefined as any,
         design: design ? { id: design.id, status: design.status, designer: design.designer_name || null } : null,
         delivery: delivery ? { id: delivery.id, status: delivery.status, courier: delivery.courier_name || null } : null,
         unrouted: items.filter((i) => !i.vendor_group_id || !routed.has(i.vendor_group_id)).length,
       }
     }
     return out
+  }
+
+  /**
+   * Админ: хугацааны ашгийн тайлан (төлөгдсөн захиалгаар). Үйлдвэрийн үнэ тогтоогүй хэсгийг
+   * үйлдвэрийн шимтгэлийн хувиар тооцно.
+   */
+  async profitReport(from: Date, to: Date) {
+    const m = this.groups.manager
+    const rows: any[] = await m.query(`
+      SELECT o.id, o.created_at, o.total_price::numeric AS revenue,
+        COALESCE((SELECT SUM(COALESCE(g.cost_amount, g.subtotal * (1 - COALESCE(v.commission_rate, 15) / 100.0)))
+                  FROM order_vendor_groups g LEFT JOIN vendors v ON v.id::text = g.vendor_id::text WHERE g.order_id::text = o.id::text), 0) AS vendor_cost,
+        (SELECT COUNT(*) FROM order_vendor_groups g WHERE g.order_id::text = o.id::text) AS groups,
+        (SELECT COUNT(*) FROM order_items i WHERE i.order_id::text = o.id::text AND i.vendor_group_id IS NULL) AS unrouted
+      FROM orders o
+      WHERE o.payment_status = 'paid' AND o.status <> 'cancelled' AND o.created_at >= $1 AND o.created_at < $2
+      ORDER BY o.created_at DESC`, [from, to]).catch(() => [])
+    const ids = rows.map((r) => String(r.id))
+    // Нэмэлт зардал — хүснэгт тус бүрийг тусад нь (аль нэг нь байхгүй ч тайлан гарна)
+    const byOrder = async (sql: string) => {
+      if (!ids.length) return new Map<string, number>()
+      const rs: any[] = await m.query(sql, [ids]).catch(() => [])
+      return new Map(rs.map((x) => [String(x.order_id), Number(x.v) || 0]))
+    }
+    const [designFees, delivered, salesAmt] = await Promise.all([
+      byOrder(`SELECT order_id::text AS order_id, SUM(design_fee) AS v FROM design_requests WHERE order_id::text = ANY($1) AND status IN ('approved','in_production') GROUP BY 1`),
+      byOrder(`SELECT "orderId"::text AS order_id, COUNT(*) AS v FROM delivery WHERE "orderId"::text = ANY($1) AND status = 'delivered' GROUP BY 1`),
+      byOrder(`SELECT order_id::text AS order_id, SUM(commission_amount) AS v FROM sales_commissions WHERE order_id::text = ANY($1) AND status <> 'cancelled' GROUP BY 1`),
+    ])
+    for (const r of rows) {
+      r.designer_fee = designFees.get(String(r.id)) || 0
+      r.delivered = delivered.get(String(r.id)) || 0
+      r.sales = salesAmt.get(String(r.id)) || 0
+    }
+    const fee: any[] = await m.query(`SELECT value FROM settings WHERE key = 'courier_fee_per_delivery'`).catch(() => [])
+    const courierFee = Number(fee[0]?.value) > 0 ? Number(fee[0].value) : 5000
+    const orders = rows.map((r) => {
+      const revenue = Number(r.revenue) || 0
+      const vat = Math.round(revenue - revenue / 1.1)
+      const vendor_cost = Math.round(Number(r.vendor_cost) || 0)
+      const designer_fee = Math.round(Number(r.designer_fee) || 0)
+      const courier_fee = Number(r.delivered) > 0 ? courierFee : 0
+      const sales = Math.round(Number(r.sales) || 0)
+      const profit = revenue - vat - vendor_cost - designer_fee - courier_fee - sales
+      return {
+        id: r.id, code: String(r.id).slice(0, 8).toUpperCase(), created_at: r.created_at, revenue, vat, vendor_cost, designer_fee,
+        courier_fee, sales_commission: sales, profit, unrouted: Number(r.unrouted) > 0 || Number(r.groups) === 0,
+      }
+    })
+    const sum = (k: keyof (typeof orders)[number]) => orders.reduce((s, o) => s + (Number(o[k]) || 0), 0)
+    const totals = {
+      orders: orders.length, revenue: sum('revenue'), vat: sum('vat'), vendor_cost: sum('vendor_cost'), designer_fee: sum('designer_fee'),
+      courier_fee: sum('courier_fee'), sales_commission: sum('sales_commission'), profit: sum('profit'),
+      unrouted_orders: orders.filter((o) => o.unrouted).length,
+    }
+    return { from, to, totals, orders: orders.slice(0, 200) }
   }
 }

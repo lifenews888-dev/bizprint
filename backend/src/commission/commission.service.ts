@@ -104,11 +104,15 @@ export class CommissionService implements OnModuleInit {
       const vendorUserId = vendor?.user_id || g.vendor_id;
       const existing = await this.repo.findOne({ where: { order_id: orderId, vendor_id: vendorUserId } });
       if (existing) continue;
+      const gross = Number(g.subtotal) || 0;
+      const cost = (g as any).cost_amount;
       await this.create({
         orderId,
         vendorId: vendorUserId,
         vendorName: vendor?.company_name,
-        grossAmount: Number(g.subtotal) || 0,
+        grossAmount: gross,
+        // Үйлдвэрийн үнэ тогтсон бол үйлдвэрт яг тэр дүн очно (шимтгэл = үлдэгдэл)
+        ...(cost != null && gross > 0 ? { netAmount: Math.min(Number(cost), gross) } : {}),
       });
     }
   }
@@ -120,6 +124,8 @@ export class CommissionService implements OnModuleInit {
     vendorName?: string;
     grossAmount: number;
     commissionRate?: number;
+    /** Үйлдвэрт очих яг дүн (өгвөл хувиар тооцохгүй) */
+    netAmount?: number;
   }): Promise<CommissionLog> {
     const identityWhere = data.vendorId && (data.orderId || data.inquiryId)
       ? (data.orderId
@@ -148,8 +154,13 @@ export class CommissionService implements OnModuleInit {
       } catch {}
     }
 
-    const commission = Math.round((data.grossAmount * rate) / 100);
-    const net = data.grossAmount - commission;
+    let commission = Math.round((data.grossAmount * rate) / 100);
+    let net = data.grossAmount - commission;
+    if (data.netAmount != null) {
+      net = Math.round(data.netAmount);
+      commission = data.grossAmount - net;
+      rate = data.grossAmount > 0 ? Math.round((commission / data.grossAmount) * 10000) / 100 : 0;
+    }
 
     const row = this.repo.create({
         order_id: data.orderId,
@@ -296,7 +307,13 @@ export class CommissionService implements OnModuleInit {
     const rate = ref?.commission_rate ? Number(ref.commission_rate) : DEFAULT_SALES_RATE;
 
     const orderTotal = Number(order.total_price) || 0;
-    const margin = Math.round(orderTotal * FALLBACK_MARGIN_RATE);
+    // Бодит ашиг: бүх үйлдвэрийн хэсгийн үнэ тогтсон бол «нийт − үйлдвэрийн үнэ», үгүй бол таамгаар 40%
+    const groups: any[] = await this.vendorGroupRepo.find({ where: { order_id: orderId } }).catch(() => []);
+    const lines: any[] = await this.orderItemRepo.find({ where: { order_id: orderId } }).catch(() => []);
+    const costed = groups.length > 0 && groups.every((g) => g.cost_amount != null) && lines.every((l) => !!l.vendor_group_id);
+    const margin = costed
+      ? Math.max(0, Math.round(orderTotal - groups.reduce((s: number, g) => s + Number(g.cost_amount), 0)))
+      : Math.round(orderTotal * FALLBACK_MARGIN_RATE);
     const commission = Math.round((margin * rate) / 100);
 
     await this.salesRepo.save(this.salesRepo.create({

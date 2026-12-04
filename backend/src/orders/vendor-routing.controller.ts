@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { AdminGuard } from '../admin/admin.guard'
 import { VendorRoutingService } from './vendor-routing.service'
+import { OrderProgressService } from './order-progress.service'
 
 /** Түнш үйлдвэрийн хуваарилалт — зөвхөн админ */
 @Controller('admin/vendor-routing')
@@ -26,9 +27,34 @@ export class VendorRoutingController {
     return this.routing.routeOrder(orderId)
   }
 
+  /** Үйлдвэрийн хэсгийн бодит үнэ (үйлдвэрийн үнийн саналаар) */
+  @Patch('groups/:groupId/cost')
+  setCost(@Param('groupId') groupId: string, @Body() body: { amount?: number }) {
+    return this.routing.setGroupCost(groupId, Number(body?.amount))
+  }
+
   @Get('orders/:orderId/preview')
   preview(@Param('orderId') orderId: string) {
     return this.routing.previewOrder(orderId)
+  }
+}
+
+/** Ашгийн тайлан — зөвхөн админ. ?month=2026-12 (анхдагч: энэ сар) */
+@Controller('admin/profit')
+@UseGuards(JwtAuthGuard, AdminGuard)
+export class ProfitReportController {
+  constructor(private readonly progress: OrderProgressService) {}
+
+  @Get()
+  report(@Query('month') month?: string) {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(month || ''))
+    const now = new Date()
+    const y = m ? Number(m[1]) : now.getFullYear()
+    const mo = m ? Number(m[2]) - 1 : now.getMonth()
+    // Улаанбаатарын цагаар сарын эхнээс (UTC+8)
+    const from = new Date(Date.UTC(y, mo, 1, -8))
+    const to = new Date(Date.UTC(y, mo + 1, 1, -8))
+    return this.progress.profitReport(from, to)
   }
 }
 

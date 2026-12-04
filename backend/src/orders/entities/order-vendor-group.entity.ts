@@ -30,6 +30,14 @@ export class OrderVendorGroup {
   @Column({ default: 'pending' })
   status: string;
 
+  /** Үйлдвэрт төлөх дүн (үйлдвэрийн үнэ). null бол үйлдвэрийн шимтгэлийн хувиар тооцно. */
+  @Column({ type: 'decimal', precision: 14, scale: 2, nullable: true })
+  cost_amount: number | null;
+
+  /** rate — хуваарилалтын дүрмийн хувиар; manual — админ үйлдвэрийн үнийн саналаар оруулсан */
+  @Column({ nullable: true })
+  cost_source: string | null;
+
   @Column({ nullable: true })
   assigned_at: Date;
 

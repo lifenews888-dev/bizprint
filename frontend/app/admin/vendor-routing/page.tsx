@@ -5,7 +5,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { catalog } from '@/lib/pricing'
 
 type Vendor = { id: string; company_name: string; contact_email: string | null; phone: string | null; status: string; accepts_orders: boolean }
-type Routing = { types: Record<string, string>; categories: Record<string, string> }
+type Routing = { types: Record<string, string>; categories: Record<string, string>; cost_rates: Record<string, number> }
 
 /**
  * Түнш үйлдвэрийн хуваарилалт: каталогийн ангилал / төрөл бүр аль үйлдвэрт очихыг заана.
@@ -25,7 +25,7 @@ const PRESET: Array<{ match: RegExp; types: string[] }> = [
 
 export default function VendorRoutingPage() {
   const [vendors, setVendors] = useState<Vendor[]>([])
-  const [routing, setRouting] = useState<Routing>({ types: {}, categories: {} })
+  const [routing, setRouting] = useState<Routing>({ types: {}, categories: {}, cost_rates: {} })
   const [saved, setSaved] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -35,8 +35,9 @@ export default function VendorRoutingPage() {
     apiFetch<{ routing: Routing; vendors: Vendor[] }>('/admin/vendor-routing')
       .then((d) => {
         setVendors(d.vendors || [])
-        setRouting(d.routing || { types: {}, categories: {} })
-        setSaved(JSON.stringify(d.routing || { types: {}, categories: {} }))
+        const r: Routing = { types: d.routing?.types || {}, categories: d.routing?.categories || {}, cost_rates: d.routing?.cost_rates || {} }
+        setRouting(r)
+        setSaved(JSON.stringify(r))
       })
       .catch((e) => setMsg({ ok: false, text: e?.message || 'Ачаалж чадсангүй' }))
       .finally(() => setLoading(false))
@@ -67,6 +68,13 @@ export default function VendorRoutingPage() {
     if (id) types[slug] = id
     else delete types[slug]
     return { ...r, types }
+  })
+  const setRate = (slug: string, v: string) => setRouting((r) => {
+    const cost_rates = { ...r.cost_rates }
+    const n = Number(v)
+    if (v.trim() && Number.isFinite(n) && n > 0 && n <= 100) cost_rates[slug] = n
+    else delete cost_rates[slug]
+    return { ...r, cost_rates }
   })
   const setCat = (slug: string, id: string) => setRouting((r) => {
     const categories = { ...r.categories }
@@ -122,13 +130,13 @@ export default function VendorRoutingPage() {
     <div className="space-y-5">
       <AdminPageHeader
         title="Үйлдвэрийн хуваарилалт"
-        description="Бүтээгдэхүүн бүр аль түнш үйлдвэрт очихыг заана. Захиалга баталгаажмагц мөр бүр тохирох үйлдвэрт очиж, үйлдвэрт имэйл явна."
+        description="Бүтээгдэхүүн бүр аль түнш үйлдвэрт очих, үйлдвэрт үнийн хэдэн хувь төлөхийг заана (% хоосон бол үйлдвэрийн шимтгэлээр). Захиалга баталгаажмагц мөр бүр тохирох үйлдвэрт очиж, имэйл явна."
       >
         <div className="flex gap-2">
-          <button onClick={applyPreset} disabled={loading || !vendors.length} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+          <button onClick={applyPreset} disabled={loading || !vendors.length} className="whitespace-nowrap rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">
             Санал болгох тохиргоо
           </button>
-          <button onClick={save} disabled={!dirty || busy} className="rounded-full bg-[#0B57D0] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-50">
+          <button onClick={save} disabled={!dirty || busy} className="whitespace-nowrap rounded-full bg-[#0B57D0] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-50">
             {busy ? 'Хадгалж байна…' : dirty ? 'Хадгалах' : 'Хадгалагдсан'}
           </button>
         </div>
@@ -168,7 +176,14 @@ export default function VendorRoutingPage() {
                   return (
                     <li key={t.slug} className="flex flex-col gap-1.5 py-2 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-sm">{t.name}</span>
-                      <div className="sm:w-60">{select(own, (id) => setType(t.slug, id), inherited ? `Ангиллаас: ${inherited}` : 'Гараар оноох', true)}</div>
+                      <div className="flex gap-2 sm:w-80">
+                        <div className="flex-1">{select(own, (id) => setType(t.slug, id), inherited ? `Ангиллаас: ${inherited}` : 'Гараар оноох', true)}</div>
+                        <label className="flex w-20 shrink-0 items-center rounded-lg border border-border bg-background px-2" title="Үйлдвэрийн үнэ — үйлчлүүлэгчийн үнийн хувь. Хоосон бол үйлдвэрийн шимтгэлээр.">
+                          <input inputMode="numeric" value={routing.cost_rates[t.slug] ?? ''} onChange={(e) => setRate(t.slug, e.target.value.replace(/[^\d.]/g, ''))}
+                            placeholder="—" aria-label={`${t.name}: үйлдвэрийн үнэ, %`} className="w-full bg-transparent py-2 text-right text-sm outline-none" />
+                          <span className="pl-1 text-xs text-muted-foreground">%</span>
+                        </label>
+                      </div>
                     </li>
                   )
                 })}

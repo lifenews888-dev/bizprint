@@ -23,14 +23,15 @@ function setup(opts: { lines: any[]; routing: any; vendors: any[]; groups?: numb
 
 describe('vendor routing', () => {
   it('parses settings and drops junk', () => {
-    expect(parseRouting('{"types":{"bizcard":"v1","x":5},"categories":{"flag":"v2"}}')).toEqual({ types: { bizcard: 'v1' }, categories: { flag: 'v2' } })
-    expect(parseRouting('nope')).toEqual({ types: {}, categories: {} })
+    expect(parseRouting('{"types":{"bizcard":"v1","x":5},"categories":{"flag":"v2"}}')).toEqual({ types: { bizcard: 'v1' }, categories: { flag: 'v2' }, cost_rates: {} })
+    expect(parseRouting('nope')).toEqual({ types: {}, categories: {}, cost_rates: {} })
   })
 
   it('type rule beats category rule; unmapped lines stay manual', () => {
     const plan = planRouting([line('a', 'banner', 'banner'), line('b', 'xstand', 'banner'), line('c', 'mug', 'promo')] as any, {
       types: { xstand: 'star' },
       categories: { banner: 'omagun' },
+      cost_rates: {},
     })
     expect(plan.byVendor.get('omagun')!.map((l) => l.id)).toEqual(['a'])
     expect(plan.byVendor.get('star')!.map((l) => l.id)).toEqual(['b'])
@@ -109,5 +110,33 @@ describe('vendor group status', () => {
     await svc.setGroupStatus('u-star', 'g1', 'ready')
     expect(state.status).toBe('finishing')
     expect(notify.create).toHaveBeenCalledTimes(1)
+  })
+})
+
+import { lineCost } from './vendor-routing.service'
+
+describe('vendor cost', () => {
+  it('per-type rate beats the factory commission; bad rates are dropped', () => {
+    const r = parseRouting({ types: {}, categories: {}, cost_rates: { flagoutdoor: 70, bad: 140, zero: 0 } })
+    expect(r.cost_rates).toEqual({ flagoutdoor: 70 })
+    expect(lineCost({ total_price: 100000, specs: { catalog: { type: 'flagoutdoor' } } }, r, 15)).toBe(70000)
+    expect(lineCost({ total_price: 100000, specs: { catalog: { type: 'banner' } } }, r, 20)).toBe(80000)
+    expect(lineCost({ total_price: 100000, specs: {} }, r, null)).toBe(85000)
+  })
+
+  it('manual cost updates the pending factory commission, refuses once paid', async () => {
+    const commission: any = { id: 'c1', status: 'pending' }
+    const upd = jest.fn()
+    const manager = {
+      getRepository: (e: any) => e?.name === 'Vendor'
+        ? { findOne: async () => ({ id: 'v1', user_id: 'u1' }) }
+        : { findOne: async () => commission, update: upd },
+    }
+    const groups: any = { findOne: async () => ({ id: 'g1', order_id: 'o1', vendor_id: 'v1', subtotal: 200000 }), update: jest.fn(), manager }
+    const svc = new VendorRoutingService({} as any, {} as any, groups, {} as any, { on: jest.fn() } as any, {} as any, {} as any)
+    await expect(svc.setGroupCost('g1', 150000)).resolves.toEqual({ id: 'g1', cost_amount: 150000, margin: 50000 })
+    expect(upd).toHaveBeenCalledWith('c1', { net_amount: 150000, commission_amount: 50000, commission_rate: 25 })
+    commission.status = 'paid'
+    await expect(svc.setGroupCost('g1', 140000)).rejects.toThrow('олгогдсон')
   })
 })
