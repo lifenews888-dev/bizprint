@@ -316,7 +316,13 @@ export class PaymentController {
     // хоосон зай. Аль нь таарсныг логлож, дараа нь зөвхөн тэрийг үлдээнэ.
     const rawBody: Buffer | undefined = req?.rawBody
     const header = String(checksum).trim()
-    const keys = Array.from(new Set([CHECKSUM_KEY, CHECKSUM_KEY.trim()]))
+    // Түлхүүрийн хэлбэрүүд: тэмдэгт мөр (гарын авлага) ба 64 тэмдэгт hex бол 32 байт болгож задалсан хувилбар
+    const keyStr = CHECKSUM_KEY.trim()
+    const keys: Array<[string, string | Buffer]> = [['str', CHECKSUM_KEY]]
+    if (keyStr !== CHECKSUM_KEY) keys.push(['trim', keyStr])
+    if (/^[0-9a-f]{64}$/i.test(keyStr)) keys.push(['hexkey', Buffer.from(keyStr, 'hex')])
+    // Bonum-ын олон нийтэд нээлттэй sandbox түлхүүр тохируулагдсан эсэх (нууц биш — Postman баримтад бий)
+    const sandboxKey = keyStr.toLowerCase() === '755753df1f8fb16da1131cc318f1bcec9b5df3e39ae5dee902900cd186e7ece8'
     const payloads: Array<[string, Buffer]> = [
       ['raw', rawBody && rawBody.length ? rawBody : Buffer.from(JSON.stringify(body), 'utf8')],
       ['json', Buffer.from(JSON.stringify(body), 'utf8')],
@@ -324,19 +330,20 @@ export class PaymentController {
     ]
     let matched = ''
     const probe: string[] = []
-    for (const [ki, k] of keys.entries()) {
+    for (const [kn, k] of keys) {
       for (const [name, buf] of payloads) {
         const mac = createHmac('sha256', k).update(buf).digest()
         const hex = mac.toString('hex'), b64 = mac.toString('base64')
-        probe.push(`${name}${ki ? '/trim' : ''}:${hex.slice(0, 6)}`)
-        if (safeEqualHex(hex, header.toLowerCase())) { matched = `${name}${ki ? '/trim' : ''}/hex`; break }
-        if (b64 === header) { matched = `${name}${ki ? '/trim' : ''}/b64`; break }
+        probe.push(`${name}/${kn}:${hex.slice(0, 6)}`)
+        if (safeEqualHex(hex, header.toLowerCase())) { matched = `${name}/${kn}/hex`; break }
+        if (b64 === header) { matched = `${name}/${kn}/b64`; break }
       }
       if (matched) break
     }
     if (!matched) {
       // Нууц мэдээлэл биш: HMAC-ийн эхний 6 тэмдэгт, header-ийн урт/эхлэл, түлхүүрийн урт — оношлоход хангалттай.
-      this.logger.warn(`Invalid webhook checksum for invoice ${body?.body?.invoiceId} — header(len=${header.length}):${header.slice(0, 6)} ours:${probe.join(',')} keyLen=${CHECKSUM_KEY.length} rawLen=${rawBody?.length ?? 0}`)
+      this.logger.warn(`Invalid webhook checksum for invoice ${body?.body?.invoiceId} — header(len=${header.length}):${header.slice(0, 6)} ours:${probe.join(',')} keyLen=${CHECKSUM_KEY.length} sandboxKey=${sandboxKey} rawLen=${rawBody?.length ?? 0}`)
+      if (sandboxKey) this.logger.error('BONUM_CHECKSUM_KEY нь Bonum-ын sandbox (тест) түлхүүр байна — production-ий MERCHANT_CHECKSUM_KEY-г Bonum-аас авч Railway-д солино уу')
       this.logRepo.save(this.logRepo.create({
         invoice_id: body?.body?.invoiceId,
         transaction_id: body?.body?.transactionId,
@@ -349,7 +356,7 @@ export class PaymentController {
       })).catch(() => {})
       throw new UnauthorizedException('Invalid webhook signature')
     }
-    if (matched !== 'raw/hex') this.logger.log(`Bonum checksum matched via ${matched}`)
+    if (matched !== 'raw/str/hex') this.logger.log(`Bonum checksum matched via ${matched}`)
     const checksumValid = true
 
     const type = String(body?.type || 'PAYMENT')
