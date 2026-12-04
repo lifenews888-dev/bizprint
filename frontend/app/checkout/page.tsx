@@ -22,7 +22,7 @@ const inp: React.CSSProperties = {
 const PAYMENT_METHODS = [
   { value: 'bonum', label: 'Онлайн төлбөр', desc: 'QPay, банкны апп, Visa/Mastercard — шууд баталгаажна' },
   { value: 'bank', label: 'Банк шилжүүлэг', desc: 'ХХБ дансаар шилжүүлэх' },
-  { value: 'invoice', label: '📄 Нэхэмжлэх (Invoice)', desc: 'Байгууллагын нэр дээр нэхэмжлэх' },
+  { value: 'invoice', label: 'Нэхэмжлэх (Invoice)', desc: 'Байгууллагын нэр дээр нэхэмжлэх' },
   { value: 'cash', label: 'Бэлэн мөнгө', desc: 'Захиалгаа авахдаа эсвэл хүргэлтээр төлнө — манай ажилтан утсаар баталгаажуулна' },
 ]
 
@@ -481,7 +481,7 @@ function CheckoutInner() {
             <button onClick={() => router.push('/')} style={{
               flex: 1, padding: '14px', background: 'var(--surface2)', color: 'var(--text)',
               border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
-            }}>🏠 Нүүр хуудас</button>
+            }}>Нүүр хуудас</button>
           </div>
         </div>
       </div>
@@ -546,7 +546,7 @@ function CheckoutInner() {
           {/* QR code */}
           {payMethod === 'qr' && paymentData && (
             <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: 14, padding: 20, marginBottom: 20, textAlign: 'center' }}>
-              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 12px', color: '#166534' }}>📱 QR кодоор төлөх</p>
+              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 12px', color: '#166534' }}>QR кодоор төлөх</p>
               {paymentData.qrImage ? (
                 <img src={`data:image/png;base64,${paymentData.qrImage}`} alt="QR" style={{ width: '100%', maxWidth: 200, height: 'auto', margin: '0 auto 12px', display: 'block', borderRadius: 8 }} />
               ) : (
@@ -596,7 +596,7 @@ function CheckoutInner() {
             <button onClick={() => router.push('/')} style={{
               flex: 1, padding: '14px', background: 'var(--surface2)', color: 'var(--text)',
               border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
-            }}>🏠 Нүүр хуудас</button>
+            }}>Нүүр хуудас</button>
           </div>
         </div>
 
@@ -838,7 +838,14 @@ function CheckoutInner() {
                   : cartSyncError || 'Захиалга үүсгэхийн тулд эхлээд сагсанд бараа нэмнэ үү')
                 return
               }
+              const phoneDigits = form.customer_phone.replace(/\D/g, '')
+              if (!form.customer_name.trim() || phoneDigits.length < 8) {
+                setError(!form.customer_name.trim() ? 'Нэрээ оруулна уу' : 'Утасны дугаараа зөв оруулна уу (8 оронтой) — манай ажилтан энэ дугаараар холбогдоно')
+                return
+              }
+              setError('')
               setStep(2)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             disabled={stepOneBlocked}
             style={{
@@ -883,7 +890,7 @@ function CheckoutInner() {
 
           {/* Summary */}
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
-            <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>📋 Захиалгын хураангуй</h3>
+            <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>Захиалгын хураангуй</h3>
             <div style={{ fontSize: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: 'var(--text2)' }}>Нэр:</span>
@@ -943,7 +950,7 @@ function CheckoutInner() {
           {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>{error}</div>}
 
           <div style={{ display: 'flex', gap: 12 }}>
-            <button onClick={() => setStep(1)} style={{
+            <button onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: 'smooth' }) }} style={{
               flex: 1, padding: '14px', background: 'var(--surface2)', color: 'var(--text)',
               border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
             }}>← Буцах</button>
