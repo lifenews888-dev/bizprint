@@ -83,10 +83,11 @@ const Crumbs = ({ items }: { items: Array<[string, string?]> }) => (
 /** Салбар, арга хэмжээний chip-үүд (Vistaprint «Shop by industry») */
 export function UseCaseChips({ current }: { current?: string }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    // Утсан дээр нэг мөрөнд хажуу тийш гүйлгэнэ (өмнө нь 10 том товч бүтэн дэлгэц дүүргэдэг байв)
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
       {USE_CASES.map((u) => (
         <Link key={u.slug} href={`/shop/for/${u.slug}`} aria-current={u.slug === current ? 'page' : undefined}
-          className={`rounded-full border px-4 py-2 text-[15px] transition-colors ${u.slug === current ? 'border-transparent text-white' : 'border-gray-300 text-gray-800 hover:border-gray-500'}`}
+          className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[14px] sm:px-4 sm:py-2 sm:text-[15px] transition-colors ${u.slug === current ? 'border-transparent text-white' : 'border-gray-300 text-gray-800 hover:border-gray-500'}`}
           style={u.slug === current ? { background: BLUE } : undefined}>
           {u.name}
         </Link>
