@@ -229,10 +229,10 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
-              {type.slug === 'letters' && !code ? (
+              {type.slug === 'letters' ? (
                 <>
-                  <SignBuilder type={type} onAdd={addMany} />
-                  <details className="mt-4 rounded-2xl border border-gray-200 p-4">
+                  <SignBuilder key={code} type={type} onAdd={addMany} initialCode={code || undefined} />
+                  <details className="mt-4 rounded-2xl border border-gray-200 p-4" open={!!code && getItem(code)?.unit === 'm2'}>
                     <summary className="cursor-pointer text-[16px] font-medium text-gray-900">Бусад хийц — нерж, хөнгөн цагаан, төмөр лист, PVC (м²-аар)</summary>
                     <div className="mt-4"><ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" /></div>
                   </details>

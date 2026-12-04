@@ -36,7 +36,7 @@ const SIDES: Array<[string, string]> = [['#1b1b1b', 'Хар'], ['#c9ccd1', 'Мө
 const FONTS: Array<[SignFont, string]> = [['roboto', 'Roboto — энгийн, тод'], ['montserrat', 'Montserrat — орчин үеийн'], ['oswald', 'Oswald — нарийн, өндөр']]
 const nameOf = (list: Array<[string, string]>, v: string) => list.find(([k]) => k === v)?.[1] || v
 
-export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd: (groups: Group[], note: string, files?: PrintFile[]) => void }) {
+export default function SignBuilder({ type, onAdd, initialCode }: { type: ProductType; initialCode?: string; onAdd: (groups: Group[], note: string, files?: PrintFile[]) => void }) {
   // Нэг үсгийн үнэтэй (ш) хувилбарууд — өндрөөр эрэмбэлсэн
   const sizes = useMemo(
     () => type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.unit === 'pcs' && !i.addon && heightOf(i) > 0).sort((a, b) => heightOf(a) - heightOf(b)),
@@ -44,7 +44,7 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
   )
   const areaItems = useMemo(() => type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.unit === 'm2' && !i.addon), [type.codes])
   const addonItems = useMemo(() => (type.addons || []).map((c) => getItem(c)).filter((i): i is Item => !!i), [type.addons])
-  const defCode = sizes.find((s) => heightOf(s) === 40)?.code || sizes[0]?.code || ''
+  const defCode = (initialCode && sizes.some((s) => s.code === initialCode) ? initialCode : sizes.find((s) => heightOf(s) === 40)?.code) || sizes[0]?.code || ''
 
   const [lines, setLines] = useState<SignLine[]>([{ text: '', code: defCode }])
   const [logo, setLogo] = useState({ on: false, code: areaItems[0]?.code || '', w: 60, h: 60 })
