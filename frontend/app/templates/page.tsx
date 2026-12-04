@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { API_URL } from '@/lib/api'
@@ -29,7 +29,11 @@ export default function TemplatesPage() {
   const router = useRouter()
   const [templates, setTemplates] = useState<Template[]>([])
   const [loading, setLoading] = useState(true)
-  const [category, setCategory] = useState('all')
+  // Бүтээгдэхүүний хуудаснаас ?cat=flyer гэж ирвэл тэр ангиллаар нээгдэнэ
+  // Бүтээгдэхүүний хуудаснаас ?cat=flyer гэж ирвэл тэр ангиллаар нээгдэнэ
+  const urlCat = useSyncExternalStore(() => () => {}, () => new URLSearchParams(window.location.search).get('cat') || '', () => '')
+  const [picked, setCategory] = useState<string | null>(null)
+  const category = picked ?? (CATEGORIES.some((x) => x.id === urlCat) ? urlCat : 'all')
   const [search, setSearch] = useState('')
 
   useEffect(() => {
@@ -105,9 +109,10 @@ export default function TemplatesPage() {
           <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}`}</style>
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 60, color: 'var(--text3)' }}>
-          <div style={{ fontSize: 48, marginBottom: 8 }}>📐</div>
-          <p>Загвар олдсонгүй</p>
+        <div style={{ textAlign: 'center', padding: '56px 20px', color: 'var(--text2)' }}>
+          <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', margin: 0 }}>Энэ төрлийн бэлэн загвар удахгүй нэмэгдэнэ</p>
+          <p style={{ fontSize: 14, margin: '8px 0 20px' }}>Одоохондоо файлаа илгээх эсвэл манай дизайнераар танд зориулж гаргуулах боломжтой. Энгийн эх бэлтгэл үнэгүй.</p>
+          <Link href="/shop" style={{ display: 'inline-block', padding: '12px 24px', borderRadius: 999, background: '#D9531F', color: '#fff', fontWeight: 600, fontSize: 14, textDecoration: 'none' }}>Бүтээгдэхүүн сонгох</Link>
         </div>
       ) : (
         /* Grid */

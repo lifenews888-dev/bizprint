@@ -8,7 +8,7 @@ export default function AdminTemplatesPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    apiFetch<any>('/templates?status=approved')
+    apiFetch<any>('/templates?status=approved&all=1')
       .then(data => { setTemplates(Array.isArray(data) ? data : []); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])

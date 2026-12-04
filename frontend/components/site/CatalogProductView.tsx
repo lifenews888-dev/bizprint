@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'lucide-react'
@@ -42,8 +42,8 @@ function priceRows(items: Item[]): Array<[string, string, string]> {
   return rows
 }
 
-const PATHS = (t: ProductType) => [
-  { icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ оруулна — эх бэлтгэлийг бид хийнэ.', href: t.slug === 'bizcard' ? '/business-cards' : `/templates?cat=${t.catSlug}`, cta: 'Загвар үзэх' },
+const PATHS = (t: ProductType, hasTemplates: boolean) => [
+  ...(hasTemplates ? [{ icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ оруулна — эх бэлтгэлийг бид хийнэ.', href: t.slug === 'bizcard' ? '/business-cards' : `/templates?cat=${t.catSlug}`, cta: 'Загвар үзэх' }] : []),
   { icon: FileUp, title: 'Өөрийн файлаар', text: 'PDF, AI, CDR, PSD файлаа захиалахдаа шууд хуулна. Бид хэвлэхийн өмнө шалгана.', href: '#artwork', cta: 'Файлаа оруулах' },
   { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна. Энгийн эх бэлтгэл үнэгүй.', href: '#artwork', cta: 'Загвар гаргуулах' },
 ]
@@ -58,6 +58,17 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   )
   const { addToCart } = useStore()
   const [artwork, setArtwork] = useState<Artwork>(EMPTY_ARTWORK)
+  // «Бэлэн загвараас» зөвхөн тухайн төрлийн идэвхтэй загвар байвал (жишээ/нуусан загвар үйлчлүүлэгчид харагдахгүй)
+  const isBizcard = type.slug === 'bizcard' || type.catSlug === 'business-card'
+  const [hasTemplates, setHasTemplates] = useState(isBizcard)
+  useEffect(() => {
+    if (isBizcard || !type.catSlug) return
+    let live = true
+    apiFetch<unknown[]>(`/templates?category=${encodeURIComponent(type.catSlug)}`, { auth: false })
+      .then((d) => { if (live) setHasTemplates(Array.isArray(d) && d.length > 0) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [isBizcard, type.catSlug])
   const [uploading, setUploading] = useState(false)
   const [artErr, setArtErr] = useState('')
   const fp = typeFromPrice(type)
@@ -189,7 +200,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                 onChange={(a) => { setArtwork(a); setArtErr('') }}
                 onUploading={setUploading}
                 productName={type.name}
-                templatesHref={type.slug === 'bizcard' || type.catSlug === 'business-card' ? '/business-cards' : `/templates?cat=${type.catSlug}`}
+                templatesHref={isBizcard ? '/business-cards' : hasTemplates ? `/templates?cat=${type.catSlug}` : undefined}
               />
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
@@ -206,8 +217,8 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
       <section className="border-t border-gray-200 bg-gray-50">
         <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
           <h2 className="text-[30px] font-normal text-gray-900">Хэрхэн захиалах вэ?</h2>
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
-            {PATHS(type).map((p) => (
+          <div className={`mt-5 grid gap-4 ${hasTemplates ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+            {PATHS(type, hasTemplates).map((p) => (
               <Link key={p.title} href={p.href} className="group flex flex-col rounded-xl border border-gray-200 bg-white p-5 transition-shadow hover:shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
                 <p.icon className="h-7 w-7" style={{ color: BLUE }} />
                 <span className="mt-3 text-[19px] font-medium text-gray-900">{p.title}</span>

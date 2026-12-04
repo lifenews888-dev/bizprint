@@ -13,8 +13,10 @@ export class TemplatesService {
     private purchaseRepo: Repository<TemplatePurchase>,
   ) {}
 
-  async findAll(query: any = {}) {
+  async findAll(query: any = {}, includeHidden = false) {
     const where: any = {}
+    // Нуусан загвар зөвхөн админд (нийтийн жагсаалт, бүтээгдэхүүний «Загвар үзэх» харахгүй)
+    if (!includeHidden) where.is_active = true
     if (query.category) where.category = query.category
     if (query.status) where.status = query.status
     else where.status = 'approved'

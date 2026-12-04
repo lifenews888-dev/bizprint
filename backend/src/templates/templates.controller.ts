@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Request, ForbiddenException } from '@nestjs/common';
+import { AdminGuard } from '../admin/admin.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { TemplatesService } from './templates.service';
 import { AiLayoutService, LayoutInput } from './ai-layout.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -17,18 +19,20 @@ export class TemplatesController {
   }
 
   @Get()
-  findAll(@Query() query: any) {
-    return this.service.findAll(query)
+  @UseGuards(OptionalJwtAuthGuard)
+  findAll(@Query() query: any, @Request() req: any) {
+    const admin = ['admin', 'superadmin'].includes(req?.user?.role)
+    return this.service.findAll(query, admin && (query?.all === '1' || query?.all === 'true'))
   }
 
   @Get('seed')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   seed() {
     return this.service.seed()
   }
 
   @Get('pending')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   findPending() {
     return this.service.findPending()
   }
@@ -65,8 +69,11 @@ export class TemplatesController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  create(@Body() body: any) {
-    return this.service.create(body)
+  create(@Body() body: any, @Request() req: any) {
+    if (['admin', 'superadmin'].includes(req?.user?.role)) return this.service.create(body)
+    // Дизайнер илгээсэн загвар админ батлах хүртэл «хүлээгдэж буй», өөрийнх нь нэр дээр
+    const { status, is_active, sales_count, use_count, ...safe } = body || {}
+    return this.service.create({ ...safe, status: 'pending', designer_id: req.user.id })
   }
 
   @Post(':id/purchase')
@@ -77,18 +84,23 @@ export class TemplatesController {
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(id, body)
+  async update(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    // Админ бүгдийг; дизайнер зөвхөн өөрийн загварын агуулгыг (төлөв, харагдах байдлыг биш)
+    if (['admin', 'superadmin'].includes(req?.user?.role)) return this.service.update(id, body)
+    const t: any = await this.service.findOne(id)
+    if (!t || String(t.designer_id) !== String(req?.user?.id)) throw new ForbiddenException('Зөвхөн өөрийн загварыг засна')
+    const { status, is_active, designer_id, sales_count, use_count, sort_order, ...safe } = body || {}
+    return this.service.update(id, safe)
   }
 
   @Patch(':id/approve')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   approve(@Param('id') id: string) {
     return this.service.approve(id)
   }
 
   @Patch(':id/reject')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   reject(@Param('id') id: string) {
     return this.service.reject(id)
   }
@@ -99,7 +111,7 @@ export class TemplatesController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   remove(@Param('id') id: string) {
     return this.service.remove(id)
   }
