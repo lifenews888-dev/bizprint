@@ -92,16 +92,16 @@ function CheckoutPayContent() {
   if (paid) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div style={{ textAlign: 'center', maxWidth: 360 }}>
-        <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'rgba(16,185,129,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 40 }}>✅</div>
+        <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'rgba(16,185,129,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 40 }}><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></div>
         <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>Төлбөр амжилттай!</h1>
         <p style={{ color: 'var(--text3)', fontSize: 14, marginBottom: 24 }}>Захиалга #{orderId.slice(0, 8).toUpperCase()} баталгаажлаа</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
           <button onClick={() => router.push('/track?order=' + orderId)}
-            style={{ padding: '10px 20px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ padding: '10px 20px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             Захиалга хянах
           </button>
           <button onClick={() => router.push('/')}
-            style={{ padding: '10px 20px', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', borderRadius: 12, fontSize: 13, cursor: 'pointer' }}>
+            style={{ padding: '10px 20px', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', borderRadius: 999, fontSize: 13, cursor: 'pointer' }}>
             Нүүр хуудас
           </button>
         </div>
@@ -115,9 +115,9 @@ function CheckoutPayContent() {
         <h1 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)', textAlign: 'center', marginBottom: 4 }}>Төлбөр төлөх</h1>
         <p style={{ color: 'var(--text3)', fontSize: 13, textAlign: 'center', marginBottom: 24 }}>{description}</p>
 
-        <div style={{ background: 'rgba(255,107,0,0.06)', border: '1px solid rgba(255,107,0,0.2)', borderRadius: 16, padding: 20, textAlign: 'center', marginBottom: 20 }}>
+        <div style={{ background: 'rgba(11,87,208,0.06)', border: '1px solid rgba(11,87,208,0.2)', borderRadius: 16, padding: 20, textAlign: 'center', marginBottom: 20 }}>
           <p style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Нийт дүн</p>
-          <p style={{ fontSize: 36, fontWeight: 800, color: '#FF6B00' }}>{amount.toLocaleString()}₮</p>
+          <p style={{ fontSize: 36, fontWeight: 800, color: '#0B57D0' }}>{amount.toLocaleString()}₮</p>
           <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>Захиалга #{orderId.slice(0, 8).toUpperCase()}</p>
         </div>
 
@@ -130,7 +130,7 @@ function CheckoutPayContent() {
 
         {loading && (
           <div style={{ textAlign: 'center', padding: '32px 0' }}>
-            <div style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: '#FF6B00', borderRadius: '50%', margin: '0 auto 12px', animation: 'spin 1s linear infinite' }} />
+            <div style={{ width: 40, height: 40, border: '3px solid var(--border)', borderTopColor: '#0B57D0', borderRadius: '50%', margin: '0 auto 12px', animation: 'spin 1s linear infinite' }} />
             <p style={{ color: 'var(--text3)', fontSize: 13 }}>Төлбөрийн холбоос үүсгэж байна...</p>
             <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
           </div>
@@ -139,7 +139,7 @@ function CheckoutPayContent() {
         {invoice && !loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <a href={invoice.followUpLink}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', padding: '16px 0', background: '#FF6B00', color: '#fff', fontWeight: 700, borderRadius: 12, fontSize: 16, textDecoration: 'none' }}>
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%', padding: '16px 0', background: '#0B57D0', color: '#fff', fontWeight: 700, borderRadius: 999, fontSize: 16, textDecoration: 'none' }}>
               Төлбөр төлөх →
             </a>
 
@@ -150,7 +150,7 @@ function CheckoutPayContent() {
             </div>
 
             <button onClick={checkPayment} disabled={checking}
-              style={{ width: '100%', padding: '12px 0', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', borderRadius: 12, fontSize: 13, cursor: 'pointer', opacity: checking ? 0.5 : 1 }}>
+              style={{ width: '100%', padding: '12px 0', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', borderRadius: 999, fontSize: 13, cursor: 'pointer', opacity: checking ? 0.5 : 1 }}>
               {checking ? 'Шалгаж байна...' : '✓ Төлбөр шалгах'}
             </button>
 
@@ -168,7 +168,7 @@ function CheckoutPayContent() {
 
 export default function CheckoutPayPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#FF6B00', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#0B57D0', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>}>
       <CheckoutPayContent />
     </Suspense>
   )

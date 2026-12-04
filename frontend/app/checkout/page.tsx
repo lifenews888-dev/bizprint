@@ -4,24 +4,26 @@ import ArtworkForm from '@/components/site/ArtworkForm'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
+import CheckoutSteps from '@/components/site/CheckoutSteps'
 import { useStore } from '@/lib/store'
 import { getCartPricingAudit, getCartPricingAuditSummaryMessage, summarizeCartPricingAudit } from '@/lib/cart-pricing-audit'
 import { CLIENT_PRICING_SNAPSHOT_VERSION, PRICING_CONTRACT_VERSION } from '@/lib/pricing/snapshot'
 
-const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
+const FONT = 'inherit' 
 const fmt = (n: number) => new Intl.NumberFormat('mn-MN').format(Math.round(n)) + '₮'
 
 const inp: React.CSSProperties = {
-  width: '100%', padding: '12px 16px', border: '1px solid var(--border)',
-  borderRadius: 10, background: 'var(--surface2)', color: 'var(--text)',
-  fontSize: 14, boxSizing: 'border-box', fontFamily: FONT, outline: 'none',
+  width: '100%', padding: '13px 14px', border: '1px solid #D1D5DB',
+  borderRadius: 12, background: '#fff', color: 'var(--text)',
+  // 16px — iPhone дээр талбар дарахад хуудас томордоггүй
+  fontSize: 16, boxSizing: 'border-box', fontFamily: FONT, outline: 'none',
 }
 
 const PAYMENT_METHODS = [
-  { value: 'bonum', label: '💳 Онлайн төлбөр', desc: 'QPay, банкны апп, Visa/Mastercard — шууд баталгаажна' },
-  { value: 'bank', label: '🏦 Банк шилжүүлэг', desc: 'ХХБ дансаар шилжүүлэх' },
+  { value: 'bonum', label: 'Онлайн төлбөр', desc: 'QPay, банкны апп, Visa/Mastercard — шууд баталгаажна' },
+  { value: 'bank', label: 'Банк шилжүүлэг', desc: 'ХХБ дансаар шилжүүлэх' },
   { value: 'invoice', label: '📄 Нэхэмжлэх (Invoice)', desc: 'Байгууллагын нэр дээр нэхэмжлэх' },
-  { value: 'cash', label: '💵 Бэлэн мөнгө', desc: 'Захиалгаа авахдаа эсвэл хүргэлтээр төлнө — манай ажилтан утсаар баталгаажуулна' },
+  { value: 'cash', label: 'Бэлэн мөнгө', desc: 'Захиалгаа авахдаа эсвэл хүргэлтээр төлнө — манай ажилтан утсаар баталгаажуулна' },
 ]
 
 type CheckoutCartItem = {
@@ -457,7 +459,7 @@ function CheckoutInner() {
     return (
       <div style={{ maxWidth: 560, margin: '80px auto', padding: '0 24px', textAlign: 'center', fontFamily: FONT }}>
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 40 }}>
-          <div style={{ fontSize: 64, marginBottom: 20 }}>✅</div>
+          <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></div>
           <h2 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
             {isDigitalPurchase ? 'Амжилттай идэвхжлээ!' : 'Төлбөр амжилттай!'}
           </h2>
@@ -473,12 +475,12 @@ function CheckoutInner() {
           )}
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => router.push(isDigitalPurchase ? '/dashboard/customer/subscription' : '/dashboard/orders')} style={{
-              flex: 1, padding: '14px', background: '#FF6B00', color: '#fff', border: 'none',
-              borderRadius: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer',
-            }}>{isDigitalPurchase ? '💎 Эрх & Багц' : '📦 Захиалга харах'}</button>
+              flex: 1, padding: '14px', background: '#0B57D0', color: '#fff', border: 'none',
+              borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer',
+            }}>{isDigitalPurchase ? 'Эрх & Багц' : 'Захиалга харах'}</button>
             <button onClick={() => router.push('/')} style={{
               flex: 1, padding: '14px', background: 'var(--surface2)', color: 'var(--text)',
-              border: '1px solid var(--border)', borderRadius: 12, fontWeight: 600, fontSize: 14, cursor: 'pointer',
+              border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
             }}>🏠 Нүүр хуудас</button>
           </div>
         </div>
@@ -492,7 +494,7 @@ function CheckoutInner() {
       <div style={{ maxWidth: 560, margin: '60px auto', padding: '0 24px', fontFamily: FONT }}>
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 32 }}>
           <div style={{ textAlign: 'center', marginBottom: 24 }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg></div>
             <h2 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>Захиалга үүслээ!</h2>
             <p style={{ color: 'var(--text2)', fontSize: 14, margin: 0 }}>
               Дугаар: <strong>#{(order.id || '').slice(-8).toUpperCase()}</strong>
@@ -500,7 +502,7 @@ function CheckoutInner() {
           </div>
 
           {order.total_price && (
-            <div style={{ textAlign: 'center', fontSize: 32, fontWeight: 800, color: '#FF6B00', marginBottom: 24 }}>
+            <div style={{ textAlign: 'center', fontSize: 32, fontWeight: 800, color: '#0B57D0', marginBottom: 24 }}>
               {fmt(order.total_price)}
             </div>
           )}
@@ -508,7 +510,7 @@ function CheckoutInner() {
           {/* Bank transfer details */}
           {payMethod === 'bank' && paymentData && (
             <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 14, padding: 20, marginBottom: 20 }}>
-              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 14px', color: '#1E40AF' }}>🏦 Банк шилжүүлгийн мэдээлэл</p>
+              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 14px', color: '#1E40AF' }}>Банк шилжүүлгийн мэдээлэл</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#3B82F6' }}>Банк:</span>
@@ -536,7 +538,7 @@ function CheckoutInner() {
                 </div>
               </div>
               <p style={{ fontSize: 12, color: '#3B82F6', marginTop: 12, marginBottom: 0 }}>
-                ⚠️ Гүйлгээний утга дээр дээрх кодыг заавал бичнэ үү!
+                Гүйлгээний утга дээр дээрх кодыг заавал бичнэ үү!
               </p>
             </div>
           )}
@@ -557,7 +559,7 @@ function CheckoutInner() {
           {/* Cash — хэрэглэгч өөрөө баталгаажуулахгүй: ажилтан холбогдож захиалга, төлбөрийг баталгаажуулна */}
           {payMethod === 'cash' && (
             <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 14, padding: 20, marginBottom: 20 }}>
-              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#92400E' }}>💵 Бэлэн төлбөр — баталгаажуулалт хүлээгдэж байна</p>
+              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#92400E' }}>Бэлэн төлбөр — баталгаажуулалт хүлээгдэж байна</p>
               <ol style={{ fontSize: 13, color: '#92400E', margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
                 <li>Манай ажилтан ажлын цагаар {form.customer_phone ? <b>{form.customer_phone}</b> : 'таны утас'} руу холбогдож захиалга, файлыг тань тодруулна.</li>
                 <li>Баталгаажсаны дараа хэвлэлд орно.</li>
@@ -576,7 +578,7 @@ function CheckoutInner() {
               marginBottom: 20,
             }}>
               {paymentStatus === 'paid' ? (
-                <span style={{ fontSize: 14, color: '#166534', fontWeight: 600 }}>✅ Төлбөр баталгаажсан</span>
+                <span style={{ fontSize: 14, color: '#166534', fontWeight: 600 }}>Төлбөр баталгаажсан</span>
               ) : (
                 <>
                   <div style={{ width: 16, height: 16, border: '2px solid #F59E0B', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
@@ -588,12 +590,12 @@ function CheckoutInner() {
 
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => router.push('/dashboard/orders')} style={{
-              flex: 1, padding: '14px', background: '#FF6B00', color: '#fff', border: 'none',
-              borderRadius: 12, fontWeight: 700, fontSize: 14, cursor: 'pointer',
-            }}>📦 Захиалга харах</button>
+              flex: 1, padding: '14px', background: '#0B57D0', color: '#fff', border: 'none',
+              borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer',
+            }}>Захиалга харах</button>
             <button onClick={() => router.push('/')} style={{
               flex: 1, padding: '14px', background: 'var(--surface2)', color: 'var(--text)',
-              border: '1px solid var(--border)', borderRadius: 12, fontWeight: 600, fontSize: 14, cursor: 'pointer',
+              border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
             }}>🏠 Нүүр хуудас</button>
           </div>
         </div>
@@ -604,32 +606,17 @@ function CheckoutInner() {
   }
 
   return (
-    <div style={{ maxWidth: 700, margin: '0 auto', padding: '40px 24px', fontFamily: FONT }}>
+    <div style={{ maxWidth: 700, margin: '0 auto', padding: '20px 16px 56px', fontFamily: FONT }}>
       {/* Header */}
       <div style={{ marginBottom: 32 }}>
-        <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: 'var(--text2)', fontSize: 14, cursor: 'pointer', marginBottom: 16, padding: 0 }}>
+        <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: '#0B57D0', fontSize: 15, cursor: 'pointer', marginBottom: 12, padding: 0 }}>
           ← Буцах
         </button>
-        <h1 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 8px' }}>
-          {isDigitalPurchase ? '💎 Дижитал үйлчилгээ авах' : '🛍️ Захиалга өгөх'}
+        <h1 style={{ fontSize: 26, fontWeight: 600, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
+          {isDigitalPurchase ? 'Дижитал үйлчилгээ авах' : 'Захиалга өгөх'}
         </h1>
 
-        {/* Steps */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {['Мэдээлэл', 'Төлбөр', 'Баталгаажуулах'].map((s, i) => (
-            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{
-                width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: step > i + 1 ? '#059669' : step === i + 1 ? '#FF6B00' : 'var(--border)',
-                color: step >= i + 1 ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 700,
-              }}>
-                {step > i + 1 ? '✓' : i + 1}
-              </div>
-              <span style={{ fontSize: 13, color: step === i + 1 ? '#FF6B00' : 'var(--text2)', fontWeight: step === i + 1 ? 700 : 400 }}>{s}</span>
-              {i < 2 && <span style={{ color: 'var(--border)' }}>→</span>}
-            </div>
-          ))}
-        </div>
+        {!isDigitalPurchase && <CheckoutSteps current={step === 1 ? 1 : 2} />}
       </div>
 
       {/* Step 1 — Customer Info */}
@@ -637,22 +624,22 @@ function CheckoutInner() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {showStepOneForm && (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
-            <h3 style={{ margin: '0 0 20px', fontSize: 16, fontWeight: 700 }}>👤 Хэрэглэгчийн мэдээлэл</h3>
+            <h3 style={{ margin: '0 0 20px', fontSize: 16, fontWeight: 700 }}>Хэрэглэгчийн мэдээлэл</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 6 }}>НЭР *</label>
-                <input style={inp} placeholder="Овог нэр" value={form.customer_name} onChange={e => set('customer_name', e.target.value)} />
+                <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Нэр *</label>
+                <input style={inp} autoComplete="name" placeholder="Овог нэр" value={form.customer_name} onChange={e => set('customer_name', e.target.value)} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 6 }}>УТАС *</label>
-                <input style={inp} placeholder="9999-9999" value={form.customer_phone} onChange={e => set('customer_phone', e.target.value)} />
+                <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Утасны дугаар *</label>
+                <input style={inp} type="tel" inputMode="tel" autoComplete="tel" placeholder="9999 9999" value={form.customer_phone} onChange={e => set('customer_phone', e.target.value)} />
               </div>
               <div style={{ gridColumn: '1/-1' }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 6 }}>ИМЭЙЛ</label>
-                <input style={inp} placeholder="email@example.com" value={form.customer_email} onChange={e => set('customer_email', e.target.value)} />
+                <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Имэйл</label>
+                <input style={inp} type="email" inputMode="email" autoComplete="email" placeholder="email@example.com" value={form.customer_email} onChange={e => set('customer_email', e.target.value)} />
               </div>
               <div style={{ gridColumn: '1/-1' }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 6 }}>ХҮРГЭЛТИЙН ХАЯГ</label>
+                <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Хүргэлтийн хаяг</label>
                 <input style={inp} placeholder="Дүүрэг, Хороо, Байр, Орц..." value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} />
               </div>
             </div>
@@ -676,9 +663,9 @@ function CheckoutInner() {
           )}
 
           {isDigitalPurchase && digitalInfo && (
-            <div style={{ background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 16, padding: 24 }}>
+            <div style={{ background: '#EEF4FF', border: '1px solid #BFD3F7', borderRadius: 16, padding: 24 }}>
               <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>
-                {digitalInfo.type === 'subscription' ? '💎 Багц' : digitalInfo.type === 'addon' ? '🧩 Нэмэлт эрх' : '📦 Дижитал бүтээгдэхүүн'}
+                {digitalInfo.type === 'subscription' ? 'Багц' : digitalInfo.type === 'addon' ? 'Нэмэлт эрх' : 'Дижитал бүтээгдэхүүн'}
               </h3>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
@@ -689,12 +676,12 @@ function CheckoutInner() {
                     {digitalInfo.plan?.description || digitalInfo.addon?.description || digitalInfo.product?.description}
                   </div>
                   {digitalInfo.type === 'subscription' && (
-                    <div style={{ fontSize: 12, color: '#FF6B00', marginTop: 4, fontWeight: 600 }}>
+                    <div style={{ fontSize: 12, color: '#0B57D0', marginTop: 4, fontWeight: 600 }}>
                       {billingCycle === 'yearly' ? 'Жилийн төлбөр' : 'Сарын төлбөр'}
                     </div>
                   )}
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#FF6B00' }}>
+                <div style={{ fontSize: 24, fontWeight: 800, color: '#0B57D0' }}>
                   {digitalInfo.price === 0 ? 'Үнэгүй' : fmt(digitalInfo.price)}
                 </div>
               </div>
@@ -711,7 +698,7 @@ function CheckoutInner() {
               </div>
             ) : hasCartItems ? (
               <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
-                <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>🛒 Сагсны бараа ({cartItemCount} ш)</h3>
+                <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>Сагсны бараа ({cartItemCount} ш)</h3>
                 {false && cartPricingAuditMessage && (
                   <div style={{
                     marginBottom: 12,
@@ -767,7 +754,7 @@ function CheckoutInner() {
                           <span style={{ opacity: 0.75, fontWeight: 600 }}>{audit.detail}</span>
                         </div>
                       </div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#FF6B00', whiteSpace: 'nowrap' }}>{fmt(item.price * item.qty)}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0B57D0', whiteSpace: 'nowrap' }}>{fmt(item.price * item.qty)}</div>
                     </div>
                     )
                   })}
@@ -782,10 +769,10 @@ function CheckoutInner() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 16 }}>
                   <span style={{ fontWeight: 700 }}>Нийт дүн:</span>
-                  <span style={{ fontWeight: 800, color: '#FF6B00', fontSize: 20 }}>{fmt(cartTotal)}</span>
+                  <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 20 }}>{fmt(cartTotal)}</span>
                 </div>
                 <div style={{ marginTop: 12 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 6 }}>НЭМЭЛТ ТАЙЛБАР</label>
+                  <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Нэмэлт тайлбар</label>
                   <input style={inp} placeholder="Нэмэлт тайлбар..." value={form.notes} onChange={e => set('notes', e.target.value)} />
                 </div>
               </div>
@@ -797,14 +784,14 @@ function CheckoutInner() {
                 </p>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   <button onClick={() => router.push('/shop')} style={{
-                    padding: '11px 18px', background: '#FF6B00', color: '#fff', border: 'none',
-                    borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: FONT,
+                    padding: '11px 18px', background: '#0B57D0', color: '#fff', border: 'none',
+                    borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: FONT,
                   }}>
                     Дэлгүүр үзэх
                   </button>
                   <button onClick={() => router.push('/quote')} style={{
                     padding: '11px 18px', background: 'var(--surface2)', color: 'var(--text)',
-                    border: '1px solid var(--border)', borderRadius: 10, fontWeight: 600,
+                    border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600,
                     fontSize: 14, cursor: 'pointer', fontFamily: FONT,
                   }}>
                     Үнийн санал авах
@@ -814,22 +801,22 @@ function CheckoutInner() {
             )
           )}
 
-          {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>⚠️ {error}</div>}
+          {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>{error}</div>}
 
           {showStepOneForm && regularCheckoutRequiresLogin && (
-            <div style={{ background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 16, padding: 20 }}>
+            <div style={{ background: '#EEF4FF', border: '1px solid #BFD3F7', borderRadius: 16, padding: 20 }}>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Захиалга өгөхийн тулд нэвтэрнэ үү</div>
               <p style={{ fontSize: 14, color: 'var(--text2)', lineHeight: 1.6, margin: '0 0 14px' }}>
                 Таны сагс хадгалагдсан. Нэвтэрсний (эсвэл 1 минутад бүртгүүлсний) дараа энэ хуудас руу автоматаар буцаж ирээд төлбөрөө төлнө.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <button onClick={() => router.push('/login?next=' + encodeURIComponent('/checkout'))} style={{
-                  padding: '14px 10px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 12,
+                  padding: '14px 10px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 12,
                   fontWeight: 700, fontSize: 15, cursor: 'pointer',
                 }}>Нэвтрэх</button>
                 <button onClick={() => router.push('/register?next=' + encodeURIComponent('/checkout'))} style={{
                   padding: '14px 10px', background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)',
-                  borderRadius: 12, fontWeight: 700, fontSize: 15, cursor: 'pointer',
+                  borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: 'pointer',
                 }}>Бүртгүүлэх</button>
               </div>
               <a href="tel:72000444" style={{ display: 'block', textAlign: 'center', marginTop: 12, fontSize: 13, color: 'var(--text2)' }}>
@@ -855,8 +842,8 @@ function CheckoutInner() {
             }}
             disabled={stepOneBlocked}
             style={{
-            padding: '16px', background: stepOneBlocked ? '#ccc' : '#FF6B00', color: '#fff', border: 'none',
-            borderRadius: 12, fontWeight: 700, fontSize: 16, cursor: stepOneBlocked ? 'not-allowed' : 'pointer',
+            padding: '16px', background: stepOneBlocked ? '#ccc' : '#0B57D0', color: '#fff', border: 'none',
+            borderRadius: 999, fontWeight: 700, fontSize: 16, cursor: stepOneBlocked ? 'not-allowed' : 'pointer',
           }}>
             Үргэлжлүүлэх →
           </button>
@@ -869,20 +856,20 @@ function CheckoutInner() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {!isDigitalPurchase && (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
-            <h3 style={{ margin: '0 0 20px', fontSize: 16, fontWeight: 700 }}>💳 Төлбөрийн арга</h3>
+            <h3 style={{ margin: '0 0 20px', fontSize: 16, fontWeight: 700 }}>Төлбөрийн арга</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {PAYMENT_METHODS.map(m => (
                 <div key={m.value} onClick={() => setPayMethod(m.value)} style={{
-                  border: `2px solid ${payMethod === m.value ? '#FF6B00' : 'var(--border)'}`,
+                  border: `2px solid ${payMethod === m.value ? '#0B57D0' : 'var(--border)'}`,
                   borderRadius: 12, padding: '16px 20px', cursor: 'pointer',
-                  background: payMethod === m.value ? '#FFF7ED' : 'var(--surface2)',
+                  background: payMethod === m.value ? '#EEF4FF' : 'var(--surface2)',
                   display: 'flex', alignItems: 'center', gap: 16,
                 }}>
                   <div style={{
-                    width: 20, height: 20, borderRadius: '50%', border: `2px solid ${payMethod === m.value ? '#FF6B00' : 'var(--border2)'}`,
+                    width: 20, height: 20, borderRadius: '50%', border: `2px solid ${payMethod === m.value ? '#0B57D0' : 'var(--border2)'}`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                   }}>
-                    {payMethod === m.value && <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#FF6B00' }} />}
+                    {payMethod === m.value && <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#0B57D0' }} />}
                   </div>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 15 }}>{m.label}</div>
@@ -914,7 +901,7 @@ function CheckoutInner() {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
                     <span style={{ fontWeight: 700 }}>Нийт:</span>
-                    <span style={{ fontWeight: 800, color: '#FF6B00', fontSize: 18 }}>{digitalInfo.price === 0 ? 'Үнэгүй' : fmt(digitalInfo.price)}</span>
+                    <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 18 }}>{digitalInfo.price === 0 ? 'Үнэгүй' : fmt(digitalInfo.price)}</span>
                   </div>
                 </>
               ) : (
@@ -935,7 +922,7 @@ function CheckoutInner() {
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
                         <span style={{ fontWeight: 700 }}>Нийт:</span>
-                        <span style={{ fontWeight: 800, color: '#FF6B00', fontSize: 18 }}>{fmt(cartTotal)}</span>
+                        <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 18 }}>{fmt(cartTotal)}</span>
                       </div>
                     </>
                   ) : form.product_name ? (
@@ -948,23 +935,23 @@ function CheckoutInner() {
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: 'var(--text2)' }}>Төлбөр:</span>
-                <span style={{ fontWeight: 600 }}>{isDigitalPurchase ? '💳 Дижитал' : PAYMENT_METHODS.find(m => m.value === payMethod)?.label}</span>
+                <span style={{ fontWeight: 600 }}>{isDigitalPurchase ? 'Дижитал' : PAYMENT_METHODS.find(m => m.value === payMethod)?.label}</span>
               </div>
             </div>
           </div>
 
-          {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>⚠️ {error}</div>}
+          {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>{error}</div>}
 
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => setStep(1)} style={{
               flex: 1, padding: '14px', background: 'var(--surface2)', color: 'var(--text)',
-              border: '1px solid var(--border)', borderRadius: 12, fontWeight: 600, fontSize: 14, cursor: 'pointer',
+              border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
             }}>← Буцах</button>
             <button onClick={submitOrder} disabled={saving} style={{
-              flex: 2, padding: '14px', background: saving ? '#ccc' : '#FF6B00', color: '#fff',
-              border: 'none', borderRadius: 12, fontWeight: 700, fontSize: 16, cursor: saving ? 'default' : 'pointer',
+              flex: 2, padding: '14px', background: saving ? '#ccc' : '#0B57D0', color: '#fff',
+              border: 'none', borderRadius: 999, fontWeight: 700, fontSize: 16, cursor: saving ? 'default' : 'pointer',
             }}>
-              {saving ? '⏳ Илгээж байна...' : isDigitalPurchase ? '✅ Идэвхжүүлэх' : '✅ Захиалга баталгаажуулах'}
+              {saving ? 'Илгээж байна...' : isDigitalPurchase ? 'Идэвхжүүлэх' : 'Захиалга баталгаажуулах'}
             </button>
           </div>
         </div>

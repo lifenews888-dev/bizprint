@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { HeroShader, ORANGE, SafeBoundary, Lines } from './primitives'
+import { HeroShader, SafeBoundary, Lines } from './primitives'
+import { BLUE } from './blue'
 import { brand } from './content'
 
 /** Нэвтрэх / бүртгүүлэх хуудсын зүүн тал — нүүр хуудасны hero-тэй ижил хэв маяг */
@@ -16,7 +17,7 @@ export default function AuthBrandPanel({
     <div className="hide-mobile relative flex flex-[0_0_52%] flex-col justify-between overflow-hidden bg-[#EFEFEF] p-12">
       <div className="pointer-events-none absolute inset-0">
         <SafeBoundary>
-          <HeroShader color={ORANGE} />
+          <HeroShader color={BLUE} />
         </SafeBoundary>
       </div>
       <div className="relative z-10">
