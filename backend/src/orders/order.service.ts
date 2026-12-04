@@ -64,6 +64,13 @@ const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.CANCELLED]:             [], // terminal
 };
 
+/** Хуваарилалтын бүлэггүй (хуучин factory_id) захиалгын төлвийг үйлдвэрийн ажлын төлөв рүү буулгана */
+function legacyGroupStatus(orderStatus: string): string {
+  if (['in_production'].includes(orderStatus)) return 'in_production';
+  if (['finishing', 'partially_dispatched', 'dispatched', 'delivered', 'completed'].includes(orderStatus)) return 'ready';
+  return 'pending';
+}
+
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -474,6 +481,14 @@ export class OrdersService {
       .where('v.user_id = :uid', { uid: vendorUserId })
       .getRawOne();
     const vendorId = vendorRow?.id || vendorUserId;
+    const vendor = await this.ordersRepo.manager
+      .createQueryBuilder()
+      .select('v.commission_rate', 'rate')
+      .from('vendors', 'v')
+      .where('v.id = :id', { id: vendorId })
+      .getRawOne()
+      .catch(() => null);
+    const rate = vendor?.rate != null ? Number(vendor.rate) : 15;
     // Үйлдвэрт оноосон захиалга: хуучин factory_id + түнш хуваарилалтын бүлгүүд (нэг захиалга олон үйлдвэрт хуваагдаж болно)
     const groups = await this.vendorGroupRepo.find({ where: { vendor_id: vendorId } });
     const groupByOrder = new Map(groups.map((g) => [g.order_id, g]));
@@ -482,16 +497,37 @@ export class OrdersService {
       relations: ['items'],
       order: { created_at: 'DESC' },
     });
-    return orders.map((o) => {
+    // Үйлдвэрт зөвхөн ажилд хэрэгтэйг өгнө: үйлчлүүлэгчийн холбоо барих мэдээлэл, төлбөр,
+    // үйлчлүүлэгчийн төлсөн үнэ гарахгүй. Үйлдвэрийн орлого = хэсгийн дүн − BizPrint-ийн шимтгэл.
+    return orders.map((o: any) => {
       const g = groupByOrder.get(o.id);
-      // Олон үйлдвэрт хуваагдсан бол зөвхөн өөрийн мөрүүдийг харна
       const items = g ? (o.items || []).filter((i: any) => i.vendor_group_id === g.id) : o.items || [];
+      const gross = g ? Number(g.subtotal) || 0 : Number(o.total_price) || 0;
       return {
-        ...o,
-        items,
-        // Хуваагдсан захиалгад үйлдвэр зөвхөн өөрийн хэсгийн дүнг харна
-        ...(g ? { total_price: Number(g.subtotal) || 0 } : {}),
-        vendor_group: g ? { id: g.id, status: g.status, subtotal: Number(g.subtotal) || 0, assigned_at: g.assigned_at } : null,
+        id: o.id,
+        code: String(o.id).slice(0, 8).toUpperCase(),
+        created_at: o.created_at,
+        deadline: o.deadline || null,
+        priority: o.priority || 'normal',
+        order_status: o.status,
+        notes: o.notes || null,
+        product_name: o.product_name || null,
+        quantity: o.quantity || null,
+        file_url: o.file_url || null,
+        status: g ? g.status : legacyGroupStatus(o.status),
+        group_id: g ? g.id : null,
+        assigned_at: g?.assigned_at || null,
+        earnings: Math.round(gross * (1 - rate / 100)),
+        items: items.map((i: any) => ({
+          id: i.id,
+          quantity: i.quantity,
+          name: i.specs?.product_name || i.specs?.name || o.product_name || 'Бүтээгдэхүүн',
+          description: i.specs?.description || null,
+          type: i.specs?.catalog?.type || null,
+          artwork: i.specs?.artwork
+            ? { mode: i.specs.artwork.mode || null, note: i.specs.artwork.note || null, files: (i.specs.artwork.files || []).map((f: any) => ({ url: f?.url, name: f?.name || f?.original_name || null })).filter((f: any) => f.url) }
+            : null,
+        })),
       };
     });
   }

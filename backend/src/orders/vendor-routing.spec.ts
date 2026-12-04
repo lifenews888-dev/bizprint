@@ -17,7 +17,7 @@ function setup(opts: { lines: any[]; routing: any; vendors: any[]; groups?: numb
   }
   const mail = { sendVendorOrderAssigned: jest.fn().mockResolvedValue(undefined) }
   const bus = { on: jest.fn() }
-  const svc = new VendorRoutingService(orders as any, items as any, groups as any, mail as any, bus as any)
+  const svc = new VendorRoutingService(orders as any, items as any, groups as any, mail as any, bus as any, {} as any, { create: jest.fn().mockResolvedValue(undefined) } as any)
   return { svc, saved, orders, items, mail }
 }
 
@@ -72,5 +72,42 @@ describe('vendor routing', () => {
     })
     await Promise.all([svc.routeOrder('o1'), svc.routeOrder('o1')])
     expect(saved).toHaveLength(1)
+  })
+})
+
+describe('vendor group status', () => {
+  function make(groupsList: any[], orderStatus = 'confirmed') {
+    const state = { status: orderStatus }
+    const groupRepo = {
+      findOne: jest.fn(async ({ where }: any) => groupsList.find((g) => g.id === where.id) || null),
+      find: jest.fn(async () => groupsList),
+      update: jest.fn(async (id: string, patch: any) => Object.assign(groupsList.find((g) => g.id === id), patch)),
+      manager: { getRepository: () => ({ findOne: jest.fn(async ({ where }: any) => ({ id: where.user_id === 'u-star' ? 'star' : 'other' })) }) },
+    }
+    const orders = { findOne: jest.fn(async () => ({ id: 'o1aaaaaaaa', status: state.status })) }
+    const ordersService = { updateStatus: jest.fn(async (_id: string, s: string) => { state.status = s }) }
+    const notify = { create: jest.fn().mockResolvedValue(undefined) }
+    const svc = new VendorRoutingService(orders as any, {} as any, groupRepo as any, {} as any, { on: jest.fn() } as any, ordersService as any, notify as any)
+    return { svc, state, ordersService, notify }
+  }
+
+  it('only the assigned factory, only step by step', async () => {
+    const { svc } = make([{ id: 'g1', order_id: 'o1', vendor_id: 'star', status: 'pending' }])
+    await expect(svc.setGroupStatus('u-other', 'g1', 'accepted')).rejects.toThrow('оноогдоогүй')
+    await expect(svc.setGroupStatus('u-star', 'g1', 'ready')).rejects.toThrow('Дарааллаар')
+    await expect(svc.setGroupStatus('u-star', 'g1', 'accepted')).resolves.toEqual({ id: 'g1', status: 'accepted' })
+  })
+
+  it('moves the order to production, then finishing when every factory is ready', async () => {
+    const list = [
+      { id: 'g1', order_id: 'o1', vendor_id: 'star', status: 'accepted' },
+      { id: 'g2', order_id: 'o1', vendor_id: 'mloys', status: 'ready' },
+    ]
+    const { svc, state, notify } = make(list)
+    await svc.setGroupStatus('u-star', 'g1', 'in_production')
+    expect(state.status).toBe('in_production')
+    await svc.setGroupStatus('u-star', 'g1', 'ready')
+    expect(state.status).toBe('finishing')
+    expect(notify.create).toHaveBeenCalledTimes(1)
   })
 })

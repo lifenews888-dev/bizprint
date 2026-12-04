@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { In, Repository } from 'typeorm'
 import { Order } from './entities/order.entity'
@@ -9,6 +9,9 @@ import { MailService } from '../mail/mail.service'
 import { EventBusService } from '../events/event-bus.service'
 import { BizEvent } from '../events/event-types'
 import { Setting } from '../settings/settings.entity'
+import { NotificationService } from '../notifications/notification.service'
+import { OrdersService } from './order.service'
+import { OrderStatus } from './entities/order.entity'
 
 /**
  * Захиалгын мөр бүрийг түнш үйлдвэрт хуваарилна (каталогийн төрөл → үйлдвэр).
@@ -22,6 +25,7 @@ import { Setting } from '../settings/settings.entity'
  * үйлдвэрийн комисс (CommissionService) хуваарилсан бүлгүүдээр үүснэ.
  */
 const ROUTING_KEY = 'vendor_routing'
+export const GROUP_FLOW = ['pending', 'accepted', 'in_production', 'ready'] as const
 
 export type VendorRouting = { types: Record<string, string>; categories: Record<string, string> }
 
@@ -37,6 +41,8 @@ export class VendorRoutingService implements OnModuleInit {
     @InjectRepository(OrderVendorGroup) private readonly groups: Repository<OrderVendorGroup>,
     private readonly mail: MailService,
     private readonly eventBus: EventBusService,
+    private readonly ordersService: OrdersService,
+    private readonly notifications: NotificationService,
   ) {}
 
   onModuleInit() {
@@ -149,6 +155,50 @@ export class VendorRoutingService implements OnModuleInit {
 
     this.logger.log(`Order ${orderId} routed → ${created.map((c) => c.vendor.company_name).join(', ')}${plan.unrouted.length ? ` · гараар: ${plan.unrouted.length}` : ''}`)
     return { routed: created.reduce((s, c) => s + c.lines.length, 0), unrouted: plan.unrouted.length, vendors: created.map((c) => c.vendor.company_name) }
+  }
+
+  /**
+   * Үйлдвэр өөрийн хэсгийн төлвийг шинэчилнэ: pending → accepted → in_production → ready.
+   * Захиалгын ерөнхий төлөв: эхний үйлдвэр үйлдвэрлэлд ормогц «Үйлдвэрлэлд», бүх үйлдвэр бэлэн
+   * болмогц «Боловсруулалт» (хүргэлтэд гаргахад бэлэн) — админд мэдэгдэнэ.
+   */
+  async setGroupStatus(vendorUserId: string, groupId: string, next: string) {
+    if (!GROUP_FLOW.includes(next as any) || next === 'pending') throw new BadRequestException('Буруу төлөв')
+    const group = await this.groups.findOne({ where: { id: groupId } })
+    if (!group) throw new NotFoundException('Олдсонгүй')
+    const vendor = await this.groups.manager.getRepository(Vendor).findOne({ where: { user_id: vendorUserId } as any })
+    if (!vendor || vendor.id !== group.vendor_id) throw new ForbiddenException('Энэ ажил танд оноогдоогүй')
+    const order = await this.orders.findOne({ where: { id: group.order_id } })
+    if (!order || order.status === OrderStatus.CANCELLED) throw new BadRequestException('Захиалга цуцлагдсан')
+    const from = GROUP_FLOW.indexOf(group.status as any)
+    if (GROUP_FLOW.indexOf(next as any) !== from + 1) throw new BadRequestException('Дарааллаар нь шилжүүлнэ үү')
+
+    await this.groups.update(group.id, { status: next, ...(next === 'ready' ? { completed_at: new Date() } : {}) } as any)
+
+    // Захиалгын ерөнхий төлөв (төлөвийн машиныг зөрчихгүй — зөвшөөрөгдсөн алхмаар)
+    try {
+      if (next === 'in_production' && order.status === OrderStatus.CONFIRMED) {
+        await this.ordersService.updateStatus(order.id, OrderStatus.IN_PRODUCTION)
+      }
+      if (next === 'ready') {
+        const all = await this.groups.find({ where: { order_id: order.id } })
+        if (all.every((g) => (g.id === group.id ? 'ready' : g.status) === 'ready')) {
+          const fresh = await this.orders.findOne({ where: { id: order.id } })
+          if (fresh?.status === OrderStatus.CONFIRMED) await this.ordersService.updateStatus(order.id, OrderStatus.IN_PRODUCTION)
+          const again = await this.orders.findOne({ where: { id: order.id } })
+          if (again?.status === OrderStatus.IN_PRODUCTION) await this.ordersService.updateStatus(order.id, OrderStatus.FINISHING)
+          await this.notifications.create({
+            user_id: 'admin', type: 'order' as any,
+            title: `Үйлдвэрлэл бэлэн: #${order.id.slice(0, 8).toUpperCase()}`,
+            message: 'Бүх үйлдвэр бэлэн боллоо — хүргэлтэд гаргана уу',
+            data: { order_id: order.id },
+          }).catch(() => {})
+        }
+      }
+    } catch (e: any) {
+      this.logger.warn(`Order ${order.id} status sync after vendor update failed: ${String(e?.message || e).slice(0, 200)}`)
+    }
+    return { id: group.id, status: next }
   }
 
   /** Үйлдвэрт: юу хэвлэх, хэдийг, эх файл. Хэрэглэгчийн төлсөн үнийг харуулахгүй. */

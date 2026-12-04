@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 html { scroll-behavior: smooth; }
-:focus-visible { outline: 2px solid #FF6B00; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #0B57D0; outline-offset: 2px; }
 
 /* Reserve space for mobile sticky CTA bar so content isn't covered */
 @media (max-width: 767px) {
@@ -49,33 +49,33 @@ html { scroll-behavior: smooth; }
 }
 
 :root {
-  /* ── Logo-derived brand palette ── */
-  --primary: #FF6B00;
-  --primary-hover: #E55D00;
-  --primary-light: #FFF3EB;
-  --primary-gradient: linear-gradient(135deg, #FF6B00 0%, #F59E0B 100%);
+  /* ── Брэндийн өнгө: bizprint.mn-ийн цэнхэр (DESIGN.md). --orange-* нэр хуучин кодыг эвдэхгүйн тулд үлдсэн, утга нь цэнхэр ── */
+  --primary: #0B57D0;
+  --primary-hover: #0842A0;
+  --primary-light: #EEF4FF;
+  --primary-gradient: linear-gradient(135deg, #0B57D0 0%, #3B82F6 100%);
   --secondary: #8B5CF6;
   --secondary-hover: #7C3AED;
   --secondary-light: #F3F0FF;
   --secondary-gradient: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
 
   /* ── Orange opacity tokens ── */
-  --orange: #FF6B00;
-  --orange-hover: #E55D00;
-  --orange-03: rgba(255,107,0,0.03);
-  --orange-04: rgba(255,107,0,0.04);
-  --orange-05: rgba(255,107,0,0.05);
-  --orange-06: rgba(255,107,0,0.06);
-  --orange-07: rgba(255,107,0,0.07);
-  --orange-08: rgba(255,107,0,0.08);
-  --orange-10: rgba(255,107,0,0.1);
-  --orange-12: rgba(255,107,0,0.12);
-  --orange-15: rgba(255,107,0,0.15);
-  --orange-20: rgba(255,107,0,0.2);
-  --orange-25: rgba(255,107,0,0.25);
-  --orange-30: rgba(255,107,0,0.3);
-  --orange-35: rgba(255,107,0,0.35);
-  --orange-40: rgba(255,107,0,0.4);
+  --orange: #0B57D0;
+  --orange-hover: #0842A0;
+  --orange-03: rgba(11,87,208,0.03);
+  --orange-04: rgba(11,87,208,0.04);
+  --orange-05: rgba(11,87,208,0.05);
+  --orange-06: rgba(11,87,208,0.06);
+  --orange-07: rgba(11,87,208,0.07);
+  --orange-08: rgba(11,87,208,0.08);
+  --orange-10: rgba(11,87,208,0.1);
+  --orange-12: rgba(11,87,208,0.12);
+  --orange-15: rgba(11,87,208,0.15);
+  --orange-20: rgba(11,87,208,0.2);
+  --orange-25: rgba(11,87,208,0.25);
+  --orange-30: rgba(11,87,208,0.3);
+  --orange-35: rgba(11,87,208,0.35);
+  --orange-40: rgba(11,87,208,0.4);
 
   --bg:       #0A0A0A;
   --surface:  #111111;
@@ -313,7 +313,7 @@ input[type='range']::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #FF6B00;
+  background: #0B57D0;
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
@@ -326,7 +326,7 @@ input[type='range']::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #FF6B00;
+  background: #0B57D0;
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
@@ -359,13 +359,13 @@ input[type='range']::-moz-range-thumb {
 .post-content ul { list-style: disc; }
 .post-content ol { list-style: decimal; }
 .post-content li { margin-bottom: 0.4em; }
-.post-content a { color: #FF6B00; text-decoration: underline; }
+.post-content a { color: #0B57D0; text-decoration: underline; }
 .post-content a:hover { color: #E55D00; }
 .post-content strong { font-weight: 700; }
 .post-content blockquote {
   margin: 1.5em 0;
   padding: 0.2em 0 0.2em 1.1em;
-  border-left: 3px solid #FF6B00;
+  border-left: 3px solid #0B57D0;
   color: var(--text2);
   font-style: italic;
 }
@@ -413,8 +413,8 @@ input[type='range']::-moz-range-thumb {
   margin: 0 0 1.4em;
   padding: 1em 1.15em;
   border-radius: 12px;
-  background: color-mix(in srgb, #FF6B00 7%, transparent);
-  border: 1px solid color-mix(in srgb, #FF6B00 25%, transparent);
+  background: color-mix(in srgb, #0B57D0 7%, transparent);
+  border: 1px solid color-mix(in srgb, #0B57D0 25%, transparent);
 }
 .post-content .answer-box p:last-child { margin-bottom: 0; }
 .post-content .table-wrap { overflow-x: auto; }

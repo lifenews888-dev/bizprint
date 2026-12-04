@@ -6,7 +6,7 @@ import { OrdersGateway } from './orders.gateway';
 import { OrderOpsService } from './services/order-ops.service';
 import { ZoomReminderService } from './services/zoom-reminder.service';
 import { VendorRoutingService } from './vendor-routing.service';
-import { VendorRoutingController } from './vendor-routing.controller';
+import { VendorGroupController, VendorRoutingController } from './vendor-routing.controller';
 import { Order } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { OrderVendorGroup } from './entities/order-vendor-group.entity';
@@ -34,7 +34,7 @@ import { DesignRequestsModule } from '../design-requests/design-requests.module'
     VendorsModule,
     DesignRequestsModule,
   ],
-  controllers: [OrdersController, VendorRoutingController],
+  controllers: [VendorGroupController, OrdersController, VendorRoutingController],
   providers: [OrdersService, OrdersGateway, ProfitEngineService, OrderOpsService, ZoomReminderService, VendorRoutingService],
   exports: [OrdersService, ProfitEngineService, OrderOpsService, VendorRoutingService],
 })

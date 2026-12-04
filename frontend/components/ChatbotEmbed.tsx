@@ -17,13 +17,17 @@ import { stickyCtaVisible } from '@/components/MobileStickyCTA'
  * `window.dispatchEvent(new Event('bizprint:open-chat'))` — сайтын аль ч хэсгээс чатыг нээнэ.
  * /admin/* дээр харуулахгүй.
  */
+/** Ажилтан, түншийн самбарт үйлчлүүлэгчийн чат хэрэггүй — доод цэсийг дардаг */
+const STAFF_AREAS = ['/admin', '/dashboard/vendor', '/dashboard/factory', '/dashboard/delivery', '/designer', '/courier', '/sales']
+const inStaffArea = (p: string) => STAFF_AREAS.some((a) => p === a || p.startsWith(a + '/'))
+
 export default function ChatbotEmbed() {
   const { settings } = useSiteSettings()
   const code: string = settings?.chatbot_embed_code || ''
   // Зөвхөн хөтөч дээр задлана (SSR-тэй hydration зөрөхгүй)
   const isClient = useSyncExternalStore(noop, () => true, () => false)
   const parsed = useMemo<ParsedEmbed | null>(() => {
-    if (!isClient || !code.trim() || window.location.pathname.startsWith('/admin')) return null
+    if (!isClient || !code.trim() || inStaffArea(window.location.pathname)) return null
     return parseEmbed(code)
   }, [isClient, code])
 
@@ -88,6 +92,7 @@ function YriaChat({ url }: { url: string }) {
   // бөмбөлөг үнэ, товч зэрэг агуулгыг дардаг байсан. Чат нээлттэй үед хаах товчоор харагдана.
   const pathname = usePathname() || '/'
   const hideLauncherMobile = stickyCtaVisible(pathname) && !open
+  if (inStaffArea(pathname)) return null
 
   return (
     <>
@@ -97,7 +102,7 @@ function YriaChat({ url }: { url: string }) {
         aria-hidden={!open}
         className={`fixed inset-0 z-[4002] flex h-[100dvh] w-full flex-col overflow-hidden bg-white transition-all duration-200 md:inset-auto md:bottom-[92px] md:right-6 md:z-[4000] md:h-[min(680px,calc(100dvh-120px))] md:w-[390px] md:origin-bottom-right md:rounded-[22px] md:shadow-[0_24px_70px_rgba(17,24,39,0.28)] md:ring-1 md:ring-black/5 ${open ? 'translate-y-0 opacity-100 md:scale-100' : 'pointer-events-none invisible translate-y-4 opacity-0 md:translate-y-0 md:scale-95'}`}
       >
-        <div className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-[#FF6B00] to-[#8B5CF6] px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] text-white">
+        <div className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-[#0B57D0] to-[#3B82F6] px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] text-white">
           <img src="/brand/bizprint-mark-256.png" alt="" width={36} height={36} className="h-9 w-9 rounded-[10px] ring-2 ring-white/40" />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold leading-tight">BizPrint туслах</p>
@@ -120,9 +125,9 @@ function YriaChat({ url }: { url: string }) {
         onClick={toggle}
         aria-label={open ? 'Чат хаах' : 'Чат нээх'}
         aria-expanded={open}
-        className={`group fixed bottom-[88px] right-4 z-[4001] md:bottom-5 ${hideLauncherMobile || open ? 'hidden md:flex' : 'flex'} h-[52px] w-[52px] md:h-[60px] md:w-[60px] items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] text-white shadow-[0_14px_34px_rgba(139,92,246,0.40)] transition-transform hover:scale-105 sm:right-6`}
+        className={`group fixed bottom-[88px] right-4 z-[4001] md:bottom-5 ${hideLauncherMobile || open ? 'hidden md:flex' : 'flex'} h-[52px] w-[52px] md:h-[60px] md:w-[60px] items-center justify-center rounded-full bg-gradient-to-br from-[#0B57D0] to-[#3B82F6] text-white shadow-[0_14px_34px_rgba(139,92,246,0.40)] transition-transform hover:scale-105 sm:right-6`}
       >
-        {!open && <span className="absolute inset-0 animate-ping rounded-full bg-[#FF6B00]/30 [animation-duration:2.6s]" />}
+        {!open && <span className="absolute inset-0 animate-ping rounded-full bg-[#0B57D0]/30 [animation-duration:2.6s]" />}
         {!open && unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 min-w-[20px] rounded-full border-2 border-white bg-red-500 px-1 text-center text-[11px] font-bold leading-[16px]">{unread > 9 ? '9+' : unread}</span>
         )}
