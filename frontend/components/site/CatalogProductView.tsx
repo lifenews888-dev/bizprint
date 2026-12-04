@@ -8,6 +8,7 @@ import ItemBuilder from './ItemBuilder'
 import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
+import SignBuilder from './SignBuilder'
 import { apiFetch } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import { catalog, familiesOfType, fmt, fromPrice, getItem, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
@@ -114,6 +115,29 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     } catch {}
   }
 
+  /** Хаягийн тооцоолуур: олон мөрийг нэг дор сагсанд (эх файлын сонголт бүгдэд ижил) */
+  const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string) => {
+    const e = artworkError(artwork, uploading)
+    if (e) {
+      setArtErr(e)
+      setTimeout(() => (document.getElementById('artwork-error') || document.getElementById('artwork'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+      return
+    }
+    setArtErr('')
+    const art = { mode: artwork.mode, files: artwork.files, note: [artwork.note.trim(), note].filter(Boolean).join(' · ') }
+    let loggedIn = false
+    try { loggedIn = !!JSON.parse(localStorage.getItem('user') || '{}')?.id } catch {}
+    for (const g of groups) {
+      const base = cartItemFor(type, g.line, g.priced, productId)
+      const item = { ...base.item, name: `${base.item.name} · ${artworkLabel(artwork)}`, specs: { ...base.item.specs, product_name: type.name, artwork: art } }
+      addToCart(item, base.qty)
+      if (loggedIn && productId) void apiFetch<void>('/cart/items', { method: 'POST', body: { product_id: productId, quantity: g.priced.cartQty, unit_price: item.price, specs: item.specs } }).catch(() => {})
+    }
+    const sum = groups.reduce((s, g) => s + g.priced.inc, 0)
+    notifyCartAdded({ name: type.name, detail: `${groups.length} мөр · ${artworkLabel(artwork)}`, price: sum, image: type.img[0], qty: 1 })
+    setArtwork(EMPTY_ARTWORK)
+  }
+
   const specs: Array<[string, string]> = [
     ['Ангилал', type.cat],
     ...families
@@ -205,7 +229,17 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
-              <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
+              {type.slug === 'letters' && !code ? (
+                <>
+                  <SignBuilder type={type} onAdd={addMany} />
+                  <details className="mt-4 rounded-2xl border border-gray-200 p-4">
+                    <summary className="cursor-pointer text-[16px] font-medium text-gray-900">Бусад хийц — нерж, хөнгөн цагаан, төмөр лист, PVC (м²-аар)</summary>
+                    <div className="mt-4"><ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" /></div>
+                  </details>
+                </>
+              ) : (
+                <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
+              )}
             </div>
             <p className="mt-4 text-[13.5px] text-gray-500">
               Олон бараа хамт бодох бол <Link href={`/quote?cat=${type.catSlug}`} className="underline">үнийн тооцоолуур</Link>.
