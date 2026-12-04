@@ -269,7 +269,7 @@ export class CartService {
   // ── POST /cart/quote/confirm ───────────────────────────────────────────────
   async confirmQuote(
     customerId: string, quotationId: string, paymentMethod?: string, referralCode?: string,
-    contact: { name?: string; phone?: string; email?: string; address?: string } = {},
+    contact: { name?: string; phone?: string; email?: string; address?: string; ebarimt?: { type?: string; reg_no?: string; name?: string } } = {},
   ) {
     const quotation = await this.quotationRepo.findOne({
       where: { id: quotationId },
@@ -334,6 +334,10 @@ export class CartService {
         options: {
           quote_pricing_validation: quotePricingValidation.validation,
           ...(contact.address?.trim() ? { shipping_address: contact.address.trim().slice(0, 500) } : {}),
+          // И-баримт: хувь хүн эсвэл байгууллага (7 оронтой регистр) — төлбөр орох үед баримт гарна
+          ebarimt: contact.ebarimt?.type === 'company' && /^\d{7}$/.test(String(contact.ebarimt.reg_no || '').trim())
+            ? { type: 'company', reg_no: String(contact.ebarimt.reg_no).trim(), name: String(contact.ebarimt.name || '').slice(0, 200) }
+            : { type: 'person' },
           // Бэлэн/дансаар/нэхэмжлэхээр — хэрэглэгч өөрөө баталгаажуулахгүй; ажилтан холбогдож баталгаажуулна
           ...(paymentMethod && paymentMethod !== 'bonum' ? { staff_confirm: true } : {}),
         },

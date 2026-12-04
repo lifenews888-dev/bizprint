@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { EbarimtModule } from './ebarimt/ebarimt.module'
 import { shouldSynchronizeSchema } from './config/db-sync'
 import { ChatModule } from './chat/chat.module'
 import { ConfigModule } from '@nestjs/config'
@@ -156,6 +157,7 @@ import { PrintNetworkModule } from './print-network/print-network.module'
     PrintCostModule,
     ImpositionModule,
     PaymentModule,
+    EbarimtModule,
     PrintSizeModule,
     OrdersModule,
     CartModule,

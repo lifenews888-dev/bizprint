@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { apiFetch } from '@/lib/api'
+import EbarimtReceiptBox from '@/components/checkout/EbarimtReceiptBox'
 import { useOrderEvents } from '@/hooks/useOrderEvents'
 
 /**
@@ -157,6 +158,7 @@ export default function MyOrdersPage() {
                       </div>
                     ))}
                     {!items[o.id] && <div className="h-10 animate-pulse rounded-xl bg-[var(--surface2)]" />}
+                    {paid && <EbarimtReceiptBox orderId={o.id} />}
                     {paid && (
                       <Link href="/dashboard/customer/invoices" className="text-xs font-semibold text-[#0B57D0]">Нэхэмжлэх харах</Link>
                     )}

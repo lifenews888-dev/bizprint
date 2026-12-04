@@ -1,4 +1,5 @@
 'use client'
+import EbarimtChoice, { type EbarimtValue } from '@/components/checkout/EbarimtChoice'
 import { apiFetch, getToken } from '@/lib/api'
 import ArtworkForm from '@/components/site/ArtworkForm'
 import { useState, useEffect, useRef } from 'react'
@@ -136,6 +137,7 @@ function CheckoutInner() {
     product_name: '', quantity: 100, notes: '', delivery_address: '',
   })
   const [payMethod, setPayMethod] = useState('bonum')
+  const [ebarimt, setEbarimt] = useState<EbarimtValue>({ type: 'person', reg_no: '', name: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [order, setOrder] = useState<any>(null)
@@ -396,6 +398,7 @@ function CheckoutInner() {
           customer_email: form.customer_email,
           shipping_address: form.delivery_address,
           referral_code: refCode,
+          ebarimt: ebarimt.type === 'company' ? ebarimt : { type: 'person' },
         },
       })
       const orderData = data?.data || data
@@ -642,6 +645,7 @@ function CheckoutInner() {
                 <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Хүргэлтийн хаяг</label>
                 <input style={inp} placeholder="Дүүрэг, Хороо, Байр, Орц..." value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} />
               </div>
+              <EbarimtChoice value={ebarimt} onChange={setEbarimt} />
             </div>
           </div>
           )}
@@ -841,6 +845,10 @@ function CheckoutInner() {
               const phoneDigits = form.customer_phone.replace(/\D/g, '')
               if (!form.customer_name.trim() || phoneDigits.length < 8) {
                 setError(!form.customer_name.trim() ? 'Нэрээ оруулна уу' : 'Утасны дугаараа зөв оруулна уу (8 оронтой) — манай ажилтан энэ дугаараар холбогдоно')
+                return
+              }
+              if (ebarimt.type === 'company' && !/^\d{7}$/.test(ebarimt.reg_no)) {
+                setError('И-баримтын байгууллагын регистрийг 7 оронтойгоор оруулна уу')
                 return
               }
               setError('')

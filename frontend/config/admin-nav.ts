@@ -107,6 +107,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Шимтгэл', href: '/admin/commission', icon: Wallet },
       { label: 'Шимтгэлийн тооцоо', href: '/admin/commission/payouts', icon: Receipt },
       { label: 'Хэтэвчний хүсэлт', href: '/admin/wallet-requests', icon: CreditCard },
+      { label: 'И-баримт', href: '/admin/ebarimt', icon: Receipt },
     ],
   },
   {
