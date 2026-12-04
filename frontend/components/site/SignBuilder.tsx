@@ -1,9 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
 import { Plus, Trash2 } from 'lucide-react'
 import type { LitMode, SignFont, SignState } from '@/lib/sign3d/engine'
+import { getToken } from '@/lib/api'
+import { uploadPrintFile, type PrintFile } from '@/lib/print-upload'
+import type { Sign3DApi } from './Sign3DPreview'
 import { fmt, getItem, priceLine, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
 import { countLetters } from '@/lib/pricing/sign'
 import { Stepper, input, label } from './ItemBuilder'
@@ -30,7 +33,7 @@ const SIDES: Array<[string, string]> = [['#1b1b1b', 'Хар'], ['#c9ccd1', 'Мө
 const FONTS: Array<[SignFont, string]> = [['roboto', 'Roboto — энгийн, тод'], ['montserrat', 'Montserrat — орчин үеийн'], ['oswald', 'Oswald — нарийн, өндөр']]
 const nameOf = (list: Array<[string, string]>, v: string) => list.find(([k]) => k === v)?.[1] || v
 
-export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd: (groups: Group[], note: string) => void }) {
+export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd: (groups: Group[], note: string, files?: PrintFile[]) => void }) {
   // Нэг үсгийн үнэтэй (ш) хувилбарууд — өндрөөр эрэмбэлсэн
   const sizes = useMemo(
     () => type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.unit === 'pcs' && !i.addon && heightOf(i) > 0).sort((a, b) => heightOf(a) - heightOf(b)),
@@ -45,6 +48,8 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
   const [addons, setAddons] = useState<Record<string, number>>({})
   const [measure, setMeasure] = useState(true)
   const [look, setLook] = useState<{ lit: LitMode; face: string; side: string; font: SignFont; night: boolean }>({ lit: 'face', face: FACES[0][0], side: SIDES[0][0], font: 'roboto', night: true })
+  const snap = useRef<Sign3DApi | null>(null)
+  const [saving, setSaving] = useState(false)
   const [logoSvg, setLogoSvg] = useState<{ name: string; svg: string } | null>(null)
 
   const view: SignState = useMemo(() => {
@@ -92,6 +97,23 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
   const hasAddons = Object.values(addons).some((n) => n > 0)
   const ready = groups.some((g) => !g.line.id.startsWith('sign-logo')) || (logo.on && groups.length > 0)
 
+  const loggedIn = useSyncExternalStore(() => () => {}, () => !!getToken(), () => true)
+
+  /** Сагсанд нэмэх: нэвтэрсэн бол 3D харагдацын зургийг (PNG) захиалгын файлд хавсаргана */
+  const submit = async () => {
+    const note = [lookNote, measure ? 'Фасадыг хэмжүүлэх, гэрэлтүүлэг/материалыг газар дээр нь тохирох' : ''].filter(Boolean).join(' · ')
+    const files: PrintFile[] = []
+    if (getToken() && snap.current) {
+      setSaving(true)
+      try {
+        const blob = await snap.current.snapshot()
+        files.push(await uploadPrintFile(new File([blob], `3d-hayag-${Date.now()}.png`, { type: 'image/png' })))
+      } catch { /* зураггүйгээр үргэлжилнэ — загварын тайлбар тэмдэглэлд байгаа */ }
+      setSaving(false)
+    }
+    onAdd(groups, note, files)
+  }
+
   const setLine = (i: number, patch: Partial<SignLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
   if (!sizes.length) return null
@@ -102,7 +124,7 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
       <p className="mt-1 text-[14.5px] text-gray-600">Мөр бүрийн үсгийг автоматаар тоолно — зай, цэг, таслал тооцогдохгүй. Нэг үсгийн үнэ өндрөөрөө, албан жагсаалтаар.</p>
 
       <div className="mt-4">
-        <Sign3DPreview state={view} onNight={(night) => setLook((x) => ({ ...x, night }))} />
+        <Sign3DPreview state={view} onNight={(night) => setLook((x) => ({ ...x, night }))} onApi={(a) => { snap.current = a }} />
         <div className="mt-3 grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <span className={label}>Гэрэлтүүлэг</span>
@@ -231,10 +253,11 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
           <span className="text-[26px] font-semibold text-gray-900">{fmt(total)}</span>
         </div>
         <p className="mt-1 text-[13px] text-gray-500">НӨАТ орсон. Суурилуулалтын нөхцөлийг захиалгын дараа тохирно. Гэрэлтэй эсэх, үсгийн материалаас үнэ хэлбэлзэж болох тул хэмжилтээр баталгаажуулна.</p>
-        <button type="button" disabled={!ready} onClick={() => onAdd(groups, [lookNote, measure ? 'Фасадыг хэмжүүлэх, гэрэлтүүлэг/материалыг газар дээр нь тохирох' : ''].filter(Boolean).join(' · '))}
+        <button type="button" disabled={!ready || saving} onClick={() => void submit()}
           className="mt-4 w-full rounded-full py-3.5 text-[16px] font-medium text-white transition-colors hover:bg-[#B8431A] disabled:opacity-40" style={{ background: BLUE }}>
-          Сагсанд нэмэх
+          {saving ? '3D зургийг хадгалж байна…' : 'Сагсанд нэмэх'}
         </button>
+        {!loggedIn && <p className="mt-2 text-center text-[13px] text-gray-500">Нэвтэрсэн бол таны 3D загварын зураг захиалгад автоматаар хавсарна.</p>}
       </div>
     </div>
   )

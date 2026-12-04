@@ -188,8 +188,11 @@ export class SignScene {
   start() { if (!this.running) { this.running = true; this.loop() } }
   stop() { this.running = false; cancelAnimationFrame(this.raf) }
 
-  /** Одоогийн харагдацын PNG (dataURL) */
-  snapshot() { this.composer.render(); return this.canvas.toDataURL('image/png') }
+  /** Одоогийн харагдацын PNG */
+  snapshot(): Promise<Blob> {
+    this.composer.render()
+    return new Promise((res, rej) => this.canvas.toBlob((b) => (b ? res(b) : rej(new Error('snapshot'))), 'image/png'))
+  }
 
   dispose() {
     this.stop()

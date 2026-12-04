@@ -116,7 +116,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   }
 
   /** Хаягийн тооцоолуур: олон мөрийг нэг дор сагсанд (эх файлын сонголт бүгдэд ижил) */
-  const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string) => {
+  const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string, extra: Array<{ url: string; name: string; size: number }> = []) => {
     const e = artworkError(artwork, uploading)
     if (e) {
       setArtErr(e)
@@ -124,7 +124,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
       return
     }
     setArtErr('')
-    const art = { mode: artwork.mode, files: artwork.files, note: [artwork.note.trim(), note].filter(Boolean).join(' · ') }
+    const art = { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), note].filter(Boolean).join(' · ') }
     let loggedIn = false
     try { loggedIn = !!JSON.parse(localStorage.getItem('user') || '{}')?.id } catch {}
     for (const g of groups) {

@@ -509,7 +509,15 @@ export default function AdminOrdersPage() {
                     <div key={it.id} style={{ fontSize: 12, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
                       <b>{it.specs?.product_name || 'Бараа'}</b> — {ART[it.specs!.artwork!.mode]?.[0] || it.specs!.artwork!.mode}
                       {it.specs!.artwork!.note && <div style={{ color: 'var(--text2)', whiteSpace: 'pre-wrap' }}>«{it.specs!.artwork!.note}»</div>}
-                      {it.specs!.artwork!.files?.map((f) => <div key={f.url}><a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#D9531F' }}>⬇ {f.name}</a></div>)}
+                      {it.specs!.artwork!.files?.map((f) => (
+                        <div key={f.url}>
+                          {/\.(png|jpe?g)$/i.test(f.url) && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <a href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={f.name} style={{ display: 'block', maxWidth: 320, maxHeight: 200, borderRadius: 8, margin: '4px 0', background: '#05070d' }} /></a>
+                          )}
+                          <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#D9531F' }}>⬇ {f.name}</a>
+                        </div>
+                      ))}
                     </div>
                   ))}
                 </div>

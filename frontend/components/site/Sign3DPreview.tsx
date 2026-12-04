@@ -7,11 +7,15 @@ import type { SignScene, SignState } from '@/lib/sign3d/engine'
  * Хаягийн 3D харагдац — three.js-ийг зөвхөн энэ компонент дэлгэцэнд орж ирэхэд ачаална.
  * Дэлгэцээс гарвал зурахаа зогсооно (батарей, CPU хэмнэнэ).
  */
-export default function Sign3DPreview({ state, onNight }: { state: SignState; onNight: (night: boolean) => void }) {
+export type Sign3DApi = { snapshot: () => Promise<Blob> }
+
+export default function Sign3DPreview({ state, onNight, onApi }: { state: SignState; onNight: (night: boolean) => void; onApi?: (api: Sign3DApi | null) => void }) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<SignScene | null>(null)
   const latest = useRef(state)
+  const apiCb = useRef(onApi)
+  useEffect(() => { apiCb.current = onApi }, [onApi])
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [dims, setDims] = useState<[number, number] | null>(null)
 
@@ -36,6 +40,7 @@ export default function Sign3DPreview({ state, onNight }: { state: SignState; on
           await s.update(latest.current)
           s.start()
           setStatus('ready')
+          apiCb.current?.({ snapshot: () => s.snapshot() })
         } catch {
           setStatus('error')
         }
@@ -45,7 +50,7 @@ export default function Sign3DPreview({ state, onNight }: { state: SignState; on
       }
     }, { rootMargin: '200px' })
     io.observe(el)
-    return () => { disposed = true; io.disconnect(); scene.current?.dispose(); scene.current = null }
+    return () => { disposed = true; io.disconnect(); apiCb.current?.(null); scene.current?.dispose(); scene.current = null }
   }, [])
 
   useEffect(() => { void scene.current?.update(state) }, [state])
