@@ -18,7 +18,7 @@ import { stickyCtaVisible } from '@/components/MobileStickyCTA'
  * /admin/* дээр харуулахгүй.
  */
 /** Ажилтан, түншийн самбарт үйлчлүүлэгчийн чат хэрэггүй — доод цэсийг дардаг */
-const STAFF_AREAS = ['/admin', '/dashboard/vendor', '/dashboard/factory', '/dashboard/delivery', '/designer', '/courier', '/sales']
+const STAFF_AREAS = ['/admin', '/dashboard/vendor', '/dashboard/factory', '/dashboard/delivery', '/designer', '/courier', '/supplier', '/sales']
 const inStaffArea = (p: string) => STAFF_AREAS.some((a) => p === a || p.startsWith(a + '/'))
 
 export default function ChatbotEmbed() {

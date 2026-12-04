@@ -10,7 +10,7 @@ type Progress = {
   steps: Step[]
   staff?: {
     vendors: Array<{ group_id: string; name: string; status: string; items: number; subtotal: number; cost: number; cost_source: string | null }>
-    finance?: { revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; profit: number; margin_pct: number; estimated: boolean }
+    finance?: { revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; supply_cost?: number; profit: number; margin_pct: number; estimated: boolean }
     design: { id: string; status: string; designer: string | null } | null
     delivery: { id: number; status: string; courier: string | null } | null
     unrouted: number
@@ -143,6 +143,7 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
                 {s.finance.designer_fee > 0 && <><span>Дизайнер</span><span className="text-right">−{money(s.finance.designer_fee)}</span></>}
                 {s.finance.courier_fee > 0 && <><span>Хүргэлт</span><span className="text-right">−{money(s.finance.courier_fee)}</span></>}
                 {s.finance.sales_commission > 0 && <><span>Борлуулагч</span><span className="text-right">−{money(s.finance.sales_commission)}</span></>}
+                {(s.finance.supply_cost || 0) > 0 && <><span>Материал, түрээс</span><span className="text-right">−{money(s.finance.supply_cost || 0)}</span></>}
               </div>
             </div>
           )}

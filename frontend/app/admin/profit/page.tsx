@@ -8,8 +8,8 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
  * борлуулагчийн шагналыг хасна. Үйлдвэрийн үнэ тогтоогүй хэсгийг үйлдвэрийн шимтгэлийн хувиар тооцно.
  */
 
-type Row = { id: string; code: string; created_at: string; revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; profit: number; unrouted: boolean }
-type Report = { totals: { orders: number; revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; profit: number; unrouted_orders: number }; orders: Row[] }
+type Row = { id: string; code: string; created_at: string; revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; supply_cost?: number; profit: number; unrouted: boolean }
+type Report = { totals: { orders: number; revenue: number; vat: number; vendor_cost: number; designer_fee: number; courier_fee: number; sales_commission: number; supply_cost?: number; profit: number; unrouted_orders: number }; orders: Row[] }
 
 const money = (n: number) => `${Math.round(n || 0).toLocaleString('en-US')}₮`
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
@@ -34,6 +34,7 @@ export default function ProfitPage() {
     { label: 'Дизайнер', v: t.designer_fee, c: '#7C3AED' },
     { label: 'Хүргэлт', v: t.courier_fee, c: '#0891B2' },
     { label: 'Борлуулагч', v: t.sales_commission, c: '#D97706' },
+    { label: 'Материал, түрээс', v: t.supply_cost || 0, c: '#64748B' },
     { label: 'Ашиг', v: Math.max(0, t.profit), c: '#059669' },
   ] : []
 
@@ -57,7 +58,7 @@ export default function ProfitPage() {
             {[
               { label: 'Орлого', value: money(t.revenue), sub: `${t.orders} захиалга` },
               { label: 'НӨАТ-гүй орлого', value: money(net), sub: `НӨАТ ${money(t.vat)}` },
-              { label: 'Зардал', value: money(t.vendor_cost + t.designer_fee + t.courier_fee + t.sales_commission), sub: 'үйлдвэр, дизайнер, хүргэлт, борлуулагч' },
+              { label: 'Зардал', value: money(t.vendor_cost + t.designer_fee + t.courier_fee + t.sales_commission + (t.supply_cost || 0)), sub: 'үйлдвэр, дизайнер, хүргэлт, борлуулагч, материал' },
               { label: 'Ашиг', value: money(t.profit), sub: net > 0 ? `${Math.round((t.profit / net) * 1000) / 10}%` : '—', hi: true },
             ].map((k) => (
               <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-emerald-300 bg-emerald-50' : 'border-border bg-card'}`}>
@@ -89,16 +90,16 @@ export default function ProfitPage() {
           )}
 
           <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="w-full min-w-[860px] text-sm">
               <thead className="bg-muted text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Захиалга</th><th className="px-4 py-3 text-right">Орлого</th><th className="px-4 py-3 text-right">Үйлдвэр</th>
-                  <th className="px-4 py-3 text-right">Дизайнер</th><th className="px-4 py-3 text-right">Хүргэлт</th><th className="px-4 py-3 text-right">Борлуулагч</th><th className="px-4 py-3 text-right">Ашиг</th>
+                  <th className="px-4 py-3 text-right">Дизайнер</th><th className="px-4 py-3 text-right">Хүргэлт</th><th className="px-4 py-3 text-right">Борлуулагч</th><th className="px-4 py-3 text-right">Материал</th><th className="px-4 py-3 text-right">Ашиг</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {r!.orders.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">Энэ сард төлөгдсөн захиалга алга.</td></tr>
+                  <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">Энэ сард төлөгдсөн захиалга алга.</td></tr>
                 ) : r!.orders.map((o) => (
                   <tr key={o.id}>
                     <td className="px-4 py-3"><span className="font-mono font-semibold">#{o.code}</span> <span className="text-xs text-muted-foreground">{day(o.created_at)}</span>{o.unrouted && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">хуваарилаагүй</span>}</td>
@@ -107,6 +108,7 @@ export default function ProfitPage() {
                     <td className="px-4 py-3 text-right">{o.designer_fee ? money(o.designer_fee) : '—'}</td>
                     <td className="px-4 py-3 text-right">{o.courier_fee ? money(o.courier_fee) : '—'}</td>
                     <td className="px-4 py-3 text-right">{o.sales_commission ? money(o.sales_commission) : '—'}</td>
+                    <td className="px-4 py-3 text-right">{o.supply_cost ? money(o.supply_cost) : '—'}</td>
                     <td className={`px-4 py-3 text-right font-semibold ${o.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(o.profit)}</td>
                   </tr>
                 ))}

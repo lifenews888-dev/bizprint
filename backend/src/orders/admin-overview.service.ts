@@ -92,6 +92,15 @@ const CHECKS: Array<{ key: string; label: string; hint: string; tone: OverviewCh
           ORDER BY e.updated_at`,
   },
   {
+    key: 'supply_waiting', tone: 'amber', label: 'Нийлүүлэгч 24+ цаг хүлээж аваагүй', href: '/admin/supply',
+    hint: 'Нийлүүлэгч, түрээслүүлэгчид залгаж сануулах эсвэл өөр түншээс захиалах',
+    sql: `SELECT COALESCE(r.order_id, '') AS id, r.item_name || ' — ' || trim(to_char(r.qty, 'FM999999990.##')) || ' ' || r.unit AS title,
+                 p.company_name AS who, r.created_at AS since, NULL AS note
+          FROM supply_requests r JOIN supply_partners p ON p.id = r.partner_id
+          WHERE r.status = 'requested' AND r.created_at < now() - interval '24 hours'
+          ORDER BY r.created_at`,
+  },
+  {
     key: 'b2b_overdue', tone: 'red', label: 'Байгууллагын нэхэмжлэх хугацаа хэтэрсэн', href: '/admin/b2b',
     hint: 'Байгууллагатай холбогдож төлбөрийг авна — орсон бол «Төлбөр авсан» дарна',
     sql: `SELECT o.id, c.name AS title, o.customer_name AS who, o.created_at AS since, 'Дансаар' AS note

@@ -19,7 +19,7 @@ declare global {
 const HIDE_ON = [
   '/admin', '/dashboard', '/login', '/register', '/forgot-password',
   '/reset-password', '/checkout', '/design/editor', '/creator', '/designer',
-  '/courier', '/sales', '/factory', '/mobile',
+  '/courier', '/supplier', '/sales', '/factory', '/mobile',
 ]
 
 const DISMISS_KEY = 'bizprint_pwa_install_dismissed_until'

@@ -83,6 +83,7 @@ export function roleHome(role?: string | null): string {
     case 'creator': return '/creator'
     case 'sales': return '/sales'
     case 'courier': return '/courier'
+    case 'supplier': return '/supplier'
     default: return '/dashboard/customer'
   }
 }

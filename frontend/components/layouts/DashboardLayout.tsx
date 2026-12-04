@@ -71,7 +71,7 @@ const noopSubscribe = () => () => {}
 
 const ROLE_LABEL: Record<string, string> = {
   vendor: 'Түнш үйлдвэр', factory: 'Үйлдвэр', designer: 'Дизайнер', creator: 'Бүтээгч',
-  courier: 'Хүргэгч', sales: 'Борлуулагч', customer: 'Үйлчлүүлэгч', admin: 'Админ', superadmin: 'Супер админ',
+  courier: 'Хүргэгч', supplier: 'Нийлүүлэгч', sales: 'Борлуулагч', customer: 'Үйлчлүүлэгч', admin: 'Админ', superadmin: 'Супер админ',
 }
 
 const Icon = ({ d, className = 'h-[18px] w-[18px]' }: { d: string; className?: string }) => (
