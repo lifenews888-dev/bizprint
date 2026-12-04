@@ -27,6 +27,7 @@ import { PdfInspectorService } from '../ai/pdf-inspector/pdf-inspector.service';
 import { UploadService } from '../upload/upload.service';
 import { MailService } from '../mail/mail.service';
 import { DesignJobsService } from '../design-requests/design-jobs.service';
+import { OrderProgressService } from './order-progress.service';
 import { sanitizeArtwork, uploadPath } from './artwork';
 
 @Controller('orders')
@@ -39,6 +40,7 @@ export class OrdersController {
     private uploadService: UploadService,
     private mailService: MailService,
     @Optional() private designJobs?: DesignJobsService,
+    @Optional() private progress?: OrderProgressService,
   ) {}
 
   /** Хэвлэх эх хүлээн авах төлөвүүд (төлбөрийн дараа — үйлдвэрт орохоос өмнө) */
@@ -146,6 +148,13 @@ export class OrdersController {
     return this.ordersService.getOrdersByCustomer(req.user.id);
   }
 
+  /** Үйлчлүүлэгч: захиалга бүрийн нэгдсэн явц (төлбөр → загвар → үйлдвэр → хүргэлт) ба хийх алхам */
+  @Get('my/progress')
+  @UseGuards(JwtAuthGuard)
+  getMyProgress(@Request() req: any) {
+    return this.progress!.forCustomer(req.user.id);
+  }
+
   @Get('vendor/me')
   @UseGuards(JwtAuthGuard)
   getMyVendorOrders(@Request() req: any) {
@@ -173,6 +182,14 @@ export class OrdersController {
         .catch(() => []);
     }
     return order;
+  }
+
+  /** Нэг захиалгын явц. Админ/борлуулалтад үйлдвэр, дизайнер, хүргэгчийн нэрс нэмэгдэнэ. */
+  @Get(':id/progress')
+  @UseGuards(JwtAuthGuard)
+  async getProgress(@Param('id') id: string, @Request() req: any) {
+    const order = await this.ordersService.getOrderForUser(id, req.user);
+    return this.progress!.forOrder(order, ['admin', 'superadmin', 'sales', 'staff'].includes(req.user?.role));
   }
 
   @Get(':id/files')

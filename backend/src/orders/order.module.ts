@@ -6,6 +6,9 @@ import { OrdersGateway } from './orders.gateway';
 import { OrderOpsService } from './services/order-ops.service';
 import { ZoomReminderService } from './services/zoom-reminder.service';
 import { VendorRoutingService } from './vendor-routing.service';
+import { OrderProgressService } from './order-progress.service';
+import { DesignRequest } from '../design-requests/design-request.entity';
+import { Delivery } from '../delivery/delivery.entity';
 import { VendorGroupController, VendorRoutingController } from './vendor-routing.controller';
 import { Order } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
@@ -25,7 +28,7 @@ import { DesignRequestsModule } from '../design-requests/design-requests.module'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Order, OrderItem, OrderVendorGroup, OrderProfit, OrderStatusLog, AuditTrail]),
+    TypeOrmModule.forFeature([Order, OrderItem, OrderVendorGroup, OrderProfit, OrderStatusLog, AuditTrail, DesignRequest, Delivery]),
     MailModule,
     NotificationModule,
     FilesModule,
@@ -35,7 +38,7 @@ import { DesignRequestsModule } from '../design-requests/design-requests.module'
     DesignRequestsModule,
   ],
   controllers: [VendorGroupController, OrdersController, VendorRoutingController],
-  providers: [OrdersService, OrdersGateway, ProfitEngineService, OrderOpsService, ZoomReminderService, VendorRoutingService],
+  providers: [OrdersService, OrdersGateway, ProfitEngineService, OrderOpsService, ZoomReminderService, VendorRoutingService, OrderProgressService],
   exports: [OrdersService, ProfitEngineService, OrderOpsService, VendorRoutingService],
 })
 export class OrdersModule {}
