@@ -9,7 +9,8 @@ import { VendorRoutingService } from './vendor-routing.service';
 import { OrderProgressService } from './order-progress.service';
 import { DesignRequest } from '../design-requests/design-request.entity';
 import { Delivery } from '../delivery/delivery.entity';
-import { ProfitReportController, VendorGroupController, VendorRoutingController } from './vendor-routing.controller';
+import { AdminOverviewController, ProfitReportController, VendorGroupController, VendorRoutingController } from './vendor-routing.controller';
+import { AdminOverviewService } from './admin-overview.service';
 import { Order } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { OrderVendorGroup } from './entities/order-vendor-group.entity';
@@ -37,8 +38,8 @@ import { DesignRequestsModule } from '../design-requests/design-requests.module'
     VendorsModule,
     DesignRequestsModule,
   ],
-  controllers: [VendorGroupController, OrdersController, VendorRoutingController, ProfitReportController],
-  providers: [OrdersService, OrdersGateway, ProfitEngineService, OrderOpsService, ZoomReminderService, VendorRoutingService, OrderProgressService],
+  controllers: [VendorGroupController, OrdersController, VendorRoutingController, ProfitReportController, AdminOverviewController],
+  providers: [OrdersService, OrdersGateway, ProfitEngineService, OrderOpsService, ZoomReminderService, VendorRoutingService, OrderProgressService, AdminOverviewService],
   exports: [OrdersService, ProfitEngineService, OrderOpsService, VendorRoutingService],
 })
 export class OrdersModule {}

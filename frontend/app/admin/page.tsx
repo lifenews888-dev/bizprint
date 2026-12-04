@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle, ArrowRight, Clock, CreditCard, Edit3, Factory, FileWarning, Inbox,
-  Package, Pencil, RefreshCw, TrendingUp, Truck, UserX, Zap,
+  Package, RefreshCw, TrendingUp, Truck, Zap,
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import TodayChecks, { type OverviewCheck } from '@/components/admin/TodayChecks'
 
 /* ───────────── Төрөл ───────────── */
 type Order = {
@@ -60,6 +61,11 @@ const STAGES: { key: string; label: string; statuses: string[]; icon: typeof Inb
 ]
 
 const money = (n: number) => `${Math.round(n).toLocaleString('en-US')}₮`
+// Хөтчүүд mn-MN огноог англиар харуулдаг тул гараар
+const WEEKDAYS = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба']
+const pad = (n: number) => String(n).padStart(2, '0')
+const mnDate = (d: Date) => `${d.getMonth() + 1}-р сарын ${d.getDate()}, ${WEEKDAYS[d.getDay()]}`
+const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 const num = (v: unknown) => Number(v) || 0
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 const isPaid = (o: Order) => o.payment_status === 'paid' || ['in_production', 'finishing', 'dispatched', 'delivered', 'completed'].includes(o.status)
@@ -113,10 +119,12 @@ export default function AdminHome() {
   const [loading, setLoading] = useState(true)
   const [updated, setUpdated] = useState<Date | null>(null)
   const [name, setName] = useState('')
+  const [checks, setChecks] = useState<OverviewCheck[]>([])
+  const [profit, setProfit] = useState<{ profit: number; net: number } | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [o, k, a, inq, br, dr, er] = await Promise.all([
+    const [o, k, a, inq, br, dr, er, ov, pr] = await Promise.all([
       apiFetch<Order[] | { data?: Order[] }>('/orders').catch(() => []),
       apiFetch<Kpi>('/orders/ops/summary').catch(() => null),
       apiFetch<Alerts>('/orders/ops/alerts').catch(() => null),
@@ -124,6 +132,8 @@ export default function AdminHome() {
       apiFetch<Counts & { items?: { scope?: string; status?: string }[] }>('/design-briefs?status=new').catch(() => null),
       apiFetch<unknown[]>('/design-requests/pending').catch(() => []),
       apiFetch<{ unresolved?: number; total_unresolved?: number; open?: number }>('/errors/summary').catch(() => null),
+      apiFetch<{ checks: OverviewCheck[] }>('/admin/overview').catch(() => null),
+      apiFetch<{ totals: { profit: number; revenue: number; vat: number; orders: number } }>('/admin/profit').catch(() => null),
     ])
     setOrders(Array.isArray(o) ? o : o?.data || [])
     setKpi(k)
@@ -133,6 +143,8 @@ export default function AdminHome() {
     setBriefs({ new: br?.counts?.new || 0, quote: (br?.items || []).filter((b) => b.scope === 'quote').length })
     setDesigns(Array.isArray(dr) ? dr.length : 0)
     setErrors(num(er?.unresolved ?? er?.total_unresolved ?? er?.open))
+    setChecks(ov?.checks || [])
+    setProfit(pr?.totals ? { profit: pr.totals.profit, net: pr.totals.revenue - pr.totals.vat } : null)
     setUpdated(new Date())
     setLoading(false)
   }, [])
@@ -181,7 +193,8 @@ export default function AdminHome() {
   }, [orders])
 
   const maxDay = Math.max(1, ...stats.days.map((d) => d.value))
-  const attentionTotal = inquiries + briefs.new + designs + (alerts?.total_alerts || 0)
+  const todayTotal = checks.reduce((sum, c) => sum + c.count, 0)
+  const attentionTotal = inquiries + briefs.new + errors + todayTotal
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">
@@ -189,7 +202,7 @@ export default function AdminHome() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#0B57D0]">
-            {new Date().toLocaleDateString('mn-MN', { weekday: 'long', month: 'long', day: 'numeric' })}
+            {mnDate(new Date())}
           </p>
           <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-foreground sm:text-[30px]">
             {greeting()}{name ? `, ${name}` : ''}
@@ -199,7 +212,7 @@ export default function AdminHome() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {updated && <span className="text-[12px] text-muted-foreground">Шинэчилсэн {updated.toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' })}</span>}
+          {updated && <span className="text-[12px] text-muted-foreground">Шинэчилсэн {hhmm(updated)}</span>}
           <button onClick={load} disabled={loading} className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-[13px] text-foreground transition-colors hover:border-[#0B57D0] hover:text-[#0B57D0] disabled:opacity-60">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Шинэчлэх
           </button>
@@ -210,9 +223,12 @@ export default function AdminHome() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Өнөөдрийн захиалга" value={String(stats.todayCount)} sub={money(stats.todayValue)} icon={Package} href="/admin/orders" />
         <Stat label="Энэ сарын орлого" value={money(stats.monthValue)} sub={`${stats.monthCount} төлөгдсөн захиалга`} icon={TrendingUp} href="/admin/reports" />
-        <Stat label="Идэвхтэй захиалга" value={String(kpi?.active.count ?? '—')} sub={kpi ? money(kpi.active.value) : undefined} icon={Clock} href="/admin/orders" />
-        <Stat label="Үйлдвэрт буй" value={String(kpi?.production.count ?? '—')} sub={kpi ? money(kpi.production.value) : undefined} icon={Factory} href="/admin/workflow" />
+        <Stat label="Идэвхтэй захиалга" value={String(kpi?.active?.count ?? '—')} sub={kpi?.active ? money(kpi.active.value) : undefined} icon={Clock} href="/admin/orders" />
+        <Stat label="Энэ сарын ашиг" value={profit ? money(profit.profit) : '—'} sub={profit && profit.net > 0 ? `НӨАТ-гүй орлогын ${Math.round((profit.profit / profit.net) * 100)}%` : 'Санхүү → Ашиг'} icon={TrendingUp} href="/admin/profit" />
       </div>
+
+      {/* Өнөөдөр хийх: гацсан алхмууд */}
+      <div className="mt-4"><TodayChecks checks={checks} loading={loading} /></div>
 
       {/* Ажлын урсгал */}
       <Card className="mt-4 p-4 sm:p-5">
@@ -253,7 +269,7 @@ export default function AdminHome() {
                       <div className="truncate text-[14px] font-medium text-foreground">{o.product_name || 'Захиалга'}</div>
                       <div className="truncate text-[12.5px] text-muted-foreground">
                         {[o.customer_name, o.customer_phone].filter(Boolean).join(' · ') || '—'}
-                        {o.created_at && ` · ${new Date(o.created_at).toLocaleString('mn-MN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`}
+                        {o.created_at && ` · ${pad(new Date(o.created_at).getMonth() + 1)}/${pad(new Date(o.created_at).getDate())} ${hhmm(new Date(o.created_at))}`}
                       </div>
                     </div>
                     <span className="hidden shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline" style={{ color: st.color, background: `${st.color}14` }}>{st.label}</span>
@@ -268,16 +284,12 @@ export default function AdminHome() {
         <div className="space-y-4">
           {/* Анхаарах */}
           <Card className="p-2">
-            <h2 className="px-3 pb-1 pt-2 text-[15px] font-semibold text-foreground">Анхаарах</h2>
-            {attentionTotal === 0 && !loading && <p className="px-3 py-4 text-[14px] text-muted-foreground">Одоогоор хүлээгдэж буй зүйл алга ✓</p>}
+            <h2 className="px-3 pb-1 pt-2 text-[15px] font-semibold text-foreground">Бусад</h2>
             <Attention icon={Inbox} label="Шинэ үнийн санал хүсэлт" count={inquiries} href="/admin/inquiries" tone="blue" />
             <Attention icon={Edit3} label="Шинэ эх бэлтгэлийн захиалга" count={briefs.new} href="/admin/design-briefs" tone="blue" />
-            <Attention icon={Pencil} label="Дизайнер хүлээж буй хүсэлт" count={designs} href="/admin/design-requests" />
-            <Attention icon={AlertTriangle} label="Хугацаа хэтэрсэн" count={alerts?.delayed.count || 0} href="/admin/orders" tone="red" />
-            <Attention icon={Zap} label="Яаралтай захиалга" count={alerts?.urgent.count || 0} href="/admin/orders" tone="red" />
-            <Attention icon={UserX} label="Үйлдвэр оноогоогүй" count={alerts?.no_vendor.count || 0} href="/admin/workflow" />
-            <Attention icon={FileWarning} label="Файл 24+ цаг хүлээж буй" count={alerts?.file_pending.count || 0} href="/admin/orders" />
-            <Attention icon={Clock} label="2+ хоног хөдлөөгүй" count={alerts?.stale.count || 0} href="/admin/orders" />
+            <Attention icon={Zap} label="Яаралтай захиалга" count={alerts?.urgent?.count || 0} href="/admin/orders" tone="red" />
+            <Attention icon={FileWarning} label="Файл 24+ цаг хүлээж буй" count={alerts?.file_pending?.count || 0} href="/admin/orders" />
+            <Attention icon={Clock} label="2+ хоног хөдлөөгүй" count={alerts?.stale?.count || 0} href="/admin/orders" />
             <Attention icon={AlertTriangle} label="Системийн алдаа" count={errors} href="/admin/system" tone="red" />
           </Card>
 

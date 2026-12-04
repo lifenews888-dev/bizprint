@@ -3,6 +3,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { AdminGuard } from '../admin/admin.guard'
 import { VendorRoutingService } from './vendor-routing.service'
 import { OrderProgressService } from './order-progress.service'
+import { AdminOverviewService } from './admin-overview.service'
 
 /** Түнш үйлдвэрийн хуваарилалт — зөвхөн админ */
 @Controller('admin/vendor-routing')
@@ -55,6 +56,18 @@ export class ProfitReportController {
     const from = new Date(Date.UTC(y, mo, 1, -8))
     const to = new Date(Date.UTC(y, mo + 1, 1, -8))
     return this.progress.profitReport(from, to)
+  }
+}
+
+/** Админы өдрийн тойм: гацсан алхмууд, өнөөдрийн захиалга */
+@Controller('admin/overview')
+@UseGuards(JwtAuthGuard, AdminGuard)
+export class AdminOverviewController {
+  constructor(private readonly svc: AdminOverviewService) {}
+
+  @Get()
+  get() {
+    return this.svc.overview()
   }
 }
 
