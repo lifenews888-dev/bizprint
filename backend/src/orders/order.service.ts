@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Order, OrderStatus } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { OrderVendorGroup } from './entities/order-vendor-group.entity';
@@ -474,10 +474,25 @@ export class OrdersService {
       .where('v.user_id = :uid', { uid: vendorUserId })
       .getRawOne();
     const vendorId = vendorRow?.id || vendorUserId;
-    return this.ordersRepo.find({
-      where: { factory_id: vendorId },
+    // Үйлдвэрт оноосон захиалга: хуучин factory_id + түнш хуваарилалтын бүлгүүд (нэг захиалга олон үйлдвэрт хуваагдаж болно)
+    const groups = await this.vendorGroupRepo.find({ where: { vendor_id: vendorId } });
+    const groupByOrder = new Map(groups.map((g) => [g.order_id, g]));
+    const orders = await this.ordersRepo.find({
+      where: [{ factory_id: vendorId }, ...(groups.length ? [{ id: In([...groupByOrder.keys()]) }] : [])],
       relations: ['items'],
       order: { created_at: 'DESC' },
+    });
+    return orders.map((o) => {
+      const g = groupByOrder.get(o.id);
+      // Олон үйлдвэрт хуваагдсан бол зөвхөн өөрийн мөрүүдийг харна
+      const items = g ? (o.items || []).filter((i: any) => i.vendor_group_id === g.id) : o.items || [];
+      return {
+        ...o,
+        items,
+        // Хуваагдсан захиалгад үйлдвэр зөвхөн өөрийн хэсгийн дүнг харна
+        ...(g ? { total_price: Number(g.subtotal) || 0 } : {}),
+        vendor_group: g ? { id: g.id, status: g.status, subtotal: Number(g.subtotal) || 0, assigned_at: g.assigned_at } : null,
+      };
     });
   }
 
@@ -508,6 +523,7 @@ export class OrdersService {
         .getRawOne();
       const vendorId = vendorRow?.id;
       if (vendorId && (order as any).factory_id === vendorId) return order;
+      if (vendorId && (await this.vendorGroupRepo.count({ where: { order_id: order.id, vendor_id: vendorId } }))) return order;
     }
     throw new ForbiddenException('Энэ захиалгыг үзэх эрхгүй');
   }

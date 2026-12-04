@@ -1,0 +1,208 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common'
+import { InjectRepository } from '@nestjs/typeorm'
+import { In, Repository } from 'typeorm'
+import { Order } from './entities/order.entity'
+import { OrderItem } from './entities/order-item.entity'
+import { OrderVendorGroup } from './entities/order-vendor-group.entity'
+import { Vendor } from '../vendors/vendor.entity'
+import { MailService } from '../mail/mail.service'
+import { EventBusService } from '../events/event-bus.service'
+import { BizEvent } from '../events/event-types'
+import { Setting } from '../settings/settings.entity'
+
+/**
+ * Захиалгын мөр бүрийг түнш үйлдвэрт хуваарилна (каталогийн төрөл → үйлдвэр).
+ *
+ * Хуваарилалтын дүрэм админд тохируулагдана: settings.vendor_routing =
+ *   { "types": { "<төрлийн slug>": "<vendor id>" }, "categories": { "<ангиллын slug>": "<vendor id>" } }
+ * Төрлийн дүрэм ангиллын дүрмээс давуу. Дүрэмгүй мөр хуваарилагдахгүй — админ гараар ононо.
+ *
+ * Хэзээ: захиалга «Баталгаажсан» болох үед (бэлэн — ажилтан баталгаажуулсны дараа, онлайн — төлбөр
+ * орсны дараа). Төлбөр орох үед PaymentService.markOrderPaid ORDER_PAID-аас ӨМНӨ дуудна, ингэснээр
+ * үйлдвэрийн комисс (CommissionService) хуваарилсан бүлгүүдээр үүснэ.
+ */
+const ROUTING_KEY = 'vendor_routing'
+
+export type VendorRouting = { types: Record<string, string>; categories: Record<string, string> }
+
+@Injectable()
+export class VendorRoutingService implements OnModuleInit {
+  private readonly logger = new Logger(VendorRoutingService.name)
+  /** нэг захиалгыг зэрэг хоёр удаа хуваарилахаас сэргийлнэ (event + шууд дуудлага) */
+  private readonly inflight = new Map<string, Promise<RouteResult>>()
+
+  constructor(
+    @InjectRepository(Order) private readonly orders: Repository<Order>,
+    @InjectRepository(OrderItem) private readonly items: Repository<OrderItem>,
+    @InjectRepository(OrderVendorGroup) private readonly groups: Repository<OrderVendorGroup>,
+    private readonly mail: MailService,
+    private readonly eventBus: EventBusService,
+  ) {}
+
+  onModuleInit() {
+    // Бэлэн/дансны захиалгыг ажилтан «Баталгаажсан» болгомогц үйлдвэрт очно (төлбөр авахаас өмнө хэвлэлд ордог)
+    this.eventBus.on(BizEvent.ORDER_STATUS_UPDATED, (p: any) => {
+      if (p?.orderId && String(p?.status) === 'confirmed') {
+        this.routeOrder(p.orderId).catch((e) => this.logger.warn(`routeOrder(${p.orderId}) failed: ${e.message}`))
+      }
+    })
+  }
+
+  async getRouting(): Promise<VendorRouting> {
+    const row = await this.orders.manager.getRepository(Setting).findOne({ where: { key: ROUTING_KEY } }).catch(() => null)
+    return parseRouting(row?.value)
+  }
+
+  /** Админ: дүрэм хадгалах. Байхгүй үйлдвэрийн id-тай мөрийг хаяна. */
+  async saveRouting(input: unknown): Promise<VendorRouting> {
+    const routing = parseRouting(input)
+    const ids = [...new Set([...Object.values(routing.types), ...Object.values(routing.categories)])]
+    const known = new Set(ids.length ? (await this.orders.manager.getRepository(Vendor).find({ where: { id: In(ids) }, select: ['id'] })).map((v) => v.id) : [])
+    const keep = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([, id]) => known.has(id)))
+    const clean = { types: keep(routing.types), categories: keep(routing.categories) }
+    const repo = this.orders.manager.getRepository(Setting)
+    const row = await repo.findOne({ where: { key: ROUTING_KEY } })
+    const value = JSON.stringify(clean)
+    if (row) await repo.update(row.id, { value, type: 'json' })
+    else await repo.save(repo.create({ key: ROUTING_KEY, value, type: 'json', label: 'Түнш үйлдвэрийн хуваарилалт' }))
+    return clean
+  }
+
+  /** Админ: хуваарилалтын самбарт харуулах үйлдвэрүүд */
+  async listVendors() {
+    const rows = await this.orders.manager.getRepository(Vendor).find({ order: { company_name: 'ASC' } as any })
+    return rows.map((v: any) => ({
+      id: v.id,
+      company_name: v.company_name,
+      contact_email: v.contact_email || null,
+      phone: v.phone || null,
+      status: v.status,
+      accepts_orders: v.accepts_orders !== false,
+    }))
+  }
+
+  /** Админ: захиалгыг дахин хуваарилах (хуваарилагдаагүй бол) */
+  async previewOrder(orderId: string) {
+    const lines = await this.items.find({ where: { order_id: orderId } })
+    const plan = planRouting(lines, await this.getRouting())
+    return {
+      vendors: [...plan.byVendor.entries()].map(([vendorId, l]) => ({ vendorId, items: l.map((x) => x.id) })),
+      unrouted: plan.unrouted.map((x) => x.id),
+    }
+  }
+
+  routeOrder(orderId: string): Promise<RouteResult> {
+    const running = this.inflight.get(orderId)
+    if (running) return running
+    const p = this.doRoute(orderId).finally(() => this.inflight.delete(orderId))
+    this.inflight.set(orderId, p)
+    return p
+  }
+
+  private async doRoute(orderId: string): Promise<RouteResult> {
+    const order = await this.orders.findOne({ where: { id: orderId } })
+    if (!order) return { routed: 0, unrouted: 0, vendors: [], skipped: 'not_found' }
+    if (order.status === 'cancelled') return { routed: 0, unrouted: 0, vendors: [], skipped: 'cancelled' }
+
+    const existing = await this.groups.count({ where: { order_id: orderId } })
+    if (existing > 0) return { routed: 0, unrouted: 0, vendors: [], skipped: 'already_routed' }
+
+    const lines = await this.items.find({ where: { order_id: orderId } })
+    if (!lines.length) return { routed: 0, unrouted: 0, vendors: [], skipped: 'no_items' }
+
+    const routing = await this.getRouting()
+    const plan = planRouting(lines, routing)
+    const vendorIds = [...plan.byVendor.keys()]
+    if (!vendorIds.length) {
+      this.logger.warn(`Order ${orderId}: ${lines.length} мөрд хуваарилалтын дүрэм алга — админ гараар ононо`)
+      return { routed: 0, unrouted: plan.unrouted.length, vendors: [] }
+    }
+
+    const vendors = await this.groups.manager.getRepository(Vendor).find({ where: { id: In(vendorIds) } })
+    const known = new Map(vendors.map((v) => [v.id, v]))
+
+    const created: Array<{ vendor: Vendor; group: OrderVendorGroup; lines: OrderItem[] }> = []
+    for (const [vendorId, vLines] of plan.byVendor) {
+      const vendor = known.get(vendorId)
+      if (!vendor) {
+        this.logger.warn(`Order ${orderId}: дүрэмд заасан үйлдвэр ${vendorId} олдсонгүй`)
+        plan.unrouted.push(...vLines)
+        continue
+      }
+      const group = await this.groups.save(this.groups.create({
+        order_id: orderId,
+        vendor_id: vendorId,
+        subtotal: vLines.reduce((s, l) => s + (Number(l.total_price) || 0), 0),
+        status: 'pending',
+        assigned_at: new Date(),
+      }))
+      await this.items.update({ id: In(vLines.map((l) => l.id)) }, { vendor_group_id: group.id })
+      created.push({ vendor, group, lines: vLines })
+    }
+
+    // Нэг үйлдвэр бүх мөрийг авсан бол хуучин factory_id талбарыг бас бөглөнө (үйлдвэрийн самбар, тайлан)
+    if (created.length === 1 && plan.unrouted.length === 0) {
+      await this.orders.update(orderId, { factory_id: created[0].vendor.id } as any)
+    }
+
+    for (const c of created) await this.notifyVendor(order, c.vendor, c.lines)
+
+    this.logger.log(`Order ${orderId} routed → ${created.map((c) => c.vendor.company_name).join(', ')}${plan.unrouted.length ? ` · гараар: ${plan.unrouted.length}` : ''}`)
+    return { routed: created.reduce((s, c) => s + c.lines.length, 0), unrouted: plan.unrouted.length, vendors: created.map((c) => c.vendor.company_name) }
+  }
+
+  /** Үйлдвэрт: юу хэвлэх, хэдийг, эх файл. Хэрэглэгчийн төлсөн үнийг харуулахгүй. */
+  private async notifyVendor(order: Order, vendor: Vendor, lines: OrderItem[]) {
+    if (!vendor.contact_email) return
+    const name = (l: OrderItem) => String(l.specs?.product_name || l.specs?.name || 'Бүтээгдэхүүн')
+    const products = lines.map((l) => `${name(l)} × ${l.quantity}`).join(', ')
+    const files = lines.flatMap((l) => (l.specs?.artwork?.files || []) as Array<{ url?: string }>).map((f) => f?.url).filter(Boolean) as string[]
+    const base = (process.env.BACKEND_URL || 'https://api.bizprint.mn').replace(/\/+$/, '')
+    const abs = (u: string) => (/^https?:\/\//.test(u) ? u : `${base}${u.startsWith('/') ? '' : '/'}${u}`)
+    const notes = lines
+      .map((l) => {
+        const a = l.specs?.artwork
+        const mode = a?.mode === 'ready' ? 'файл бэлэн' : a?.mode === 'design' ? 'BizPrint загвар гаргана' : a?.mode === 'chat' ? 'BizPrint файл бэлтгэнэ' : a?.mode === 'later' ? 'файл дараа ирнэ' : ''
+        const desc = String(l.specs?.description || '').slice(0, 300)
+        return [name(l), desc, mode].filter(Boolean).map(esc).join(' — ')
+      })
+      .concat(files.length > 1 ? files.slice(1).map((u) => `Файл: ${esc(abs(u))}`) : [])
+      .join('<br>')
+    await this.mail.sendVendorOrderAssigned({
+      to: vendor.contact_email,
+      vendorName: vendor.company_name,
+      orderId: order.id,
+      productName: products,
+      quantity: lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0),
+      customerName: 'BizPrint',
+      fileUrl: files[0] ? abs(files[0]) : undefined,
+      notes,
+    }).catch((e) => this.logger.warn(`Vendor email to ${vendor.company_name} failed: ${e.message}`))
+  }
+}
+
+const esc = (v: string) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+
+export type RouteResult = { routed: number; unrouted: number; vendors: string[]; skipped?: string }
+
+export function parseRouting(raw: unknown): VendorRouting {
+  let v: any = raw
+  if (typeof raw === 'string') { try { v = JSON.parse(raw) } catch { v = null } }
+  const clean = (o: any) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, x]) => k && typeof x === 'string' && x)) as Record<string, string>
+  return { types: clean(v?.types), categories: clean(v?.categories) }
+}
+
+/** Мөр бүрийн үйлдвэр: төрлийн дүрэм → ангиллын дүрэм. Дүрэмгүй бол unrouted. */
+export function planRouting(lines: Array<Pick<OrderItem, 'id' | 'specs'>> & any[], routing: VendorRouting) {
+  const byVendor = new Map<string, any[]>()
+  const unrouted: any[] = []
+  for (const l of lines) {
+    const type = String(l.specs?.catalog?.type || '')
+    const cat = String(l.specs?.catalog?.cat || '')
+    const vendorId = (type && routing.types[type]) || (cat && routing.categories[cat]) || ''
+    if (!vendorId) { unrouted.push(l); continue }
+    if (!byVendor.has(vendorId)) byVendor.set(vendorId, [])
+    byVendor.get(vendorId)!.push(l)
+  }
+  return { byVendor, unrouted }
+}

@@ -16,6 +16,7 @@ import { loadTdbConfig, missingTdbOAuthEnv, missingTdbQrEnv, TdbConfig } from '.
 import { PrinityOrderClient } from '../prinity/prinity-order.client'
 import { ModuleRef } from '@nestjs/core'
 import { OrdersService } from '../orders/order.service'
+import { VendorRoutingService } from '../orders/vendor-routing.service'
 
 @Injectable()
 export class PaymentService implements OnModuleInit {
@@ -416,6 +417,14 @@ export class PaymentService implements OnModuleInit {
 
     // «Ноорог» → «Баталгаажсан»: төлөвийн машиныг (FROZEN) зөрчихгүйн тулд зөвшөөрөгдсөн алхмуудаар
     await this.confirmPaidOrderStatus(order.id)
+
+    // Түнш үйлдвэрт хуваарилах — ORDER_PAID-аас өмнө, ингэснээр комисс үйлдвэрийн бүлгээр үүснэ
+    try {
+      const routing = this.moduleRef?.get(VendorRoutingService, { strict: false })
+      if (routing) await routing.routeOrder(order.id)
+    } catch (e: any) {
+      this.logger.warn(`Vendor routing skipped for ${order.id}: ${String(e?.message || e).slice(0, 200)}`)
+    }
 
     void this.prinity?.markPaid(order.id, { amount: paid, method, ref })
 

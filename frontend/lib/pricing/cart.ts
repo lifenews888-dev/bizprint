@@ -35,7 +35,7 @@ export function cartItemFor(t: ProductType, line: Line, p: Priced, productId?: s
   const detail = [p.title, p.subtitle].filter(Boolean).join(', ')
   const name = `${t.name} — ${detail}`
   const specs = {
-    catalog: { version: catalog.version, type: t.slug, line },
+    catalog: { version: catalog.version, type: t.slug, cat: t.catSlug, line },
     description: p.steps.join('; '),
     pricing: { source: 'catalog', pricingEngine: 'catalog.v1', unit_price: unit, total_price: p.inc, quantity: p.cartQty },
   }

@@ -49,6 +49,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     section: 'Үйлдвэрлэл',
     items: [
       { label: 'Үйлдвэр, түнш', href: '/admin/vendors', icon: Building2 },
+      { label: 'Үйлдвэрийн хуваарилалт', href: '/admin/vendor-routing', icon: Link },
       { label: 'Тоног төхөөрөмж', href: '/admin/machines', icon: Cog },
       { label: 'Хүчин чадал', href: '/admin/capacity', icon: Gauge },
       { label: 'Материал', href: '/admin/materials', icon: Layers },
