@@ -119,14 +119,19 @@ export default function VendorRoutingPage() {
   )
 
   return (
-    <div className="space-y-5 pb-24">
+    <div className="space-y-5">
       <AdminPageHeader
         title="Үйлдвэрийн хуваарилалт"
         description="Бүтээгдэхүүн бүр аль түнш үйлдвэрт очихыг заана. Захиалга баталгаажмагц мөр бүр тохирох үйлдвэрт очиж, үйлдвэрт имэйл явна."
       >
-        <button onClick={applyPreset} disabled={loading || !vendors.length} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">
-          Санал болгох тохиргоо
-        </button>
+        <div className="flex gap-2">
+          <button onClick={applyPreset} disabled={loading || !vendors.length} className="rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            Санал болгох тохиргоо
+          </button>
+          <button onClick={save} disabled={!dirty || busy} className="rounded-full bg-[#0B57D0] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-50">
+            {busy ? 'Хадгалж байна…' : dirty ? 'Хадгалах' : 'Хадгалагдсан'}
+          </button>
+        </div>
       </AdminPageHeader>
 
       {msg && (
@@ -173,8 +178,8 @@ export default function VendorRoutingPage() {
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+      <div className="sticky bottom-3 z-30 rounded-2xl border border-border bg-background/95 px-4 py-3 shadow-lg backdrop-blur">
+        <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-muted-foreground">{dirty ? 'Хадгалаагүй өөрчлөлт байна' : 'Хадгалагдсан'}</span>
           <button onClick={save} disabled={!dirty || busy} className="rounded-full bg-[#0B57D0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-50">
             {busy ? 'Хадгалж байна…' : 'Хадгалах'}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { getDashboardRoute } from '@/config/sidebar-config'
 
@@ -53,5 +53,10 @@ export function useRoleGuard(allowedRoles: string[]): { user: User | null; loadi
     }
   }, [guardState.redirectTo, router])
 
-  return { user: guardState.user, loading: !guardState.user }
+  // Сервер дээр localStorage байхгүй — hydration-ийн үеэр серверийнхтэй ижил («ачаалж байна») зурж,
+  // дараа нь хэрэглэгчийг харуулна. Үгүй бол hydration зөрөөд React бүх хуудсыг дахин зурдаг байсан.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false)
+  return { user: mounted ? guardState.user : null, loading: !mounted || !guardState.user }
 }
+
+const noopSubscribe = () => () => {}
