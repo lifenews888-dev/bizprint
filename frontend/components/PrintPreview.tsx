@@ -101,7 +101,7 @@ export default function PrintPreview({ productType, width, height, sides, materi
           {sides === 'double' ? 'Хоёр тал' : 'Нэг тал'}
         </span>
         {qty && qty > 0 && (
-          <span style={{ fontSize: 11, background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.2)', padding: '3px 10px', borderRadius: 20, color: '#FF6B00', fontWeight: 600 }}>
+          <span style={{ fontSize: 11, background: 'rgba(217,83,31,0.08)', border: '1px solid rgba(217,83,31,0.2)', padding: '3px 10px', borderRadius: 20, color: '#D9531F', fontWeight: 600 }}>
             {qty.toLocaleString()} ш
           </span>
         )}

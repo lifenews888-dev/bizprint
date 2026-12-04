@@ -220,7 +220,7 @@ function PromoDrawer() {
   const [open, setOpen] = useState(false)
   return <>
     <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }} onClick={() => setOpen(true)}
-      className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold text-[var(--text)] cursor-pointer hover:border-[#FF6B00] hover:text-[#FF6B00] transition-colors flex items-center justify-center gap-2">
+      className="w-full py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold text-[var(--text)] cursor-pointer hover:border-[#D9531F] hover:text-[#D9531F] transition-colors flex items-center justify-center gap-2">
       🎁 Хөнгөлөлт & Урамшуулал
     </motion.button>
     <AnimatePresence>
@@ -241,8 +241,8 @@ function PromoDrawer() {
               <div className="rounded-xl border border-[var(--border)] p-4">
                 <div className="text-sm font-bold text-[var(--text)] mb-2">🎟️ Ваучер</div>
                 <div className="flex items-center gap-2">
-                  <code className="text-sm font-bold text-[#FF6B00] bg-[#FF6B00]/8 px-3 py-1.5 rounded-lg border border-[#FF6B00]/20">PRINT10</code>
-                  <button onClick={() => { navigator.clipboard.writeText('PRINT10'); alert('Хуулагдлаа!') }} className="text-xs text-[#FF6B00] font-semibold cursor-pointer bg-transparent border-none">Хуулах</button>
+                  <code className="text-sm font-bold text-[#D9531F] bg-[#D9531F]/8 px-3 py-1.5 rounded-lg border border-[#D9531F]/20">PRINT10</code>
+                  <button onClick={() => { navigator.clipboard.writeText('PRINT10'); alert('Хуулагдлаа!') }} className="text-xs text-[#D9531F] font-semibold cursor-pointer bg-transparent border-none">Хуулах</button>
                 </div>
               </div>
             </div>
@@ -508,12 +508,12 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
   const catalogType = findProduct(normalizeSlug(_slug)) || (product?.slug ? findProduct(product.slug) : undefined)
   if (catalogType) return <CatalogProductView type={catalogType} productId={product?.slug === catalogType.slug ? product.id : undefined} />
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#FF6B00] rounded-full animate-spin" /></div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#D9531F] rounded-full animate-spin" /></div>
   if (!hasProductId(product) || (product as { is_active?: boolean }).is_active === false) return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center bg-[var(--bg)]">
       <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-5xl mb-4">😕</motion.span>
       <h2 className="text-xl font-bold text-[var(--text)] mb-2">Бүтээгдэхүүн олдсонгүй</h2>
-      <Link href="/shop" className="text-[#FF6B00] text-sm font-semibold no-underline">← Дэлгүүр рүү буцах</Link>
+      <Link href="/shop" className="text-[#D9531F] text-sm font-semibold no-underline">← Дэлгүүр рүү буцах</Link>
     </div>
   )
 
@@ -565,9 +565,9 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
       {/* Breadcrumb */}
       <div className="max-w-[1200px] mx-auto px-4 pt-4">
         <nav className="flex items-center gap-1.5 text-[11px] text-[var(--text3)] flex-wrap">
-          <Link href="/" className="hover:text-[#FF6B00] no-underline text-[var(--text3)]">Нүүр</Link><span className="opacity-40">›</span>
-          <Link href="/shop" className="hover:text-[#FF6B00] no-underline text-[var(--text3)]">Дэлгүүр</Link>
-          {p.category && <><span className="opacity-40">›</span><Link href={`/shop?category=${p.category}`} className="hover:text-[#FF6B00] no-underline text-[var(--text3)]">{p.category}</Link></>}
+          <Link href="/" className="hover:text-[#D9531F] no-underline text-[var(--text3)]">Нүүр</Link><span className="opacity-40">›</span>
+          <Link href="/shop" className="hover:text-[#D9531F] no-underline text-[var(--text3)]">Дэлгүүр</Link>
+          {p.category && <><span className="opacity-40">›</span><Link href={`/shop?category=${p.category}`} className="hover:text-[#D9531F] no-underline text-[var(--text3)]">{p.category}</Link></>}
           <span className="opacity-40">›</span><span className="text-[var(--text2)]">{p.name_mn || p.name}</span>
         </nav>
       </div>
@@ -580,7 +580,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
             <Gallery product={p} />
             <div className="flex items-center gap-2 mt-3">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }} onClick={() => setShareOpen(!shareOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--text3)] cursor-pointer hover:border-[#FF6B00] hover:text-[#FF6B00] transition-all">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--text3)] cursor-pointer hover:border-[#D9531F] hover:text-[#D9531F] transition-all">
                 <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} /> Хуваалцах
               </motion.button>
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }} onClick={() => { toggleWishlist(p.id); toast(wished ? 'Хасагдлаа' : 'Хадгалагдлаа ❤️') }}
@@ -588,10 +588,10 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                 <Heart className="w-3.5 h-3.5" strokeWidth={1.5} fill={wished ? 'currentColor' : 'none'} /> {wished ? 'Хадгалсан' : 'Хадгалах'}
               </motion.button>
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }} onClick={() => { toggleCompare(p.id); toast(compared ? 'Хасагдлаа' : 'Нэмэгдлээ 📊') }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-all ${compared ? 'border-[#FF6B00]/30 bg-[#FF6B00]/5 text-[#FF6B00]' : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text3)] hover:border-[#FF6B00]/30 hover:text-[#FF6B00]'}`}>
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-all ${compared ? 'border-[#D9531F]/30 bg-[#D9531F]/5 text-[#D9531F]' : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text3)] hover:border-[#D9531F]/30 hover:text-[#D9531F]'}`}>
                 <GitCompareArrows className="w-3.5 h-3.5" strokeWidth={1.5} /> {compared ? 'Нэмсэн' : 'Харьцуулах'}
               </motion.button>
-              {compared && <Link href="/compare" className="text-[10px] text-[#FF6B00] font-semibold no-underline hover:underline ml-1">Харах →</Link>}
+              {compared && <Link href="/compare" className="text-[10px] text-[#D9531F] font-semibold no-underline hover:underline ml-1">Харах →</Link>}
             </div>
             {/* Share popup */}
             <AnimatePresence>
@@ -601,7 +601,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                   <div className="text-[11px] font-semibold text-[var(--text)] mb-2">Хуваалцах</div>
                   <div className="flex gap-2">
                     <button onClick={() => { navigator.clipboard.writeText(window.location.href); toast.success('Линк хуулагдлаа'); setShareOpen(false) }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface2)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text2)] cursor-pointer hover:border-[#FF6B00] transition-colors">
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--surface2)] border border-[var(--border)] text-[10px] font-semibold text-[var(--text2)] cursor-pointer hover:border-[#D9531F] transition-colors">
                       <Link2 className="w-3 h-3" strokeWidth={1.5} /> Линк хуулах
                     </button>
                     <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== 'undefined' ? window.location.href : '')}`} target="_blank" rel="noopener noreferrer"
@@ -633,7 +633,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
               }
             </div>
 
-            {p.category && <Link href={`/shop?category=${p.category}`} className="text-[10px] font-bold text-[#FF6B00] uppercase tracking-widest no-underline">{p.category}</Link>}
+            {p.category && <Link href={`/shop?category=${p.category}`} className="text-[10px] font-bold text-[#D9531F] uppercase tracking-widest no-underline">{p.category}</Link>}
             <h1 data-keep-size className="text-lg font-extrabold leading-snug tracking-tight !mt-1">{p.name_mn || p.name}</h1>
             {p.sku && <div className="text-[10px] text-[var(--text3)] font-mono !mt-0">SKU: {p.sku}</div>}
 
@@ -666,7 +666,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                   {sizes.map((s: string) => (
                     <motion.button key={s} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} onClick={() => setSelectedSize(s)}
                       className={`py-2 rounded-lg text-[11px] font-semibold border-2 cursor-pointer transition-all ${
-                        selectedSize === s ? 'border-[#FF6B00] bg-[#FF6B00]/8 text-[#FF6B00] shadow-md shadow-[#FF6B00]/15' : 'border-[var(--border)] text-[var(--text2)] hover:border-[var(--border2)]'
+                        selectedSize === s ? 'border-[#D9531F] bg-[#D9531F]/8 text-[#D9531F] shadow-md shadow-[#D9531F]/15' : 'border-[var(--border)] text-[var(--text2)] hover:border-[var(--border2)]'
                       }`}>{s}</motion.button>
                   ))}
                 </div>
@@ -693,14 +693,14 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
               </motion.button>
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.96 }} disabled={out || adding}
                 onClick={async () => { if (await handleAddToCart()) router.push('/checkout?source=cart') }}
-                className="py-3 rounded-lg border-none bg-[#FF6B00] text-white font-bold text-[12px] cursor-pointer shadow-lg shadow-[#FF6B00]/20 hover:bg-[#E55D00] transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none">
+                className="py-3 rounded-lg border-none bg-[#D9531F] text-white font-bold text-[12px] cursor-pointer shadow-lg shadow-[#D9531F]/20 hover:bg-[#B8431A] transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none">
                 <Zap className="w-4 h-4 inline mr-1" strokeWidth={1.5} />ХУДАЛДАН АВАХ
               </motion.button>
             </div>
 
             {/* Design editor link */}
             <a href={['business-card', 'business-cards'].includes(String(p.category || '').toLowerCase()) ? '/business-cards' : `/design/editor?type=${p.category || 'business-card'}&productId=${p.id}`}
-              className="block w-full py-2.5 border-2 border-[#FF6B00]/30 text-[#FF6B00] text-center text-[12px] font-bold rounded-lg hover:bg-[#FF6B00]/5 transition-colors no-underline">
+              className="block w-full py-2.5 border-2 border-[#D9531F]/30 text-[#D9531F] text-center text-[12px] font-bold rounded-lg hover:bg-[#D9531F]/5 transition-colors no-underline">
               🎨 ДИЗАЙН ХИЙХ
             </a>
 
@@ -715,17 +715,17 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                     const checked = selectedAddons.includes(addon.id)
                     return (
                       <label key={addon.id}
-                        className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${checked ? 'bg-[#FF6B00]/5' : 'hover:bg-[var(--surface2)]'}`}>
+                        className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${checked ? 'bg-[#D9531F]/5' : 'hover:bg-[var(--surface2)]'}`}>
                         <input type="checkbox" checked={checked}
                           onChange={() => setSelectedAddons(prev =>
                             checked ? prev.filter(id => id !== addon.id) : [...prev, addon.id]
                           )}
-                          className="accent-[#FF6B00] w-4 h-4 shrink-0" />
+                          className="accent-[#D9531F] w-4 h-4 shrink-0" />
                         <div className="flex-1 min-w-0">
                           <div className="text-[12px] font-semibold text-[var(--text)] truncate">{addon.name_mn}</div>
                           {addon.description && <div className="text-[10px] text-[var(--text3)] truncate">{addon.description}</div>}
                         </div>
-                        <div className="text-[12px] font-bold text-[#FF6B00] whitespace-nowrap">
+                        <div className="text-[12px] font-bold text-[#D9531F] whitespace-nowrap">
                           +₮{Number(addon.price).toLocaleString()}
                         </div>
                       </label>
@@ -733,9 +733,9 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                   })}
                 </div>
                 {selectedAddons.length > 0 && (
-                  <div className="px-4 py-2 bg-[#FF6B00]/5 border-t border-[#FF6B00]/20 flex justify-between text-xs">
+                  <div className="px-4 py-2 bg-[#D9531F]/5 border-t border-[#D9531F]/20 flex justify-between text-xs">
                     <span className="text-[var(--text2)]">{selectedAddons.length} дагалдах сонгосон</span>
-                    <span className="font-bold text-[#FF6B00]">
+                    <span className="font-bold text-[#D9531F]">
                       +₮{addons.filter(a => selectedAddons.includes(a.id)).reduce((s, a) => s + Number(a.price), 0).toLocaleString()}
                     </span>
                   </div>
@@ -762,7 +762,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                 <div className="flex flex-wrap gap-1">{['QPay', 'SocialPay', 'Visa', 'Master'].map(m => <span key={m} className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text3)]">{m}</span>)}</div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-[10px] font-bold text-[#FF6B00]">💳 Хэсэгчлэн</div>
+                <div className="text-[10px] font-bold text-[#D9531F]">💳 Хэсэгчлэн</div>
                 <div className="text-[11px] font-bold text-[var(--text)]">Сараас {fmt(Math.round(price / 12))}</div>
               </div>
             </div>
@@ -773,7 +773,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
         <div className="mt-8 border-t border-[var(--border)] pt-6">
           <div className="flex gap-0 border-b border-[var(--border)] mb-5">
             {[{ key: 'specs', label: 'Үзүүлэлтүүд' }, { key: 'desc', label: p.video_url ? '🎬 Дэлгэрэнгүй' : 'Дэлгэрэнгүй' }, { key: 'reviews', label: 'Сэтгэгдэл' }].map(t => (
-              <button key={t.key} onClick={() => setTab(t.key)} className={`px-5 py-2.5 text-[13px] font-semibold border-b-2 cursor-pointer bg-transparent border-t-0 border-x-0 transition-colors ${tab === t.key ? 'border-[#FF6B00] text-[#FF6B00]' : 'border-transparent text-[var(--text3)] hover:text-[var(--text)]'}`}>{t.label}</button>
+              <button key={t.key} onClick={() => setTab(t.key)} className={`px-5 py-2.5 text-[13px] font-semibold border-b-2 cursor-pointer bg-transparent border-t-0 border-x-0 transition-colors ${tab === t.key ? 'border-[#D9531F] text-[#D9531F]' : 'border-transparent text-[var(--text3)] hover:text-[var(--text)]'}`}>{t.label}</button>
             ))}
           </div>
 
@@ -813,14 +813,14 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                       ) : p.video_url.includes('tiktok.com') ? (
                         <div className="w-full h-full flex flex-col items-center justify-center bg-[var(--surface2)]">
                           <span className="text-3xl mb-2">🎬</span>
-                          <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#FF6B00] no-underline hover:underline">TikTok видео үзэх →</a>
+                          <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#D9531F] no-underline hover:underline">TikTok видео үзэх →</a>
                         </div>
                       ) : p.video_url.match(/\.(mp4|webm|mov)/) ? (
                         <video src={p.video_url} controls className="w-full h-full" />
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center bg-[var(--surface2)]">
                           <span className="text-3xl mb-2">🎬</span>
-                          <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#FF6B00] no-underline hover:underline">Видео үзэх →</a>
+                          <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#D9531F] no-underline hover:underline">Видео үзэх →</a>
                         </div>
                       )}
                     </div>
@@ -837,7 +837,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mt-10 border-t border-[var(--border)] pt-8">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-base font-bold text-[var(--text)] m-0">Төстэй бараанууд</h2>
-              <Link href="/shop" className="text-xs font-semibold text-[#FF6B00] no-underline hover:underline">Бүгдийг →</Link>
+              <Link href="/shop" className="text-xs font-semibold text-[#D9531F] no-underline hover:underline">Бүгдийг →</Link>
             </div>
             <div className="flex gap-3.5 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none' }}>
               {related.map(r => {
@@ -851,7 +851,7 @@ export default function ProductPageClient({ initialProduct, slug: slugProp }: { 
                       {rd && <span className="absolute top-2 left-2 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">-{rd}%</span>}
                     </div>
                     <div className="text-[10px] text-[var(--text3)] truncate">{r.category}</div>
-                    <div className="text-[12px] font-semibold text-[var(--text)] truncate group-hover:text-[#FF6B00] transition-colors">{r.name_mn || r.name}</div>
+                    <div className="text-[12px] font-semibold text-[var(--text)] truncate group-hover:text-[#D9531F] transition-colors">{r.name_mn || r.name}</div>
                     <span className="text-[13px] font-extrabold">{fmt(rp)}</span>
                   </motion.a>
                 )

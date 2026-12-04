@@ -60,16 +60,16 @@ export default function ContactView({ lat, lng }: { lat: number; lng: number }) 
   }
 
   const actions = [
-    { k: 'Утас', v: brand.phone, sub: 'Ажлын цагаар шууд холбогдоно', href: brand.phoneHref, icon: I.phone, tone: 'from-[#FF6B00] to-[#FF9A3D]' },
+    { k: 'Утас', v: brand.phone, sub: 'Ажлын цагаар шууд холбогдоно', href: brand.phoneHref, icon: I.phone, tone: 'from-[#D9531F] to-[#FF9A3D]' },
     { k: 'Имэйл', v: brand.email, sub: 'Файл, үнийн санал илгээх', href: `mailto:${brand.email}`, icon: I.mail, tone: 'from-[#8B5CF6] to-[#B794FF]' },
-    { k: 'Онлайн чат', v: 'Одоо асуух', sub: 'Үнэ, хугацаа, захиалга', onClick: openChat, icon: I.chat, tone: 'from-[#FF6B00] to-[#8B5CF6]' },
+    { k: 'Онлайн чат', v: 'Одоо асуух', sub: 'Үнэ, хугацаа, захиалга', onClick: openChat, icon: I.chat, tone: 'from-[#D9531F] to-[#8B5CF6]' },
   ]
 
   return (
     <div className="bg-white">
       {/* HERO */}
       <section className="relative overflow-hidden bg-[#0F0B1E] text-white">
-        <div className="pointer-events-none absolute -left-24 -top-32 h-[420px] w-[420px] rounded-full bg-[#FF6B00]/35 blur-[110px]" />
+        <div className="pointer-events-none absolute -left-24 -top-32 h-[420px] w-[420px] rounded-full bg-[#D9531F]/35 blur-[110px]" />
         <div className="pointer-events-none absolute -right-20 top-10 h-[460px] w-[460px] rounded-full bg-[#8B5CF6]/40 blur-[120px]" />
         <div className="relative mx-auto max-w-[1440px] px-5 pb-14 pt-12 sm:px-8 sm:pt-16 lg:px-12 lg:pb-20">
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
@@ -125,7 +125,7 @@ export default function ContactView({ lat, lng }: { lat: number; lng: number }) 
                   <p className="truncate text-[12px] text-gray-500">Лааганы гудамж, Чингэлтэй дүүрэг</p>
                 </div>
                 <a href={mapDir} target="_blank" rel="noopener noreferrer"
-                  className="ml-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FF6B00] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#e65f00]">
+                  className="ml-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#D9531F] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#e65f00]">
                   <Icon d={I.nav} className="h-4 w-4" /> Чиглэл
                 </a>
               </div>
@@ -135,7 +135,7 @@ export default function ContactView({ lat, lng }: { lat: number; lng: number }) 
           <div className="flex flex-col gap-4">
             <div className="rounded-[28px] border border-gray-200 p-6">
               <div className="mb-4 flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#FF6B00]"><Icon d={I.pin} /></span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#D9531F]"><Icon d={I.pin} /></span>
                 <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-gray-500">Хаяг</p>
               </div>
               <p className="text-[17px] font-semibold leading-snug text-gray-900">{brand.address}</p>
@@ -165,7 +165,7 @@ export default function ContactView({ lat, lng }: { lat: number; lng: number }) 
               </ul>
             </div>
 
-            <div className="rounded-[28px] bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] p-6 text-white">
+            <div className="rounded-[28px] bg-gradient-to-br from-[#D9531F] to-[#8B5CF6] p-6 text-white">
               <p className="text-[19px] font-semibold leading-snug">Үнэ мэдэх үү?</p>
               <p className="mt-1 text-[14px] text-white/80">Хэмжээ, тоогоо оруулаад НӨАТ орсон үнээ шууд харна.</p>
               <Link href="/quote" className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-gray-900 hover:bg-white/90">

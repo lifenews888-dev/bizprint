@@ -53,7 +53,7 @@ export function Hero({
 export function HeroBadge() {
   return (
     <div className="flex w-fit items-center gap-2 rounded-[4px] bg-white px-3 py-2 shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition-shadow duration-300 hover:shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
-      <Starburst className="h-5 w-5 fill-current text-[#FF6B00] sm:h-6 sm:w-6" />
+      <Starburst className="h-5 w-5 fill-current text-[#D9531F] sm:h-6 sm:w-6" />
       <span className="text-[13px] font-medium text-gray-900 sm:text-[14px]">{heroContent.badge}</span>
       <span className="rounded bg-gray-900 px-1.5 py-0.5 text-[10px] text-white sm:px-2 sm:text-[11px]">{heroContent.badgeTag}</span>
     </div>

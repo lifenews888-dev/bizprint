@@ -29,7 +29,7 @@ export default function OrderCard({ order, onClick }: Props) {
         cursor: onClick ? 'pointer' : 'default',
         transition: 'border-color 0.15s, box-shadow 0.15s',
       }}
-      onMouseEnter={e => { if (onClick) { e.currentTarget.style.borderColor = '#FF6B00'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(255,107,0,0.08)' } }}
+      onMouseEnter={e => { if (onClick) { e.currentTarget.style.borderColor = '#D9531F'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(217,83,31,0.08)' } }}
       onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border, #E5E7EB)'; e.currentTarget.style.boxShadow = 'none' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
@@ -45,7 +45,7 @@ export default function OrderCard({ order, onClick }: Props) {
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         {order.total_price != null && (
-          <span style={{ fontSize: 17, fontWeight: 800, color: '#FF6B00' }}>{fmt(order.total_price)}</span>
+          <span style={{ fontSize: 17, fontWeight: 800, color: '#D9531F' }}>{fmt(order.total_price)}</span>
         )}
         {order.created_at && (
           <span style={{ fontSize: 12, color: 'var(--text2, #888)' }}>{fmtDate(order.created_at)}</span>

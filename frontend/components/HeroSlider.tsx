@@ -53,7 +53,7 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
             ) : slide.image_url ? (
               <img src={slide.image_url} alt={slide.title} className="absolute inset-0 w-full h-full object-cover" />
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#FF6B00] to-[#F59E0B]" />
+              <div className="absolute inset-0 bg-gradient-to-br from-[#D9531F] to-[#F59E0B]" />
             )}
 
             {/* Overlay */}
@@ -76,7 +76,7 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
                     <a href={slide.cta_url || '#'} className={cn('px-8 md:px-10 py-3.5 md:py-4 rounded-xl text-sm md:text-base font-bold no-underline transition-all hover:scale-105 shadow-lg',
                       slide.cta_style === 'outline' ? 'border-2 border-white/60 text-white hover:bg-white/10' :
                       slide.cta_style === 'ghost' ? 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-sm' :
-                      'bg-white text-[#FF6B00] hover:bg-gray-50'
+                      'bg-white text-[#D9531F] hover:bg-gray-50'
                     )}>
                       {slide.cta_text}
                     </a>

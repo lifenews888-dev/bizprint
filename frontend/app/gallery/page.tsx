@@ -91,7 +91,7 @@ export default function GalleryPage() {
             <p className="text-[20px] font-medium tracking-[-0.02em] text-gray-900">Танд ийм бүтээгдэхүүн хэрэгтэй юу?</p>
             <p className="mt-1 text-[14px] text-gray-600">Дэлгүүрээс сонгоод үнээ шууд бодоорой.</p>
           </div>
-          <Link href="/shop" className="inline-flex items-center gap-2 rounded-full bg-[#FF6B00] px-6 py-3 text-[14px] font-medium text-white hover:opacity-90">
+          <Link href="/shop" className="inline-flex items-center gap-2 rounded-full bg-[#D9531F] px-6 py-3 text-[14px] font-medium text-white hover:opacity-90">
             Дэлгүүр <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -108,7 +108,7 @@ export default function GalleryPage() {
               <p className="mt-1 text-[24px] font-medium leading-tight">{cur.title}</p>
               {cur.desc && <p className="mt-2 text-[14px] text-white/70">{cur.desc}</p>}
               {cur.slug && (
-                <Link href={`/product/${cur.slug}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#FF6B00] px-5 py-2.5 text-[14px] font-medium text-white hover:opacity-90">
+                <Link href={`/product/${cur.slug}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#D9531F] px-5 py-2.5 text-[14px] font-medium text-white hover:opacity-90">
                   Захиалах, үнэ бодох <ArrowRight className="h-4 w-4" />
                 </Link>
               )}

@@ -34,13 +34,13 @@ export default function VendorDetailPage() {
       .catch(() => setLoading(false))
   }, [slug])
 
-  if (loading) return <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#FF6B00', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>
+  if (loading) return <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#D9531F', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>
 
   if (!vendor) return (
     <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
       <div style={{ fontSize: 48 }}>🏭</div>
       <p style={{ color: 'var(--text3)' }}>Үйлдвэр олдсонгүй</p>
-      <Link href="/factory" style={{ color: '#FF6B00', textDecoration: 'none' }}>← Буцах</Link>
+      <Link href="/factory" style={{ color: '#D9531F', textDecoration: 'none' }}>← Буцах</Link>
     </div>
   )
 
@@ -85,7 +85,7 @@ export default function VendorDetailPage() {
         )}
 
         <div style={{ padding: 24 }}>
-          <Link href={`/quote?vendor=${vendor.id}`} style={{ display: 'block', textAlign: 'center', padding: '14px 0', borderRadius: 10, background: '#FF6B00', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Үнийн санал авах</Link>
+          <Link href={`/quote?vendor=${vendor.id}`} style={{ display: 'block', textAlign: 'center', padding: '14px 0', borderRadius: 10, background: '#D9531F', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Үнийн санал авах</Link>
         </div>
       </div>
     </div>

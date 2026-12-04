@@ -217,10 +217,10 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
   // ═══ AREA-BASED (Самбар) — Өргөн × Өндөр ═══
   if (needsDimensions) {
     return (
-      <div className="rounded-xl border border-[#FF6B00]/20 bg-gradient-to-b from-[#FF6B00]/5 to-transparent p-4">
+      <div className="rounded-xl border border-[#D9531F]/20 bg-gradient-to-b from-[#D9531F]/5 to-transparent p-4">
         <div className="flex items-center gap-2 mb-4">
-          <div className="w-7 h-7 rounded-lg bg-[#FF6B00]/10 flex items-center justify-center">
-            <Calculator className="w-3.5 h-3.5 text-[#FF6B00]" strokeWidth={1.5} />
+          <div className="w-7 h-7 rounded-lg bg-[#D9531F]/10 flex items-center justify-center">
+            <Calculator className="w-3.5 h-3.5 text-[#D9531F]" strokeWidth={1.5} />
           </div>
           <span className="text-sm font-bold text-[var(--text)]">М² тооцоолуур</span>
         </div>
@@ -238,7 +238,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
                 onClick={() => setSides(s.v as 'single' | 'double')}
                 className={`flex items-center gap-2 p-2.5 rounded-lg border text-left transition-all ${
                   sides === s.v
-                    ? 'border-[#FF6B00] bg-[#FF6B00]/8 text-[var(--text)]'
+                    ? 'border-[#D9531F] bg-[#D9531F]/8 text-[var(--text)]'
                     : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)]'
                 }`}>
                 <span className="text-lg leading-none">{s.icon}</span>
@@ -259,7 +259,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
             <div className="relative">
               <input type="text" inputMode="decimal" value={widthStr} placeholder="1.2"
                 onChange={e => setWidthStr(sanitize(e.target.value))}
-                className="w-full h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 pr-8 text-lg font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors" />
+                className="w-full h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 pr-8 text-lg font-bold text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors" />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--text3)]">м</span>
             </div>
           </div>
@@ -269,7 +269,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
             <div className="relative">
               <input type="text" inputMode="decimal" value={heightStr} placeholder="2.5"
                 onChange={e => setHeightStr(sanitize(e.target.value))}
-                className="w-full h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 pr-8 text-lg font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors" />
+                className="w-full h-11 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 pr-8 text-lg font-bold text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors" />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--text3)]">м</span>
             </div>
           </div>
@@ -302,10 +302,10 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
             <div className="grid grid-cols-2 gap-1.5">
               {Object.entries(formula.options).map(([key, opt]) => (
                 <label key={key} className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-all text-xs ${
-                  options[key] ? 'border-[#FF6B00]/40 bg-[#FF6B00]/5' : 'border-[var(--border)] bg-[var(--surface)]'
+                  options[key] ? 'border-[#D9531F]/40 bg-[#D9531F]/5' : 'border-[var(--border)] bg-[var(--surface)]'
                 }`}>
                   <input type="checkbox" checked={options[key] || false} onChange={e => setOptions({ ...options, [key]: e.target.checked })}
-                    className="accent-[#FF6B00] w-3.5 h-3.5" />
+                    className="accent-[#D9531F] w-3.5 h-3.5" />
                   <div>
                     <div className="font-semibold text-[var(--text)]">{key}</div>
                     <div className="text-[9px] text-[var(--text3)]">{opt.type === 'PER_M2' ? `₮${Number(opt.price).toLocaleString()}/м²` : `₮${Number(opt.price).toLocaleString()}`}</div>
@@ -320,7 +320,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
         <AnimatePresence mode="wait">
           {calculating ? (
             <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-lg bg-[var(--surface)] border border-[var(--border)] p-4 text-center">
-              <div className="text-sm text-[#FF6B00] animate-pulse">Тооцоолж байна...</div>
+              <div className="text-sm text-[#D9531F] animate-pulse">Тооцоолж байна...</div>
             </motion.div>
           ) : result && result.total > 0 ? (
             <motion.div key="result" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
@@ -339,7 +339,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
               <div className="flex items-baseline justify-between pt-2 border-t border-[var(--border)]">
                 <span className="text-sm font-bold">Нийт <span className="text-[10px] font-medium text-[var(--text3)]">(НӨАТ орсон)</span></span>
                 <motion.span key={result.total} initial={{ scale: 1.1, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                  className="text-2xl font-extrabold text-[#FF6B00]">{fmt(result.total)}</motion.span>
+                  className="text-2xl font-extrabold text-[#D9531F]">{fmt(result.total)}</motion.span>
               </div>
               {result.unit_price > 0 && qty > 1 && <div className="text-[10px] text-[var(--text3)] text-right">Нэгж: {fmt(result.unit_price)} × {qty}ш · НӨАТгүй {fmt(getVatSummary(result, result.total, qty).unitExclVat)}</div>}
               {sidesEnabled && sides === 'double' && (
@@ -367,7 +367,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface2)]/50 p-4">
       <div className="flex items-center gap-2 mb-3">
-        <Calculator className="w-4 h-4 text-[#FF6B00]" strokeWidth={1.5} />
+        <Calculator className="w-4 h-4 text-[#D9531F]" strokeWidth={1.5} />
         <span className="text-sm font-bold text-[var(--text)]">Үнэ тооцоолол</span>
       </div>
 
@@ -384,7 +384,7 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
               onClick={() => setSides(s.v as 'single' | 'double')}
               className={`flex items-center gap-2 p-2.5 rounded-lg border text-left transition-all ${
                 sides === s.v
-                  ? 'border-[#FF6B00] bg-[#FF6B00]/8 text-[var(--text)]'
+                  ? 'border-[#D9531F] bg-[#D9531F]/8 text-[var(--text)]'
                   : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)]'
               }`}>
               <span className="text-lg leading-none">{s.icon}</span>
@@ -408,12 +408,12 @@ export default function PriceCalculator({ product, onPriceChange }: Props) {
         </div>
         <span className="text-xs text-[var(--text3)]">=</span>
         <motion.span key={displayTotal} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
-          className="text-lg font-extrabold text-[#FF6B00]">{fmt(displayTotal)}</motion.span>
+          className="text-lg font-extrabold text-[#D9531F]">{fmt(displayTotal)}</motion.span>
       </div>
       <div className="mt-3 rounded-lg bg-[var(--surface)] border border-[var(--border)]/70 px-3 py-2 text-[11px] space-y-1">
         <div className="flex justify-between"><span className="text-[var(--text3)]">НӨАТгүй дүн</span><span>{fmt(displayVat.subtotalExclVat)}</span></div>
         <div className="flex justify-between"><span className="text-[var(--text3)]">НӨАТ (10%)</span><span>{fmt(displayVat.vat)}</span></div>
-        <div className="flex justify-between pt-1 border-t border-[var(--border)] font-bold"><span>Нийт (НӨАТ орсон)</span><span className="text-[#FF6B00]">{fmt(displayVat.total)}</span></div>
+        <div className="flex justify-between pt-1 border-t border-[var(--border)] font-bold"><span>Нийт (НӨАТ орсон)</span><span className="text-[#D9531F]">{fmt(displayVat.total)}</span></div>
         {qty > 1 && <div className="text-[10px] text-[var(--text3)] text-right">НӨАТгүй нэгж: {fmt(displayVat.unitExclVat)}</div>}
       </div>
       {sidesEnabled && sides === 'double' && (

@@ -80,7 +80,7 @@ function QrModal({ product, type, onClose }: Props & { onClose: () => void }) {
           {/* URL */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, background: 'var(--surface2)', borderRadius: 10, padding: '10px 12px', border: '1px solid var(--border)' }}>
             <code style={{ flex: 1, fontSize: 11, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left' }}>{url}</code>
-            <button onClick={copyLink} style={{ background: copied ? '#10B981' : '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+            <button onClick={copyLink} style={{ background: copied ? '#10B981' : '#D9531F', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
               {copied ? <><Check className="w-3 h-3" />Хуулсан</> : <><Copy className="w-3 h-3" />Хуулах</>}
             </button>
           </div>
@@ -90,7 +90,7 @@ function QrModal({ product, type, onClose }: Props & { onClose: () => void }) {
             <button onClick={downloadQr} style={{ flex: 1, padding: '10px', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Download className="w-4 h-4" strokeWidth={1.5} />QR татах (PNG)
             </button>
-            <a href={`/product/${slug}`} target="_blank" rel="noopener noreferrer" style={{ flex: 1, padding: '10px', background: '#0B57D0', border: 'none', borderRadius: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none' }}>
+            <a href={`/product/${slug}`} target="_blank" rel="noopener noreferrer" style={{ flex: 1, padding: '10px', background: '#D9531F', border: 'none', borderRadius: 10, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, textDecoration: 'none' }}>
               <ExternalLink className="w-4 h-4" strokeWidth={1.5} />Хуудас нээх
             </a>
           </div>

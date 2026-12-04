@@ -73,7 +73,7 @@ export default function TemplatesPage() {
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 20px' }}>
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--text)' }}>Загвар <span style={{ color: '#FF6B00' }}>сан</span></h1>
+        <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--text)' }}>Загвар <span style={{ color: '#D9531F' }}>сан</span></h1>
         <p style={{ fontSize: 14, color: 'var(--text3)', marginTop: 4 }}>Бэлэн загвараас сонгоод editor-т нээж өөрчилнө үү</p>
       </div>
 
@@ -86,7 +86,7 @@ export default function TemplatesPage() {
       {/* Category tabs */}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 32, flexWrap: 'wrap' }}>
         {CATEGORIES.map(c => (
-          <button key={c.id} onClick={() => setCategory(c.id)} style={{ padding: '8px 18px', borderRadius: 99, border: '1px solid var(--border)', background: category === c.id ? '#FF6B00' : 'var(--surface)', color: category === c.id ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <button key={c.id} onClick={() => setCategory(c.id)} style={{ padding: '8px 18px', borderRadius: 99, border: '1px solid var(--border)', background: category === c.id ? '#D9531F' : 'var(--surface)', color: category === c.id ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
             <span>{c.icon}</span> {c.label}
           </button>
         ))}
@@ -137,7 +137,7 @@ export default function TemplatesPage() {
                   {t.designer_name && <span style={{ fontSize: 10, color: 'var(--text3)' }}>by {t.designer_name}</span>}
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button onClick={() => handleUse(t)} style={{ flex: 1, padding: '8px 0', borderRadius: 8, background: '#FF6B00', color: '#fff', fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
+                  <button onClick={() => handleUse(t)} style={{ flex: 1, padding: '8px 0', borderRadius: 8, background: '#D9531F', color: '#fff', fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
                     Ашиглах
                   </button>
                   <Link href={`/quote?template=${t.id}`} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12, color: 'var(--text2)', textDecoration: 'none' }}>
@@ -154,7 +154,7 @@ export default function TemplatesPage() {
       <div style={{ textAlign: 'center', marginTop: 48, padding: '36px 24px', background: 'var(--surface)', borderRadius: 20, border: '1px solid var(--border)' }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>Өөрийн загвар хэрэгтэй юу?</h2>
         <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 20 }}>Scratch-аас эхлэн өөрийн дизайн бүтээнэ үү</p>
-        <Link href={category === 'business-card' ? '/business-cards/editor' : '/design/editor'} style={{ display: 'inline-block', padding: '12px 32px', background: '#FF6B00', color: '#fff', borderRadius: 12, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>🎨 Шинэ загвар үүсгэх</Link>
+        <Link href={category === 'business-card' ? '/business-cards/editor' : '/design/editor'} style={{ display: 'inline-block', padding: '12px 32px', background: '#D9531F', color: '#fff', borderRadius: 12, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>🎨 Шинэ загвар үүсгэх</Link>
       </div>
 
       <style>{`

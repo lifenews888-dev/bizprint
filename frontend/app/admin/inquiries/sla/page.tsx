@@ -164,7 +164,7 @@ export default function SlaMonitorPage() {
                     disabled={busyId === it.id || maxedOut}
                     style={{
                       padding: '8px 14px', border: 'none', borderRadius: 8,
-                      background: maxedOut ? 'var(--surface2)' : '#0B57D0',
+                      background: maxedOut ? 'var(--surface2)' : '#D9531F',
                       color: maxedOut ? 'var(--text3)' : 'white',
                       fontSize: 12, fontWeight: 600,
                       cursor: maxedOut ? 'not-allowed' : 'pointer',

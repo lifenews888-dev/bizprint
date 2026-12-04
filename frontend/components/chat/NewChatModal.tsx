@@ -37,7 +37,7 @@ export default function NewChatModal() {
               <div
                 key={user.id}
                 onClick={() => startChat(user)}
-                className="px-3 py-2.5 bg-[var(--surface2)] rounded-xl cursor-pointer flex items-center gap-3 border border-transparent hover:border-[#FF6B00] hover:bg-[rgba(255,107,0,0.03)] transition-all"
+                className="px-3 py-2.5 bg-[var(--surface2)] rounded-xl cursor-pointer flex items-center gap-3 border border-transparent hover:border-[#D9531F] hover:bg-[rgba(217,83,31,0.03)] transition-all"
               >
                 <ChatAvatar name={user.name || user.email} role={user.role} size={38} />
                 <div className="flex-1 min-w-0">

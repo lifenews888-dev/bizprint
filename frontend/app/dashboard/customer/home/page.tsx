@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#D9531F'
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   draft: { label: 'Ноорог', color: '#6B7280' },

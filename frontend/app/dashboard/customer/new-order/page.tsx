@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#D9531F'
 
 const PRODUCT_CATEGORIES = [
   { key: 'business_card', icon: '🪪', label: 'Нэрийн хуудас', desc: '90x55мм, офсет/дижитал' },

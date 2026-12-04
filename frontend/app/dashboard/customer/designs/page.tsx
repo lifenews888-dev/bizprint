@@ -93,7 +93,7 @@ export default function CustomerDesignsPage() {
             <button onClick={() => router.back()} style={{ fontSize: 12, color: '#6B7280', background: 'none', border: 'none', cursor: 'pointer', marginBottom: 8, padding: 0 }}>← Буцах</button>
             <div style={{ fontSize: 24, fontWeight: 700 }}>🎨 Дизайн захиалгууд</div>
           </div>
-          <button onClick={() => setCreateOpen(true)} style={{ background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 18px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Шинэ захиалга</button>
+          <button onClick={() => setCreateOpen(true)} style={{ background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 18px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Шинэ захиалга</button>
         </div>
 
         {/* Action required banner */}
@@ -123,7 +123,7 @@ export default function CustomerDesignsPage() {
           <div style={{ textAlign: 'center', padding: 80, color: '#4B5563' }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>🎨</div>
             <div style={{ fontSize: 16, marginBottom: 16 }}>Дизайн захиалга байхгүй байна</div>
-            <button onClick={() => setCreateOpen(true)} style={{ background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Шинэ захиалга үүсгэх</button>
+            <button onClick={() => setCreateOpen(true)} style={{ background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 20px', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>+ Шинэ захиалга үүсгэх</button>
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
@@ -208,7 +208,7 @@ export default function CustomerDesignsPage() {
             </div>
 
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
-              <button onClick={submitCreate} disabled={creating} style={{ flex: 1, padding: 12, background: creating ? '#7A3500' : '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: creating ? 'wait' : 'pointer' }}>
+              <button onClick={submitCreate} disabled={creating} style={{ flex: 1, padding: 12, background: creating ? '#7A3500' : '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: creating ? 'wait' : 'pointer' }}>
                 {creating ? 'Илгээж байна...' : 'Захиалга үүсгэх'}
               </button>
               <button onClick={() => setCreateOpen(false)} disabled={creating} style={{ padding: '12px 20px', background: 'transparent', color: '#9CA3AF', border: '1px solid #2A2A2A', borderRadius: 10, fontSize: 13, cursor: 'pointer' }}>Болих</button>

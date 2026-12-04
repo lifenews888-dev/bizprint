@@ -146,7 +146,7 @@ const inp: React.CSSProperties = {
   color: 'var(--text)', outline: 'none', fontFamily: FONT, boxSizing: 'border-box',
 }
 const btnPrimary: React.CSSProperties = {
-  padding: '10px 22px', background: '#0B57D0', color: '#fff', border: 'none',
+  padding: '10px 22px', background: '#D9531F', color: '#fff', border: 'none',
   borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: FONT,
 }
 const btnSecondary: React.CSSProperties = {
@@ -302,7 +302,7 @@ function FeaturesEditor({ value, onChange }: { value: string; onChange: (v: stri
         ))}
       </div>
       <button type="button" onClick={addRow}
-        style={{ fontSize: 12, color: '#0B57D0', background: 'none', border: '1px dashed rgba(11,87,208,0.4)', borderRadius: 6, padding: '4px 12px', cursor: 'pointer' }}>
+        style={{ fontSize: 12, color: '#D9531F', background: 'none', border: '1px dashed rgba(217,83,31,0.4)', borderRadius: 6, padding: '4px 12px', cursor: 'pointer' }}>
         + Онцлог нэмэх
       </button>
       {features.filter(f => f.trim()).length > 0 && (
@@ -330,8 +330,8 @@ function BulkActionBar({ selected, onMove, onDelete, onClear }: {
 }) {
   if (selected.length === 0) return null
   return (
-    <div style={{ position: 'sticky', bottom: 16, zIndex: 50, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', background: 'var(--surface)', border: '2px solid #0B57D0', borderRadius: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.2)', margin: '16px 0' }}>
-      <span style={{ fontSize: 13, fontWeight: 700, color: '#0B57D0' }}>{selected.length} сонгогдсон</span>
+    <div style={{ position: 'sticky', bottom: 16, zIndex: 50, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', background: 'var(--surface)', border: '2px solid #D9531F', borderRadius: 16, boxShadow: '0 8px 32px rgba(0,0,0,0.2)', margin: '16px 0' }}>
+      <span style={{ fontSize: 13, fontWeight: 700, color: '#D9531F' }}>{selected.length} сонгогдсон</span>
       <div style={{ flex: 1 }} />
       <span style={{ fontSize: 12, color: 'var(--text3)', marginRight: 4 }}>Шилжүүлэх:</span>
       {PRODUCT_TYPES.map(t => (
@@ -612,11 +612,11 @@ function PrintProductsTab() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
           {items.map(item => (
-            <div key={item.id} style={{ background: 'var(--surface)', border: selectedIds.includes(item.id) ? '2px solid #0B57D0' : '1px solid var(--border)', borderRadius: 14, padding: 18, display: 'flex', flexDirection: 'column', gap: 10, opacity: item.is_active === false ? 0.6 : 1 }}>
+            <div key={item.id} style={{ background: 'var(--surface)', border: selectedIds.includes(item.id) ? '2px solid #D9531F' : '1px solid var(--border)', borderRadius: 14, padding: 18, display: 'flex', flexDirection: 'column', gap: 10, opacity: item.is_active === false ? 0.6 : 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   <input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSelect(item.id)}
-                    style={{ accentColor: '#0B57D0', width: 16, height: 16, marginTop: 2, cursor: 'pointer' }} />
+                    style={{ accentColor: '#D9531F', width: 16, height: 16, marginTop: 2, cursor: 'pointer' }} />
                 </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 2 }}>{item.name_mn || '—'}</div>
@@ -625,7 +625,7 @@ function PrintProductsTab() {
                 <ProductThumb url={item.thumbnail_url} category={item.category} />
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99, background: 'rgba(11,87,208,0.1)', color: '#0B57D0', fontWeight: 600 }}>
+                <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontWeight: 600 }}>
                   {PRINT_CATEGORIES.find(c => c.value === item.category)?.label || item.category}
                 </span>
                 <span style={{ fontSize: 11, color: 'var(--text3)' }}>{item.materials?.length || 0} материал</span>
@@ -675,7 +675,7 @@ function PrintProductsTab() {
                     if (locked) { setError('Эхлээд "Хадгалах" дараад, дараа нь Материал/Хэмжээ нэмнэ үү'); return }
                     setFormTab(i)
                   }}
-                    style={{ padding: '10px 18px', fontSize: 13, fontWeight: formTab === i ? 600 : 400, color: locked ? 'var(--text3)' : formTab === i ? '#0B57D0' : 'var(--text2)', background: 'none', border: 'none', borderBottom: formTab === i ? '2px solid #0B57D0' : '2px solid transparent', cursor: locked ? 'help' : 'pointer', fontFamily: FONT, opacity: locked ? 0.5 : 1 }}
+                    style={{ padding: '10px 18px', fontSize: 13, fontWeight: formTab === i ? 600 : 400, color: locked ? 'var(--text3)' : formTab === i ? '#D9531F' : 'var(--text2)', background: 'none', border: 'none', borderBottom: formTab === i ? '2px solid #D9531F' : '2px solid transparent', cursor: locked ? 'help' : 'pointer', fontFamily: FONT, opacity: locked ? 0.5 : 1 }}
                     title={locked ? 'Эхлээд бүтээгдэхүүнийг хадгална уу' : ''}>
                     {t} {locked && '🔒'}
                   </button>
@@ -984,21 +984,21 @@ function PrintProductsTab() {
                           <label key={addon.id} style={{
                             display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
                             borderRadius: 8, cursor: 'pointer', transition: 'all 0.15s',
-                            border: `1px solid ${checked ? '#0B57D0' : 'var(--border)'}`,
-                            background: checked ? 'rgba(11,87,208,0.05)' : 'var(--surface2)',
+                            border: `1px solid ${checked ? '#D9531F' : 'var(--border)'}`,
+                            background: checked ? 'rgba(217,83,31,0.05)' : 'var(--surface2)',
                           }}>
                             <input type="checkbox" checked={checked}
                               onChange={() => setSelectedAddonIds(prev =>
                                 checked ? prev.filter(id => id !== addon.id) : [...prev, addon.id]
                               )}
-                              style={{ accentColor: '#0B57D0', width: 16, height: 16 }} />
+                              style={{ accentColor: '#D9531F', width: 16, height: 16 }} />
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{addon.name_mn}</div>
                               <div style={{ fontSize: 11, color: 'var(--text3)' }}>
                                 {addon.code} · {addon.price_type === 'FIXED' ? 'Тогтмол' : addon.price_type === 'PER_M2' ? 'М²' : addon.price_type === 'PER_PIECE' ? 'Ширхэг' : 'Цагийн'}
                               </div>
                             </div>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: '#0B57D0' }}>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: '#D9531F' }}>
                               ₮{Number(addon.price).toLocaleString()}
                             </div>
                           </label>
@@ -1217,14 +1217,14 @@ function ShopProductsTab() {
             const bp = Number(item.base_price || 0)
             const disc = bp > 0 && sp > 0 && sp < bp ? Math.round((1 - sp / bp) * 100) : 0
             return (
-              <div key={item.id} style={{ background: 'var(--surface)', border: selectedIds.includes(item.id) ? '2px solid #0B57D0' : '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', opacity: item.is_active === false ? 0.55 : 1 }}>
+              <div key={item.id} style={{ background: 'var(--surface)', border: selectedIds.includes(item.id) ? '2px solid #D9531F' : '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', opacity: item.is_active === false ? 0.55 : 1 }}>
                 {/* Thumbnail */}
                 <div style={{ height: 140, background: 'var(--surface2)', position: 'relative', overflow: 'hidden' }}>
                   {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> :
                     <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36 }}>🏷️</div>}
                   <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 5 }}>
                     <input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSelect(item.id)}
-                      style={{ accentColor: '#0B57D0', width: 18, height: 18, cursor: 'pointer' }} />
+                      style={{ accentColor: '#D9531F', width: 18, height: 18, cursor: 'pointer' }} />
                   </div>
                   <div style={{ position: 'absolute', top: 8, left: 8, display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {disc > 0 && <span style={{ background: '#EF4444', color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 6 }}>-{disc}%</span>}
@@ -1238,7 +1238,7 @@ function ShopProductsTab() {
                 <div style={{ padding: '10px 14px' }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name_mn || item.name || '—'}</div>
                   <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>{categories.find(c => c.slug === item.category)?.name_mn || item.category}</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0B57D0' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#D9531F' }}>
                     {item.sale_price ? <><span>₮{sp.toLocaleString()}</span><span style={{ textDecoration: 'line-through', color: 'var(--text3)', marginLeft: 6, fontSize: 11 }}>₮{bp.toLocaleString()}</span></> : <span>₮{bp.toLocaleString()}</span>}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
@@ -1362,10 +1362,10 @@ function ShopProductsTab() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   {SHOP_FLAGS.map(flag => (
                     <label key={flag.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, cursor: 'pointer',
-                      border: '1px solid var(--border)', background: form[flag.key] ? 'rgba(11,87,208,0.05)' : 'transparent' }}>
+                      border: '1px solid var(--border)', background: form[flag.key] ? 'rgba(217,83,31,0.05)' : 'transparent' }}>
                       <input type="checkbox" checked={form[flag.key] || false}
                         onChange={e => setForm({ ...form, [flag.key]: e.target.checked })}
-                        style={{ accentColor: '#0B57D0', width: 16, height: 16 }} />
+                        style={{ accentColor: '#D9531F', width: 16, height: 16 }} />
                       <div>
                         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{flag.label}</div>
                         <div style={{ fontSize: 10, color: 'var(--text3)' }}>{flag.desc}</div>
@@ -1516,15 +1516,15 @@ function SignageProductsTab() {
           {items.map(item => {
             const pf = item.price_formula || {}
             return (
-              <div key={item.id} style={{ background: 'var(--surface)', border: selectedIds.includes(item.id) ? '2px solid #0B57D0' : '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
+              <div key={item.id} style={{ background: 'var(--surface)', border: selectedIds.includes(item.id) ? '2px solid #D9531F' : '1px solid var(--border)', borderRadius: 12, padding: 16 }}>
                 <div style={{ display: 'flex', gap: 10 }}>
                   <input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => toggleSelect(item.id)}
-                    style={{ accentColor: '#0B57D0', width: 16, height: 16, cursor: 'pointer', flexShrink: 0 }} />
+                    style={{ accentColor: '#D9531F', width: 16, height: 16, cursor: 'pointer', flexShrink: 0 }} />
                   {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }} /> :
                     <div style={{ width: 60, height: 60, borderRadius: 8, background: 'var(--surface2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24 }}>🪧</div>}
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>{item.name_mn || item.name}</div>
-                    <div style={{ fontSize: 12, color: '#0B57D0', fontWeight: 700, marginTop: 2 }}>₮{Number(pf.price_per_m2 || item.base_price || 0).toLocaleString()} / м²</div>
+                    <div style={{ fontSize: 12, color: '#D9531F', fontWeight: 700, marginTop: 2 }}>₮{Number(pf.price_per_m2 || item.base_price || 0).toLocaleString()} / м²</div>
                     {pf.options && Object.keys(pf.options).length > 0 && (
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                         {Object.keys(pf.options).map(k => <span key={k} style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'var(--surface2)', color: 'var(--text3)' }}>{k}</span>)}
@@ -1656,7 +1656,7 @@ function TemplatesTab() {
         </p>
         <div style={{ display: 'flex', gap: 8 }}>
           {(['pending', 'approved', 'rejected'] as const).map(s => (
-            <button key={s} onClick={() => setStatusFilter(s)} style={{ padding: '6px 14px', borderRadius: 99, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: statusFilter === s ? 600 : 400, fontFamily: FONT, background: statusFilter === s ? '#0B57D0' : 'var(--surface2)', color: statusFilter === s ? '#fff' : 'var(--text2)' }}>
+            <button key={s} onClick={() => setStatusFilter(s)} style={{ padding: '6px 14px', borderRadius: 99, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: statusFilter === s ? 600 : 400, fontFamily: FONT, background: statusFilter === s ? '#D9531F' : 'var(--surface2)', color: statusFilter === s ? '#fff' : 'var(--text2)' }}>
               {statusLabel[s]}
             </button>
           ))}
@@ -1683,7 +1683,7 @@ function TemplatesTab() {
                 <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>{item.title || item.name || '—'}</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <span style={{ fontSize: 12, color: 'var(--text2)' }}>{item.category || '—'}</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#0B57D0' }}>₮{Number(item.price || 0).toLocaleString()}</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#D9531F' }}>₮{Number(item.price || 0).toLocaleString()}</span>
                 </div>
                 {item.designer_name && <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 8 }}>Дизайнер: {item.designer_name}</div>}
                 {statusFilter === 'pending' && (
@@ -1951,13 +1951,13 @@ function OffsetProductsTab() {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
           {products.map((p, i) => (
-            <div key={p.id} style={{ background: 'var(--surface)', border: selectedIds.includes(p.id) ? '2px solid #0B57D0' : '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', cursor: 'pointer', transition: 'box-shadow 0.2s' }}
+            <div key={p.id} style={{ background: 'var(--surface)', border: selectedIds.includes(p.id) ? '2px solid #D9531F' : '1px solid var(--border)', borderRadius: 12, overflow: 'hidden', cursor: 'pointer', transition: 'box-shadow 0.2s' }}
               onClick={() => openEdit(i)} onMouseOver={e => (e.currentTarget.style.boxShadow = '0 4px 20px rgba(0,0,0,0.1)')} onMouseOut={e => (e.currentTarget.style.boxShadow = 'none')}>
               {/* Image */}
               <div style={{ height: 160, background: 'var(--surface2)', position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 5 }} onClick={e => e.stopPropagation()}>
                   <input type="checkbox" checked={selectedIds.includes(p.id)} onChange={() => toggleSelect(p.id)}
-                    style={{ accentColor: '#0B57D0', width: 18, height: 18, cursor: 'pointer' }} />
+                    style={{ accentColor: '#D9531F', width: 18, height: 18, cursor: 'pointer' }} />
                 </div>
                 {p.images?.[0] ? (
                   <img src={p.images[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -1988,7 +1988,7 @@ function OffsetProductsTab() {
                   <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'var(--surface2)', color: 'var(--text2)' }}>{p.input.paperGsm}gsm</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 18, fontWeight: 800, color: '#0B57D0' }}>{fmt(p.total)}</span>
+                  <span style={{ fontSize: 18, fontWeight: 800, color: '#D9531F' }}>{fmt(p.total)}</span>
                   <span style={{ fontSize: 11, color: 'var(--text3)' }}>Нэгж: {fmt(p.unitPrice)}</span>
                 </div>
               </div>
@@ -2118,7 +2118,7 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {/* Mini price badge in header */}
-            <div style={{ background: 'linear-gradient(135deg, #0B57D0, #FF8C42)', borderRadius: 10, padding: '8px 16px', color: '#fff', textAlign: 'right' }}>
+            <div style={{ background: 'linear-gradient(135deg, #D9531F, #F08156)', borderRadius: 10, padding: '8px 16px', color: '#fff', textAlign: 'right' }}>
               <div style={{ fontSize: 10, opacity: 0.8 }}>Нийт дүн</div>
               <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: -0.5 }}>{fmt(finalTotal)}</div>
             </div>
@@ -2130,8 +2130,8 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
         <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', background: 'var(--surface2)', overflowX: 'auto' }}>
           {OFFSET_MODAL_TABS.map(t => (
             <button key={t.key} onClick={() => setTab(t.key)}
-              style={{ padding: '10px 20px', background: 'none', border: 'none', borderBottom: tab === t.key ? '2px solid #0B57D0' : '2px solid transparent', cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>
-              <div style={{ fontSize: 12, fontWeight: tab === t.key ? 700 : 500, color: tab === t.key ? '#0B57D0' : 'var(--text2)' }}>{t.label}</div>
+              style={{ padding: '10px 20px', background: 'none', border: 'none', borderBottom: tab === t.key ? '2px solid #D9531F' : '2px solid transparent', cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: 12, fontWeight: tab === t.key ? 700 : 500, color: tab === t.key ? '#D9531F' : 'var(--text2)' }}>{t.label}</div>
               <div style={{ fontSize: 10, color: 'var(--text3)' }}>{t.desc}</div>
             </button>
           ))}
@@ -2195,7 +2195,7 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
                   <div><span style={{ color: 'var(--text3)' }}>Арга:</span> <strong>{result.method === 'offset' ? 'Офсет' : 'Дижитал'}</strong></div>
                   <div><span style={{ color: 'var(--text3)' }}>Тираж:</span> <strong>{input.quantity}ш</strong></div>
                   <div><span style={{ color: 'var(--text3)' }}>Нүүр:</span> <strong>{input.totalPages}</strong></div>
-                  <div><span style={{ color: 'var(--text3)' }}>Нийт:</span> <strong style={{ color: '#0B57D0' }}>{fmt(finalTotal)}</strong></div>
+                  <div><span style={{ color: 'var(--text3)' }}>Нийт:</span> <strong style={{ color: '#D9531F' }}>{fmt(finalTotal)}</strong></div>
                 </div>
               </div>
             </div>
@@ -2263,7 +2263,7 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <input type="number" min={0} max={100} value={Math.round(marginPercent * 100)}
                         onChange={e => setMarginPercent(Math.max(0, Math.min(100, +e.target.value)) / 100)}
-                        style={{ ...inp, width: 100, fontWeight: 700, color: '#0B57D0' }} />
+                        style={{ ...inp, width: 100, fontWeight: 700, color: '#D9531F' }} />
                       <span style={{ fontSize: 12, color: 'var(--text3)' }}>
                         Хэрэглэгчид харагдахгүй, нийт үнэд шингэнэ
                       </span>
@@ -2280,9 +2280,9 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
                     return (
                       <button key={opt.key} onClick={() => set(opt.key, !val)}
                         style={{ padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FONT,
-                          background: val ? 'rgba(11,87,208,0.08)' : 'var(--surface2)',
-                          color: val ? '#0B57D0' : 'var(--text3)',
-                          border: `1px solid ${val ? 'rgba(11,87,208,0.3)' : 'var(--border)'}`,
+                          background: val ? 'rgba(217,83,31,0.08)' : 'var(--surface2)',
+                          color: val ? '#D9531F' : 'var(--text3)',
+                          border: `1px solid ${val ? 'rgba(217,83,31,0.3)' : 'var(--border)'}`,
                         }}>
                         {opt.label}
                       </button>
@@ -2319,7 +2319,7 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
               {/* RIGHT: Results */}
               <div style={{ padding: 20, overflowY: 'auto', background: 'var(--surface2)', maxHeight: 'calc(100vh - 320px)' }}>
                 {/* Total card */}
-                <div style={{ background: 'linear-gradient(135deg, #0B57D0, #FF8C42)', borderRadius: 12, padding: '16px 18px', marginBottom: 16, color: '#fff' }}>
+                <div style={{ background: 'linear-gradient(135deg, #D9531F, #F08156)', borderRadius: 12, padding: '16px 18px', marginBottom: 16, color: '#fff' }}>
                   <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.8 }}>Нийт дүн</div>
                   <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: -1 }}>{fmt(finalTotal)}</div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.2)', fontSize: 13 }}>
@@ -2364,7 +2364,7 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
                           <button onClick={e => {
                             const el = (e.target as HTMLElement).parentElement?.querySelector('input') as HTMLInputElement
                             if (el) { setOverrides(p => ({ ...p, [line.key]: +el.value })); setEditingKey(null) }
-                          }} style={{ padding: '4px 10px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>OK</button>
+                          }} style={{ padding: '4px 10px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: FONT }}>OK</button>
                           {line.isOverridden && (
                             <button onClick={() => { setOverrides(p => { const n = { ...p }; delete n[line.key]; return n }); setEditingKey(null) }}
                               style={{ padding: '4px 8px', background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 10, cursor: 'pointer', fontFamily: FONT, color: 'var(--text3)' }}>↩</button>
@@ -2373,13 +2373,13 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
                       )}
                     </div>
                   ))}
-                  <div style={{ padding: '10px 12px', background: 'var(--surface2)', display: 'flex', justifyContent: 'space-between', borderTop: '2px solid rgba(11,87,208,0.2)' }}>
+                  <div style={{ padding: '10px 12px', background: 'var(--surface2)', display: 'flex', justifyContent: 'space-between', borderTop: '2px solid rgba(217,83,31,0.2)' }}>
                     <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>Нийт</span>
-                    <span style={{ fontWeight: 800, fontSize: 15, color: '#0B57D0' }}>{fmt(finalTotal)}</span>
+                    <span style={{ fontWeight: 800, fontSize: 15, color: '#D9531F' }}>{fmt(finalTotal)}</span>
                   </div>
                 </div>
                 <div style={{ fontSize: 10, color: 'var(--text3)', lineHeight: 1.6 }}>
-                  Арга: <strong>{result.method === 'offset' ? 'Офсет' : 'Дижитал'}</strong> · Багц: <strong>{result.signatures}</strong> ({result.pagesPerSig}нүүр){result.sizeMultiplier > 1 ? <> · Коэфф: <strong style={{ color: '#0B57D0' }}>×{result.sizeMultiplier}</strong> · Нийт: <strong style={{ color: '#0B57D0' }}>{result.effectiveSignatures}</strong></> : ''} · Хуудас: <strong>{result.sheetsNeeded.toLocaleString()}</strong>
+                  Арга: <strong>{result.method === 'offset' ? 'Офсет' : 'Дижитал'}</strong> · Багц: <strong>{result.signatures}</strong> ({result.pagesPerSig}нүүр){result.sizeMultiplier > 1 ? <> · Коэфф: <strong style={{ color: '#D9531F' }}>×{result.sizeMultiplier}</strong> · Нийт: <strong style={{ color: '#D9531F' }}>{result.effectiveSignatures}</strong></> : ''} · Хуудас: <strong>{result.sheetsNeeded.toLocaleString()}</strong>
                 </div>
               </div>
             </div>
@@ -2673,8 +2673,8 @@ export default function AdminProductsPage() {
       {/* Type Tabs */}
       <div style={{ display: 'flex', gap: 0, borderBottom: '1px solid var(--border)', marginBottom: 24, overflowX: 'auto' }}>
         {MAIN_TABS.map(tab => (
-          <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{ padding: '12px 24px', background: 'none', border: 'none', borderBottom: activeTab === tab.key ? '2px solid #0B57D0' : '2px solid transparent', cursor: 'pointer', fontFamily: FONT, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, whiteSpace: 'nowrap' }}>
-            <span style={{ fontSize: 13, fontWeight: activeTab === tab.key ? 700 : 500, color: activeTab === tab.key ? '#0B57D0' : 'var(--text2)' }}>{tab.label}</span>
+          <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{ padding: '12px 24px', background: 'none', border: 'none', borderBottom: activeTab === tab.key ? '2px solid #D9531F' : '2px solid transparent', cursor: 'pointer', fontFamily: FONT, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 13, fontWeight: activeTab === tab.key ? 700 : 500, color: activeTab === tab.key ? '#D9531F' : 'var(--text2)' }}>{tab.label}</span>
             <span style={{ fontSize: 11, color: 'var(--text3)' }}>{tab.desc}</span>
           </button>
         ))}

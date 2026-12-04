@@ -117,7 +117,7 @@ export default function PostsBrowser({
             onChange={e => setSearchInput(e.target.value)}
             placeholder="Нийтлэл хайх..."
             aria-label="Нийтлэл хайх"
-            className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-sm text-[var(--text)] outline-none transition-colors placeholder:text-[var(--text3)] focus:border-[#FF6B00]"
+            className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] pl-9 pr-3 text-sm text-[var(--text)] outline-none transition-colors placeholder:text-[var(--text3)] focus:border-[#D9531F]"
           />
         </div>
 
@@ -140,7 +140,7 @@ export default function PostsBrowser({
             <span className="text-xs text-[var(--text3)]">Таг:</span>
             <button
               onClick={() => setTag('')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B00] bg-[#FF6B00] px-3 py-1 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D9531F] bg-[#D9531F] px-3 py-1 text-xs font-semibold text-white"
             >
               #{tag}<X size={12} />
             </button>
@@ -177,7 +177,7 @@ export default function PostsBrowser({
           <button
             onClick={loadMore}
             disabled={appending}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-6 py-2.5 text-sm font-semibold transition-colors hover:border-[#FF6B00] hover:text-[#FF6B00] disabled:opacity-50"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-6 py-2.5 text-sm font-semibold transition-colors hover:border-[#D9531F] hover:text-[#D9531F] disabled:opacity-50"
           >
             {appending ? 'Уншиж байна...' : `Дараагийн нийтлэлүүд (${total - items.length})`}
           </button>
@@ -194,8 +194,8 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
       aria-pressed={active}
       className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
         active
-          ? 'border-[#FF6B00] bg-[#FF6B00] text-white'
-          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] hover:border-[#FF6B00] hover:text-[#FF6B00]'
+          ? 'border-[#D9531F] bg-[#D9531F] text-white'
+          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text2)] hover:border-[#D9531F] hover:text-[#D9531F]'
       }`}
     >
       {label}

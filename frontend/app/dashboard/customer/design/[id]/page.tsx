@@ -183,7 +183,7 @@ export default function CustomerDesignApproval() {
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: 40 }}>❌</div>
           <div>Загвар олдсонгүй</div>
-          <button onClick={() => router.back()} style={{ marginTop: 16, padding: '10px 20px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}>
+          <button onClick={() => router.back()} style={{ marginTop: 16, padding: '10px 20px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}>
             Буцах
           </button>
         </div>
@@ -288,17 +288,17 @@ export default function CustomerDesignApproval() {
                 }}>
                   <div style={{
                     width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: done ? '#FF6B00' : active ? '#FF6B0044' : '#252525',
-                    color: done ? '#fff' : active ? '#FF6B00' : '#4B5563',
+                    background: done ? '#D9531F' : active ? '#D9531F44' : '#252525',
+                    color: done ? '#fff' : active ? '#D9531F' : '#4B5563',
                     fontSize: 12, fontWeight: 700,
-                    border: active && !done ? '2px solid #FF6B00' : 'none',
+                    border: active && !done ? '2px solid #D9531F' : 'none',
                   }}>
                     {done ? '✓' : i + 1}
                   </div>
                   <span style={{ color: done || active ? '#D1D5DB' : '#4B5563', whiteSpace: 'nowrap' }}>{step.label}</span>
                 </div>
                 {i < arr.length - 1 && (
-                  <div style={{ flex: 1, height: 2, background: done ? '#FF6B00' : '#252525', margin: '0 4px', marginBottom: 18 }} />
+                  <div style={{ flex: 1, height: 2, background: done ? '#D9531F' : '#252525', margin: '0 4px', marginBottom: 18 }} />
                 )}
               </div>
             )
@@ -349,8 +349,8 @@ export default function CustomerDesignApproval() {
               style={{
                 padding: '12px 24px', fontSize: 14, fontWeight: 500, border: 'none',
                 background: 'transparent', cursor: 'pointer',
-                color: activeTab === tab ? '#FF6B00' : '#6B7280',
-                borderBottom: activeTab === tab ? '2px solid #FF6B00' : '2px solid transparent',
+                color: activeTab === tab ? '#D9531F' : '#6B7280',
+                borderBottom: activeTab === tab ? '2px solid #D9531F' : '2px solid transparent',
               }}
             >
               {tab === 'review' ? '🔍 Загвар хянах' : tab === 'history' ? '📁 Хувилбарууд' : `💬 Тайлбар (${design.comments?.filter((c: any) => c.type !== 'system').length || 0})`}
@@ -378,7 +378,7 @@ export default function CustomerDesignApproval() {
                   <div style={{ padding: 40, background: '#252525', borderRadius: 10, textAlign: 'center' }}>
                     <div style={{ fontSize: 40, marginBottom: 12 }}>📄</div>
                     <div style={{ color: '#9CA3AF', fontSize: 14, marginBottom: 16 }}>Загварын файл</div>
-                    <a href={design.file_url} target="_blank" rel="noreferrer" style={{ background: '#FF6B00', color: '#fff', padding: '12px 20px', borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
+                    <a href={design.file_url} target="_blank" rel="noreferrer" style={{ background: '#D9531F', color: '#fff', padding: '12px 20px', borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
                       📎 Файл нээх
                     </a>
                   </div>
@@ -388,7 +388,7 @@ export default function CustomerDesignApproval() {
                     <div style={{ marginBottom: 16 }}>Дизайнер ажиллаж байна...</div>
                     <button
                       onClick={() => router.push(`/design/editor?designRequestId=${id}`)}
-                      style={{ background: '#FF6B00', color: '#fff', padding: '10px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
+                      style={{ background: '#D9531F', color: '#fff', padding: '10px 18px', borderRadius: 8, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer' }}>
                       ✏️ Өөрөө загвар санал болгох
                     </button>
                   </div>
@@ -428,7 +428,7 @@ export default function CustomerDesignApproval() {
                   <textarea
                     value={revisionReason}
                     onChange={e => setRevisionReason(e.target.value)}
-                    placeholder="Жишээ: Лого доош буулгах, өнгийг #FF6B00 болгох, текстийн хэмжээ 16px болгох..."
+                    placeholder="Жишээ: Лого доош буулгах, өнгийг #D9531F болгох, текстийн хэмжээ 16px болгох..."
                     rows={4}
                     style={{
                       width: '100%', padding: '12px', background: '#252525',
@@ -533,11 +533,11 @@ export default function CustomerDesignApproval() {
                 {(design.versions as any[]).slice().reverse().map((v) => (
                   <div key={v.id} style={{
                     background: '#1A1A1A', borderRadius: 16, padding: 20,
-                    border: v.is_current ? '1px solid #FF6B00' : '1px solid #2A2A2A',
+                    border: v.is_current ? '1px solid #D9531F' : '1px solid #2A2A2A',
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ background: '#FF6B00', color: '#fff', fontSize: 13, fontWeight: 800, padding: '4px 10px', borderRadius: 8 }}>
+                        <span style={{ background: '#D9531F', color: '#fff', fontSize: 13, fontWeight: 800, padding: '4px 10px', borderRadius: 8 }}>
                           v{v.version_number}
                         </span>
                         {v.is_current && <span style={{ fontSize: 12, color: '#10B981', fontWeight: 600 }}>● Сүүлийн хувилбар</span>}
@@ -566,7 +566,7 @@ export default function CustomerDesignApproval() {
                           </div>
                         )}
                         {v.file_url && (
-                          <a href={v.file_url} target="_blank" rel="noreferrer" style={{ color: '#FF6B00', fontSize: 12, fontWeight: 600 }}>
+                          <a href={v.file_url} target="_blank" rel="noreferrer" style={{ color: '#D9531F', fontSize: 12, fontWeight: 600 }}>
                             📎 Файл нээх →
                           </a>
                         )}
@@ -584,7 +584,7 @@ export default function CustomerDesignApproval() {
                                   showToast('Алдаа гарлаа', 'error')
                                 }
                               }}
-                              style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}
+                              style={{ padding: '7px 18px', fontSize: 13, fontWeight: 600, background: '#D9531F', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}
                             >
                               🔄 Сэргээх
                             </button>
@@ -611,7 +611,7 @@ export default function CustomerDesignApproval() {
                 }}>
                   <div style={{
                     width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-                    background: c.author_role === 'customer' ? '#FF6B00' : c.author_role === 'designer' ? '#3B82F6' : '#6B7280',
+                    background: c.author_role === 'customer' ? '#D9531F' : c.author_role === 'designer' ? '#3B82F6' : '#6B7280',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: 14, fontWeight: 700, color: '#fff',
                   }}>
@@ -624,7 +624,7 @@ export default function CustomerDesignApproval() {
                     </div>
                     <div style={{
                       padding: '12px 16px', borderRadius: 12, fontSize: 13, lineHeight: 1.6,
-                      background: c.type === 'system' ? '#1E1E1E' : c.author_role === 'customer' ? '#FF6B0022' : '#1E3A5F',
+                      background: c.type === 'system' ? '#1E1E1E' : c.author_role === 'customer' ? '#D9531F22' : '#1E3A5F',
                       border: c.type === 'system' ? '1px solid #2A2A2A' : 'none',
                       color: c.type === 'system' ? '#6B7280' : '#E5E7EB',
                       fontStyle: c.type === 'system' ? 'italic' : 'normal',
@@ -652,7 +652,7 @@ export default function CustomerDesignApproval() {
                 <button
                   onClick={handleAddComment}
                   disabled={!commentText.trim()}
-                  style={{ padding: '12px 16px', background: commentText.trim() ? '#FF6B00' : '#252525', color: '#fff', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}
+                  style={{ padding: '12px 16px', background: commentText.trim() ? '#D9531F' : '#252525', color: '#fff', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}
                 >
                   Илгээх
                 </button>

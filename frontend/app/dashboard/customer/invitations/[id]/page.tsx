@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api'
 import { QRCodeSVG } from 'qrcode.react'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 
 const RSVP_LABELS: Record<string, { text: string; color: string }> = {
   attending: { text: 'Ирнэ', color: '#10B981' },

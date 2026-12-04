@@ -37,7 +37,7 @@ export default function BlogSection({ limit = 3 }: { limit?: number }) {
             Хэвлэлийн технологи, материал сонголт, дизайны зөвлөгөө
           </p>
         </div>
-        <Link href="/posts" className="no-underline text-sm font-bold text-[#FF6B00] hover:underline">
+        <Link href="/posts" className="no-underline text-sm font-bold text-[#D9531F] hover:underline">
           Бүх нийтлэл харах →
         </Link>
       </div>

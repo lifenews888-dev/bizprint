@@ -140,7 +140,7 @@ const DEFAULT_SETTINGS: SettingsMap = {
   site_facebook: 'https://facebook.com/bizprint.mn',
   site_instagram: 'https://instagram.com/bizprint.mn',
   site_youtube: 'https://youtube.com/@bizprint',
-  site_primary_color: '#FF6B00',
+  site_primary_color: '#D9531F',
   qr_price_yearly: 49000,
   // header
   header_logo_url: '',
@@ -150,7 +150,7 @@ const DEFAULT_SETTINGS: SettingsMap = {
   header_cta_url: '/quote',
   header_announcement: '',
   header_announcement_active: false,
-  header_announcement_color: '#FF6B35',
+  header_announcement_color: '#D9531F',
   // footer
   footer_logo_url: '',
   footer_description: 'Хэвлэлийн салбарын бүх оролцогчдыг нэгтгэсэн экосистем.',
@@ -198,7 +198,7 @@ const DEFAULT_SETTINGS: SettingsMap = {
   social_design_title: 'Сошиал медиа дизайн үйлчилгээ',
   social_design_subtitle: 'Facebook, Instagram постер, story, reels cover — мэргэжлийн дизайнер таны брэндэд тохирсон контент бэлтгэнэ.',
   social_design_items: [
-    { label: 'FB/IG Постер', price: '15,000₮~', color: '#FF6B00', icon: '📱' },
+    { label: 'FB/IG Постер', price: '15,000₮~', color: '#D9531F', icon: '📱' },
     { label: 'Story дизайн', price: '10,000₮~', color: '#8B5CF6', icon: '📸' },
     { label: 'Нэрийн хуудас', price: '25,000₮~', color: '#10B981', icon: '💼' },
     { label: 'Сарын багц', price: '200,000₮~', color: '#3B82F6', icon: '📅' },
@@ -208,7 +208,7 @@ const DEFAULT_SETTINGS: SettingsMap = {
   combo_title: 'Print + Social Combo',
   combo_subtitle: 'Хэвлэл + сошиал дизайныг хамт захиалвал 15-20% хямд',
   combo_items: [
-    { title: 'Starter combo', items: ['Нэрийн хуудас 100ш хэвлэл', 'FB/IG постер 1ш', 'Story дизайн 1ш'], price: '45,000', save: '12,000', color: '#FF6B00' },
+    { title: 'Starter combo', items: ['Нэрийн хуудас 100ш хэвлэл', 'FB/IG постер 1ш', 'Story дизайн 1ш'], price: '45,000', save: '12,000', color: '#D9531F' },
     { title: 'Business combo', items: ['Нэрийн хуудас + Флаер хэвлэл', 'Social media постер 5ш', 'Story + Reels cover 3ш', 'Brand guideline'], price: '180,000', save: '55,000', color: '#8B5CF6', popular: true },
     { title: 'Monthly Pro', items: ['Сар бүрийн 20 пост дизайн', 'Story 10ш / Reels cover 5ш', 'Content calendar', 'Хэвлэл 20% хямдрал'], price: '350,000', save: '100,000+', color: '#10B981' },
   ],
@@ -216,7 +216,7 @@ const DEFAULT_SETTINGS: SettingsMap = {
   how_it_works_active: true,
   how_it_works_title: 'Хэрхэн ажилладаг вэ?',
   how_it_works_steps: [
-    { step: '01', title: 'Үйлчилгээ сонгох', desc: 'Постер, story, нэрийн хуудас эсвэл combo багц', color: '#FF6B00' },
+    { step: '01', title: 'Үйлчилгээ сонгох', desc: 'Постер, story, нэрийн хуудас эсвэл combo багц', color: '#D9531F' },
     { step: '02', title: 'Мэдээлэл өгөх', desc: 'Лого, текст, зураг, brand color-оо оруулна', color: '#8B5CF6' },
     { step: '03', title: 'Дизайнер ажиллана', desc: 'Мэргэжлийн дизайнер 24 цагт бэлтгэнэ', color: '#3B82F6' },
     { step: '04', title: 'Хүлээн авах', desc: 'Файл татах + хэвлэл захиалах боломж', color: '#10B981' },

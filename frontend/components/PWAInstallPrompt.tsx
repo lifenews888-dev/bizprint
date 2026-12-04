@@ -178,7 +178,7 @@ export default function PWAInstallPrompt() {
       >
         <div className="rounded-2xl border border-white/12 bg-[#111827] text-white shadow-2xl shadow-black/30">
           <div className="flex items-start gap-3 p-3">
-            <div className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#FF6B00]">
+            <div className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#D9531F]">
               <Smartphone className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
@@ -190,7 +190,7 @@ export default function PWAInstallPrompt() {
                 <button
                   type="button"
                   onClick={install}
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-[#FF6B00] px-3 text-xs font-bold text-white active:scale-[0.98]"
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-[#D9531F] px-3 text-xs font-bold text-white active:scale-[0.98]"
                 >
                   <Download className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                   {deferredPrompt ? 'Суулгах' : 'Хэрхэн суулгах вэ'}
@@ -238,7 +238,7 @@ function ShareGlyph() {
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#FF6B00] text-[11px] font-black text-white">
+      <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#D9531F] text-[11px] font-black text-white">
         {n}
       </span>
       <span className="text-[13px] leading-relaxed text-white/85">{children}</span>
@@ -288,7 +288,7 @@ function InstallGuide({
             <button
               type="button"
               onClick={onCopyLink}
-              className="mb-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#FF6B00] text-sm font-bold text-white active:scale-[0.99]"
+              className="mb-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#D9531F] text-sm font-bold text-white active:scale-[0.99]"
             >
               {copied ? <><Check className="h-4 w-4" />Хуулагдлаа</> : <><Copy className="h-4 w-4" />bizprint.mn хаягийг хуулах</>}
             </button>

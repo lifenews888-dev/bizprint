@@ -76,7 +76,7 @@ export default async function DesktopAppPage() {
     <div style={{ maxWidth: 1040, margin: '0 auto', padding: '48px 16px 64px', fontFamily: "'DM Sans',system-ui,sans-serif" }}>
       {/* Hero */}
       <section style={{ textAlign: 'center', marginBottom: 48 }}>
-        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(255,107,0,0.1)', color: '#FF6B00', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
+        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>
           Windows · үнэгүй
         </span>
         <h1 style={{ fontSize: 'clamp(28px, 5vw, 40px)', fontWeight: 800, color: 'var(--text)', marginBottom: 12, lineHeight: 1.2 }}>
@@ -88,7 +88,7 @@ export default async function DesktopAppPage() {
         </p>
         <a
           href={href}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '14px 28px', borderRadius: 12, background: '#FF6B00', color: '#fff', fontWeight: 700, fontSize: 16, textDecoration: 'none', boxShadow: '0 8px 24px rgba(255,107,0,0.25)' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '14px 28px', borderRadius: 12, background: '#D9531F', color: '#fff', fontWeight: 700, fontSize: 16, textDecoration: 'none', boxShadow: '0 8px 24px rgba(217,83,31,0.25)' }}
         >
           ⬇ Windows-д татах{rel ? ` (${rel.version})` : ''}
         </a>
@@ -117,7 +117,7 @@ export default async function DesktopAppPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 16 }}>
           {STEPS.map(([t, d], i) => (
             <div key={t} style={card}>
-              <div style={{ width: 32, height: 32, borderRadius: 99, background: 'rgba(255,107,0,0.12)', color: '#FF6B00', fontWeight: 800, display: 'grid', placeItems: 'center', marginBottom: 10 }}>{i + 1}</div>
+              <div style={{ width: 32, height: 32, borderRadius: 99, background: 'rgba(217,83,31,0.12)', color: '#D9531F', fontWeight: 800, display: 'grid', placeItems: 'center', marginBottom: 10 }}>{i + 1}</div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>{t}</h3>
               <p style={{ fontSize: 13, color: 'var(--text3)', lineHeight: 1.6, margin: 0 }}>{d}</p>
             </div>
@@ -139,7 +139,7 @@ export default async function DesktopAppPage() {
       </section>
 
       <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text3)', marginTop: 24 }}>
-        Бүх хувилбар: <a href={RELEASES.replace(/\/latest$/, '')} style={{ color: '#FF6B00' }}>GitHub releases</a>
+        Бүх хувилбар: <a href={RELEASES.replace(/\/latest$/, '')} style={{ color: '#D9531F' }}>GitHub releases</a>
       </p>
     </div>
   )

@@ -24,12 +24,12 @@ export function AdminTopbar({ onMobileOpen }: Props) {
         <button
           onClick={onMobileOpen}
           aria-label="Цэс нээх"
-          className="hidden cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-foreground hover:bg-[#EEF4FF] max-md:block"
+          className="hidden cursor-pointer rounded-lg border-none bg-transparent p-1.5 text-foreground hover:bg-[#FFF2EC] max-md:block"
         >
           <Menu className="h-5 w-5" />
         </button>
         <nav aria-label="Байршил" className="flex min-w-0 items-center gap-1.5 text-[14px]">
-          <Link href="/admin" className="shrink-0 text-muted-foreground hover:text-[#0B57D0]">Удирдлага</Link>
+          <Link href="/admin" className="shrink-0 text-muted-foreground hover:text-[#D9531F]">Удирдлага</Link>
           {group && group.section !== 'Самбар' && (
             <>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
@@ -47,7 +47,7 @@ export function AdminTopbar({ onMobileOpen }: Props) {
       <div className="flex shrink-0 items-center gap-2">
         <button
           onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
-          className="hidden cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:border-[#0B57D0] hover:text-[#0B57D0] sm:flex"
+          className="hidden cursor-pointer items-center gap-2 rounded-xl border border-border bg-background px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:border-[#D9531F] hover:text-[#D9531F] sm:flex"
         >
           <Search className="h-3.5 w-3.5" />
           <span>Хайх</span>

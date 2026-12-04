@@ -44,7 +44,7 @@ export default function MessageList() {
         <div className="text-xl font-bold text-[var(--text)] mb-2">BizPrint Support</div>
         <div className="text-sm text-center max-w-[320px] leading-relaxed mb-6">Харилцагчтай чат эхлүүлэх эсвэл байгаа чатаас сонгоно уу</div>
         <button onClick={() => useChatStore.getState().setShowNewChat(true)}
-          className="bg-[#FF6B00] hover:bg-[#E55D00] text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-lg shadow-orange-500/30 transition-colors">
+          className="bg-[#D9531F] hover:bg-[#B8431A] text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-lg shadow-orange-500/30 transition-colors">
           + Шинэ чат
         </button>
       </div>

@@ -135,7 +135,7 @@ export default function NearestVendorCard({ productType, quantity, onVendorSelec
             <button key={s.id} onClick={() => setStrategy(s.id)}
               className="px-2 py-1 rounded-lg text-xs transition-colors"
               style={{
-                background: strategy === s.id ? '#FF6B00' : 'transparent',
+                background: strategy === s.id ? '#D9531F' : 'transparent',
                 color: strategy === s.id ? '#fff' : 'var(--text3)',
                 border: strategy === s.id ? 'none' : '1px solid var(--border)',
               }}>
@@ -172,13 +172,13 @@ export default function NearestVendorCard({ productType, quantity, onVendorSelec
         <div key={v.vendor.id} onClick={() => handleSelect(v)}
           className="rounded-xl p-4 cursor-pointer transition-all"
           style={{
-            border: `1.5px solid ${selectedVendor === v.vendor.id ? '#FF6B00' : 'var(--border)'}`,
-            background: selectedVendor === v.vendor.id ? 'rgba(255,107,0,0.04)' : 'var(--surface)',
+            border: `1.5px solid ${selectedVendor === v.vendor.id ? '#D9531F' : 'var(--border)'}`,
+            background: selectedVendor === v.vendor.id ? 'rgba(217,83,31,0.04)' : 'var(--surface)',
           }}>
           <div className="flex items-start gap-3">
             <div className="w-4 h-4 rounded-full flex-shrink-0 mt-0.5 flex items-center justify-center"
-              style={{ border: `2px solid ${selectedVendor === v.vendor.id ? '#FF6B00' : 'var(--border)'}` }}>
-              {selectedVendor === v.vendor.id && <div className="w-2 h-2 rounded-full bg-[#FF6B00]" />}
+              style={{ border: `2px solid ${selectedVendor === v.vendor.id ? '#D9531F' : 'var(--border)'}` }}>
+              {selectedVendor === v.vendor.id && <div className="w-2 h-2 rounded-full bg-[#D9531F]" />}
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-2 flex-wrap">

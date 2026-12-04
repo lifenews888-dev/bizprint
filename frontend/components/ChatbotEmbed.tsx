@@ -102,7 +102,7 @@ function YriaChat({ url }: { url: string }) {
         aria-hidden={!open}
         className={`fixed inset-0 z-[4002] flex h-[100dvh] w-full flex-col overflow-hidden bg-white transition-all duration-200 md:inset-auto md:bottom-[92px] md:right-6 md:z-[4000] md:h-[min(680px,calc(100dvh-120px))] md:w-[390px] md:origin-bottom-right md:rounded-[22px] md:shadow-[0_24px_70px_rgba(17,24,39,0.28)] md:ring-1 md:ring-black/5 ${open ? 'translate-y-0 opacity-100 md:scale-100' : 'pointer-events-none invisible translate-y-4 opacity-0 md:translate-y-0 md:scale-95'}`}
       >
-        <div className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-[#0B57D0] to-[#3B82F6] px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] text-white">
+        <div className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-[#F08156] to-[#D9531F] px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] text-white">
           <img src="/brand/bizprint-mark-256.png" alt="" width={36} height={36} className="h-9 w-9 rounded-[10px] ring-2 ring-white/40" />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold leading-tight">BizPrint туслах</p>
@@ -125,9 +125,9 @@ function YriaChat({ url }: { url: string }) {
         onClick={toggle}
         aria-label={open ? 'Чат хаах' : 'Чат нээх'}
         aria-expanded={open}
-        className={`group fixed bottom-[88px] right-4 z-[4001] md:bottom-5 ${hideLauncherMobile || open ? 'hidden md:flex' : 'flex'} h-[52px] w-[52px] md:h-[60px] md:w-[60px] items-center justify-center rounded-full bg-gradient-to-br from-[#0B57D0] to-[#3B82F6] text-white shadow-[0_14px_34px_rgba(139,92,246,0.40)] transition-transform hover:scale-105 sm:right-6`}
+        className={`group fixed bottom-[88px] right-4 z-[4001] md:bottom-5 ${hideLauncherMobile || open ? 'hidden md:flex' : 'flex'} h-[52px] w-[52px] md:h-[60px] md:w-[60px] items-center justify-center rounded-full bg-gradient-to-br from-[#F08156] to-[#D9531F] text-white shadow-[0_14px_34px_rgba(139,92,246,0.40)] transition-transform hover:scale-105 sm:right-6`}
       >
-        {!open && <span className="absolute inset-0 animate-ping rounded-full bg-[#0B57D0]/30 [animation-duration:2.6s]" />}
+        {!open && <span className="absolute inset-0 animate-ping rounded-full bg-[#D9531F]/30 [animation-duration:2.6s]" />}
         {!open && unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 min-w-[20px] rounded-full border-2 border-white bg-red-500 px-1 text-center text-[11px] font-bold leading-[16px]">{unread > 9 ? '9+' : unread}</span>
         )}

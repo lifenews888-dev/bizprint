@@ -137,7 +137,7 @@ export default function PartnerPage() {
         </div>
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
           <button onClick={() => router.push('/login')} style={{
-            padding: '12px 28px', background: '#FF6B00', color: '#fff',
+            padding: '12px 28px', background: '#D9531F', color: '#fff',
             border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: F,
           }}>Нэвтрэх</button>
           <button onClick={() => router.push('/')} style={{
@@ -153,12 +153,12 @@ export default function PartnerPage() {
     <div style={{ minHeight: '100vh', background: '#0A0A0A', fontFamily: F, color: '#F1F5F9' }}>
       {/* Hero */}
       <div style={{ background: 'linear-gradient(135deg, #0A0A0A, #111)', borderBottom: '1px solid #1A1A1A', padding: '60px 24px 48px', textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,107,0,0.1)', border: '1px solid rgba(255,107,0,0.2)', borderRadius: 8, padding: '6px 14px', marginBottom: 20 }}>
-          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#FF6B00' }}/>
-          <span style={{ fontSize: 12, color: '#FF6B00', fontWeight: 500 }}>ХАМТРАН АЖИЛЛАХ</span>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(217,83,31,0.1)', border: '1px solid rgba(217,83,31,0.2)', borderRadius: 8, padding: '6px 14px', marginBottom: 20 }}>
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#D9531F' }}/>
+          <span style={{ fontSize: 12, color: '#D9531F', fontWeight: 500 }}>ХАМТРАН АЖИЛЛАХ</span>
         </div>
         <h1 style={{ fontSize: 'clamp(28px, 5vw, 44px)', fontWeight: 700, margin: '0 0 16px', letterSpacing: '-1px' }}>
-          <span style={{ color: '#FF6B00' }}>BizPrint</span> партнер болох
+          <span style={{ color: '#D9531F' }}>BizPrint</span> партнер болох
         </h1>
         <p style={{ fontSize: 16, color: '#666', maxWidth: 520, margin: '0 auto', lineHeight: 1.7 }}>
           Үйлдвэрлэгч, дизайнер, хүргэлтийн ажилтан, борлуулагч нарын нэгдсэн сүлжээнд нэгдээрэй.
@@ -263,7 +263,7 @@ export default function PartnerPage() {
 
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer' }}>
               <input type="checkbox" checked={agreedContract} onChange={e => setAgreedContract(e.target.checked)}
-                style={{ width: 18, height: 18, marginTop: 2, accentColor: '#FF6B00' }} />
+                style={{ width: 18, height: 18, marginTop: 2, accentColor: '#D9531F' }} />
               <span style={{ fontSize: 13, color: '#888', lineHeight: 1.5 }}>
                 Би <strong style={{ color: '#F1F5F9' }}>хамтын ажиллагааны гэрээ</strong>-ний нөхцөлийг уншиж танилцан, зөвшөөрч байна.
                 Миний бүртгэл админ баталгаажуулсны дараа идэвхжинэ.
@@ -272,7 +272,7 @@ export default function PartnerPage() {
           </div>
 
           <button onClick={submit} disabled={submitting} style={{
-            width: '100%', padding: '14px', background: submitting ? '#7a3300' : '#FF6B00',
+            width: '100%', padding: '14px', background: submitting ? '#7a3300' : '#D9531F',
             color: submitting ? '#aaa' : '#fff', border: 'none', borderRadius: 10,
             fontSize: 15, fontWeight: 600, cursor: submitting ? 'not-allowed' : 'pointer',
             fontFamily: F, transition: 'background 0.2s',
@@ -281,7 +281,7 @@ export default function PartnerPage() {
           </button>
 
           <p style={{ marginTop: 16, fontSize: 13, color: '#444', textAlign: 'center' }}>
-            Бүртгэлтэй юу? <Link href="/login" style={{ color: '#FF6B00', textDecoration: 'none', fontWeight: 500 }}>Нэвтрэх</Link>
+            Бүртгэлтэй юу? <Link href="/login" style={{ color: '#D9531F', textDecoration: 'none', fontWeight: 500 }}>Нэвтрэх</Link>
           </p>
         </div>
       </div>

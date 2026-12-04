@@ -60,7 +60,7 @@ function SubmitInner() {
     <div className="p-6 text-center py-16">
       <div className="text-4xl mb-3">📂</div>
       <div className="text-sm text-[var(--text3)]">Төсөл сонгогдоогүй байна</div>
-      <a href="/creator/projects" className="text-sm text-[#0B57D0] hover:underline mt-2 block">Төслүүд руу очих →</a>
+      <a href="/creator/projects" className="text-sm text-[#D9531F] hover:underline mt-2 block">Төслүүд руу очих →</a>
     </div>
   )
 
@@ -69,7 +69,7 @@ function SubmitInner() {
       <div className="text-5xl mb-4">🎉</div>
       <h2 className="text-2xl font-bold text-[var(--text)] mb-2">Амжилттай илгээгдлээ!</h2>
       <p className="text-sm text-[var(--text2)] mb-6">Захиалагч таны контентыг шалгаад хариу өгнө</p>
-      <a href="/creator/projects" className="px-6 py-3 bg-[#0B57D0] text-white rounded-xl text-sm font-bold">Төслүүд руу буцах</a>
+      <a href="/creator/projects" className="px-6 py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold">Төслүүд руу буцах</a>
     </div>
   )
 
@@ -98,7 +98,7 @@ function SubmitInner() {
       {/* File upload area */}
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 mb-6">
         <h3 className="text-sm font-bold text-[var(--text)] mb-3">Файл байршуулах</h3>
-        <label className="block border-2 border-dashed border-[var(--border)] rounded-xl p-8 text-center cursor-pointer hover:border-[#0B57D0] transition-colors">
+        <label className="block border-2 border-dashed border-[var(--border)] rounded-xl p-8 text-center cursor-pointer hover:border-[#D9531F] transition-colors">
           <input type="file" multiple className="hidden"
             onChange={e => setFiles(Array.from(e.target.files || []))} />
           <div className="text-3xl mb-2">📤</div>
@@ -137,7 +137,7 @@ function SubmitInner() {
 
       {/* Submit */}
       <button onClick={handleSubmit} disabled={submitting || uploadedUrls.length === 0}
-        className="w-full py-3 bg-[#0B57D0] text-white rounded-xl text-sm font-bold hover:bg-[#0842A0] transition-colors disabled:opacity-50">
+        className="w-full py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors disabled:opacity-50">
         {submitting ? 'Илгээж байна...' : 'Контент илгээх'}
       </button>
     </div>

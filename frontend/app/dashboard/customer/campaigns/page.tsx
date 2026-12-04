@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import Paywall from '@/components/Paywall'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#D9531F'
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 export default function CampaignsPage() {
@@ -16,7 +16,7 @@ export default function CampaignsPage() {
   const [usage, setUsage] = useState<any>(null)
   const [form, setForm] = useState({
     name: '', description: '', required_stamps: 10, reward_type: 'free' as 'free' | 'discount',
-    reward_description: '', discount_percent: 20, accent_color: '#FF6B00',
+    reward_description: '', discount_percent: 20, accent_color: '#D9531F',
     marketing_enabled: false, marketing: [] as any[],
   })
   const [saving, setSaving] = useState(false)
@@ -68,7 +68,7 @@ export default function CampaignsPage() {
       await apiFetch('/loyalty/my-programs', { method: 'POST', body: form })
       show('Кампанит амжилттай үүслээ ✓')
       setShowCreate(false)
-      setForm({ name: '', description: '', required_stamps: 10, reward_type: 'free', reward_description: '', discount_percent: 20, accent_color: '#FF6B00', marketing_enabled: false, marketing: [] })
+      setForm({ name: '', description: '', required_stamps: 10, reward_type: 'free', reward_description: '', discount_percent: 20, accent_color: '#D9531F', marketing_enabled: false, marketing: [] })
       load()
     } catch (err: any) {
       let errData: any = null
@@ -250,7 +250,7 @@ export default function CampaignsPage() {
           <div style={{ marginTop: 12 }}>
             <label style={{ fontSize: 13, color: '#6B7280', display: 'block', marginBottom: 4 }}>Өнгө</label>
             <div style={{ display: 'flex', gap: 6 }}>
-              {['#FF6B00', '#8B4513', '#2563EB', '#7C3AED', '#059669', '#DC2626', '#EC4899'].map(c => (
+              {['#D9531F', '#8B4513', '#2563EB', '#7C3AED', '#059669', '#DC2626', '#EC4899'].map(c => (
                 <button key={c} onClick={() => setForm({ ...form, accent_color: c })} style={{
                   width: 28, height: 28, borderRadius: '50%', background: c, border: form.accent_color === c ? '3px solid #111' : '2px solid #E5E7EB', cursor: 'pointer',
                 }} />

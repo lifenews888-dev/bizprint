@@ -17,9 +17,9 @@ export default function EmptyState({ icon = '📭', title, message, ctaText, cta
       {message && <p style={{ fontSize: 14, color: 'var(--text2)', margin: '0 0 20px', maxWidth: 400, marginLeft: 'auto', marginRight: 'auto' }}>{message}</p>}
       {ctaText && (
         ctaHref ? (
-          <a href={ctaHref} style={{ display: 'inline-block', padding: '10px 24px', background: '#FF6B00', color: '#fff', borderRadius: 8, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>{ctaText}</a>
+          <a href={ctaHref} style={{ display: 'inline-block', padding: '10px 24px', background: '#D9531F', color: '#fff', borderRadius: 8, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>{ctaText}</a>
         ) : (
-          <button onClick={onCtaClick} style={{ padding: '10px 24px', background: '#FF6B00', color: '#fff', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>{ctaText}</button>
+          <button onClick={onCtaClick} style={{ padding: '10px 24px', background: '#D9531F', color: '#fff', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>{ctaText}</button>
         )
       )}
     </div>

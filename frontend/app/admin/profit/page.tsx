@@ -30,7 +30,7 @@ export default function ProfitPage() {
   const t = r?.totals
   const net = t ? t.revenue - t.vat : 0
   const parts = t ? [
-    { label: 'Үйлдвэр', v: t.vendor_cost, c: '#0B57D0' },
+    { label: 'Үйлдвэр', v: t.vendor_cost, c: '#D9531F' },
     { label: 'Дизайнер', v: t.designer_fee, c: '#7C3AED' },
     { label: 'Хүргэлт', v: t.courier_fee, c: '#0891B2' },
     { label: 'Борлуулагч', v: t.sales_commission, c: '#D97706' },

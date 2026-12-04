@@ -39,7 +39,7 @@ export default function ChatSidebar() {
           </div>
           <button
             onClick={() => setShowNewChat(true)}
-            className="w-7 h-7 rounded-lg bg-[rgba(255,107,0,0.1)] border border-[rgba(255,107,0,0.2)] flex items-center justify-center text-[#FF6B00] text-lg cursor-pointer hover:bg-[rgba(255,107,0,0.2)] transition-colors"
+            className="w-7 h-7 rounded-lg bg-[rgba(217,83,31,0.1)] border border-[rgba(217,83,31,0.2)] flex items-center justify-center text-[#D9531F] text-lg cursor-pointer hover:bg-[rgba(217,83,31,0.2)] transition-colors"
           >
             +
           </button>
@@ -47,7 +47,7 @@ export default function ChatSidebar() {
         <input
           value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Хайх..."
-          className="w-full px-3 py-2 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus:border-[#FF6B00] transition-colors"
+          className="w-full px-3 py-2 bg-[var(--surface2)] border border-[var(--border)] rounded-lg text-xs text-[var(--text)] outline-none placeholder:text-[var(--text3)] focus:border-[#D9531F] transition-colors"
         />
       </div>
 
@@ -76,14 +76,14 @@ export default function ChatSidebar() {
               onClick={() => setActiveRoom(room.room_id)}
               className={`px-4 py-3 flex gap-3 items-center cursor-pointer transition-all border-l-[3px] ${
                 isActive
-                  ? 'bg-[rgba(255,107,0,0.06)] border-l-[#FF6B00]'
+                  ? 'bg-[rgba(217,83,31,0.06)] border-l-[#D9531F]'
                   : 'border-l-transparent hover:bg-[var(--surface2)]'
               }`}
             >
               <ChatAvatar name={other} role={role} size={38} />
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-center mb-0.5">
-                  <span className={`text-[13px] truncate max-w-[130px] ${isActive ? 'font-bold text-[#FF6B00]' : 'font-medium text-[var(--text)]'}`}>{other}</span>
+                  <span className={`text-[13px] truncate max-w-[130px] ${isActive ? 'font-bold text-[#D9531F]' : 'font-medium text-[var(--text)]'}`}>{other}</span>
                   <span className="text-[10px] text-[var(--text3)] flex-shrink-0 ml-1">{timeAgo(room.last_message_at)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-1">
@@ -91,7 +91,7 @@ export default function ChatSidebar() {
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded" style={{ background: cfg.bg, color: cfg.color }}>{cfg.label}</span>
                     {unread > 0 && (
-                      <span className="bg-[#FF6B00] text-white rounded-full w-4 h-4 text-[9px] font-bold flex items-center justify-center">{unread}</span>
+                      <span className="bg-[#D9531F] text-white rounded-full w-4 h-4 text-[9px] font-bold flex items-center justify-center">{unread}</span>
                     )}
                   </div>
                 </div>

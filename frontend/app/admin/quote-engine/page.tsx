@@ -55,10 +55,10 @@ export default function AdminQuoteEngine() {
             style={{
               padding: '10px 20px',
               border: 'none',
-              borderBottom: tab === t ? '2px solid #0B57D0' : '2px solid transparent',
+              borderBottom: tab === t ? '2px solid #D9531F' : '2px solid transparent',
               marginBottom: -2,
               background: 'transparent',
-              color: tab === t ? '#0B57D0' : 'var(--text2)',
+              color: tab === t ? '#D9531F' : 'var(--text2)',
               fontWeight: tab === t ? 600 : 400,
               fontSize: 14,
               cursor: 'pointer',
@@ -343,7 +343,7 @@ function PriceConfigTab() {
                         opacity: savingKey === item.key ? 0.5 : 1,
                       }}
                     >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B57D0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D9531F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                         <polyline points="17 21 17 13 7 13 7 21" />
                         <polyline points="7 3 7 8 15 8" />
@@ -668,11 +668,11 @@ function QuotesListTab() {
                           onClick={e => e.stopPropagation()}
                           style={{
                             background: 'transparent',
-                            border: '1px solid #0B57D0',
+                            border: '1px solid #D9531F',
                             borderRadius: 6,
                             padding: '4px 10px',
                             fontSize: 11,
-                            color: '#0B57D0',
+                            color: '#D9531F',
                             cursor: 'pointer',
                             textDecoration: 'none',
                             fontWeight: 600,
@@ -816,7 +816,7 @@ function StatsTab() {
             }}
           >
             <div style={{ fontSize: 12, color: 'var(--text2)', fontWeight: 500, marginBottom: 8 }}>{s.label}</div>
-            <div style={{ fontSize: 28, fontWeight: 700, color: '#0B57D0' }}>{s.value}</div>
+            <div style={{ fontSize: 28, fontWeight: 700, color: '#D9531F' }}>{s.value}</div>
             <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 4 }}>{s.sub}</div>
           </div>
         ))}
@@ -895,7 +895,7 @@ const btnStyle: React.CSSProperties = {
   padding: '10px 24px',
   border: 'none',
   borderRadius: 8,
-  background: '#0B57D0',
+  background: '#D9531F',
   color: '#fff',
   fontWeight: 600,
   fontSize: 14,

@@ -64,34 +64,34 @@ body:has(.site-light) { padding-bottom: 0; }
 }
 
 /* Улбар шар үндсэн товчнууд → pill хэлбэр */
-.site-page :is(a, button)[class*="bg-[#FF6B00]"],
-.site-page :is(a, button)[style*="background: #FF6B00" i],
-.site-page :is(a, button)[style*="background:#FF6B00" i],
+.site-page :is(a, button)[class*="bg-[#D9531F]"],
+.site-page :is(a, button)[style*="background: #D9531F" i],
+.site-page :is(a, button)[style*="background:#D9531F" i],
 .site-page :is(a, button)[style*="background: rgb(255, 107, 0)"],
 .site-page :is(a, button)[style*="background-color: rgb(255, 107, 0)"] {
   border-radius: 9999px !important;
 }
 
 /* Цэнхэр загвар (umbverto-bizprint.odoo.com): улбар шар үндсэн товч, өргөлтийг цэнхэр болгоно */
-.site-page :is(a, button)[class*="bg-[#FF6B00]"],
-.site-page :is(a, button)[style*="background: #FF6B00" i],
-.site-page :is(a, button)[style*="background:#FF6B00" i],
+.site-page :is(a, button)[class*="bg-[#D9531F]"],
+.site-page :is(a, button)[style*="background: #D9531F" i],
+.site-page :is(a, button)[style*="background:#D9531F" i],
 .site-page :is(a, button)[style*="background: rgb(255, 107, 0)"],
 .site-page :is(a, button)[style*="background-color: rgb(255, 107, 0)"] {
-  background: #0B57D0 !important;
-  border-color: #0B57D0 !important;
+  background: #D9531F !important;
+  border-color: #D9531F !important;
 }
-.site-page :is(a, button)[class*="bg-[#FF6B00]"]:hover {
-  background: #0842A0 !important;
+.site-page :is(a, button)[class*="bg-[#D9531F]"]:hover {
+  background: #B8431A !important;
 }
-.site-page [class*="text-[#FF6B00]"] {
-  color: #0B57D0 !important;
+.site-page [class*="text-[#D9531F]"] {
+  color: #D9531F !important;
 }
-.site-page [class*="border-[#FF6B00]"] {
-  border-color: #0B57D0 !important;
+.site-page [class*="border-[#D9531F]"] {
+  border-color: #D9531F !important;
 }
-.site-page :is(span, div)[class*="bg-[#FF6B00]"] {
-  background-color: #0B57D0 !important;
+.site-page :is(span, div)[class*="bg-[#D9531F]"] {
+  background-color: #D9531F !important;
 }
 
 /* Хар (gray-900) товчнуудыг ч мөн pill болгоно */
@@ -122,10 +122,10 @@ body:has(.site-light) { padding-bottom: 0; }
   color: inherit !important;
   -webkit-text-fill-color: currentColor !important;
 }
-.site-app :is(a, button)[class*="bg-[#FF6B00]"],
+.site-app :is(a, button)[class*="bg-[#D9531F]"],
 .site-app :is(a, button)[class*="bg-primary"]:not([role="switch"]):not([role="checkbox"]),
-.site-app :is(a, button)[style*="background: #FF6B00" i],
-.site-app :is(a, button)[style*="background:#FF6B00" i],
+.site-app :is(a, button)[style*="background: #D9531F" i],
+.site-app :is(a, button)[style*="background:#D9531F" i],
 .site-app :is(a, button)[style*="background: rgb(255, 107, 0)"],
 .site-app :is(a, button)[class*="bg-gray-900"] {
   border-radius: 9999px !important;

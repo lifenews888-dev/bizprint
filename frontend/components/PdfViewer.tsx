@@ -97,12 +97,12 @@ export default function PdfViewer({
             <div style={{ display: 'flex', gap: 2, marginRight: 8 }}>
               <button onClick={() => setTab('preview')} style={{
                 padding: '4px 12px', borderRadius: '6px 0 0 6px', border: 'none', cursor: 'pointer',
-                background: tab === 'preview' ? '#FF6B00' : '#374151',
+                background: tab === 'preview' ? '#D9531F' : '#374151',
                 color: '#fff', fontSize: 11, fontWeight: 600,
               }}>Харах</button>
               <button onClick={() => setTab('analysis')} style={{
                 padding: '4px 12px', borderRadius: '0 6px 6px 0', border: 'none', cursor: 'pointer',
-                background: tab === 'analysis' ? '#FF6B00' : '#374151',
+                background: tab === 'analysis' ? '#D9531F' : '#374151',
                 color: '#fff', fontSize: 11, fontWeight: 600,
               }}>Шинжилгээ</button>
             </div>
@@ -170,7 +170,7 @@ export default function PdfViewer({
               <div style={{ fontSize: 12, marginTop: 4 }}>Файлыг татаж авч үзнэ үү</div>
               <a href={fullUrl} target="_blank" rel="noopener noreferrer" download style={{
                 display: 'inline-block', marginTop: 16, padding: '10px 24px',
-                background: '#FF6B00', color: '#fff', borderRadius: 8,
+                background: '#D9531F', color: '#fff', borderRadius: 8,
                 textDecoration: 'none', fontWeight: 700, fontSize: 13,
               }}>Татах</a>
             </div>

@@ -22,7 +22,7 @@ const ROLE_LABEL: Record<string, { label: string; color: string }> = {
   designer: { label: 'Дизайнер',   color: '#8B5CF6' },
   factory:  { label: 'Үйлдвэр',    color: '#10B981' },
   courier:  { label: 'Жолооч',     color: '#F59E0B' },
-  customer: { label: 'Хэрэглэгч',  color: '#0B57D0' },
+  customer: { label: 'Хэрэглэгч',  color: '#D9531F' },
 }
 
 const STATUS_CONFIG = {
@@ -219,7 +219,7 @@ export default function AdminWalletRequestsPage() {
           },
           { label: 'Батлагдсан',  value: stats.approved, color: '#10B981', sub: '', highlight: false, filter: 'approved' as const },
           { label: 'Татгалзсан',  value: stats.rejected, color: '#EF4444', sub: '', highlight: false, filter: 'rejected' as const },
-          { label: 'Нийт хүсэлт', value: requests.length, color: '#0B57D0', sub: '', highlight: false, filter: 'all' as const },
+          { label: 'Нийт хүсэлт', value: requests.length, color: '#D9531F', sub: '', highlight: false, filter: 'all' as const },
         ].map(s => (
           <div
             key={s.label}
@@ -253,8 +253,8 @@ export default function AdminWalletRequestsPage() {
           <button key={t.key} onClick={() => setStatusFilter(t.key)} style={{
             background: 'none', border: 'none', padding: '10px 16px',
             fontSize: 13, fontWeight: 600, cursor: 'pointer',
-            color: statusFilter === t.key ? '#0B57D0' : 'var(--text2)',
-            borderBottom: statusFilter === t.key ? '2px solid #0B57D0' : '2px solid transparent',
+            color: statusFilter === t.key ? '#D9531F' : 'var(--text2)',
+            borderBottom: statusFilter === t.key ? '2px solid #D9531F' : '2px solid transparent',
             marginBottom: -1,
           }}>
             {t.label}
@@ -370,7 +370,7 @@ export default function AdminWalletRequestsPage() {
                 </span>
 
                 {/* Amount */}
-                <div style={{ textAlign: 'right', fontWeight: 700, fontSize: 16, color: '#0B57D0' }}>
+                <div style={{ textAlign: 'right', fontWeight: 700, fontSize: 16, color: '#D9531F' }}>
                   {req.amount.toLocaleString()}₮
                 </div>
 

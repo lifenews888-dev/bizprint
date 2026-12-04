@@ -41,12 +41,12 @@ export default function LivePricePanel({
       <div style={{ background: '#1a1a2e', borderRadius: 10, padding: 14, border: '1px solid #2a2a4a' }}>
         <div style={{ fontSize: 11, color: '#888', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>Нийт үнэ</div>
         {loading ? (
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#FF6B00' }}>...</div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: '#D9531F' }}>...</div>
         ) : error ? (
           <div style={{ fontSize: 12, color: '#EF4444' }}>{error}</div>
         ) : data ? (
           <>
-            <div style={{ fontSize: 28, fontWeight: 800, color: '#FF6B00', lineHeight: 1 }}>₮{fmt(data.total_price)}</div>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#D9531F', lineHeight: 1 }}>₮{fmt(data.total_price)}</div>
             <div style={{ fontSize: 12, color: '#10B981', marginTop: 4 }}>₮{fmt(data.unit_price)} / нэгж</div>
             {data.production_speed && (
               <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>⏱ {data.production_speed}</div>
@@ -76,7 +76,7 @@ export default function LivePricePanel({
           ))}
           <div style={{ borderTop: '1px solid #2a2a4a', marginTop: 6, paddingTop: 6, display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 700, color: '#fff' }}>
             <span>Нийт</span>
-            <span style={{ color: '#FF6B00' }}>₮{fmt(data.total_price)}</span>
+            <span style={{ color: '#D9531F' }}>₮{fmt(data.total_price)}</span>
           </div>
         </div>
       )}
@@ -88,7 +88,7 @@ export default function LivePricePanel({
           {QTY_PRESETS.map(q => (
             <button key={q} onClick={() => onConfigChange({ quantity: q })} style={{
               padding: '4px 10px', borderRadius: 6, fontSize: 11, cursor: 'pointer', border: 'none',
-              background: config.quantity === q ? '#FF6B00' : '#1a1a2e', color: config.quantity === q ? '#fff' : '#aaa',
+              background: config.quantity === q ? '#D9531F' : '#1a1a2e', color: config.quantity === q ? '#fff' : '#aaa',
               fontWeight: config.quantity === q ? 700 : 400,
             }}>{q}</button>
           ))}
@@ -147,10 +147,10 @@ export default function LivePricePanel({
         <div>
           <div style={{ fontSize: 11, color: '#888', marginBottom: 6 }}>Сонголтууд</div>
           {data.options.map((opt) => (
-            <div key={opt.tier} style={{ padding: '8px 10px', borderRadius: 8, border: `1px solid ${opt.tier === 'standard' ? '#FF6B00' : '#2a2a4a'}`, background: opt.tier === 'standard' ? '#FF6B0010' : '#1a1a2e', marginBottom: 6 }}>
+            <div key={opt.tier} style={{ padding: '8px 10px', borderRadius: 8, border: `1px solid ${opt.tier === 'standard' ? '#D9531F' : '#2a2a4a'}`, background: opt.tier === 'standard' ? '#D9531F10' : '#1a1a2e', marginBottom: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: '#fff', textTransform: 'capitalize' }}>{opt.tier}</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#FF6B00' }}>₮{fmt(opt.price)}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#D9531F' }}>₮{fmt(opt.price)}</span>
               </div>
               <div style={{ fontSize: 10, color: '#888', marginTop: 2 }}>{opt.delivery_days} хоног · {opt.description}</div>
             </div>

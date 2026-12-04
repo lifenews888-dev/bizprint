@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { apiFetch } from '@/lib/api'
 
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 
 const FEATURE_LABELS: Record<string, string> = {

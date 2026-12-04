@@ -16,7 +16,7 @@ const SKILL_LABELS: Record<string, string> = {
 const UGC_STATUS: Record<string, { label: string; color: string }> = {
   open: { label: 'Нээлттэй', color: '#10B981' },
   assigned: { label: 'Creator олдсон', color: '#3B82F6' },
-  in_progress: { label: 'Хийгдэж буй', color: '#0B57D0' },
+  in_progress: { label: 'Хийгдэж буй', color: '#D9531F' },
   submitted: { label: 'Шалгуулахаар', color: '#8B5CF6' },
   revision: { label: 'Засвар', color: '#F59E0B' },
   approved: { label: 'Батлагдсан', color: '#10B981' },
@@ -39,7 +39,7 @@ const LEVEL_CONFIG: Record<string, { label: string; color: string; bg: string }>
   starter: { label: 'Starter', color: '#6B7280', bg: 'rgba(107,114,128,0.12)' },
   pro:     { label: 'Pro',     color: '#3B82F6', bg: 'rgba(59,130,246,0.12)' },
   expert:  { label: 'Expert',  color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)' },
-  elite:   { label: 'Elite',   color: '#0B57D0', bg: 'rgba(11,87,208,0.12)' },
+  elite:   { label: 'Elite',   color: '#D9531F', bg: 'rgba(217,83,31,0.12)' },
 }
 
 const LEVELS = ['starter', 'pro', 'expert', 'elite'] as const

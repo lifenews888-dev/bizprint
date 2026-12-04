@@ -89,7 +89,7 @@ export default function VendorProfilePage() {
 
   if (loading) return (
     <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-      <div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#FF6B00', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+      <div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#D9531F', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   )
@@ -103,7 +103,7 @@ export default function VendorProfilePage() {
       <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 24 }}>
         Админд хандаж vendor профайлаа үүсгүүлээрэй
       </p>
-      <a href="/contact" style={{ color: '#FF6B00', textDecoration: 'none', fontSize: 13 }}>
+      <a href="/contact" style={{ color: '#D9531F', textDecoration: 'none', fontSize: 13 }}>
         Холбогдох →
       </a>
     </div>
@@ -128,7 +128,7 @@ export default function VendorProfilePage() {
               </button>
             )}
             <button onClick={save} disabled={saving}
-              style={{ padding: '8px 16px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', opacity: saving ? 0.5 : 1 }}>
+              style={{ padding: '8px 16px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer', opacity: saving ? 0.5 : 1 }}>
               {saving ? 'Хадгалж байна...' : 'Хадгалах'}
             </button>
           </div>
@@ -216,9 +216,9 @@ export default function VendorProfilePage() {
 
         {/* Public link preview */}
         {vendor.slug && (
-          <div style={{ background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.2)', borderRadius: 16, padding: 16 }}>
+          <div style={{ background: 'rgba(217,83,31,0.08)', border: '1px solid rgba(217,83,31,0.2)', borderRadius: 16, padding: 16 }}>
             <p style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Нийтийн холбоос</p>
-            <p style={{ fontFamily: 'monospace', color: '#FF6B00', fontSize: 13, fontWeight: 600 }}>
+            <p style={{ fontFamily: 'monospace', color: '#D9531F', fontSize: 13, fontWeight: 600 }}>
               bizprint.mn/vendor/{vendor.slug}
             </p>
           </div>

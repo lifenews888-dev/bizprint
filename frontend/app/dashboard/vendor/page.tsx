@@ -134,9 +134,9 @@ export default function VendorJobsPage() {
             { label: 'Бэлэн болсон', value: String(counts.done || 0) },
             { label: 'Энэ сарын орлого', value: money(monthEarnings) },
           ].map((k) => (
-            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#0B57D0] bg-[#0B57D0]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
+            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#D9531F] bg-[#D9531F]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
               <div className="text-xs text-[var(--text3)]">{k.label}</div>
-              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#0B57D0]' : ''}`}>{k.value}</div>
+              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#D9531F]' : ''}`}>{k.value}</div>
             </div>
           ))}
         </div>
@@ -146,7 +146,7 @@ export default function VendorJobsPage() {
           <div className="inline-flex gap-1 rounded-full bg-[var(--surface2)] p-1">
             {TABS.map((t) => (
               <button key={t.key} onClick={() => setTab(t.key)}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-[var(--surface)] text-[#0B57D0] shadow-sm' : 'text-[var(--text3)]'}`}>
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-[var(--surface)] text-[#D9531F] shadow-sm' : 'text-[var(--text3)]'}`}>
                 {t.label}{counts[t.key] ? <span className="ml-1.5 text-xs opacity-70">{counts[t.key]}</span> : null}
               </button>
             ))}
@@ -184,7 +184,7 @@ export default function VendorJobsPage() {
                       <li key={i.id} className="text-sm">
                         <div className="flex items-baseline justify-between gap-3">
                           <span className="font-semibold">{i.name}</span>
-                          <span className="shrink-0 font-semibold text-[#0B57D0]">× {i.quantity}</span>
+                          <span className="shrink-0 font-semibold text-[#D9531F]">× {i.quantity}</span>
                         </div>
                         {expanded && i.description && <p className="mt-0.5 text-xs leading-relaxed text-[var(--text2)]">{i.description}</p>}
                         {expanded && i.artwork?.mode && <p className="mt-0.5 text-xs text-[var(--text3)]">{ARTWORK[i.artwork.mode] || i.artwork.mode}{i.artwork.note ? ` · ${i.artwork.note}` : ''}</p>}
@@ -198,13 +198,13 @@ export default function VendorJobsPage() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       {files.map((f, k) => (
                         <a key={k} href={fileHref(f.url)} target="_blank" rel="noopener noreferrer" download
-                          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:border-[#0B57D0] hover:text-[#0B57D0]">
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:border-[#D9531F] hover:text-[#D9531F]">
                           <svg className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" /></svg>
                           <span className="truncate">{f.name || `Файл ${k + 1}`}</span>
                         </a>
                       ))}
                       {!files.length && j.file_url && (
-                        <a href={fileHref(j.file_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:border-[#0B57D0] hover:text-[#0B57D0]">Эх файл татах</a>
+                        <a href={fileHref(j.file_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs font-medium hover:border-[#D9531F] hover:text-[#D9531F]">Эх файл татах</a>
                       )}
                     </div>
                   )}
@@ -219,7 +219,7 @@ export default function VendorJobsPage() {
                     </button>
                     {step.next && j.group_id ? (
                       <button onClick={() => advance(j)} disabled={busy === j.id}
-                        className="rounded-full bg-[#0B57D0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-60">
+                        className="rounded-full bg-[#D9531F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#B8431A] disabled:opacity-60">
                         {busy === j.id ? '…' : step.next.label}
                       </button>
                     ) : j.status === 'ready' ? (

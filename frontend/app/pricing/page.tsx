@@ -130,7 +130,7 @@ export default function PricingPage() {
           {(['monthly', 'yearly'] as const).map(b => (
             <button key={b} onClick={() => setBilling(b)} style={{
               padding: '8px 20px', borderRadius: 10, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-              background: billing === b ? '#FF6B00' : 'transparent',
+              background: billing === b ? '#D9531F' : 'transparent',
               color: billing === b ? '#fff' : 'var(--text3)',
             }}>
               {b === 'monthly' ? 'Сарын' : 'Жилийн'}
@@ -155,13 +155,13 @@ export default function PricingPage() {
             return (
               <div key={plan.id} style={{
                 position: 'relative',
-                border: popular ? '2px solid #FF6B00' : '1px solid var(--border)',
+                border: popular ? '2px solid #D9531F' : '1px solid var(--border)',
                 borderRadius: 20, padding: 24, background: 'var(--surface)',
                 display: 'flex', flexDirection: 'column',
               }}>
                 {popular && (
                   <div style={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)' }}>
-                    <span style={{ background: '#FF6B00', color: '#fff', fontSize: 11, padding: '4px 14px', borderRadius: 20, fontWeight: 600 }}>Түгээмэл</span>
+                    <span style={{ background: '#D9531F', color: '#fff', fontSize: 11, padding: '4px 14px', borderRadius: 20, fontWeight: 600 }}>Түгээмэл</span>
                   </div>
                 )}
 
@@ -200,7 +200,7 @@ export default function PricingPage() {
                 <Link href={ctaUrl(plan)} style={{
                   display: 'block', width: '100%', padding: '10px 0', textAlign: 'center',
                   borderRadius: 12, fontSize: 13, fontWeight: 600, textDecoration: 'none',
-                  background: popular ? '#FF6B00' : 'var(--surface2)',
+                  background: popular ? '#D9531F' : 'var(--surface2)',
                   color: popular ? '#fff' : 'var(--text2)',
                   border: popular ? 'none' : '1px solid var(--border)',
                 }}>

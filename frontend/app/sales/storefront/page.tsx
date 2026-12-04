@@ -133,9 +133,9 @@ export default function SalesStorefrontPage() {
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 16, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 240 }}>
             <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Таны дэлгүүрийн линк</div>
-            <div style={{ fontSize: 14, fontFamily: 'monospace', color: '#0B57D0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{storefrontUrl}</div>
+            <div style={{ fontSize: 14, fontFamily: 'monospace', color: '#D9531F', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{storefrontUrl}</div>
           </div>
-          <button onClick={copyUrl} style={{ padding: '10px 18px', background: copied ? '#10B981' : '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
+          <button onClick={copyUrl} style={{ padding: '10px 18px', background: copied ? '#10B981' : '#D9531F', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
             {copied ? '✓ Хуулагдлаа' : 'Линк хуулах'}
           </button>
           <a href={storefrontUrl} target="_blank" rel="noreferrer" style={{ padding: '10px 18px', background: 'var(--surface2)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>
@@ -146,7 +146,7 @@ export default function SalesStorefrontPage() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <span style={{ fontSize: 14, color: 'var(--text2)' }}>{listings.length} бүтээгдэхүүн</span>
-        <button onClick={openAdd} style={{ padding: '8px 16px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
+        <button onClick={openAdd} style={{ padding: '8px 16px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
           + Бүтээгдэхүүн нэмэх
         </button>
       </div>
@@ -171,7 +171,7 @@ export default function SalesStorefrontPage() {
               <div style={{ padding: 12, flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>{p.name}</div>
                 {p.base_price != null && (
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0B57D0' }}>₮{Number(p.base_price).toLocaleString()}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#D9531F' }}>₮{Number(p.base_price).toLocaleString()}</div>
                 )}
                 <button onClick={() => unadopt(p.id)} disabled={busy === p.id} style={{ marginTop: 'auto', padding: '7px 0', background: 'transparent', color: '#EF4444', border: '1px solid #EF4444', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
                   {busy === p.id ? '...' : 'Хасах'}
@@ -200,7 +200,7 @@ export default function SalesStorefrontPage() {
                     {p.thumbnail_url && <img src={optimizeImage(p.thumbnail_url, { w: 200, h: 200 })} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                   </div>
                   <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.2, minHeight: 30 }}>{p.name_mn || p.name || 'Бүтээгдэхүүн'}</div>
-                  <button onClick={() => adopt(p.id)} disabled={busy === p.id} style={{ padding: '6px 0', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>
+                  <button onClick={() => adopt(p.id)} disabled={busy === p.id} style={{ padding: '6px 0', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 11, fontWeight: 700 }}>
                     {busy === p.id ? '...' : '+ Нэмэх'}
                   </button>
                 </div>

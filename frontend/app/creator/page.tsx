@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { apiFetch, getToken } from '@/lib/api'
 
 const STAT_CARDS = [
-  { key: 'active_jobs', label: 'Идэвхтэй ажил', icon: '🎯', color: '#0B57D0' },
+  { key: 'active_jobs', label: 'Идэвхтэй ажил', icon: '🎯', color: '#D9531F' },
   { key: 'completed_jobs', label: 'Дууссан ажил', icon: '✅', color: '#10B981' },
   { key: 'total_earned', label: 'Нийт орлого', icon: '💰', color: '#8B5CF6' },
   { key: 'pending_payout', label: 'Хүлээгдэж буй', icon: '⏳', color: '#F59E0B' },
@@ -50,7 +50,7 @@ export default function CreatorDashboard() {
   const statusLabel: Record<string, { text: string; color: string }> = {
     open: { text: 'Нээлттэй', color: '#10B981' },
     assigned: { text: 'Хуваарилсан', color: '#3B82F6' },
-    in_progress: { text: 'Хийгдэж буй', color: '#0B57D0' },
+    in_progress: { text: 'Хийгдэж буй', color: '#D9531F' },
     submitted: { text: 'Илгээсэн', color: '#8B5CF6' },
     revision: { text: 'Засвар', color: '#F59E0B' },
     approved: { text: 'Батлагдсан', color: '#10B981' },
@@ -73,7 +73,7 @@ export default function CreatorDashboard() {
           <h1 className="text-2xl font-bold text-[var(--text)]">Creator Dashboard</h1>
           <p className="text-sm text-[var(--text2)]">Контент бүтээх, орлого олох</p>
         </div>
-        <a href="/creator/jobs" className="px-4 py-2 bg-[#0B57D0] text-white rounded-lg text-sm font-bold hover:bg-[#0842A0] transition-colors">
+        <a href="/creator/jobs" className="px-4 py-2 bg-[#D9531F] text-white rounded-lg text-sm font-bold hover:bg-[#B8431A] transition-colors">
           Ажил хайх →
         </a>
       </div>
@@ -101,7 +101,7 @@ export default function CreatorDashboard() {
       {capabilities.length > 0 && (
         <div className="flex gap-2 mb-6">
           {(capabilities.includes('social') || capabilities.includes('ugc')) && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B57D0]/10 text-[#0B57D0] text-xs font-bold">📱 Сошиал контент</div>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D9531F]/10 text-[#D9531F] text-xs font-bold">📱 Сошиал контент</div>
           )}
           {(capabilities.includes('prepress') || capabilities.includes('design')) && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#8B5CF6]/10 text-[#8B5CF6] text-xs font-bold">🖨️ Хэвлэлийн эх бэлтгэл</div>
@@ -142,7 +142,7 @@ export default function CreatorDashboard() {
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-[var(--text)]">Миний төслүүд</h2>
-            <a href="/creator/projects" className="text-xs text-[#0B57D0] hover:underline">Бүгд →</a>
+            <a href="/creator/projects" className="text-xs text-[#D9531F] hover:underline">Бүгд →</a>
           </div>
           {projects.length === 0 ? (
             <div className="text-center py-8 text-[var(--text3)]">
@@ -171,7 +171,7 @@ export default function CreatorDashboard() {
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-[var(--text)]">Нээлттэй ажлууд</h2>
-            <a href="/creator/jobs" className="text-xs text-[#0B57D0] hover:underline">Бүгд →</a>
+            <a href="/creator/jobs" className="text-xs text-[#D9531F] hover:underline">Бүгд →</a>
           </div>
           {jobs.length === 0 ? (
             <div className="text-center py-8 text-[var(--text3)]">
@@ -182,13 +182,13 @@ export default function CreatorDashboard() {
             <div className="space-y-3">
               {jobs.slice(0, 5).map(j => (
                 <a key={j.id} href={`/creator/jobs?id=${j.id}`}
-                  className="flex items-center justify-between p-3 bg-[var(--bg)] rounded-lg hover:border-[#0B57D0] border border-transparent transition-colors">
+                  className="flex items-center justify-between p-3 bg-[var(--bg)] rounded-lg hover:border-[#D9531F] border border-transparent transition-colors">
                   <div>
                     <div className="text-sm font-medium text-[var(--text)]">{j.title}</div>
                     <div className="text-xs text-[var(--text3)]">{j.content_type} • {j.package}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-bold text-[#0B57D0]">₮{Number(j.creator_payout).toLocaleString()}</div>
+                    <div className="text-sm font-bold text-[#D9531F]">₮{Number(j.creator_payout).toLocaleString()}</div>
                     <div className="text-[10px] text-[var(--text3)]">{j.quantity} ширхэг</div>
                   </div>
                 </a>

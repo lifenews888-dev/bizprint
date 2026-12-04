@@ -71,7 +71,7 @@ export function SocialLive() {
     <section ref={ref} aria-label="Манай сошиал хуудсууд" className="mx-auto max-w-[1240px] px-5 pb-12 pt-4 sm:px-8">
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#0B57D0]">Шууд · сошиал</p>
+          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#D9531F]">Шууд · сошиал</p>
           <h2 className="mt-1 text-[clamp(1.4rem,2.6vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em] text-gray-900">Бидний сүүлийн ажлууд</h2>
         </div>
         <p className="max-w-md text-[15px] text-gray-600">Өдөр бүр хэвлэж буй ажлаа эндээс шууд хараарай. Дагаад, шинэ урамшууллаас түрүүлж мэдээрэй.</p>

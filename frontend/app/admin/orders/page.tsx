@@ -326,7 +326,7 @@ export default function AdminOrdersPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 mb-5">
           {[
             { label: 'Нийт захиалга', value: kpi.total_orders, color: '#64748B', icon: '📋' },
-            { label: 'Нийт орлого', value: `₮${fmt(kpi.total_revenue)}`, color: '#0B57D0', icon: '💰' },
+            { label: 'Нийт орлого', value: `₮${fmt(kpi.total_revenue)}`, color: '#D9531F', icon: '💰' },
             { label: 'Хүлээгдэж буй', value: `${kpi.pending?.count || 0}`, sub: `₮${fmt(kpi.pending?.value || 0)}`, color: '#F59E0B', icon: '⏳' },
             { label: 'Үйлдвэрлэлд', value: `${kpi.production?.count || 0}`, sub: `₮${fmt(kpi.production?.value || 0)}`, color: '#EC4899', icon: '🏭' },
             { label: 'Дууссан', value: `${kpi.completed?.count || 0}`, sub: `₮${fmt(kpi.completed?.value || 0)}`, color: '#059669', icon: '✅' },
@@ -438,7 +438,7 @@ export default function AdminOrdersPage() {
                     )}
                   </td>
                   <td style={{ padding: '8px 12px', color: 'var(--text2)' }}>{o.quantity || '—'}</td>
-                  <td style={{ padding: '8px 12px', color: '#0B57D0', fontWeight: 600, whiteSpace: 'nowrap' }}>₮{fmt(Number(o.total_price || 0))}</td>
+                  <td style={{ padding: '8px 12px', color: '#D9531F', fontWeight: 600, whiteSpace: 'nowrap' }}>₮{fmt(Number(o.total_price || 0))}</td>
                   <td style={{ padding: '8px 12px' }}>
                     <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 99, background: stColor(o.status) + '18', color: stColor(o.status), fontWeight: 600 }}>
                       {stLabel(o.status)}
@@ -485,7 +485,7 @@ export default function AdminOrdersPage() {
                   </div>
                   <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{detail.product_name || 'Захиалга'}</div>
                   <div style={{ fontSize: 13, color: 'var(--text2)' }}>
-                    {detail.customer_name || detail.customer_email || '—'} · {detail.quantity || 0}ш · <span style={{ color: '#0B57D0', fontWeight: 600 }}>₮{fmt(Number(detail.total_price || 0))}</span>
+                    {detail.customer_name || detail.customer_email || '—'} · {detail.quantity || 0}ш · <span style={{ color: '#D9531F', fontWeight: 600 }}>₮{fmt(Number(detail.total_price || 0))}</span>
                   </div>
                 </div>
                 <button onClick={() => setDetail(null)} style={{ background: 'var(--surface2)', border: '1px solid var(--border)', color: 'var(--text2)', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
@@ -509,7 +509,7 @@ export default function AdminOrdersPage() {
                     <div key={it.id} style={{ fontSize: 12, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
                       <b>{it.specs?.product_name || 'Бараа'}</b> — {ART[it.specs!.artwork!.mode]?.[0] || it.specs!.artwork!.mode}
                       {it.specs!.artwork!.note && <div style={{ color: 'var(--text2)', whiteSpace: 'pre-wrap' }}>«{it.specs!.artwork!.note}»</div>}
-                      {it.specs!.artwork!.files?.map((f) => <div key={f.url}><a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#0B57D0' }}>⬇ {f.name}</a></div>)}
+                      {it.specs!.artwork!.files?.map((f) => <div key={f.url}><a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#D9531F' }}>⬇ {f.name}</a></div>)}
                     </div>
                   ))}
                 </div>
@@ -517,7 +517,7 @@ export default function AdminOrdersPage() {
 
               {/* Төлбөр бүртгэх — бэлэн / данс / нэхэмжлэх (онлайн төлбөр автоматаар бүртгэгдэнэ) */}
               {detail.payment_status !== 'paid' && detail.status !== 'cancelled' && (
-                <div style={{ marginBottom: 20, padding: 14, borderRadius: 12, border: '1px solid #BFD3F7', background: '#EEF4FF' }}>
+                <div style={{ marginBottom: 20, padding: 14, borderRadius: 12, border: '1px solid #BFD3F7', background: '#FFF2EC' }}>
                   <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Төлбөр бүртгэх</div>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <select value={payMethod} onChange={(e) => { setPayMethod(e.target.value); setPayArm(false) }}
@@ -527,7 +527,7 @@ export default function AdminOrdersPage() {
                       <option value="invoice">Нэхэмжлэх</option>
                     </select>
                     <button onClick={() => markPaid(detail)} disabled={payBusy}
-                      style={{ padding: '8px 16px', borderRadius: 999, border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: '#fff', background: payArm ? '#059669' : '#0B57D0', opacity: payBusy ? 0.6 : 1 }}>
+                      style={{ padding: '8px 16px', borderRadius: 999, border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: '#fff', background: payArm ? '#059669' : '#D9531F', opacity: payBusy ? 0.6 : 1 }}>
                       {payBusy ? 'Бүртгэж байна...' : payArm ? `Тийм, ₮${fmt(Number(detail.total_price || 0))} авсан` : 'Төлбөр авсан'}
                     </button>
                     {payArm && !payBusy && <button onClick={() => setPayArm(false)} style={{ fontSize: 12, background: 'none', border: 'none', color: 'var(--text2)', cursor: 'pointer' }}>Болих</button>}
@@ -540,7 +540,7 @@ export default function AdminOrdersPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px', marginBottom: 20 }}>
                 {[
                   { label: 'Хэрэглэгч', value: detail.customer_name || '—' },
-                  { label: 'Утас', value: detail.customer_phone ? <a href={`tel:${detail.customer_phone}`} style={{ color: '#0B57D0' }}>{detail.customer_phone}</a> : '—' },
+                  { label: 'Утас', value: detail.customer_phone ? <a href={`tel:${detail.customer_phone}`} style={{ color: '#D9531F' }}>{detail.customer_phone}</a> : '—' },
                   { label: 'Төлбөрийн хэлбэр', value: ({ cash: 'Бэлэн мөнгө', bank: 'Банк шилжүүлэг', invoice: 'Нэхэмжлэх', bonum: 'Онлайн (QPay/карт)' } as Record<string, string>)[detail.payment_method || ''] || detail.payment_method || '—' },
                   { label: 'Хүргэх хаяг', value: detail.options?.shipping_address || '—' },
                   { label: 'И-мэйл', value: detail.customer_email || '—' },

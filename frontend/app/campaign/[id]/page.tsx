@@ -118,7 +118,7 @@ export default function CampaignDetailPage() {
             }} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button onClick={() => fileRef.current?.click()} disabled={busy}
-                style={{ padding: '10px 18px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: busy ? 'wait' : 'pointer', fontSize: 13 }}>
+                style={{ padding: '10px 18px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: busy ? 'wait' : 'pointer', fontSize: 13 }}>
                 {busy ? 'Оруулж байна...' : '📤 CSV оруулах'}
               </button>
               <button onClick={downloadSampleCsv} style={{ padding: '10px 18px', background: 'transparent', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>
@@ -176,7 +176,7 @@ export default function CampaignDetailPage() {
                   <span>{o.product_name}</span>
                   <span style={{ fontSize: 11, color: 'var(--text3)' }}>{o.type === 'personalised' ? 'Хүн бүрд' : 'Bulk'}</span>
                   <span style={{ textAlign: 'right' }}>{Number(o.quantity).toLocaleString()} ширхэг</span>
-                  <span style={{ textAlign: 'right', fontWeight: 600, color: '#FF6B00' }}>
+                  <span style={{ textAlign: 'right', fontWeight: 600, color: '#D9531F' }}>
                     {o.total_price > 0 ? `₮${Number(o.total_price).toLocaleString()}` : '—'}
                   </span>
                 </div>
@@ -187,8 +187,8 @@ export default function CampaignDetailPage() {
 
         {/* Admin notes (visible if quoted+) */}
         {campaign.admin_notes && (
-          <div style={{ background: 'rgba(255,107,0,0.06)', border: '1px solid rgba(255,107,0,0.2)', borderRadius: 12, padding: 18, marginBottom: 16 }}>
-            <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 8px', color: '#FF6B00' }}>Менежерийн тэмдэглэл</h3>
+          <div style={{ background: 'rgba(217,83,31,0.06)', border: '1px solid rgba(217,83,31,0.2)', borderRadius: 12, padding: 18, marginBottom: 16 }}>
+            <h3 style={{ fontSize: 13, fontWeight: 700, margin: '0 0 8px', color: '#D9531F' }}>Менежерийн тэмдэглэл</h3>
             <p style={{ fontSize: 13, color: 'var(--text2)', margin: 0, whiteSpace: 'pre-wrap' }}>{campaign.admin_notes}</p>
           </div>
         )}

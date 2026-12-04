@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import UpgradeModal from '@/components/UpgradeModal'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 
 interface ProductQrItem {
   id: string

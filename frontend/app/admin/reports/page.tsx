@@ -38,7 +38,7 @@ function calcChange(current: number, previous: number | undefined): { value: str
 /* ═══════════════════════════════════════════
    KPI CARD
    ═══════════════════════════════════════════ */
-function KpiCard({ label, value, change, icon, color = '#0B57D0', tooltip }: {
+function KpiCard({ label, value, change, icon, color = '#D9531F', tooltip }: {
   label: string; value: string; change?: { value: string; positive: boolean } | null
   icon: string; color?: string; tooltip?: string
 }) {
@@ -70,7 +70,7 @@ function ProfitChart({ data, visibleSeries }: { data: TimePoint[]; visibleSeries
   if (!data.length) return <div className="text-center text-[#999] py-16 text-sm">Өгөгдөл байхгүй</div>
 
   const yFields: { field: string; name: string; color: string }[] = []
-  if (visibleSeries.has('revenue')) yFields.push({ field: 'revenue', name: 'Орлого', color: '#0B57D0' })
+  if (visibleSeries.has('revenue')) yFields.push({ field: 'revenue', name: 'Орлого', color: '#D9531F' })
   if (visibleSeries.has('cost'))    yFields.push({ field: 'cost',    name: 'Зардал', color: '#8B5CF6' })
   if (visibleSeries.has('profit'))  yFields.push({ field: 'profit',  name: 'Ашиг',   color: '#10B981' })
 
@@ -224,12 +224,12 @@ export default function AdminReportsPage() {
           {(['7d', '30d', '90d'] as Period[]).map(p => (
             <button key={p} onClick={() => setPeriod(p)}
               className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors border ${
-                period === p ? 'bg-[#0B57D0] text-white border-[#0B57D0]' : 'bg-white text-[#555] border-[#E5E7EB] hover:border-[#0B57D0]'
+                period === p ? 'bg-[#D9531F] text-white border-[#D9531F]' : 'bg-white text-[#555] border-[#E5E7EB] hover:border-[#D9531F]'
               }`}>
               {p === '7d' ? '7 хоног' : p === '30d' ? '30 хоног' : '90 хоног'}
             </button>
           ))}
-          <button onClick={fetchAll} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-[#555] border border-[#E5E7EB] hover:border-[#0B57D0] transition-colors">
+          <button onClick={fetchAll} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-[#555] border border-[#E5E7EB] hover:border-[#D9531F] transition-colors">
             🔄
           </button>
         </div>
@@ -266,7 +266,7 @@ export default function AdminReportsPage() {
           <div className="flex items-center gap-3 flex-wrap">
             {/* Series toggles */}
             {[
-              { key: 'revenue', label: 'Орлого', color: '#0B57D0' },
+              { key: 'revenue', label: 'Орлого', color: '#D9531F' },
               { key: 'cost', label: 'Зардал', color: '#8B5CF6' },
               { key: 'profit', label: 'Ашиг', color: '#10B981' },
             ].map(s => (
@@ -309,7 +309,7 @@ export default function AdminReportsPage() {
             ] as Array<{ key: ProductTab; label: string }>).map(t => (
               <button key={t.key} onClick={() => setProductTab(t.key)}
                 className={`flex-1 py-2.5 text-xs font-semibold text-center border-b-2 transition-colors ${
-                  productTab === t.key ? 'border-[#0B57D0] text-[#0B57D0]' : 'border-transparent text-[#999] hover:text-[#555]'
+                  productTab === t.key ? 'border-[#D9531F] text-[#D9531F]' : 'border-transparent text-[#999] hover:text-[#555]'
                 }`}>
                 {t.label}
               </button>
@@ -415,7 +415,7 @@ export default function AdminReportsPage() {
                       <div className="text-[11px] text-[#999]">{c.email}</div>
                     </td>
                     <td className="text-right px-3 py-3 text-[#555]">{c.order_count}</td>
-                    <td className="text-right px-3 py-3 font-bold text-[#0B57D0]">{fmt(c.total_spend)}</td>
+                    <td className="text-right px-3 py-3 font-bold text-[#D9531F]">{fmt(c.total_spend)}</td>
                     <td className="text-right px-5 py-3 text-[11px] text-[#999]">{c.last_order_date ? fmtDate(c.last_order_date) : '—'}</td>
                   </tr>
                 ))}

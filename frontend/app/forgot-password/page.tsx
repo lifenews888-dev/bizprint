@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <Link href="/" className="text-2xl font-extrabold text-[#FF6B00]">BizPrint</Link>
+          <Link href="/" className="text-2xl font-extrabold text-[#D9531F]">BizPrint</Link>
           <p className="text-sm text-[var(--text3)] mt-2">Нууц үг сэргээх</p>
         </div>
 
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
               <p className="text-xs text-[var(--text3)] mb-4">
                 Имэйл ирээгүй бол spam/junk хавтас шалгана уу. Линк 2 цагийн дотор хүчинтэй.
               </p>
-              <Link href="/login" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF6B00] text-white rounded-lg text-sm font-semibold hover:bg-[#E55D00] transition-colors">
+              <Link href="/login" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#D9531F] text-white rounded-lg text-sm font-semibold hover:bg-[#B8431A] transition-colors">
                 <ArrowLeft className="w-4 h-4" /> Нэвтрэх хуудас руу
               </Link>
             </div>
@@ -53,8 +53,8 @@ export default function ForgotPasswordPage() {
             /* Form state */
             <>
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/10 flex items-center justify-center">
-                  <Mail className="w-5 h-5 text-[#FF6B00]" strokeWidth={1.5} />
+                <div className="w-10 h-10 rounded-xl bg-[#D9531F]/10 flex items-center justify-center">
+                  <Mail className="w-5 h-5 text-[#D9531F]" strokeWidth={1.5} />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-[var(--text)]">Нууц үг мартсан</h2>
@@ -72,16 +72,16 @@ export default function ForgotPasswordPage() {
                 <label className="block text-xs font-semibold text-[var(--text2)] mb-1.5">Имэйл хаяг</label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)}
                   placeholder="example@mail.com" autoFocus
-                  className="w-full h-11 px-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors mb-4" />
+                  className="w-full h-11 px-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors mb-4" />
 
                 <button type="submit" disabled={loading}
-                  className="w-full h-11 rounded-lg bg-[#FF6B00] text-white font-semibold text-sm hover:bg-[#E55D00] transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2">
+                  className="w-full h-11 rounded-lg bg-[#D9531F] text-white font-semibold text-sm hover:bg-[#B8431A] transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2">
                   {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Илгээж байна...</> : 'Сэргээх линк илгээх'}
                 </button>
               </form>
 
               <div className="mt-6 text-center">
-                <Link href="/login" className="text-sm text-[var(--text3)] hover:text-[#FF6B00] transition-colors">
+                <Link href="/login" className="text-sm text-[var(--text3)] hover:text-[#D9531F] transition-colors">
                   ← Нэвтрэх хуудас руу буцах
                 </Link>
               </div>

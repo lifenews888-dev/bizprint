@@ -143,8 +143,8 @@ export default function WarehousePage() {
             onClick={() => setActiveTab(t.id)}
             className="px-4 py-2 text-sm font-medium transition-colors -mb-px"
             style={{
-              borderBottom: `2px solid ${activeTab === t.id ? '#0B57D0' : 'transparent'}`,
-              color: activeTab === t.id ? '#0B57D0' : t.warn ? '#DC2626' : 'var(--text3)',
+              borderBottom: `2px solid ${activeTab === t.id ? '#D9531F' : 'transparent'}`,
+              color: activeTab === t.id ? '#D9531F' : t.warn ? '#DC2626' : 'var(--text3)',
             }}
           >
             {t.label}
@@ -238,7 +238,7 @@ export default function WarehousePage() {
               </button>
               <button onClick={handleSubmit} disabled={submitting || !txQty}
                 className="flex-1 py-2 text-white rounded-lg text-sm font-medium disabled:opacity-50"
-                style={{ background: '#0B57D0' }}>
+                style={{ background: '#D9531F' }}>
                 {submitting ? 'Хадгалж байна...' : 'Хадгалах'}
               </button>
             </div>

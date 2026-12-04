@@ -8,7 +8,7 @@ export default function AnnouncementBar() {
 
   const active = settings.header_announcement_active === true
   const text = settings.header_announcement || ''
-  const color = settings.header_announcement_color || '#FF6B35'
+  const color = settings.header_announcement_color || '#D9531F'
 
   if (!active || !text || dismissed) return null
 

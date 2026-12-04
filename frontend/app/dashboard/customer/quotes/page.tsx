@@ -4,11 +4,11 @@ import { useRouter } from 'next/navigation'
 import { apiFetch, getToken, API_URL } from '@/lib/api'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#D9531F'
 
 const STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
   draft:     { label: 'Ноорог',          color: '#6B7280', bg: '#F3F4F6' },
-  sent:      { label: 'Илгээгдсэн',      color: '#FF6B00', bg: '#FFF7ED' },
+  sent:      { label: 'Илгээгдсэн',      color: '#D9531F', bg: '#FFF7ED' },
   confirmed: { label: 'Баталгаажсан',    color: '#059669', bg: '#D1FAE5' },
   ordered:   { label: 'Захиалагдсан',    color: '#2563EB', bg: '#DBEAFE' },
   expired:   { label: 'Хугацаа дууссан', color: '#DC2626', bg: '#FEE2E2' },

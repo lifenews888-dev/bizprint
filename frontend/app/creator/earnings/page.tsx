@@ -57,7 +57,7 @@ export default function CreatorEarningsPage() {
             <div className="text-xs text-[var(--text3)]">Батлагдсан орлогоо хэтэвч рүү шилжүүлж, мөнгө авна</div>
           </div>
           <a href="/dashboard/customer/wallet"
-            className="px-4 py-2 bg-[#0B57D0] text-white rounded-lg text-sm font-bold hover:bg-[#0842A0]">
+            className="px-4 py-2 bg-[#D9531F] text-white rounded-lg text-sm font-bold hover:bg-[#B8431A]">
             Хэтэвч →
           </a>
         </div>
@@ -79,7 +79,7 @@ export default function CreatorEarningsPage() {
                 <div className="text-xs text-[var(--text3)]">{p.content_type} • {p.customer_name}</div>
               </div>
               <div className="text-right">
-                <div className="text-base font-bold text-[#0B57D0]">₮{Number(p.creator_payout).toLocaleString()}</div>
+                <div className="text-base font-bold text-[#D9531F]">₮{Number(p.creator_payout).toLocaleString()}</div>
                 <div className="text-[10px]" style={{ color: p.status === 'completed' ? '#10B981' : '#F59E0B' }}>
                   {p.status === 'completed' ? 'Олгогдсон' : 'Хүлээгдэж буй'}
                 </div>

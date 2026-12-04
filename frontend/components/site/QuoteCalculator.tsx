@@ -91,7 +91,7 @@ export default function QuoteCalculator({ initial }: { initial?: { code?: string
                   <p className="text-[14px] text-gray-900">{p.title}</p>
                   {p.subtitle && <p className="text-[12px] text-gray-500">{p.subtitle}</p>}
                   {p.steps.map((s) => <p key={s} className="text-[12px] text-gray-500">{s}</p>)}
-                  {p.delivery === 'INSTALL' && <p className="text-[12px] text-[#FF6B00]">Суурилуулалт тусдаа үнийн санал</p>}
+                  {p.delivery === 'INSTALL' && <p className="text-[12px] text-[#D9531F]">Суурилуулалт тусдаа үнийн санал</p>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className="text-[14px] font-medium text-gray-900">{fmt(p.inc)}</span>
@@ -132,7 +132,7 @@ export default function QuoteCalculator({ initial }: { initial?: { code?: string
           {ship.mode !== 'pickup' && priced.length > 0 && shipping.note && <p className="text-[12px] text-gray-500">{shipping.note}</p>}
           <div className="flex items-baseline justify-between pt-2">
             <dt className="text-gray-900">Нийт</dt>
-            <dd className="text-[30px] font-medium leading-none tracking-[-0.02em] text-[#FF6B00]">{fmt(total)}</dd>
+            <dd className="text-[30px] font-medium leading-none tracking-[-0.02em] text-[#D9531F]">{fmt(total)}</dd>
           </div>
           <p className="text-right text-[12px] text-gray-500">Үүнээс НӨАТ {fmt(vatPart(subtotal))}</p>
           {shipping.hasInstall && <p className="text-[12px] text-gray-600">Хаяг реклам, лайтбокс зэрэг суурилуулалттай барааны ачилт, суурилуулалт энд ороогүй.</p>}
@@ -140,7 +140,7 @@ export default function QuoteCalculator({ initial }: { initial?: { code?: string
 
         <div className="space-y-2">
           <a href={`${MESSENGER}?text=${encodeURIComponent(priced.length ? summaryText() : 'Сайн байна уу, үнийн санал авмаар байна.')}`} target="_blank" rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-6 py-3.5 text-[14px] font-medium text-white hover:opacity-90">
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#D9531F] px-6 py-3.5 text-[14px] font-medium text-white hover:opacity-90">
             <MessageCircle className="h-4 w-4" /> Messenger-ээр захиалах
           </a>
           <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-2 whitespace-nowrap">
@@ -151,7 +151,7 @@ export default function QuoteCalculator({ initial }: { initial?: { code?: string
             </button>
           </div>
           <a href="/brief" className="block rounded-[14px] bg-gray-50 px-4 py-3 text-center text-[13px] text-gray-700 hover:bg-gray-100">
-            Загвар байхгүй юу? <span className="font-medium text-[#0B57D0]">Эх бэлтгэлийг бид үнэгүй хийнэ →</span>
+            Загвар байхгүй юу? <span className="font-medium text-[#D9531F]">Эх бэлтгэлийг бид үнэгүй хийнэ →</span>
           </a>
         </div>
         <p className="text-[11px] leading-[1.5] text-gray-400">

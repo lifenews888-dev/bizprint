@@ -33,7 +33,7 @@ const NAV_ITEMS = [
     href: '/dashboard/factory/production-board',
     label: 'Үйлдвэрлэлийн самбар',
     sub: 'Kanban drag & drop',
-    color: '#0B57D0',
+    color: '#D9531F',
     statKey: 'production' as const,
   },
   {

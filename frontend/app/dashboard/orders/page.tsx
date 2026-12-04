@@ -168,7 +168,7 @@ function FileUploadWidget({ order, onUploadComplete }: { order: CustomerOrder; o
             onDrop={onDrop}
             onClick={() => fileRef.current?.click()}
             style={{
-              border: `2px dashed ${dragOver ? '#FF6B00' : '#D1D5DB'}`,
+              border: `2px dashed ${dragOver ? '#D9531F' : '#D1D5DB'}`,
               borderRadius: 12, padding: '28px 20px', textAlign: 'center',
               cursor: uploading ? 'wait' : 'pointer',
               background: dragOver ? '#FFF7ED' : '#FAFAFA',
@@ -182,7 +182,7 @@ function FileUploadWidget({ order, onUploadComplete }: { order: CustomerOrder; o
             {uploading ? (
               <div>
                 <div style={{ fontSize: 24, marginBottom: 8 }}>⏳</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#FF6B00' }}>Файл оруулж, шинжилж байна...</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#D9531F' }}>Файл оруулж, шинжилж байна...</div>
               </div>
             ) : (
               <div>
@@ -195,7 +195,7 @@ function FileUploadWidget({ order, onUploadComplete }: { order: CustomerOrder; o
                 </div>
                 <div style={{
                   display: 'inline-block', marginTop: 12, padding: '8px 20px',
-                  background: '#FF6B00', color: '#fff', borderRadius: 8,
+                  background: '#D9531F', color: '#fff', borderRadius: 8,
                   fontSize: 13, fontWeight: 700,
                 }}>
                   Файл сонгох
@@ -317,7 +317,7 @@ export default function OrdersPage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Миний захиалгууд</h1>
         <button onClick={() => router.push('/shop')} style={{
-          background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10,
+          background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10,
           padding: '10px 20px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: F,
         }}>
           + Шинэ захиалга
@@ -329,7 +329,7 @@ export default function OrdersPage() {
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)} style={{
             padding: '8px 16px', borderRadius: 999, border: 'none', cursor: 'pointer',
-            background: tab === t.key ? '#FF6B00' : 'var(--surface, #F3F4F6)',
+            background: tab === t.key ? '#D9531F' : 'var(--surface, #F3F4F6)',
             color: tab === t.key ? '#fff' : 'var(--text2, #666)',
             fontWeight: tab === t.key ? 700 : 500, fontSize: 13, fontFamily: F,
           }}>

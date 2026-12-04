@@ -48,7 +48,7 @@ export default function CreatorLivePage() {
           Миний хуваарь ({bookings.length})
         </button>
         <button onClick={() => setTab('available')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === 'available' ? 'bg-[#0B57D0] text-white' : 'bg-[var(--surface)] text-[var(--text2)] border border-[var(--border)]'}`}>
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === 'available' ? 'bg-[#D9531F] text-white' : 'bg-[var(--surface)] text-[var(--text2)] border border-[var(--border)]'}`}>
           Нээлттэй ({available.length})
         </button>
       </div>
@@ -83,7 +83,7 @@ export default function CreatorLivePage() {
                     <div className="text-lg font-bold text-[#EC4899]">₮{Number(b.creator_payout || 0).toLocaleString()}</div>
                     {tab === 'available' && (
                       <button onClick={() => acceptBooking(b.id)}
-                        className="mt-2 px-3 py-1.5 bg-[#0B57D0] text-white rounded-lg text-xs font-bold hover:bg-[#0842A0]">
+                        className="mt-2 px-3 py-1.5 bg-[#D9531F] text-white rounded-lg text-xs font-bold hover:bg-[#B8431A]">
                         Хүлээн авах
                       </button>
                     )}

@@ -83,7 +83,7 @@ export default function SalesStorefrontPublic() {
       <div style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: 'var(--text2)' }}>
         <div style={{ fontSize: 40 }}>🛍</div>
         <div>{error || 'Дэлгүүр олдсонгүй'}</div>
-        <Link href="/shop" style={{ color: '#FF6B00', fontWeight: 600 }}>Үндсэн дэлгүүр →</Link>
+        <Link href="/shop" style={{ color: '#D9531F', fontWeight: 600 }}>Үндсэн дэлгүүр →</Link>
       </div>
     )
   }
@@ -96,13 +96,13 @@ export default function SalesStorefrontPublic() {
       {/* Agent hero */}
       <div style={{ background: 'linear-gradient(135deg, #1C1917, #292524)', padding: '32px 20px', color: '#fff' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'linear-gradient(135deg, #FF6B00, #F59E0B)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 800, color: '#fff', flexShrink: 0 }}>
+          <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'linear-gradient(135deg, #D9531F, #F59E0B)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 800, color: '#fff', flexShrink: 0 }}>
             {agent?.avatar_url ? (
               <img src={agent.avatar_url} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
             ) : initial}
           </div>
           <div style={{ flex: 1, minWidth: 220 }}>
-            <div style={{ fontSize: 11, letterSpacing: 1.5, color: '#FF6B00', fontWeight: 700, marginBottom: 4 }}>BIZPRINT БОРЛУУЛАГЧ</div>
+            <div style={{ fontSize: 11, letterSpacing: 1.5, color: '#D9531F', fontWeight: 700, marginBottom: 4 }}>BIZPRINT БОРЛУУЛАГЧ</div>
             <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>{agent?.company_name || agent?.full_name || 'Sales Agent'}</h1>
             {agent?.professional_bio && (
               <p style={{ fontSize: 13, color: '#A8A29E', margin: '4px 0 0' }}>{agent.professional_bio}</p>
@@ -123,7 +123,7 @@ export default function SalesStorefrontPublic() {
           <div style={{ padding: 60, textAlign: 'center', color: 'var(--text2)', border: '1px dashed var(--border)', borderRadius: 12 }}>
             <div style={{ fontSize: 32, marginBottom: 8 }}>📦</div>
             <div>Энэ дэлгүүр одоохондоо хоосон байна</div>
-            <Link href="/shop" style={{ color: '#FF6B00', fontWeight: 600, marginTop: 12, display: 'inline-block' }}>Бүх бүтээгдэхүүн →</Link>
+            <Link href="/shop" style={{ color: '#D9531F', fontWeight: 600, marginTop: 12, display: 'inline-block' }}>Бүх бүтээгдэхүүн →</Link>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 18 }}>

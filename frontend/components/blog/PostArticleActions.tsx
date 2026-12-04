@@ -14,7 +14,7 @@ function FacebookMark() {
   )
 }
 
-const buttonClass = 'inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold no-underline transition-colors hover:border-[#FF6B00] hover:text-[#FF6B00]'
+const buttonClass = 'inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold no-underline transition-colors hover:border-[#D9531F] hover:text-[#D9531F]'
 
 /**
  * Хуваалцах товчнууд + үзэлт тоолох.

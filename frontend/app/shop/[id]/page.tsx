@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#D9531F'
 
 const BULK_TIERS = [
   { qty: 50, label: '50 ш', discount: 0 },
@@ -149,8 +149,8 @@ function VariantSelector({ productId, onSelect }: { productId: string; onSelect?
 
   const btnStyle = (id: string) => ({
     padding: '6px 14px', borderRadius: 6, border: '1px solid',
-    borderColor: selected === id ? '#FF6B00' : '#444',
-    background: selected === id ? '#FF6B00' : 'transparent',
+    borderColor: selected === id ? '#D9531F' : '#444',
+    background: selected === id ? '#D9531F' : 'transparent',
     color: selected === id ? '#fff' : '#ccc',
     cursor: 'pointer', fontSize: 13, margin: '0 6px 6px 0',
   });
@@ -166,7 +166,7 @@ function VariantSelector({ productId, onSelect }: { productId: string; onSelect?
                 ...btnStyle(v.id),
                 width: 28, height: 28, padding: 0, borderRadius: '50%',
                 background: v.value ?? btnStyle(v.id).background,
-                borderColor: selected === v.id ? '#FF6B00' : '#555',
+                borderColor: selected === v.id ? '#D9531F' : '#555',
               }} title={v.label ?? v.value} />
             ))}
           </div>
@@ -713,7 +713,7 @@ export default function ProductConfiguratorPage() {
               Мэргэшсэн дизайнерууд таны захиалгад зориулж эх бэлтгэл хийнэ
             </p>
           </div>
-          <Link href="/creators" style={{ fontSize: 12, color: '#FF6B00', textDecoration: 'none', fontWeight: 600 }}>
+          <Link href="/creators" style={{ fontSize: 12, color: '#D9531F', textDecoration: 'none', fontWeight: 600 }}>
             Бүгдийг харах →
           </Link>
         </div>
@@ -723,7 +723,7 @@ export default function ProductConfiguratorPage() {
             {creators.map(creator => (
               <Link key={creator.id} href={`/creators/${creator.id}`}
                 style={{ textDecoration: 'none', display: 'block', border: '1px solid var(--border)', borderRadius: 12, padding: 14, background: 'var(--surface)', transition: 'border-color 0.15s' }}
-                onMouseOver={e => (e.currentTarget.style.borderColor = '#FF6B00')}
+                onMouseOver={e => (e.currentTarget.style.borderColor = '#D9531F')}
                 onMouseOut={e => (e.currentTarget.style.borderColor = 'var(--border)')}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                   <div style={{ width: 36, height: 36, borderRadius: '50%', overflow: 'hidden', background: 'var(--surface2)', flexShrink: 0 }}>
@@ -746,7 +746,7 @@ export default function ProductConfiguratorPage() {
                 {(creator.specialties || []).length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {(creator.specialties || []).slice(0, 2).map(s => (
-                      <span key={s} style={{ fontSize: 9, padding: '2px 6px', borderRadius: 99, background: 'rgba(255,107,0,0.1)', color: '#FF6B00' }}>
+                      <span key={s} style={{ fontSize: 9, padding: '2px 6px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F' }}>
                         {s}
                       </span>
                     ))}
@@ -754,7 +754,7 @@ export default function ProductConfiguratorPage() {
                 )}
                 {Number(creator.starting_price || 0) > 0 && (
                   <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
-                    Эхлэх үнэ: <strong style={{ color: '#FF6B00' }}>₮{Number(creator.starting_price).toLocaleString()}</strong>
+                    Эхлэх үнэ: <strong style={{ color: '#D9531F' }}>₮{Number(creator.starting_price).toLocaleString()}</strong>
                   </div>
                 )}
               </Link>
@@ -772,7 +772,7 @@ export default function ProductConfiguratorPage() {
                 <div style={{ fontSize: 24, marginBottom: 8 }}>{s.icon}</div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>{s.title}</div>
                 <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 6 }}>{s.desc}</div>
-                <div style={{ fontSize: 11, color: '#FF6B00', fontWeight: 600 }}>{s.price}</div>
+                <div style={{ fontSize: 11, color: '#D9531F', fontWeight: 600 }}>{s.price}</div>
               </Link>
             ))}
           </div>
@@ -780,7 +780,7 @@ export default function ProductConfiguratorPage() {
 
         <div style={{ marginTop: 16, textAlign: 'center' }}>
           <a href={`/orders/new?productId=${id}&needsDesign=true`}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 24px', background: 'linear-gradient(135deg, #FF6B00, #E55D00)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 24px', background: 'linear-gradient(135deg, #D9531F, #B8431A)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
             🎨 Дизайн захиалах
           </a>
           <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 8 }}>

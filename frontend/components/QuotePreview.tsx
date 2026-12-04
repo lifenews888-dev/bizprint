@@ -70,7 +70,7 @@ export default function QuotePreview({
           <span style={{ fontSize: 14, fontWeight: 700 }}>Үнийн санал</span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={handlePrint} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#111', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>🖨️ Хэвлэх</button>
-            {onSend && <button onClick={onSend} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#FF6B00', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>📧 Илгээх</button>}
+            {onSend && <button onClick={onSend} style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#D9531F', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>📧 Илгээх</button>}
             <button onClick={onClose} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #E5E7EB', background: '#fff', color: '#888', fontSize: 14, cursor: 'pointer' }}>✕</button>
           </div>
         </div>
@@ -80,7 +80,7 @@ export default function QuotePreview({
           <div style={{ fontFamily: "'Segoe UI', Arial, sans-serif", color: '#111', maxWidth: 760, margin: '0 auto' }}>
 
             {/* Header */}
-            <div style={{ background: 'linear-gradient(135deg, #FF6B00, #E55D00)', padding: '24px 30px', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, borderRadius: '12px 12px 0 0' }}>
+            <div style={{ background: 'linear-gradient(135deg, #D9531F, #B8431A)', padding: '24px 30px', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, borderRadius: '12px 12px 0 0' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <img src="/brand/bizprint-mark-256.png" alt="BizPrint" width={40} height={40} style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
                 <div>
@@ -173,14 +173,14 @@ export default function QuotePreview({
                         {(item.text || '').split('').map((char, ci) => (
                           char === ' ' ? <div key={ci} style={{ width: 6 }} /> :
                           <div key={ci} style={{ textAlign: 'center' }}>
-                            <div style={{ width: 22, height: 26, borderRadius: 3, background: '#FF6B00', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 }}>{char}</div>
+                            <div style={{ width: 22, height: 26, borderRadius: 3, background: '#D9531F', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 }}>{char}</div>
                             <div style={{ fontSize: 8, color: '#999', marginTop: 2 }}>{ci + 1}</div>
                           </div>
                         ))}
                       </div>
                     )}
                     {item.isLetterBased && item.letterCount && (
-                      <div style={{ marginTop: 6, fontSize: 11, color: '#FF6B00', textAlign: 'center', fontWeight: 600 }}>
+                      <div style={{ marginTop: 6, fontSize: 11, color: '#D9531F', textAlign: 'center', fontWeight: 600 }}>
                         {item.letterCount} үсэг × {item.letterSize}см = ₮{(item.unitPrice * item.letterCount).toLocaleString()}
                       </div>
                     )}
@@ -208,7 +208,7 @@ export default function QuotePreview({
                           <div>Нэгж үнэ: ₮{item.unitPrice.toLocaleString()}</div>
                         </>
                       )}
-                      <div style={{ fontSize: 16, fontWeight: 800, color: '#FF6B00', marginTop: 6 }}>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: '#D9531F', marginTop: 6 }}>
                         Нийт: ₮{item.total.toLocaleString()}
                       </div>
                     </div>
@@ -250,7 +250,7 @@ export default function QuotePreview({
                     <div><strong>Биет лого хаяг</strong></div>
                     <div>Хэмжээ: {data.logoItem.width}×{data.logoItem.height} {data.logoItem.unit}</div>
                     <div>Материал: Нерж / PVC</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#FF6B00', marginTop: 8 }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: '#D9531F', marginTop: 8 }}>
                       ₮{data.logoItem.price.toLocaleString()}
                     </div>
                   </div>
@@ -269,7 +269,7 @@ export default function QuotePreview({
                   <span style={{ color: '#888' }}>НӨАТ (10%)</span>
                   <span style={{ fontWeight: 600 }}>₮{data.vat.toLocaleString()}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, padding: '10px 0 0', fontWeight: 800, color: '#FF6B00' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, padding: '10px 0 0', fontWeight: 800, color: '#D9531F' }}>
                   <span>НИЙТ</span>
                   <span>₮{data.grandTotal.toLocaleString()}</span>
                 </div>
@@ -277,7 +277,7 @@ export default function QuotePreview({
             </div>
 
             {/* Footer */}
-            <div style={{ padding: '16px 30px', borderTop: '2px solid #FF6B00', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#555' }}>
+            <div style={{ padding: '16px 30px', borderTop: '2px solid #D9531F', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#555' }}>
               <div>
                 <div style={{ fontWeight: 600 }}>Төлбөр хийх</div>
                 <div>BizPrint ХХК · Данс: 453304134 (ХХБ)</div>
@@ -293,7 +293,7 @@ export default function QuotePreview({
             </div>
 
             {/* Brand bar */}
-            <div style={{ background: '#FF6B00', padding: '10px 30px', borderRadius: '0 0 12px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontSize: 12 }}>
+            <div style={{ background: '#D9531F', padding: '10px 30px', borderRadius: '0 0 12px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontSize: 12 }}>
               <span style={{ fontWeight: 700 }}>BIZPRINT ХЭВЛЭЛИЙН ПЛАТФОРМ</span>
               <span>📞 7200-0444</span>
             </div>

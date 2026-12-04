@@ -66,7 +66,7 @@ export default async function VendorStorePage({ params }: Props) {
         <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>
           Vendor олдсонгүй
         </h1>
-        <Link href="/factory" style={{ color: '#FF6B00', textDecoration: 'none' }}>
+        <Link href="/factory" style={{ color: '#D9531F', textDecoration: 'none' }}>
           Бүх үйлдвэр харах →
         </Link>
       </div>
@@ -105,7 +105,7 @@ export default async function VendorStorePage({ params }: Props) {
           )}
           <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
             <Link href={`/orders/new?vendor=${vendor.id}`} style={{
-              padding: '10px 20px', background: '#FF6B00', color: '#fff', borderRadius: 12,
+              padding: '10px 20px', background: '#D9531F', color: '#fff', borderRadius: 12,
               fontSize: 13, fontWeight: 600, textDecoration: 'none',
             }}>
               Захиалга өгөх
@@ -161,7 +161,7 @@ export default async function VendorStorePage({ params }: Props) {
             {services.map((s: string) => (
               <span key={s} style={{
                 padding: '6px 12px', borderRadius: 20, fontSize: 12,
-                background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.2)', color: '#FF6B00',
+                background: 'rgba(217,83,31,0.08)', border: '1px solid rgba(217,83,31,0.2)', color: '#D9531F',
               }}>
                 {s}
               </span>
@@ -199,7 +199,7 @@ export default async function VendorStorePage({ params }: Props) {
                   </p>
                 )}
                 {cap.lead_time_days && (
-                  <p style={{ fontSize: 11, color: '#FF6B00', marginTop: 2 }}>
+                  <p style={{ fontSize: 11, color: '#D9531F', marginTop: 2 }}>
                     {cap.lead_time_days}х хоног
                   </p>
                 )}
@@ -221,7 +221,7 @@ export default async function VendorStorePage({ params }: Props) {
           Захиалга хүсэлтийг илгээхэд энэ үйлдвэр шууд хүлээн авна
         </p>
         <Link href={`/orders/new?vendor=${vendor.id}`} style={{
-          display: 'inline-block', padding: '14px 32px', background: '#FF6B00',
+          display: 'inline-block', padding: '14px 32px', background: '#D9531F',
           color: '#fff', borderRadius: 12, fontSize: 14, fontWeight: 600, textDecoration: 'none',
         }}>
           Захиалга өгөх →

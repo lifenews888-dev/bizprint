@@ -34,21 +34,21 @@ export default function ChatHeader() {
             value={query} onChange={e => setQuery(e.target.value)}
             placeholder="Хайх..."
             autoFocus
-            className="w-44 px-3 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors"
+            className="w-44 px-3 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors"
             onKeyDown={e => { if (e.key === 'Escape') { setShowSearch(false); setQuery('') } }}
           />
         )}
         <button
           onClick={() => { setShowSearch(!showSearch); if (showSearch) setQuery('') }}
           className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs transition-colors ${
-            showSearch ? 'bg-[rgba(255,107,0,0.1)] text-[#FF6B00]' : 'text-[var(--text3)] hover:text-[var(--text)]'
+            showSearch ? 'bg-[rgba(217,83,31,0.1)] text-[#D9531F]' : 'text-[var(--text3)] hover:text-[var(--text)]'
           }`}
           title="Мессеж хайх"
         >
           🔍
         </button>
         {room?.order_id && (
-          <a href={`/admin/orders?id=${room.order_id}`} className="text-[11px] text-[#FF6B00] font-medium no-underline hover:underline px-2 py-1 rounded-lg bg-[rgba(255,107,0,0.06)]">
+          <a href={`/admin/orders?id=${room.order_id}`} className="text-[11px] text-[#D9531F] font-medium no-underline hover:underline px-2 py-1 rounded-lg bg-[rgba(217,83,31,0.06)]">
             #{room.order_id.slice(0, 8)}
           </a>
         )}

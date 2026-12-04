@@ -52,7 +52,7 @@ const normalizeMenuLink = (item: MegaMenuLink): MegaMenuLink => ({
 const normalizeColumnGroup = (col: MegaMenuColumn): CatGroup => ({
   title: stringValue(col.title),
   icon: stringValue(col.icon, '📦'),
-  color: stringValue(col.color, '#FF6B00'),
+  color: stringValue(col.color, '#D9531F'),
   items: (col.items || []).map(normalizeMenuLink),
 })
 
@@ -85,7 +85,7 @@ const normalizeQuickLinks = (value: unknown): QuickLink[] | null => {
       label: stringValue(item.label),
       url: stringValue(item.url, '#'),
       icon: stringValue(item.icon),
-      color: stringValue(item.color, '#FF6B00'),
+      color: stringValue(item.color, '#D9531F'),
     }))
     .filter(link => link.label)
 
@@ -199,7 +199,7 @@ export default function MegaNav() {
   const legacyCatGroups: CatGroup[] = legacyMegaItems.map(m => ({
     title: stringValue(m.nav_label || m.columns?.[0]?.title),
     icon: stringValue(m.columns?.[0]?.icon, '📦'),
-    color: stringValue(m.columns?.[0]?.color, '#FF6B00'),
+    color: stringValue(m.columns?.[0]?.color, '#D9531F'),
     items: (m.columns || []).flatMap(col => col.items || []).map(normalizeMenuLink),
   }))
 
@@ -207,7 +207,7 @@ export default function MegaNav() {
     ? v2Columns.map(col => ({
         title: stringValue(col.title),
         icon: stringValue(col.icon, '📦'),
-        color: stringValue(col.color, '#FF6B00'),
+        color: stringValue(col.color, '#D9531F'),
         items: (col.categories || []).flatMap(cat =>
           (cat.items || []).map(item => normalizeMenuLink({
             ...item,
@@ -227,7 +227,7 @@ export default function MegaNav() {
           ? catsToShow.map(c => ({
               title: c.name_mn || c.name || '',
               icon: c.icon || '📦',
-              color: c.color || '#FF6B00',
+              color: c.color || '#D9531F',
               slug: c.slug,
               items: (c.children || []).map(ch => ({
                 label: ch.name_mn || ch.name || '',
@@ -243,7 +243,7 @@ export default function MegaNav() {
 
   const DEFAULT_QUICK_LINKS: QuickLink[] = [
     { label: 'AI Үнэ', url: '/quote?tab=ai', icon: '🤖', color: '#8B5CF6' },
-    { label: 'Үнэ', url: '/pricing', icon: '💎', color: '#FF6B00' },
+    { label: 'Үнэ', url: '/pricing', icon: '💎', color: '#D9531F' },
     { label: 'Галерей', url: '/gallery', icon: '🖼️', color: '#10B981' },
     { label: 'Marketplace', url: '/marketplace', icon: '🎨', color: '#EC4899' },
   ]
@@ -370,7 +370,7 @@ export default function MegaNav() {
               <>
                 <img src="/brand/bizprint-mark-256.png" alt={siteName} width={38} height={38} className="flex-shrink-0 rounded-[9px] object-cover" style={{ width: 38, height: 38 }} />
                 <span className="text-[22px] font-extrabold text-[#111] tracking-tight leading-none">
-                  <span className="text-[#FF6B00]">{siteName.substring(0, 3)}</span>{siteName.substring(3)}
+                  <span className="text-[#D9531F]">{siteName.substring(0, 3)}</span>{siteName.substring(3)}
                 </span>
               </>
             )}
@@ -378,7 +378,7 @@ export default function MegaNav() {
 
           {/* ── Phone ── */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-[#FF6B00]"><PhoneIcon /></span>
+            <span className="text-[#D9531F]"><PhoneIcon /></span>
             <div className="leading-tight">
               <div className="text-[11px] text-[#888]">Холбоо барих 24/7</div>
               <div className="text-[13px] font-bold text-[#111]">{phone}</div>
@@ -387,7 +387,7 @@ export default function MegaNav() {
 
           {/* ── Search bar ── */}
           {showSearch && <div className="flex-1 max-w-[540px] mx-auto relative">
-            <form onSubmit={e => { e.preventDefault(); handleSearchSubmit() }} className="flex items-stretch h-[44px] border-2 border-[#EBEBEB] rounded-lg overflow-hidden focus-within:border-[#FF6B00] transition-colors">
+            <form onSubmit={e => { e.preventDefault(); handleSearchSubmit() }} className="flex items-stretch h-[44px] border-2 border-[#EBEBEB] rounded-lg overflow-hidden focus-within:border-[#D9531F] transition-colors">
               <select value={searchCat} onChange={e => { setSearchCat(e.target.value); if (searchQuery.length >= 2) doSearch(searchQuery, e.target.value) }} className="bg-[#F8F8F8] text-[13px] font-medium text-[#555] px-3 border-r border-[#EBEBEB] outline-none cursor-pointer" style={{ appearance: 'auto', minWidth: 130 }}>
                 <option value="">Бүх ангилал</option>
                 {catGroups.map((c, i) => (
@@ -403,7 +403,7 @@ export default function MegaNav() {
                 placeholder="Бүтээгдэхүүн хайх..."
                 className="flex-1 bg-white text-[14px] text-[#111] px-4 outline-none placeholder:text-[#BBB]"
               />
-              <button type="submit" className="bg-[#FF6B00] hover:bg-[#E55D00] text-white px-5 transition-colors flex items-center justify-center flex-shrink-0">
+              <button type="submit" className="bg-[#D9531F] hover:bg-[#B8431A] text-white px-5 transition-colors flex items-center justify-center flex-shrink-0">
                 <SearchIcon />
               </button>
             </form>
@@ -416,7 +416,7 @@ export default function MegaNav() {
                   <div className="px-4 py-6 text-center">
                     <div className="text-2xl mb-2">🔍</div>
                     <div className="text-sm text-[#999]">&ldquo;{searchQuery}&rdquo; олдсонгүй</div>
-                    <a href={`/shop?q=${encodeURIComponent(searchQuery)}`} className="text-xs text-[#FF6B00] font-semibold mt-2 inline-block no-underline hover:underline">Дэлгүүрээс хайх →</a>
+                    <a href={`/shop?q=${encodeURIComponent(searchQuery)}`} className="text-xs text-[#D9531F] font-semibold mt-2 inline-block no-underline hover:underline">Дэлгүүрээс хайх →</a>
                   </div>
                 )}
                 {!searching && searchResults.length > 0 && (
@@ -432,10 +432,10 @@ export default function MegaNav() {
                           <div className="text-[13px] font-medium text-[#333] truncate">{p.name}</div>
                           {p.category && <div className="text-[11px] text-[#999]">{p.category}</div>}
                         </div>
-                        {Number(p.base_price || 0) > 0 && <div className="text-[13px] font-bold text-[#FF6B00] flex-shrink-0">₮{Number(p.base_price || 0).toLocaleString()}</div>}
+                        {Number(p.base_price || 0) > 0 && <div className="text-[13px] font-bold text-[#D9531F] flex-shrink-0">₮{Number(p.base_price || 0).toLocaleString()}</div>}
                       </a>
                     ))}
-                    <a href={`/shop?q=${encodeURIComponent(searchQuery)}`} className="block px-4 py-2.5 text-center text-xs font-semibold text-[#FF6B00] bg-[#FFF7ED] hover:bg-[#FFEDD5] transition-colors no-underline">
+                    <a href={`/shop?q=${encodeURIComponent(searchQuery)}`} className="block px-4 py-2.5 text-center text-xs font-semibold text-[#D9531F] bg-[#FFF7ED] hover:bg-[#FFEDD5] transition-colors no-underline">
                       Бүгдийг харах ({searchResults.length} илэрц) →
                     </a>
                   </>
@@ -458,36 +458,36 @@ export default function MegaNav() {
 
             {/* CTA Button (from CMS) */}
             {ctaText && (
-              <a href={ctaUrl} className="px-4 py-2 bg-[#FF6B00] hover:bg-[#E55D00] text-white text-[12px] font-bold rounded-lg no-underline transition-colors">
+              <a href={ctaUrl} className="px-4 py-2 bg-[#D9531F] hover:bg-[#B8431A] text-white text-[12px] font-bold rounded-lg no-underline transition-colors">
                 {ctaText}
               </a>
             )}
 
             {/* Account */}
             {showLogin && (user ? (
-              <a href="/dashboard/customer" className="flex items-center gap-2 text-[#333] hover:text-[#FF6B00] transition-colors no-underline">
-                <div className="w-7 h-7 rounded-full bg-[#FF6B00] text-white text-[11px] font-bold flex items-center justify-center">
+              <a href="/dashboard/customer" className="flex items-center gap-2 text-[#333] hover:text-[#D9531F] transition-colors no-underline">
+                <div className="w-7 h-7 rounded-full bg-[#D9531F] text-white text-[11px] font-bold flex items-center justify-center">
                   {(user.full_name || user.name || user.email || '?')[0]?.toUpperCase()}
                 </div>
                 <span className="text-[13px] font-medium max-w-[80px] truncate">{user.full_name || user.name || 'Миний бүртгэл'}</span>
               </a>
             ) : (
-              <a href="/login" className="flex items-center gap-2 text-[#333] hover:text-[#FF6B00] transition-colors no-underline">
+              <a href="/login" className="flex items-center gap-2 text-[#333] hover:text-[#D9531F] transition-colors no-underline">
                 <UserIcon />
                 <span className="text-[13px] font-medium">Нэвтрэх</span>
               </a>
             ))}
 
             {/* Wishlist */}
-            <a href="/dashboard/customer/wishlist" className="relative text-[#333] hover:text-[#FF6B00] transition-colors">
+            <a href="/dashboard/customer/wishlist" className="relative text-[#333] hover:text-[#D9531F] transition-colors">
               <HeartIcon />
               {mounted && wishlist.length > 0 && <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1">{wishlist.length}</span>}
             </a>
 
             {/* Cart */}
-            <a href="/cart" className="relative text-[#333] hover:text-[#FF6B00] transition-colors">
+            <a href="/cart" className="relative text-[#333] hover:text-[#D9531F] transition-colors">
               <CartIcon />
-              {mounted && cartCount() > 0 && <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] bg-[#FF6B00] text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1 animate-pulse">{cartCount()}</span>}
+              {mounted && cartCount() > 0 && <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] bg-[#D9531F] text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1 animate-pulse">{cartCount()}</span>}
             </a>
           </div>
         </div>
@@ -506,7 +506,7 @@ export default function MegaNav() {
             onMouseLeave={() => setCatMenuOpen(false)}
           >
             <button
-              className="flex items-center gap-2.5 h-[50px] text-[13px] font-bold text-[#111] uppercase tracking-wide bg-transparent border-none cursor-pointer hover:text-[#FF6B00] transition-colors"
+              className="flex items-center gap-2.5 h-[50px] text-[13px] font-bold text-[#111] uppercase tracking-wide bg-transparent border-none cursor-pointer hover:text-[#D9531F] transition-colors"
             >
               <MenuIcon />
               <span>Ангилал</span>
@@ -526,12 +526,12 @@ export default function MegaNav() {
                         className={`flex items-center gap-3 px-5 py-3 cursor-pointer transition-colors ${activeCatIdx === ci ? 'bg-[#FFF5EF]' : 'hover:bg-[#F8F8F8]'}`}
                       >
                         <span className="text-lg">{col.icon}</span>
-                        <span className={`text-[13px] font-semibold ${activeCatIdx === ci ? 'text-[#FF6B00]' : 'text-[#333]'}`}>{col.title}</span>
+                        <span className={`text-[13px] font-semibold ${activeCatIdx === ci ? 'text-[#D9531F]' : 'text-[#333]'}`}>{col.title}</span>
                         <ChevronRight />
                       </div>
                     ))}
                     <div className="border-t border-[#F0F0F0] mt-1 pt-1">
-                      <Link href="/shop" className="flex items-center gap-3 px-5 py-3 text-[13px] font-medium text-[#FF6B00] no-underline hover:bg-[#FFF5EF] transition-colors">
+                      <Link href="/shop" className="flex items-center gap-3 px-5 py-3 text-[13px] font-medium text-[#D9531F] no-underline hover:bg-[#FFF5EF] transition-colors">
                         Бүгдийг харах →
                       </Link>
                     </div>
@@ -540,15 +540,15 @@ export default function MegaNav() {
                   <div className="flex-1 py-3 px-5">
                     {activeCol && (
                       <>
-                        <div className="flex items-center gap-2 mb-3 pb-2" style={{ borderBottom: `2px solid ${(activeCol.color || '#FF6B00')}30` }}>
+                        <div className="flex items-center gap-2 mb-3 pb-2" style={{ borderBottom: `2px solid ${(activeCol.color || '#D9531F')}30` }}>
                           <span className="text-base">{activeCol.icon}</span>
-                          <span className="text-[12px] font-bold uppercase tracking-widest" style={{ color: activeCol.color || '#FF6B00' }}>{activeCol.title}</span>
+                          <span className="text-[12px] font-bold uppercase tracking-widest" style={{ color: activeCol.color || '#D9531F' }}>{activeCol.title}</span>
                         </div>
                         <div className="grid grid-cols-1 gap-0.5">
                           {Array.isArray(activeCol.items) && activeCol.items.map((item, ii) => (
                             <a key={ii} href={item.url || '#'} className="flex items-center gap-3 py-2.5 px-3 rounded-lg no-underline hover:bg-[#F8F8F8] transition-colors group">
                               <div>
-                                <div className="text-[13px] font-medium text-[#333] group-hover:text-[#FF6B00]">{item.label}</div>
+                                <div className="text-[13px] font-medium text-[#333] group-hover:text-[#D9531F]">{item.label}</div>
                                 {item.desc && <div className="text-[11px] text-[#999] mt-0.5">{item.desc}</div>}
                               </div>
                             </a>
@@ -583,8 +583,8 @@ export default function MegaNav() {
                     <button
                       className={`px-4 h-[50px] bg-transparent border-none text-[14px] flex items-center gap-1.5 cursor-pointer transition-colors ${
                         isActive
-                          ? 'text-[#FF6B00] font-semibold'
-                          : 'text-[#333] hover:text-[#FF6B00] font-medium'
+                          ? 'text-[#D9531F] font-semibold'
+                          : 'text-[#333] hover:text-[#D9531F] font-medium'
                       }`}
                     >
                       {item.nav_label}
@@ -595,8 +595,8 @@ export default function MegaNav() {
                       href={item.nav_url || '#'}
                       className={`px-4 h-[50px] flex items-center text-[14px] no-underline transition-colors ${
                         isActive
-                          ? 'text-[#FF6B00] font-semibold'
-                          : 'text-[#333] hover:text-[#FF6B00] font-medium'
+                          ? 'text-[#D9531F] font-semibold'
+                          : 'text-[#333] hover:text-[#D9531F] font-medium'
                       }`}
                     >
                       {item.nav_label}
@@ -613,15 +613,15 @@ export default function MegaNav() {
                       <div className="max-w-[1280px] mx-auto px-8 grid gap-8" style={{ gridTemplateColumns: `repeat(${Math.min((item.columns?.length || 0) + (item.featured ? 1 : 0), 6)}, 1fr)` }}>
                         {item.columns.map((col, ci) => (
                           <div key={ci}>
-                            <div className="flex items-center gap-2 mb-4 pb-2.5" style={{ borderBottom: `2px solid ${(col.color || '#FF6B00')}30` }}>
+                            <div className="flex items-center gap-2 mb-4 pb-2.5" style={{ borderBottom: `2px solid ${(col.color || '#D9531F')}30` }}>
                               {col.icon && <span className="text-lg">{col.icon}</span>}
-                              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: col.color || '#FF6B00' }}>
+                              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: col.color || '#D9531F' }}>
                                 {col.title}
                               </span>
                             </div>
                             {Array.isArray(col.items) && col.items.map((link, li) => (
                               <a key={li} href={link.url || link.link || '#'} className="group block py-2 no-underline hover:pl-1.5 transition-all">
-                                <div className="text-[14px] font-medium text-[#333] group-hover:text-[#FF6B00] flex items-center gap-1.5">
+                                <div className="text-[14px] font-medium text-[#333] group-hover:text-[#D9531F] flex items-center gap-1.5">
                                   {link.label || link.name}
                                   {link.badge && (
                                     <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
@@ -641,12 +641,12 @@ export default function MegaNav() {
                           <div className="rounded-xl p-5 flex flex-col justify-between" style={{ background: item.featured.bg_color || '#1a1a1a' }}>
                             <div>
                               {item.featured.badge && (
-                                <div className="text-[11px] text-[#FF6B00] font-bold uppercase tracking-widest mb-2">{item.featured.badge}</div>
+                                <div className="text-[11px] text-[#D9531F] font-bold uppercase tracking-widest mb-2">{item.featured.badge}</div>
                               )}
                               <div className="text-[16px] font-bold text-white leading-snug mb-2">{item.featured.title}</div>
                               <div className="text-[12px] text-gray-400 leading-relaxed">{item.featured.description}</div>
                             </div>
-                            <a href={item.featured.cta_url || '/quote'} className="mt-4 block bg-[#FF6B00] text-white text-center py-2.5 rounded-lg no-underline text-[13px] font-bold hover:bg-[#E55D00] transition-colors">
+                            <a href={item.featured.cta_url || '/quote'} className="mt-4 block bg-[#D9531F] text-white text-center py-2.5 rounded-lg no-underline text-[13px] font-bold hover:bg-[#B8431A] transition-colors">
                               {item.featured.cta_text || 'Дэлгэрэнгүй'}
                             </a>
                           </div>
@@ -663,7 +663,7 @@ export default function MegaNav() {
                       className="absolute top-full left-0 bg-white border border-[#EBEBEB] rounded-xl shadow-xl z-[300] py-2 min-w-[200px] mt-0.5"
                     >
                       {item.columns.flatMap(col => col.items || []).map((link, li) => (
-                        <a key={li} href={link.url || '#'} className="block px-4 py-2.5 text-[14px] font-medium text-[#333] no-underline hover:bg-[#F8F8F8] hover:text-[#FF6B00] transition-colors">
+                        <a key={li} href={link.url || '#'} className="block px-4 py-2.5 text-[14px] font-medium text-[#333] no-underline hover:bg-[#F8F8F8] hover:text-[#D9531F] transition-colors">
                           {link.label}
                         </a>
                       ))}
@@ -677,7 +677,7 @@ export default function MegaNav() {
           {/* ── Desktop right: 3 systems ── */}
           <div className="hidden md:flex items-center gap-1 ml-auto">
             {quickLinks.map((ql, i) => (
-              <a key={i} href={ql.url} className="flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-lg text-[#555] no-underline transition-colors" onMouseEnter={e => { e.currentTarget.style.background = (ql.color || '#FF6B00') + '12'; e.currentTarget.style.color = ql.color || '#FF6B00' }} onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = '#555' }}>
+              <a key={i} href={ql.url} className="flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-lg text-[#555] no-underline transition-colors" onMouseEnter={e => { e.currentTarget.style.background = (ql.color || '#D9531F') + '12'; e.currentTarget.style.color = ql.color || '#D9531F' }} onMouseLeave={e => { e.currentTarget.style.background = ''; e.currentTarget.style.color = '#555' }}>
                 <span className="text-sm">{ql.icon}</span>
                 <span>{ql.label}</span>
               </a>
@@ -694,7 +694,7 @@ export default function MegaNav() {
                 <>
                   <img src="/brand/bizprint-mark-256.png" alt={siteName} width={30} height={30} className="flex-shrink-0 rounded-[9px] object-cover" style={{ width: 30, height: 30 }} />
                   <span className="text-[17px] font-extrabold text-[#111] tracking-tight">
-                    <span className="text-[#FF6B00]">{siteName.substring(0, 3)}</span>{siteName.substring(3)}
+                    <span className="text-[#D9531F]">{siteName.substring(0, 3)}</span>{siteName.substring(3)}
                   </span>
                 </>
               )}
@@ -707,7 +707,7 @@ export default function MegaNav() {
               </button>
               <a href="/cart" className="relative w-9 h-9 rounded-lg bg-[#F8F8F8] flex items-center justify-center text-[#555]">
                 <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-                {mounted && cartCount() > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#FF6B00] text-white text-[9px] font-bold rounded-full flex items-center justify-center">{cartCount()}</span>}
+                {mounted && cartCount() > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#D9531F] text-white text-[9px] font-bold rounded-full flex items-center justify-center">{cartCount()}</span>}
               </a>
               <button
                 onClick={() => setMobileOpen(!mobileOpen)}
@@ -722,7 +722,7 @@ export default function MegaNav() {
         {/* Mobile search bar */}
         {searchOpen && (
           <div className="md:hidden border-t border-[#EBEBEB] px-4 py-3 bg-white relative">
-            <form onSubmit={e => { e.preventDefault(); handleSearchSubmit() }} className="flex items-stretch h-[40px] border border-[#EBEBEB] rounded-lg overflow-hidden focus-within:border-[#FF6B00] transition-colors">
+            <form onSubmit={e => { e.preventDefault(); handleSearchSubmit() }} className="flex items-stretch h-[40px] border border-[#EBEBEB] rounded-lg overflow-hidden focus-within:border-[#D9531F] transition-colors">
               <input
                 type="text"
                 value={searchQuery}
@@ -732,7 +732,7 @@ export default function MegaNav() {
                 className="flex-1 bg-white text-[14px] text-[#111] px-4 outline-none placeholder:text-[#BBB]"
                 autoFocus
               />
-              <button type="submit" className="bg-[#FF6B00] text-white px-4 border-none cursor-pointer">
+              <button type="submit" className="bg-[#D9531F] text-white px-4 border-none cursor-pointer">
                 <SearchIcon />
               </button>
             </form>
@@ -757,11 +757,11 @@ export default function MegaNav() {
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="text-[13px] font-medium text-[#333] truncate">{p.name_mn || p.name}</div>
-                          {Number(p.base_price) > 0 && <div className="text-[11px] text-[#FF6B00] font-semibold">₮{Number(p.base_price).toLocaleString()}-аас</div>}
+                          {Number(p.base_price) > 0 && <div className="text-[11px] text-[#D9531F] font-semibold">₮{Number(p.base_price).toLocaleString()}-аас</div>}
                         </div>
                       </a>
                     ))}
-                    <a href={`/search?q=${encodeURIComponent(searchQuery)}`} className="block px-4 py-2.5 text-center text-xs font-semibold text-[#FF6B00] bg-[#FFF7ED] no-underline">
+                    <a href={`/search?q=${encodeURIComponent(searchQuery)}`} className="block px-4 py-2.5 text-center text-xs font-semibold text-[#D9531F] bg-[#FFF7ED] no-underline">
                       Бүгдийг харах →
                     </a>
                   </>
@@ -778,10 +778,10 @@ export default function MegaNav() {
           <div className="p-5">
             {/* User actions */}
             <div className="flex gap-3 mb-5 pb-5 border-b border-[#EBEBEB]">
-              <a href="/login" className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-[#EBEBEB] text-[14px] font-medium text-[#333] no-underline hover:border-[#FF6B00] transition-colors">
+              <a href="/login" className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-[#EBEBEB] text-[14px] font-medium text-[#333] no-underline hover:border-[#D9531F] transition-colors">
                 <UserIcon /> Нэвтрэх
               </a>
-              <a href="/dashboard/customer/wishlist" className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-[#EBEBEB] text-[14px] font-medium text-[#333] no-underline hover:border-[#FF6B00] transition-colors">
+              <a href="/dashboard/customer/wishlist" className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-[#EBEBEB] text-[14px] font-medium text-[#333] no-underline hover:border-[#D9531F] transition-colors">
                 <HeartIcon /> Хадгалсан
               </a>
             </div>
@@ -798,7 +798,7 @@ export default function MegaNav() {
                 if (!hasChildren) {
                   return (
                     <a key={itemId} href={item.nav_url || '#'} onClick={() => setMobileOpen(false)}
-                      className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-[15px] font-medium no-underline transition-colors ${isActivePath ? 'text-[#FF6B00] bg-[#FFF3EB]' : 'text-[#111]'}`}>
+                      className={`flex items-center justify-between px-4 py-3.5 rounded-xl text-[15px] font-medium no-underline transition-colors ${isActivePath ? 'text-[#D9531F] bg-[#FFF3EB]' : 'text-[#111]'}`}>
                       {item.nav_label}
                       <ChevronRight />
                     </a>
@@ -820,13 +820,13 @@ export default function MegaNav() {
                         {item.nav_type === 'MEGA' ? (
                           itemColumns.map((col, ci) => (
                             <div key={ci} className="mb-3">
-                              <div className="flex items-center gap-1.5 px-4 py-1.5 text-[11px] font-bold uppercase tracking-widest" style={{ color: col.color || '#FF6B00' }}>
+                              <div className="flex items-center gap-1.5 px-4 py-1.5 text-[11px] font-bold uppercase tracking-widest" style={{ color: col.color || '#D9531F' }}>
                                 {col.icon && <span>{col.icon}</span>}
                                 {col.title}
                               </div>
                               {(col.items || []).map((link, li) => (
                                 <a key={li} href={link.url || '#'} onClick={() => setMobileOpen(false)}
-                                  className="block px-4 py-2.5 text-[14px] text-[#333] no-underline hover:text-[#FF6B00]">
+                                  className="block px-4 py-2.5 text-[14px] text-[#333] no-underline hover:text-[#D9531F]">
                                   {link.label}
                                 </a>
                               ))}
@@ -835,7 +835,7 @@ export default function MegaNav() {
                         ) : (
                           itemColumns.flatMap(col => col.items || []).map((link, li) => (
                             <a key={li} href={link.url || '#'} onClick={() => setMobileOpen(false)}
-                              className="block px-4 py-2.5 text-[14px] text-[#333] no-underline hover:text-[#FF6B00]">
+                              className="block px-4 py-2.5 text-[14px] text-[#333] no-underline hover:text-[#D9531F]">
                               {link.label}
                             </a>
                           ))
@@ -861,7 +861,7 @@ export default function MegaNav() {
                   { label: 'Мэдээ & Нийтлэл', url: '/posts', icon: '📰' },
                 ].map(c => (
                   <a key={c.label} href={c.url} onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-[#EBEBEB] text-[13px] text-[#333] no-underline hover:border-[#FF6B00] transition-colors">
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-lg border border-[#EBEBEB] text-[13px] text-[#333] no-underline hover:border-[#D9531F] transition-colors">
                     <span>{c.icon}</span> {c.label}
                   </a>
                 ))}
@@ -876,7 +876,7 @@ export default function MegaNav() {
                   setMobileOpen(false)
                   window.dispatchEvent(new Event('bizprint:open-install'))
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#FF6B00] bg-[#FFF5EF] px-3 py-3 text-[13px] font-bold text-[#FF6B00]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D9531F] bg-[#FFF5EF] px-3 py-3 text-[13px] font-bold text-[#D9531F]"
               >
                 📲 Утсандаа суулгах
               </button>
@@ -896,7 +896,7 @@ export default function MegaNav() {
 
             {/* Phone */}
             <a href={`tel:${phone}`} className="flex items-center gap-2 px-4 py-3 text-[14px] font-bold text-[#111] no-underline">
-              <span className="text-[#FF6B00]"><PhoneIcon /></span> {phone}
+              <span className="text-[#D9531F]"><PhoneIcon /></span> {phone}
             </a>
           </div>
         </div>

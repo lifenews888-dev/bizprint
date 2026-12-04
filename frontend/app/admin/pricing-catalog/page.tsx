@@ -74,9 +74,9 @@ export default function PricingCatalogPage() {
           <button key={t.key} onClick={() => setTab(t.key)}
             style={{
               padding: '10px 16px', border: 'none', whiteSpace: 'nowrap', cursor: 'pointer',
-              borderBottom: tab === t.key ? '2px solid #0B57D0' : '2px solid transparent', marginBottom: -2,
+              borderBottom: tab === t.key ? '2px solid #D9531F' : '2px solid transparent', marginBottom: -2,
               background: 'transparent',
-              color: tab === t.key ? '#0B57D0' : 'var(--text2)',
+              color: tab === t.key ? '#D9531F' : 'var(--text2)',
               fontWeight: tab === t.key ? 600 : 400, fontSize: 13,
             }}>{t.label}</button>
         ))}
@@ -172,7 +172,7 @@ function LetterPricesTab({ showToast }: { showToast: (m: string) => void }) {
           <option value="stainless">Нерж</option>
           <option value="wood">Мод</option>
         </select>
-        <button onClick={save} style={btn('#0B57D0')}>+ Нэмэх</button>
+        <button onClick={save} style={btn('#D9531F')}>+ Нэмэх</button>
       </div>
 
       {loading ? <p>Ачаалж байна…</p> : rows.length === 0 ? (
@@ -281,7 +281,7 @@ function MaterialsTab({ showToast }: { showToast: (m: string) => void }) {
           onChange={e => setDraft({ ...draft, rate_per_m2: e.target.value })} style={{ ...inp, width: 120 }} />
         <input placeholder="Алдагдал (0.1)" type="number" step="0.01" value={draft.waste_factor}
           onChange={e => setDraft({ ...draft, waste_factor: e.target.value })} style={{ ...inp, width: 120 }} />
-        <button onClick={save} style={btn('#0B57D0')}>+ Нэмэх</button>
+        <button onClick={save} style={btn('#D9531F')}>+ Нэмэх</button>
       </div>
 
       {loading ? <p>Ачаалж байна…</p> : rows.length === 0 ? (
@@ -369,7 +369,7 @@ function MarginsTab({ showToast }: { showToast: (m: string) => void }) {
           onChange={e => setDraft({ ...draft, name: e.target.value })} style={{ ...inp, width: 180 }} />
         <input placeholder="0.45 (=45%)" type="number" step="0.01" value={draft.margin_rate}
           onChange={e => setDraft({ ...draft, margin_rate: e.target.value })} style={{ ...inp, width: 130 }} />
-        <button onClick={save} style={btn('#0B57D0')}>+ Нэмэх</button>
+        <button onClick={save} style={btn('#D9531F')}>+ Нэмэх</button>
       </div>
       <p style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 12 }}>💡 0.45 = 45% margin (retail). 0.25 = 25% (b2b).</p>
 
@@ -447,7 +447,7 @@ function FinishingsTab({ showToast }: { showToast: (m: string) => void }) {
           onChange={e => setDraft({ ...draft, cost_per_m2: e.target.value })} style={{ ...inp, width: 120 }} />
         <input placeholder="Цаг/м²" type="number" step="0.1" value={draft.time_hours_per_m2}
           onChange={e => setDraft({ ...draft, time_hours_per_m2: e.target.value })} style={{ ...inp, width: 120 }} />
-        <button onClick={save} style={btn('#0B57D0')}>+ Нэмэх</button>
+        <button onClick={save} style={btn('#D9531F')}>+ Нэмэх</button>
       </div>
 
       {rows.length === 0 ? <p style={{ color: 'var(--text3)', fontSize: 13 }}>Finishing оруулаагүй.</p> : (
@@ -530,7 +530,7 @@ function MachinesTab({ showToast }: { showToast: (m: string) => void }) {
           onChange={e => setDraft({ ...draft, speed_m2_per_hour: e.target.value })} style={{ ...inp, width: 100 }} />
         <input placeholder="₮/цаг" type="number" value={draft.hourly_rate}
           onChange={e => setDraft({ ...draft, hourly_rate: e.target.value })} style={{ ...inp, width: 120 }} />
-        <button onClick={save} style={btn('#0B57D0')}>+ Нэмэх</button>
+        <button onClick={save} style={btn('#D9531F')}>+ Нэмэх</button>
       </div>
 
       {rows.length === 0 ? <p style={{ color: 'var(--text3)', fontSize: 13 }}>Машин оруулаагүй.</p> : (

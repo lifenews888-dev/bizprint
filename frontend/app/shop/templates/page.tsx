@@ -146,7 +146,7 @@ function TemplatesShopInner() {
               href={c === 'all' ? '/shop/templates' : `/shop/templates?category=${encodeURIComponent(c)}`}
               style={{
                 padding: '8px 12px', borderRadius: 999,
-                border: catFilter === c ? '2px solid #FF6B00' : '1px solid #E5E7EB',
+                border: catFilter === c ? '2px solid #D9531F' : '1px solid #E5E7EB',
                 background: catFilter === c ? '#FFF7ED' : '#fff',
                 color: '#1C1917', fontSize: 13, fontWeight: 600, textDecoration: 'none',
               }}
@@ -189,7 +189,7 @@ function TemplatesShopInner() {
                   {t.designer_name && (
                     <div style={{ fontSize: 11, color: '#9CA3AF', marginBottom: 4 }}>by {t.designer_name}</div>
                   )}
-                  <div style={{ color: '#FF6B00', fontSize: 16, fontWeight: 800, marginBottom: 4 }}>{fmt(priceNum)}</div>
+                  <div style={{ color: '#D9531F', fontSize: 16, fontWeight: 800, marginBottom: 4 }}>{fmt(priceNum)}</div>
                   {t.description && (
                     <div style={DESCRIPTION_STYLE}>
                       {t.description}
@@ -215,7 +215,7 @@ function TemplatesShopInner() {
                         onClick={() => handlePurchase(t.id)}
                         disabled={isPurchasing}
                         style={{
-                          background: '#FF6B00', color: '#fff', border: 'none',
+                          background: '#D9531F', color: '#fff', border: 'none',
                           padding: '8px 12px', borderRadius: 10, fontSize: 12,
                           fontWeight: 700, cursor: isPurchasing ? 'not-allowed' : 'pointer',
                           opacity: isPurchasing ? 0.6 : 1,

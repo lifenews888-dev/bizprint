@@ -24,7 +24,7 @@ const TIERS = [
   { label: 'Корпорэйт', spend: '5 сая₮+/сар', disc: '25% хүртэл' },
 ]
 const INDUSTRIES = ['Хэвлэл мэдээлэл', 'Ресторан, хоол', 'Жижиглэнгийн дэлгүүр', 'Үйлдвэрлэл', 'Барилга', 'Зочид буудал', 'Эрүүл мэнд', 'Боловсрол', 'Санхүү, банк', 'Технологи', 'Төрийн байгууллага', 'Бусад']
-const inp = 'w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none focus:border-[#0B57D0]'
+const inp = 'w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 py-2.5 text-sm text-[var(--text)] outline-none focus:border-[#D9531F]'
 const lbl = 'mb-1 block text-xs font-medium text-[var(--text3)]'
 
 export default function B2BPage() {
@@ -63,7 +63,7 @@ export default function B2BPage() {
       </div>
       <h2 className="mt-5 text-2xl font-bold text-[var(--text)]">Өргөдөл хүлээн авлаа</h2>
       <p className="mt-2 text-sm text-[var(--text2)]">Манай ажилтан 1–2 ажлын өдөрт холбогдож нөхцөлийг тохирно. Идэвхжсэний дараа ажилтнуудаа нэмж, дансаар захиалж эхэлнэ.</p>
-      <Link href="/dashboard/customer/b2b" className="mt-6 inline-flex rounded-full bg-[#0B57D0] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0842A0]">Байгууллагын данс руу</Link>
+      <Link href="/dashboard/customer/b2b" className="mt-6 inline-flex rounded-full bg-[#D9531F] px-6 py-3 text-sm font-semibold text-white hover:bg-[#B8431A]">Байгууллагын данс руу</Link>
     </div>
   )
 
@@ -72,17 +72,17 @@ export default function B2BPage() {
       {step === 'info' && (
         <>
           <div className="text-center">
-            <span className="inline-block rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#0B57D0]">Байгууллагад</span>
+            <span className="inline-block rounded-full bg-[#FFF2EC] px-3 py-1 text-xs font-semibold text-[#D9531F]">Байгууллагад</span>
             <h1 className="mx-auto mt-3 max-w-2xl text-3xl font-bold leading-tight text-[var(--text)] sm:text-4xl">Хэвлэлийн бүх захиалгаа нэг данснаас, сарын эцэст нэг нэхэмжлэхээр</h1>
             <p className="mx-auto mt-3 max-w-xl text-[15px] text-[var(--text2)]">Нэрийн хуудас, баннер, туг, стикер, каталог — ажилтнууд тань өөрсдөө захиална, та төсөв, батлалтаа удирдана.</p>
-            <button onClick={start} className="mt-6 inline-flex rounded-full bg-[#0B57D0] px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[#0842A0]">Байгууллагын данс нээх</button>
+            <button onClick={start} className="mt-6 inline-flex rounded-full bg-[#D9531F] px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[#B8431A]">Байгууллагын данс нээх</button>
             <p className="mt-2 text-xs text-[var(--text3)]">{loggedIn ? 'Хариуг 1–2 ажлын өдөрт' : 'Эхлээд нэвтэрнэ — та байгууллагын эзэн болж бүртгэгдэнэ'}</p>
           </div>
 
           <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {BENEFITS.map((b) => (
               <div key={b.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4FF] text-[#0B57D0]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF2EC] text-[#D9531F]">
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d={b.icon} /></svg>
                 </span>
                 <h3 className="mt-3 text-[15px] font-semibold text-[var(--text)]">{b.title}</h3>
@@ -97,7 +97,7 @@ export default function B2BPage() {
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {TIERS.map((t) => (
                 <div key={t.label} className="rounded-xl bg-[var(--surface2)] p-4 text-center">
-                  <div className="text-2xl font-bold text-[#0B57D0]">{t.disc}</div>
+                  <div className="text-2xl font-bold text-[#D9531F]">{t.disc}</div>
                   <div className="mt-1 text-sm font-semibold text-[var(--text)]">{t.label}</div>
                   <div className="mt-0.5 text-xs text-[var(--text3)]">{t.spend}</div>
                 </div>
@@ -136,7 +136,7 @@ export default function B2BPage() {
               </div>
             </fieldset>
             {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-            <button type="submit" disabled={submitting} className="w-full rounded-full bg-[#0B57D0] py-3.5 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-50">
+            <button type="submit" disabled={submitting} className="w-full rounded-full bg-[#D9531F] py-3.5 text-sm font-semibold text-white hover:bg-[#B8431A] disabled:opacity-50">
               {submitting ? 'Илгээж байна…' : 'Өргөдөл илгээх'}
             </button>
           </form>

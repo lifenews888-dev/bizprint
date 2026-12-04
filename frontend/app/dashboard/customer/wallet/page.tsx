@@ -37,8 +37,8 @@ const ROLE_CONFIG: Record<string, { title: string; color: string; icon: string; 
   designer: { title: 'Орлогын хэтэвч',     color: '#8B5CF6', icon: '🎨', earnLabel: 'Нийт орлого'  },
   factory:  { title: 'Төлбөрийн хэтэвч',   color: '#10B981', icon: '🏭', earnLabel: 'Нийт төлбөр'  },
   courier:  { title: 'Хүргэлтийн орлого',  color: '#F59E0B', icon: '🚚', earnLabel: 'Нийт орлого'  },
-  customer: { title: 'Миний хэтэвч',       color: '#FF6B35', icon: '👤', earnLabel: 'Нийт дүн'     },
-  admin:    { title: 'Системийн хэтэвч',   color: '#FF6B35', icon: '⚙️', earnLabel: 'Нийт дүн'     },
+  customer: { title: 'Миний хэтэвч',       color: '#D9531F', icon: '👤', earnLabel: 'Нийт дүн'     },
+  admin:    { title: 'Системийн хэтэвч',   color: '#D9531F', icon: '⚙️', earnLabel: 'Нийт дүн'     },
 }
 
 const TX_TYPE_LABEL: Record<string, { label: string; color: string }> = {

@@ -36,10 +36,10 @@ export default function AdminTemplatesPage() {
           <p style={{ fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>{templates.length} загвар</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={seed} style={{ padding: '8px 16px', border: '1px solid #0B57D0', background: 'transparent', color: '#0B57D0', borderRadius: 10, fontSize: 12, cursor: 'pointer' }}>
+          <button onClick={seed} style={{ padding: '8px 16px', border: '1px solid #D9531F', background: 'transparent', color: '#D9531F', borderRadius: 10, fontSize: 12, cursor: 'pointer' }}>
             + Seed загварууд
           </button>
-          <Link href="/design/editor" style={{ padding: '8px 16px', background: '#0B57D0', color: '#fff', borderRadius: 10, fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>
+          <Link href="/design/editor" style={{ padding: '8px 16px', background: '#D9531F', color: '#fff', borderRadius: 10, fontSize: 12, fontWeight: 600, textDecoration: 'none' }}>
             + Шинэ загвар
           </Link>
         </div>
@@ -51,7 +51,7 @@ export default function AdminTemplatesPage() {
         <div style={{ textAlign: 'center', padding: 60 }}>
           <p style={{ fontSize: 32, marginBottom: 8 }}>📐</p>
           <p style={{ color: 'var(--text3)', marginBottom: 16 }}>Загвар байхгүй байна</p>
-          <button onClick={seed} style={{ padding: '10px 20px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={seed} style={{ padding: '10px 20px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             Seed загварууд оруулах
           </button>
         </div>

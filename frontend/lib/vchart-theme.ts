@@ -5,7 +5,7 @@
  * to VisActor chart themes for seamless dark/light mode support.
  *
  * Brand palette:
- *   Primary:   #FF6B00 (orange)
+ *   Primary:   #D9531F (orange)
  *   Secondary: #8B5CF6 (purple)
  *   Success:   #10B981
  *   Warning:   #F59E0B
@@ -16,7 +16,7 @@
 // ─── Color Palette ──────────────────────────────────────────────
 
 export const BRAND = {
-  primary:   '#FF6B00',
+  primary:   '#D9531F',
   secondary: '#8B5CF6',
   success:   '#10B981',
   warning:   '#F59E0B',

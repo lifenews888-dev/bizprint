@@ -96,7 +96,7 @@ export default function PublicDigitalCard() {
         <div style={{ marginTop: 20, padding: 16, background: '#FEF3C7', borderRadius: 12, fontSize: 14, color: '#92400E' }}>
           Дижитал картны хугацаа дууссан байна
         </div>
-        <a href="/dashboard/customer/digital-card" style={{ display: 'inline-block', marginTop: 16, padding: '12px 24px', background: '#FF6B00', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
+        <a href="/dashboard/customer/digital-card" style={{ display: 'inline-block', marginTop: 16, padding: '12px 24px', background: '#D9531F', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
           Сэргээх
         </a>
       </div>
@@ -106,7 +106,7 @@ export default function PublicDigitalCard() {
   if (!data.card) return null
 
   const c = data.card
-  const accent = c.accent_color || '#FF6B00'
+  const accent = c.accent_color || '#D9531F'
   const socials: SocialLink[] = Array.isArray(c.social_links) ? c.social_links : []
 
   const generateVCard = () => {
@@ -238,7 +238,7 @@ export default function PublicDigitalCard() {
 
         {/* Owner edit button */}
         {data.is_owner && (
-          <a href="/dashboard/customer/digital-card" style={{ display: 'block', marginTop: 12, padding: '12px 16px', background: '#fff', borderRadius: 12, textAlign: 'center', textDecoration: 'none', fontSize: 13, fontWeight: 600, color: '#FF6B00', border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <a href="/dashboard/customer/digital-card" style={{ display: 'block', marginTop: 12, padding: '12px 16px', background: '#fff', borderRadius: 12, textAlign: 'center', textDecoration: 'none', fontSize: 13, fontWeight: 600, color: '#D9531F', border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
             Профайл засах
           </a>
         )}
@@ -246,7 +246,7 @@ export default function PublicDigitalCard() {
         {/* BizPrint branding */}
         <div style={{ textAlign: 'center', marginTop: 20, paddingBottom: 20 }}>
           <span style={{ fontSize: 11, color: '#D1D5DB' }}>Powered by </span>
-          <Link href="/" style={{ fontSize: 11, color: '#FF6B00', textDecoration: 'none', fontWeight: 600 }}>BizPrint</Link>
+          <Link href="/" style={{ fontSize: 11, color: '#D9531F', textDecoration: 'none', fontWeight: 600 }}>BizPrint</Link>
         </div>
       </div>
     </div>

@@ -109,9 +109,9 @@ export default function CourierPage() {
             { label: 'Өнөөдөр хүргэсэн', value: String(today.length) },
             { label: 'Өнөөдрийн хөлс', value: money(today.reduce((s, j) => s + j.fee, 0)) },
           ].map((k) => (
-            <div key={k.label} className={`rounded-2xl border p-3 md:p-4 ${k.hi ? 'border-[#0B57D0] bg-[#0B57D0]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
+            <div key={k.label} className={`rounded-2xl border p-3 md:p-4 ${k.hi ? 'border-[#D9531F] bg-[#D9531F]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
               <div className="text-[11px] text-[var(--text3)] md:text-xs">{k.label}</div>
-              <div className={`mt-1 text-lg font-bold md:text-2xl ${k.hi ? 'text-[#0B57D0]' : ''}`}>{k.value}</div>
+              <div className={`mt-1 text-lg font-bold md:text-2xl ${k.hi ? 'text-[#D9531F]' : ''}`}>{k.value}</div>
             </div>
           ))}
         </div>
@@ -119,7 +119,7 @@ export default function CourierPage() {
         <div className="inline-flex gap-1 rounded-full bg-[var(--surface2)] p-1">
           {([['active', 'Хүргэх', active.length], ['done', 'Хүргэсэн', done.length]] as const).map(([k, label, n]) => (
             <button key={k} onClick={() => setTab(k)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-[var(--surface)] text-[#0B57D0] shadow-sm' : 'text-[var(--text3)]'}`}>
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-[var(--surface)] text-[#D9531F] shadow-sm' : 'text-[var(--text3)]'}`}>
               {label}{n ? <span className="ml-1.5 text-xs opacity-70">{n}</span> : null}
             </button>
           ))}
@@ -184,7 +184,7 @@ export default function CourierPage() {
                             <button onClick={() => { setFailFor(j.id); setFailNote('') }} className="rounded-full px-3 py-3 text-xs font-semibold text-[var(--text3)] hover:text-red-600">Чадсангүй</button>
                           )}
                           <button onClick={() => move(j, st.next!.to)} disabled={busy === j.id}
-                            className="flex-1 rounded-full bg-[#0B57D0] py-3 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-60">
+                            className="flex-1 rounded-full bg-[#D9531F] py-3 text-sm font-semibold text-white hover:bg-[#B8431A] disabled:opacity-60">
                             {busy === j.id ? '…' : st.next.label}
                           </button>
                         </div>

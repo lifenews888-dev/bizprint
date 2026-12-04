@@ -122,12 +122,12 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
   const isLoggedIn = typeof window !== 'undefined' && !!(localStorage.getItem('access_token') || localStorage.getItem('token'))
 
   return (
-    <div className="rounded-xl border border-[#FF6B00]/20 bg-gradient-to-b from-[#FF6B00]/5 to-transparent p-4">
+    <div className="rounded-xl border border-[#D9531F]/20 bg-gradient-to-b from-[#D9531F]/5 to-transparent p-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#FF6B00]/10 flex items-center justify-center">
-            <Calculator className="w-3.5 h-3.5 text-[#FF6B00]" strokeWidth={1.5} />
+          <div className="w-7 h-7 rounded-lg bg-[#D9531F]/10 flex items-center justify-center">
+            <Calculator className="w-3.5 h-3.5 text-[#D9531F]" strokeWidth={1.5} />
           </div>
           <div>
             <span className="text-sm font-bold text-[var(--text)]">Номын үнэ тооцоолуур</span>
@@ -143,7 +143,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
           animate={{ scale: 1, opacity: 1 }}
           className="text-right"
         >
-          <div className="text-lg font-extrabold text-[#FF6B00]">{fmt(total)}</div>
+          <div className="text-lg font-extrabold text-[#D9531F]">{fmt(total)}</div>
           <div className="text-[10px] text-[var(--text3)]">Нэгж: {fmt(unitPrice)}</div>
         </motion.div>
       </div>
@@ -154,13 +154,13 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
           <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Тоо ширхэг</div>
           <input type="number" min={1} value={input.quantity}
             onChange={e => set('quantity', Math.max(1, +e.target.value))}
-            className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors" />
+            className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-bold text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors" />
         </div>
         <div>
           <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Нийт нүүр</div>
           <input type="number" min={1} value={input.totalPages}
             onChange={e => set('totalPages', Math.max(1, +e.target.value))}
-            className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors" />
+            className="w-full h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-sm font-bold text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors" />
         </div>
       </div>
 
@@ -177,7 +177,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
 
       {/* Expand toggle */}
       <button onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-[#FF6B00] bg-[#FF6B00]/5 rounded-lg border border-[#FF6B00]/10 cursor-pointer mb-2 hover:bg-[#FF6B00]/10 transition-colors">
+        className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-[#D9531F] bg-[#D9531F]/5 rounded-lg border border-[#D9531F]/10 cursor-pointer mb-2 hover:bg-[#D9531F]/10 transition-colors">
         {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         {expanded ? 'Хураах' : 'Дэлгэрэнгүй тохиргоо'}
       </button>
@@ -201,7 +201,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
                     if (e.target.value === '__CUSTOM__') { setIsCustomSize(true) }
                     else { setIsCustomSize(false); set('paperSize', e.target.value) }
                   }}
-                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] cursor-pointer">
+                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#D9531F] cursor-pointer">
                   {Object.keys(constants.pagesPerSignature).map(k => {
                     const mult = constants.sizeMultiplier?.[k] || 1
                     return <option key={k} value={k}>{k}{mult > 1 ? ` (×${mult})` : ''}</option>
@@ -212,7 +212,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
               <div>
                 <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Цаасны GSM</div>
                 <select value={String(input.paperGsm)} onChange={e => set('paperGsm', +e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] cursor-pointer">
+                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#D9531F] cursor-pointer">
                   {constants.paperPrices.map(p => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
                 </select>
               </div>
@@ -220,18 +220,18 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
 
             {/* Custom size inputs */}
             {isCustomSize && (
-              <div className="grid grid-cols-2 gap-2 mb-2 bg-[#FF6B00]/5 border border-[#FF6B00]/20 rounded-lg p-2">
+              <div className="grid grid-cols-2 gap-2 mb-2 bg-[#D9531F]/5 border border-[#D9531F]/20 rounded-lg p-2">
                 <div>
                   <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Өргөн (мм)</div>
                   <input type="number" min={50} max={2000} value={customW}
                     onChange={e => setCustomW(Math.max(50, +e.target.value))}
-                    className="w-full h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-bold text-[var(--text)] outline-none focus:border-[#FF6B00]" />
+                    className="w-full h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-bold text-[var(--text)] outline-none focus:border-[#D9531F]" />
                 </div>
                 <div>
                   <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Өндөр (мм)</div>
                   <input type="number" min={50} max={2000} value={customH}
                     onChange={e => setCustomH(Math.max(50, +e.target.value))}
-                    className="w-full h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-bold text-[var(--text)] outline-none focus:border-[#FF6B00]" />
+                    className="w-full h-8 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-bold text-[var(--text)] outline-none focus:border-[#D9531F]" />
                 </div>
                 <div className="col-span-2 text-[10px] text-[var(--text3)]">
                   Талбай: {customW}×{customH}мм = {(customW * customH / 1_000_000).toFixed(3)} м²
@@ -245,7 +245,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
               <div>
                 <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Өнгө</div>
                 <select value={input.colorMode} onChange={e => set('colorMode', e.target.value as CalcInput['colorMode'])}
-                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] cursor-pointer">
+                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#D9531F] cursor-pointer">
                   <option value="color">Өнгөт (4+4)</option>
                   <option value="bw">Хар цагаан</option>
                 </select>
@@ -253,7 +253,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
               <div>
                 <div className="text-[10px] text-[var(--text3)] mb-1 font-semibold">Хавтаслалт</div>
                 <select value={input.bindingType} onChange={e => set('bindingType', e.target.value)}
-                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#FF6B00] cursor-pointer">
+                  className="w-full h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--text)] outline-none focus:border-[#D9531F] cursor-pointer">
                   <option value="">Байхгүй</option>
                   {Object.keys(constants.bindingPrices).map(k => <option key={k} value={k}>{k}</option>)}
                 </select>
@@ -274,7 +274,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
                 return (
                   <button key={key} onClick={() => set(key, !val)}
                     className={`px-2.5 py-1.5 rounded-md text-[10px] font-semibold border cursor-pointer transition-all ${
-                      val ? 'border-[#FF6B00]/40 bg-[#FF6B00]/5 text-[#FF6B00]' : 'border-[var(--border)] text-[var(--text3)]'
+                      val ? 'border-[#D9531F]/40 bg-[#D9531F]/5 text-[#D9531F]' : 'border-[var(--border)] text-[var(--text3)]'
                     }`}>
                     {opt.label}
                   </button>
@@ -333,9 +333,9 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
                   </div>
                 ))
               )}
-              <div className="px-3 py-2 flex justify-between items-center bg-[var(--surface2)] border-t-2 border-[#FF6B00]/20">
+              <div className="px-3 py-2 flex justify-between items-center bg-[var(--surface2)] border-t-2 border-[#D9531F]/20">
                 <span className="text-xs font-bold text-[var(--text)]">Нийт</span>
-                <span className="text-base font-extrabold text-[#FF6B00]">{fmt(total)}</span>
+                <span className="text-base font-extrabold text-[#D9531F]">{fmt(total)}</span>
               </div>
             </div>
           </motion.div>
@@ -347,7 +347,7 @@ export default function BookPriceCalculator({ product, onPriceChange, isAdminVie
         <div className="flex items-baseline justify-between">
           <span className="text-xs font-bold">Нийт дүн</span>
           <motion.span key={total} initial={{ scale: 1.1, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-            className="text-xl font-extrabold text-[#FF6B00]">{fmt(total)}</motion.span>
+            className="text-xl font-extrabold text-[#D9531F]">{fmt(total)}</motion.span>
         </div>
         <div className="flex justify-between text-[10px] text-[var(--text3)] mt-1">
           <span>Нэгж: {fmt(unitPrice)} × {input.quantity}ш</span>

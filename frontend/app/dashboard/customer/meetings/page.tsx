@@ -149,7 +149,7 @@ export default function MeetingsPage() {
                     <button
                       onClick={() => requestZoom(d.id)}
                       disabled={submitting}
-                      style={{ padding: '8px 20px', borderRadius: 8, border: 'none', background: '#FF6B00', color: '#fff', fontWeight: 600, fontSize: 13, cursor: submitting ? 'wait' : 'pointer' }}
+                      style={{ padding: '8px 20px', borderRadius: 8, border: 'none', background: '#D9531F', color: '#fff', fontWeight: 600, fontSize: 13, cursor: submitting ? 'wait' : 'pointer' }}
                     >
                       {submitting ? 'Илгээж байна...' : 'Хүсэлт илгээх'}
                     </button>

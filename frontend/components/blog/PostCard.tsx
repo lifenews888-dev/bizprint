@@ -41,7 +41,7 @@ export function PostCard({ post }: { post: BlogPost }) {
   return (
     <Link
       href={`/posts/${post.slug}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] no-underline transition-colors hover:border-[#FF6B00]"
+      className="group flex flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] no-underline transition-colors hover:border-[#D9531F]"
     >
       {post.thumbnail
         ? <img src={post.thumbnail} alt={post.title} className="h-40 w-full object-cover" />
@@ -50,7 +50,7 @@ export function PostCard({ post }: { post: BlogPost }) {
           </div>}
       <div className="flex flex-1 flex-col p-4">
         {post.category && (
-          <span className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FF6B00]">
+          <span className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#D9531F]">
             {post.category}
           </span>
         )}
@@ -69,7 +69,7 @@ export function LeadPostCard({ post }: { post: BlogPost }) {
   return (
     <Link
       href={`/posts/${post.slug}`}
-      className="group mb-6 block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] no-underline transition-colors hover:border-[#FF6B00]"
+      className="group mb-6 block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] no-underline transition-colors hover:border-[#D9531F]"
     >
       <div className="grid md:grid-cols-2">
         {post.thumbnail
@@ -77,7 +77,7 @@ export function LeadPostCard({ post }: { post: BlogPost }) {
           : <div className="hidden bg-[var(--surface2)] md:block" />}
         <div className="flex flex-col justify-center p-6 sm:p-8">
           {post.category && (
-            <span className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#FF6B00]">
+            <span className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#D9531F]">
               {post.category}
             </span>
           )}

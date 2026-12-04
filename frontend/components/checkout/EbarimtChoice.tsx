@@ -29,7 +29,7 @@ export default function EbarimtChoice({ value, onChange }: { value: EbarimtValue
       <div className="inline-flex gap-1 rounded-full bg-[#F1F5F9] p-1">
         {([['person', 'Хувь хүн'], ['company', 'Байгууллага']] as const).map(([k, label]) => (
           <button key={k} type="button" onClick={() => { onChange({ ...value, type: k }); setNote(null) }}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${value.type === k ? 'bg-white text-[#0B57D0] shadow-sm' : 'text-[#64748B]'}`}>
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${value.type === k ? 'bg-white text-[#D9531F] shadow-sm' : 'text-[#64748B]'}`}>
             {label}
           </button>
         ))}
@@ -38,7 +38,7 @@ export default function EbarimtChoice({ value, onChange }: { value: EbarimtValue
         <div className="mt-3">
           <input inputMode="numeric" maxLength={7} placeholder="Байгууллагын регистр (7 орон)" value={value.reg_no}
             onChange={(e) => { const reg = e.target.value.replace(/\D/g, '').slice(0, 7); onChange({ ...value, reg_no: reg, name: '' }); void check(reg) }}
-            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-base outline-none focus:border-[#0B57D0]" />
+            className="w-full rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 text-base outline-none focus:border-[#D9531F]" />
           <div className={`mt-1.5 text-xs ${note ? (note.ok ? 'text-emerald-700' : 'text-amber-700') : 'text-[#64748B]'}`}>
             {checking ? 'Шалгаж байна…' : note ? note.text : 'Баримт байгууллагын нэр дээр гарна.'}
           </div>

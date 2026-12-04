@@ -123,9 +123,9 @@ export default function DesignerJobsPage() {
             { label: 'Хянагдаж буй', value: String(active.filter((j) => !NEEDS_ME.includes(j.status)).length) },
             { label: 'Энэ сарын хөлс', value: money(month) },
           ].map((k) => (
-            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#0B57D0] bg-[#0B57D0]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
+            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#D9531F] bg-[#D9531F]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
               <div className="text-xs text-[var(--text3)]">{k.label}</div>
-              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#0B57D0]' : ''}`}>{k.value}</div>
+              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#D9531F]' : ''}`}>{k.value}</div>
             </div>
           ))}
         </div>
@@ -134,7 +134,7 @@ export default function DesignerJobsPage() {
           <div className="inline-flex gap-1 rounded-full bg-[var(--surface2)] p-1">
             {TABS.map((t) => (
               <button key={t.key} onClick={() => setTab(t.key)}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-[var(--surface)] text-[#0B57D0] shadow-sm' : 'text-[var(--text3)]'}`}>
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-[var(--surface)] text-[#D9531F] shadow-sm' : 'text-[var(--text3)]'}`}>
                 {t.label}{counts[t.key] ? <span className="ml-1.5 text-xs opacity-70">{counts[t.key]}</span> : null}
               </button>
             ))}
@@ -169,7 +169,7 @@ export default function DesignerJobsPage() {
                     <p className={`mt-1 whitespace-pre-line text-xs leading-relaxed text-[var(--text2)] ${expanded ? '' : 'line-clamp-3'}`}>{req}</p>
                   )}
                   {req.length > 160 && (
-                    <button onClick={() => setMore(expanded ? null : j.id)} className="mt-1 self-start text-xs font-semibold text-[#0B57D0]">{expanded ? 'Хураах' : 'Бүгдийг унших'}</button>
+                    <button onClick={() => setMore(expanded ? null : j.id)} className="mt-1 self-start text-xs font-semibold text-[#D9531F]">{expanded ? 'Хураах' : 'Бүгдийг унших'}</button>
                   )}
                   {st.hint && tab === 'mine' && <p className="mt-2 rounded-xl bg-[var(--surface2)] px-3 py-2 text-xs text-[var(--text2)]">{st.hint}</p>}
 
@@ -182,12 +182,12 @@ export default function DesignerJobsPage() {
                     <div className="ml-auto">
                       {tab === 'open' ? (
                         <button onClick={() => claim(j)} disabled={busy === j.id}
-                          className="rounded-full bg-[#0B57D0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-60">
+                          className="rounded-full bg-[#D9531F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#B8431A] disabled:opacity-60">
                           {busy === j.id ? '…' : 'Авах'}
                         </button>
                       ) : (
                         <button onClick={() => router.push(`/designer/approval?id=${j.id}`)}
-                          className={`rounded-full px-5 py-2.5 text-sm font-semibold ${NEEDS_ME.includes(j.status) ? 'bg-[#0B57D0] text-white hover:bg-[#0842A0]' : 'border border-[var(--border)] hover:bg-[var(--surface2)]'}`}>
+                          className={`rounded-full px-5 py-2.5 text-sm font-semibold ${NEEDS_ME.includes(j.status) ? 'bg-[#D9531F] text-white hover:bg-[#B8431A]' : 'border border-[var(--border)] hover:bg-[var(--surface2)]'}`}>
                           {NEEDS_ME.includes(j.status) ? (j.current_version ? 'Шинэ хувилбар' : 'Ажиллах') : 'Нээх'}
                         </button>
                       )}

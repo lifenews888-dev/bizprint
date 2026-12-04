@@ -119,7 +119,7 @@ function VendorCompareContent() {
             onClick={() => setSortBy(s.id)}
             className="px-3 py-1.5 rounded-lg text-xs transition-colors"
             style={{
-              background: sortBy === s.id ? '#FF6B00' : 'transparent',
+              background: sortBy === s.id ? '#D9531F' : 'transparent',
               color: sortBy === s.id ? '#fff' : 'var(--text3)',
               border: sortBy === s.id ? 'none' : '1px solid var(--border)',
             }}>
@@ -135,14 +135,14 @@ function VendorCompareContent() {
             onClick={() => setSelected(v.vendorId)}
             className="rounded-2xl p-5 cursor-pointer transition-all"
             style={{
-              border: `2px solid ${selected === v.vendorId ? '#FF6B00' : 'var(--border)'}`,
-              background: selected === v.vendorId ? 'rgba(255,107,0,0.03)' : 'var(--surface)',
+              border: `2px solid ${selected === v.vendorId ? '#D9531F' : 'var(--border)'}`,
+              background: selected === v.vendorId ? 'rgba(217,83,31,0.03)' : 'var(--surface)',
             }}
           >
             <div className="flex items-start gap-4">
               <div className="w-5 h-5 rounded-full flex-shrink-0 mt-0.5 flex items-center justify-center transition-colors"
-                style={{ border: `2px solid ${selected === v.vendorId ? '#FF6B00' : 'var(--border)'}` }}>
-                {selected === v.vendorId && <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#FF6B00' }} />}
+                style={{ border: `2px solid ${selected === v.vendorId ? '#D9531F' : 'var(--border)'}` }}>
+                {selected === v.vendorId && <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#D9531F' }} />}
               </div>
 
               <div className="flex-1 min-w-0">
@@ -152,7 +152,7 @@ function VendorCompareContent() {
                     {v.tier.toUpperCase()}
                   </span>
                   {v.recommended && (
-                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: 'rgba(255,107,0,0.1)', color: '#FF6B00' }}>
+                    <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: 'rgba(217,83,31,0.1)', color: '#D9531F' }}>
                       AI санал болгосон
                     </span>
                   )}

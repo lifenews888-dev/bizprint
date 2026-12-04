@@ -98,7 +98,7 @@ export default function AboutPage() {
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '48px 20px', fontFamily: "'DM Sans',system-ui,sans-serif" }}>
       {/* Hero */}
       <div style={{ textAlign: 'center', marginBottom: 56 }}>
-        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(255,107,0,0.1)', color: '#FF6B00', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>Бидний тухай</span>
+        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>Бидний тухай</span>
         <h1 style={{ fontSize: 36, fontWeight: 800, color: 'var(--text)', marginBottom: 12 }}>{d.hero_title}</h1>
         <p style={{ fontSize: 16, color: 'var(--text3)', maxWidth: 600, margin: '0 auto', lineHeight: 1.7 }}>{d.hero_desc}</p>
       </div>
@@ -137,9 +137,9 @@ export default function AboutPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20 }}>
           {d.team.map(t => (
             <div key={t.name} style={{ padding: 24, borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, margin: '0 auto 12px' }}>{t.avatar}</div>
+              <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(217,83,31,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, margin: '0 auto 12px' }}>{t.avatar}</div>
               <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>{t.name}</h4>
-              <p style={{ fontSize: 12, color: '#FF6B00', fontWeight: 600, marginBottom: 6 }}>{t.role}</p>
+              <p style={{ fontSize: 12, color: '#D9531F', fontWeight: 600, marginBottom: 6 }}>{t.role}</p>
               <p style={{ fontSize: 12, color: 'var(--text3)' }}>{t.bio}</p>
             </div>
           ))}
@@ -152,9 +152,9 @@ export default function AboutPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {d.timeline.map(t => (
             <div key={t.year} style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: 20, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>{t.icon}</div>
+              <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(217,83,31,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>{t.icon}</div>
               <div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#FF6B00' }}>{t.year}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#D9531F' }}>{t.year}</span>
                 <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{t.title}</h4>
                 <p style={{ fontSize: 13, color: 'var(--text3)', lineHeight: 1.5 }}>{t.desc}</p>
               </div>

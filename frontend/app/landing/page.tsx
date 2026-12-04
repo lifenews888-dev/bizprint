@@ -6,7 +6,7 @@ import Link from 'next/link'
 const T = {
   bg: '#050507', surface: '#0a0a0f', surface2: '#0f0f16', surface3: '#14141e',
   border: '#1c1c28', border2: '#26263a',
-  accent: '#FF6B00', accent2: '#FF8C42', accent3: '#FFB380',
+  accent: '#D9531F', accent2: '#F08156', accent3: '#FFB380',
   cyan: '#22d3ee', green: '#34d399', amber: '#fbbf24', pink: '#f472b6',
   text: '#f8fafc', muted: '#94a3b8', dim: '#475569',
 }
@@ -57,7 +57,7 @@ function ParticleField() {
         if (p.x < 0 || p.x > W) p.vx *= -1
         if (p.y < 0 || p.y > H) p.vy *= -1
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-        ctx.fillStyle = 'rgba(255,107,0,0.3)'; ctx.fill()
+        ctx.fillStyle = 'rgba(217,83,31,0.3)'; ctx.fill()
       })
       for (let i = 0; i < pts.length; i++) {
         for (let j = i + 1; j < pts.length; j++) {
@@ -65,7 +65,7 @@ function ParticleField() {
           const d = Math.sqrt(dx * dx + dy * dy)
           if (d < 140) {
             ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y)
-            ctx.strokeStyle = `rgba(255,107,0,${(1 - d / 140) * 0.15})`; ctx.lineWidth = 0.5; ctx.stroke()
+            ctx.strokeStyle = `rgba(217,83,31,${(1 - d / 140) * 0.15})`; ctx.lineWidth = 0.5; ctx.stroke()
           }
         }
       }
@@ -126,10 +126,10 @@ function FeatureCard({ icon, label, desc, tag }: { icon: string; label: string; 
   return (
     <div ref={ref} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
       style={{ background: hov ? T.surface2 : T.surface, padding: '2rem', opacity: inView ? 1 : 0, transform: inView ? 'translateY(0)' : 'translateY(20px)', transition: 'all 0.6s ease, background 0.2s' }}>
-      <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(255,107,0,0.08)', border: `1px solid ${T.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', marginBottom: '1.25rem' }}>{icon}</div>
+      <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(217,83,31,0.08)', border: `1px solid ${T.border2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', marginBottom: '1.25rem' }}>{icon}</div>
       <div style={{ fontFamily: "'DM Sans',sans-serif", fontWeight: 700, fontSize: '1rem', marginBottom: '0.6rem', color: T.text }}>{label}</div>
       <div style={{ fontSize: '0.875rem', color: T.muted, lineHeight: 1.65, fontWeight: 300, marginBottom: '1rem' }}>{desc}</div>
-      <span style={{ display: 'inline-flex', padding: '0.2rem 0.65rem', background: 'rgba(255,107,0,0.1)', border: '1px solid rgba(255,107,0,0.25)', borderRadius: 100, fontFamily: 'monospace', fontSize: '0.7rem', color: T.accent2 }}>{tag}</span>
+      <span style={{ display: 'inline-flex', padding: '0.2rem 0.65rem', background: 'rgba(217,83,31,0.1)', border: '1px solid rgba(217,83,31,0.25)', borderRadius: 100, fontFamily: 'monospace', fontSize: '0.7rem', color: T.accent2 }}>{tag}</span>
     </div>
   )
 }
@@ -140,7 +140,7 @@ function SectionHeader({ label, title }: { label: string; title: string }) {
   return (
     <div ref={ref} style={{ marginBottom: '0.5rem' }}>
       <div style={{ marginBottom: '0.75rem', opacity: inView ? 1 : 0, transform: inView ? 'translateY(0)' : 'translateY(16px)', transition: 'all 0.6s ease' }}>
-        <span style={{ display: 'inline-flex', padding: '0.2rem 0.65rem', background: 'rgba(255,107,0,0.1)', border: '1px solid rgba(255,107,0,0.25)', borderRadius: 100, fontFamily: 'monospace', fontSize: '0.7rem', color: T.accent2 }}>{label}</span>
+        <span style={{ display: 'inline-flex', padding: '0.2rem 0.65rem', background: 'rgba(217,83,31,0.1)', border: '1px solid rgba(217,83,31,0.25)', borderRadius: 100, fontFamily: 'monospace', fontSize: '0.7rem', color: T.accent2 }}>{label}</span>
       </div>
       <h2 style={{ fontSize: 'clamp(1.8rem,3.5vw,2.8rem)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, whiteSpace: 'pre-line', color: T.text, opacity: inView ? 1 : 0, transform: inView ? 'translateY(0)' : 'translateY(20px)', transition: 'all 0.7s 0.1s ease' }}>{title}</h2>
     </div>
@@ -200,11 +200,11 @@ export default function LandingPage() {
       <section ref={heroRef} style={{ position: 'relative', minHeight: '100vh', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
         <div className="grid-bg" style={{ position: 'absolute', inset: 0, opacity: 0.25, maskImage: 'radial-gradient(ellipse 70% 70% at 50% 50%, black 20%, transparent 100%)' }} />
         <ParticleField />
-        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,107,0,0.1) 0%, transparent 70%)', top: '10%', right: '-10%', pointerEvents: 'none' }} />
+        <div style={{ position: 'absolute', width: 600, height: 600, borderRadius: '50%', background: 'radial-gradient(circle, rgba(217,83,31,0.1) 0%, transparent 70%)', top: '10%', right: '-10%', pointerEvents: 'none' }} />
 
         <div style={{ position: 'relative', zIndex: 1, maxWidth: 760, padding: '0 2.5rem', paddingTop: 80 }}>
           <div className="fade-up" style={{ marginBottom: '1.5rem' }}>
-            <span style={{ display: 'inline-flex', padding: '0.2rem 0.65rem', background: 'rgba(255,107,0,0.1)', border: '1px solid rgba(255,107,0,0.25)', borderRadius: 100, fontFamily: 'monospace', fontSize: '0.7rem', color: T.accent2 }}>🚀 Монголын анхны Print Factory OS</span>
+            <span style={{ display: 'inline-flex', padding: '0.2rem 0.65rem', background: 'rgba(217,83,31,0.1)', border: '1px solid rgba(217,83,31,0.25)', borderRadius: 100, fontFamily: 'monospace', fontSize: '0.7rem', color: T.accent2 }}>🚀 Монголын анхны Print Factory OS</span>
           </div>
           <h1 className="fade-up" style={{ fontSize: 'clamp(3rem,7vw,5.5rem)', fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.04em', marginBottom: '1.5rem', animationDelay: '0.1s' }}>
             PDF оруул.<br /><span className="text-grad">1 секундэд</span><br />үнэ гар.
@@ -227,7 +227,7 @@ export default function LandingPage() {
           </div>
 
           <div className="fade-up" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', animationDelay: '0.4s' }}>
-            <Link href="/quote?tab=ai" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', background: T.accent, color: 'white', borderRadius: 6, fontSize: '0.95rem', fontWeight: 700, textDecoration: 'none', boxShadow: '0 8px 32px rgba(255,107,0,0.3)' }}>⚡ Үнийн санал авах</Link>
+            <Link href="/quote?tab=ai" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', background: T.accent, color: 'white', borderRadius: 6, fontSize: '0.95rem', fontWeight: 700, textDecoration: 'none', boxShadow: '0 8px 32px rgba(217,83,31,0.3)' }}>⚡ Үнийн санал авах</Link>
             <Link href="/dashboard/customer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', background: 'transparent', border: `1px solid ${T.border2}`, color: T.muted, borderRadius: 6, fontSize: '0.95rem', fontWeight: 600, textDecoration: 'none' }}>📊 Dashboard →</Link>
           </div>
         </div>
@@ -261,12 +261,12 @@ export default function LandingPage() {
 
       {/* ═══ CTA ═══ */}
       <section style={{ padding: '0 2.5rem 6rem', maxWidth: 1100, margin: '0 auto' }}>
-        <div style={{ background: `linear-gradient(135deg, ${T.surface2} 0%, rgba(255,107,0,0.06) 100%)`, border: `1px solid ${T.border}`, borderRadius: 20, padding: '3rem 3.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2rem', flexWrap: 'wrap' }}>
+        <div style={{ background: `linear-gradient(135deg, ${T.surface2} 0%, rgba(217,83,31,0.06) 100%)`, border: `1px solid ${T.border}`, borderRadius: 20, padding: '3rem 3.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2rem', flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '0.5rem', color: T.text }}>BizPrint — Хэвлэлийн ухаалаг платформ</div>
             <div style={{ color: T.muted, fontWeight: 300 }}>AI-тай секундын дотор үнэ бодоод, шууд захиалга өгөөрэй.</div>
           </div>
-          <Link href="/quote?tab=ai" style={{ padding: '0.875rem 2rem', background: T.accent, borderRadius: 8, fontSize: '1rem', fontWeight: 700, color: 'white', textDecoration: 'none', flexShrink: 0, boxShadow: '0 8px 32px rgba(255,107,0,0.3)' }}>Одоо эхлэх →</Link>
+          <Link href="/quote?tab=ai" style={{ padding: '0.875rem 2rem', background: T.accent, borderRadius: 8, fontSize: '1rem', fontWeight: 700, color: 'white', textDecoration: 'none', flexShrink: 0, boxShadow: '0 8px 32px rgba(217,83,31,0.3)' }}>Одоо эхлэх →</Link>
         </div>
       </section>
 

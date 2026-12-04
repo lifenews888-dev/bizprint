@@ -59,7 +59,7 @@ type Props = {
   layout?: 'quote' | 'product'
 }
 
-const select = 'w-full max-w-[420px] cursor-pointer rounded-lg border border-gray-300 bg-white px-3.5 py-3 text-[16px] text-gray-900 outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-[#0B57D0]/20'
+const select = 'w-full max-w-[420px] cursor-pointer rounded-lg border border-gray-300 bg-white px-3.5 py-3 text-[16px] text-gray-900 outline-none focus:border-[#D9531F] focus:ring-2 focus:ring-[#D9531F]/20'
 const plabel = 'mb-2 block text-[16px] text-gray-800'
 
 /** Odoo-гийн тоо сонгогч: − 1 + (жижиг, хүрээтэй) */
@@ -205,7 +205,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
               </div>
               {!!item.rope && (
                 <label className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
-                  <input type="checkbox" checked={rope} onChange={(e) => setRope(e.target.checked)} className="h-4 w-4 accent-[#0B57D0]" /> Олс, бөгж тавих (+{fmt(item.rope)}/м²)
+                  <input type="checkbox" checked={rope} onChange={(e) => setRope(e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> Олс, бөгж тавих (+{fmt(item.rope)}/м²)
                 </label>
               )}
             </div>
@@ -254,11 +254,11 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
         <div className="flex flex-wrap items-center gap-2 pt-5">
           {qtyInRow && <MiniQty value={qty} onChange={setQty} />}
           {type.external ? (
-            <a href={type.external.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white hover:bg-[#0842A0]" style={{ background: '#0B57D0' }}>
+            <a href={type.external.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white hover:bg-[#B8431A]" style={{ background: '#D9531F' }}>
               <ExternalLink className="h-4 w-4" /> {type.external.label}
             </a>
           ) : (
-            <button type="button" onClick={act} disabled={!priced || priced.inc <= 0} className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white transition-colors hover:bg-[#0842A0] disabled:opacity-40" style={{ background: '#0B57D0' }}>
+            <button type="button" onClick={act} disabled={!priced || priced.inc <= 0} className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white transition-colors hover:bg-[#B8431A] disabled:opacity-40" style={{ background: '#D9531F' }}>
               <ShoppingCart className="h-4 w-4" /> {actionLabel}
             </button>
           )}
@@ -447,7 +447,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0 space-y-1 text-[15px] text-gray-600">
               {priced.steps.map((x) => <p key={x}>{x}</p>)}
-              {priced.warning && <p className="text-[#FF6B00]">{priced.warning}</p>}
+              {priced.warning && <p className="text-[#D9531F]">{priced.warning}</p>}
             </div>
             <div className="text-right">
               <p className="text-[13.5px] text-gray-500">НӨАТ орсон</p>
@@ -457,7 +457,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
           </div>
           {type.external ? (
             <a href={type.external.url} target="_blank" rel="noopener noreferrer"
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-6 py-3.5 text-[16px] font-medium text-white hover:opacity-90">
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#D9531F] px-6 py-3.5 text-[16px] font-medium text-white hover:opacity-90">
               <ExternalLink className="h-4 w-4" /> {type.external.label}
             </a>
           ) : (

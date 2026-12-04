@@ -37,7 +37,7 @@ const STATUS_TABS: { key: string; label: string }[] = [
 ]
 
 const STATUS_CFG: Record<string, { label: string; color: string; bg: string }> = {
-  OPEN:        { label: 'Нээлттэй',      color: '#0B57D0', bg: 'rgba(11,87,208,0.1)' },
+  OPEN:        { label: 'Нээлттэй',      color: '#D9531F', bg: 'rgba(217,83,31,0.1)' },
   IN_PROGRESS: { label: 'Шийдвэрлэж буй', color: '#3B82F6', bg: 'rgba(59,130,246,0.1)' },
   RESOLVED:    { label: 'Шийдвэрлэсэн',   color: '#10B981', bg: 'rgba(16,185,129,0.1)' },
   CLOSED:      { label: 'Хаагдсан',       color: '#6B7280', bg: 'rgba(107,114,128,0.1)' },
@@ -46,7 +46,7 @@ const STATUS_CFG: Record<string, { label: string; color: string; bg: string }> =
 const PRIORITY_CFG: Record<string, { label: string; color: string; bg: string }> = {
   LOW:    { label: 'Бага',    color: '#6B7280', bg: 'rgba(107,114,128,0.1)' },
   NORMAL: { label: 'Энгийн', color: '#3B82F6', bg: 'rgba(59,130,246,0.1)' },
-  HIGH:   { label: 'Өндөр',  color: '#0B57D0', bg: 'rgba(11,87,208,0.1)' },
+  HIGH:   { label: 'Өндөр',  color: '#D9531F', bg: 'rgba(217,83,31,0.1)' },
   URGENT: { label: 'Яаралтай', color: '#EF4444', bg: 'rgba(239,68,68,0.1)' },
 }
 
@@ -214,7 +214,7 @@ export default function AdminSupportPage() {
   })
 
   const btnPrimary: React.CSSProperties = {
-    background: '#0B57D0',
+    background: '#D9531F',
     color: '#fff',
     border: 'none',
     borderRadius: 8,
@@ -297,7 +297,7 @@ export default function AdminSupportPage() {
                 fontFamily: FONT,
                 fontSize: 13,
                 fontWeight: active ? 700 : 500,
-                background: active ? '#0B57D0' : 'transparent',
+                background: active ? '#D9531F' : 'transparent',
                 color: active ? '#fff' : 'var(--text2)',
                 transition: 'all 0.2s',
                 whiteSpace: 'nowrap',
@@ -370,7 +370,7 @@ export default function AdminSupportPage() {
                       onMouseEnter={e => (e.currentTarget.style.background = 'var(--surface2)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                     >
-                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0B57D0', whiteSpace: 'nowrap' }}>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#D9531F', whiteSpace: 'nowrap' }}>
                         {ticket.ticket_number}
                       </td>
                       <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
@@ -432,7 +432,7 @@ export default function AdminSupportPage() {
             }}>
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                  <span style={{ fontSize: 18, fontWeight: 700, color: '#0B57D0' }}>
+                  <span style={{ fontSize: 18, fontWeight: 700, color: '#D9531F' }}>
                     {selected.ticket_number}
                   </span>
                   <span style={badgeStyle(
@@ -545,7 +545,7 @@ export default function AdminSupportPage() {
                       borderRadius: 12,
                       borderTopRightRadius: isAdmin ? 4 : 12,
                       borderTopLeftRadius: isAdmin ? 12 : 4,
-                      background: isAdmin ? '#0B57D0' : 'var(--surface2)',
+                      background: isAdmin ? '#D9531F' : 'var(--surface2)',
                       color: isAdmin ? '#fff' : 'var(--text)',
                       fontSize: 14,
                       lineHeight: 1.5,

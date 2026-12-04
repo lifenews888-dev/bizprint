@@ -239,8 +239,8 @@ export async function uploadFile(file: File): Promise<{ url: string; filename: s
 
 /* ═══ Role config ═══ */
 export const ROLE_CONFIG: Record<string, { color: string; bg: string; label: string }> = {
-  admin:     { color: '#FF6B00', bg: 'rgba(255,107,0,0.1)',  label: 'Админ' },
-  superadmin:{ color: '#FF6B00', bg: 'rgba(255,107,0,0.1)',  label: 'Супер Админ' },
+  admin:     { color: '#D9531F', bg: 'rgba(217,83,31,0.1)',  label: 'Админ' },
+  superadmin:{ color: '#D9531F', bg: 'rgba(217,83,31,0.1)',  label: 'Супер Админ' },
   designer:  { color: '#8B5CF6', bg: 'rgba(139,92,246,0.1)', label: 'Дизайнер' },
   courier:   { color: '#10B981', bg: 'rgba(16,185,129,0.1)', label: 'Хүргэлт' },
   customer:  { color: '#3B82F6', bg: 'rgba(59,130,246,0.1)', label: 'Хэрэглэгч' },

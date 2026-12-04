@@ -105,7 +105,7 @@ export class MailService {
         ${this.specRow('Бүтээгдэхүүн', params.productName)}
         ${this.specRow('Тоо ширхэг', String(params.quantity))}
         ${specsHtml}
-        <tr style="background:#fff7ed"><td style="padding:12px;font-weight:700;font-size:14px;color:#111">Нийт дүн</td><td style="padding:12px;font-weight:800;font-size:18px;color:#FF6B00">₮${this.fmt(params.total)}</td></tr>
+        <tr style="background:#fff7ed"><td style="padding:12px;font-weight:700;font-size:14px;color:#111">Нийт дүн</td><td style="padding:12px;font-weight:800;font-size:18px;color:#D9531F">₮${this.fmt(params.total)}</td></tr>
       </table>
 
       <p style="color:#6b7280;font-size:13px;line-height:1.6">
@@ -114,14 +114,14 @@ export class MailService {
       </p>
 
       <div style="text-align:center;margin-top:24px">
-        <a href="https://bizprint.mn/dashboard/customer/orders" style="display:inline-block;background:#FF6B00;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px">Захиалга харах →</a>
+        <a href="https://bizprint.mn/dashboard/customer/orders" style="display:inline-block;background:#D9531F;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px">Захиалга харах →</a>
       </div>
     `
 
     await this.mailerService.sendMail({
       to: params.to,
       subject: `BizPrint — Захиалга баталгаажлаа #${params.invoiceCode}`,
-      html: this.wrap('Захиалга баталгаажсан', '#FF6B00', body),
+      html: this.wrap('Захиалга баталгаажсан', '#D9531F', body),
     })
   }
 
@@ -201,13 +201,13 @@ export class MailService {
       subject: 'BizPrint - Tanii zakhialgaa zamdaa!',
       html:
         '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">' +
-        '<div style="background:linear-gradient(135deg,#FF6B00,#F59E0B);padding:24px 32px;color:#fff">' +
+        '<div style="background:linear-gradient(135deg,#D9531F,#F59E0B);padding:24px 32px;color:#fff">' +
         '<h2 style="margin:0">BizPrint - Khurgelt ekhlelle!</h2>' +
         '</div>' +
         '<div style="padding:28px">' +
         '<h3 style="margin:0 0 16px;color:#111">Sain baina uu, ' + params.customerName + '!</h3>' +
         '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:16px;margin-bottom:20px">' +
-        '<div style="font-size:15px;font-weight:700;color:#FF6B00;text-align:center;margin-bottom:16px">' + params.productName + ' zamdaa!</div>' +
+        '<div style="font-size:15px;font-weight:700;color:#D9531F;text-align:center;margin-bottom:16px">' + params.productName + ' zamdaa!</div>' +
         '<table style="width:100%">' +
         '<tr><td style="padding:6px;color:#9a3412;font-size:11px;font-weight:600">JOLOOCH</td><td style="padding:6px;color:#9a3412;font-size:11px;font-weight:600">KHAYAG</td></tr>' +
         '<tr><td style="padding:6px"><strong>' + params.courierName + '</strong><br><span style="color:#666">' + params.courierPhone + '</span></td>' +
@@ -299,7 +299,7 @@ export class MailService {
         '<div style="font-family:\'Segoe UI\',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">' +
 
         // Header
-        '<div style="background:linear-gradient(135deg,#FF6B00,#FF8C42);padding:24px 28px;color:#fff">' +
+        '<div style="background:linear-gradient(135deg,#D9531F,#F08156);padding:24px 28px;color:#fff">' +
         '<h1 style="margin:0;font-size:22px;font-weight:800;letter-spacing:-0.5px">BizPrint</h1>' +
         '<p style="margin:4px 0 0;opacity:0.85;font-size:13px">Монголын хэвлэлийн platform</p>' +
         '</div>' +
@@ -311,14 +311,14 @@ export class MailService {
         '<p style="color:#6b7280;margin:0 0 20px;font-size:14px">Таны хэвлэлийн үнийн санал бэлтгэгдлээ.</p>' +
 
         // Quote number + total box
-        '<div style="background:#fff7ed;border:2px solid #FF6B00;border-radius:10px;padding:16px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center">' +
+        '<div style="background:#fff7ed;border:2px solid #D9531F;border-radius:10px;padding:16px 20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center">' +
         '<div>' +
         '<div style="font-size:11px;color:#9a3412;font-weight:700;letter-spacing:0.5px;text-transform:uppercase">QUOTE DUGAAR</div>' +
-        '<div style="font-size:20px;font-weight:800;color:#FF6B00;margin-top:2px">' + q.quote_number + '</div>' +
+        '<div style="font-size:20px;font-weight:800;color:#D9531F;margin-top:2px">' + q.quote_number + '</div>' +
         '</div>' +
         '<div style="text-align:right">' +
         '<div style="font-size:11px;color:#9a3412;font-weight:700;letter-spacing:0.5px;text-transform:uppercase">Нийт төлөх</div>' +
-        '<div style="font-size:28px;font-weight:800;color:#FF6B00;line-height:1.1">' + fmt(q.total_price) + '₮</div>' +
+        '<div style="font-size:28px;font-weight:800;color:#D9531F;line-height:1.1">' + fmt(q.total_price) + '₮</div>' +
         (q.unit_price > 0 ? '<div style="font-size:12px;color:#9a3412">Нэгж: ' + fmt(q.unit_price) + '₮</div>' : '') +
         '</div>' +
         '</div>' +
@@ -357,7 +357,7 @@ export class MailService {
         (rushAmt > 0 ? row('Яаралтай нэмэгдэл', '+' + fmt(rushAmt) + '₮') : '') +
         '<tr style="background:#f9fafb">' +
         '<td style="padding:12px 14px;font-weight:700;font-size:15px;color:#111;border-top:2px solid #e5e7eb">Нийт төлөх</td>' +
-        '<td style="padding:12px 14px;font-weight:800;font-size:20px;color:#FF6B00;text-align:right;border-top:2px solid #e5e7eb">' + fmt(q.total_price) + '₮</td>' +
+        '<td style="padding:12px 14px;font-weight:800;font-size:20px;color:#D9531F;text-align:right;border-top:2px solid #e5e7eb">' + fmt(q.total_price) + '₮</td>' +
         '</tr>' +
         '</table>' +
 
@@ -376,7 +376,7 @@ export class MailService {
 
         // CTA
         '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:20px;text-align:center;margin-bottom:8px">' +
-        '<p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#FF6B00">Үнийн сануулгаа dashboard-аас харах уу?</p>' +
+        '<p style="margin:0 0 6px;font-size:14px;font-weight:700;color:#D9531F">Үнийн сануулгаа dashboard-аас харах уу?</p>' +
         '<p style="margin:0 0 14px;font-size:12px;color:#6b7280">Данс үүсгээд бүх үнийн санал нэг дээр харах боломжтой</p>' +
         '<a href="http://localhost:3000/register" style="display:inline-block;background:#2563eb;color:#fff;padding:11px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px">Данс үүсгэх (free) →</a>' +
         '<div style="margin-top:10px;font-size:12px;color:#9ca3af">Бүртгэлтэй бол: <a href="http://localhost:3000/dashboard/customer/quotes" style="color:#2563eb">Dashboard харах</a></div>' +
@@ -589,7 +589,7 @@ export class MailService {
     await this.mailerService.sendMail({
       to: params.to,
       subject: 'BizPrint — Нууц үг сэргээх',
-      html: this.wrap('Нууц үг сэргээх', '#FF6B00',
+      html: this.wrap('Нууц үг сэргээх', '#D9531F',
         '<div style="text-align:center;margin-bottom:16px">' +
         '<div style="font-size:48px;margin-bottom:8px">🔐</div>' +
         '<h2 style="margin:0;color:#111;font-size:20px">Нууц үг сэргээх хүсэлт</h2>' +
@@ -597,7 +597,7 @@ export class MailService {
         '<p style="color:#374151;font-size:14px;text-align:center;margin:0 0 20px">' +
         'Сайн байна уу, <strong>' + (params.name || '') + '</strong>! Та нууц үг сэргээх хүсэлт илгээсэн байна.</p>' +
         '<div style="text-align:center;margin:24px 0">' +
-        '<a href="' + params.resetUrl + '" style="display:inline-block;padding:14px 32px;background:#FF6B00;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">' +
+        '<a href="' + params.resetUrl + '" style="display:inline-block;padding:14px 32px;background:#D9531F;color:#fff;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">' +
         'Нууц үг сэргээх</a></div>' +
         '<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 16px;text-align:center;font-size:12px;color:#9a3412;margin-top:16px">' +
         '⏰ Энэ линк ' + params.expiresHours + ' цагийн дотор хүчинтэй. Нэг л удаа ашиглах боломжтой.</div>' +
@@ -627,10 +627,10 @@ export class MailService {
       subject: 'BizPrint - ' + date + ' - ' + quotes.length + ' uniin sanal',
       html:
         '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">' +
-        '<div style="background:#FF6B00;padding:24px;color:#fff"><h2 style="margin:0">BizPrint - Odoriin tailan</h2><p style="margin:4px 0 0">' + date + '</p></div>' +
+        '<div style="background:#D9531F;padding:24px;color:#fff"><h2 style="margin:0">BizPrint - Odoriin tailan</h2><p style="margin:4px 0 0">' + date + '</p></div>' +
         '<div style="padding:24px">' +
         '<p>Niit quote: <strong>' + quotes.length + '</strong></p>' +
-        '<p>Niit dun: <strong style="color:#FF6B00">' + fmt(total) + 'T</strong></p>' +
+        '<p>Niit dun: <strong style="color:#D9531F">' + fmt(total) + 'T</strong></p>' +
         '</div></div>',
     })
   }
@@ -651,7 +651,7 @@ export class MailService {
         '<div style="font-family:\'Segoe UI\',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">' +
 
         // Header
-        '<div style="background:linear-gradient(135deg,#FF6B00,#FF8C42);padding:24px 28px;color:#fff">' +
+        '<div style="background:linear-gradient(135deg,#D9531F,#F08156);padding:24px 28px;color:#fff">' +
         '<h1 style="margin:0;font-size:22px;font-weight:800">BizPrint</h1>' +
         '<p style="margin:4px 0 0;opacity:0.85;font-size:13px">Хэвлэх файл буцаагдлаа</p>' +
         '</div>' +
@@ -680,7 +680,7 @@ export class MailService {
 
         // CTA
         '<div style="text-align:center;margin:24px 0">' +
-        '<a href="http://localhost:3000/dashboard/orders" style="background:#FF6B00;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Файл дахин оруулах →</a>' +
+        '<a href="http://localhost:3000/dashboard/orders" style="background:#D9531F;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Файл дахин оруулах →</a>' +
         '</div>' +
 
         '<p style="color:#9ca3af;font-size:12px;text-align:center">BizPrint систем автоматаар илгээсэн.</p>' +
@@ -749,7 +749,7 @@ export class MailService {
       html:
         '<div style="font-family:\'Segoe UI\',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">' +
 
-        '<div style="background:linear-gradient(135deg,#FF6B00,#FF8C42);padding:24px 28px;color:#fff">' +
+        '<div style="background:linear-gradient(135deg,#D9531F,#F08156);padding:24px 28px;color:#fff">' +
         '<h1 style="margin:0;font-size:22px;font-weight:800">BizPrint</h1>' +
         '<p style="margin:4px 0 0;opacity:0.85;font-size:13px">Хэвлэх файл шаардлагатай</p>' +
         '</div>' +
@@ -775,7 +775,7 @@ export class MailService {
         '</div>' +
 
         '<div style="text-align:center;margin:24px 0">' +
-        '<a href="http://localhost:3000/dashboard/orders" style="background:#FF6B00;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Файл оруулах →</a>' +
+        '<a href="http://localhost:3000/dashboard/orders" style="background:#D9531F;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Файл оруулах →</a>' +
         '</div>' +
 
         '<p style="color:#9ca3af;font-size:12px;text-align:center">BizPrint систем автоматаар илгээсэн.</p>' +
@@ -802,7 +802,7 @@ export class MailService {
       '</td>' +
       '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;text-align:center;font-size:13px">' + (q.quantity || 1) + '</td>' +
       '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;text-align:right;font-size:13px">' + fmt(Number(q.unit_price || 0)) + '₮</td>' +
-      '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;text-align:right;font-weight:700;color:#FF6B00;font-size:14px">' + fmt(Number(q.total_price || 0)) + '₮</td>' +
+      '<td style="padding:10px 14px;border-bottom:1px solid #f3f4f6;text-align:right;font-weight:700;color:#D9531F;font-size:14px">' + fmt(Number(q.total_price || 0)) + '₮</td>' +
       '</tr>'
     ).join('')
 
@@ -815,7 +815,7 @@ export class MailService {
         '<div style="font-family:\'Segoe UI\',Arial,sans-serif;max-width:640px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">' +
 
         // Header
-        '<div style="background:linear-gradient(135deg,#FF6B00,#FF8C42);padding:24px 28px;color:#fff">' +
+        '<div style="background:linear-gradient(135deg,#D9531F,#F08156);padding:24px 28px;color:#fff">' +
         '<h1 style="margin:0;font-size:22px;font-weight:800">BizPrint</h1>' +
         '<p style="margin:4px 0 0;opacity:0.85;font-size:13px">Монголын хэвлэлийн platform</p>' +
         '</div>' +
@@ -827,9 +827,9 @@ export class MailService {
         '<p style="color:#6b7280;margin:0 0 20px;font-size:14px">Таны <strong>' + quotes.length + '</strong> хэвлэлийн үнийн санал бэлтгэгдлээ.</p>' +
 
         // Total box
-        '<div style="background:#fff7ed;border:2px solid #FF6B00;border-radius:10px;padding:16px 20px;margin-bottom:20px;text-align:center">' +
+        '<div style="background:#fff7ed;border:2px solid #D9531F;border-radius:10px;padding:16px 20px;margin-bottom:20px;text-align:center">' +
         '<div style="font-size:11px;color:#9a3412;font-weight:700;letter-spacing:0.5px;text-transform:uppercase">НИЙТ ДҮН</div>' +
-        '<div style="font-size:32px;font-weight:800;color:#FF6B00;margin-top:4px">' + fmt(total) + '₮</div>' +
+        '<div style="font-size:32px;font-weight:800;color:#D9531F;margin-top:4px">' + fmt(total) + '₮</div>' +
         '<div style="font-size:12px;color:#9a3412;margin-top:2px">' + quotes.length + ' бүтээгдэхүүн · Хүчинтэй хугацаа: 3 хоног</div>' +
         '</div>' +
 
@@ -845,7 +845,7 @@ export class MailService {
         '<tbody>' + quotesHtml + '</tbody>' +
         '<tfoot><tr>' +
         '<td colspan="4" style="padding:12px 14px;text-align:right;font-weight:700;font-size:15px;border-top:2px solid #e5e7eb">НИЙТ:</td>' +
-        '<td style="padding:12px 14px;text-align:right;font-weight:800;font-size:18px;color:#FF6B00;border-top:2px solid #e5e7eb">' + fmt(total) + '₮</td>' +
+        '<td style="padding:12px 14px;text-align:right;font-weight:800;font-size:18px;color:#D9531F;border-top:2px solid #e5e7eb">' + fmt(total) + '₮</td>' +
         '</tr></tfoot>' +
         '</table>' +
 
@@ -853,13 +853,13 @@ export class MailService {
         '<div style="background:#f9fafb;border-radius:8px;padding:12px 16px;margin-bottom:16px">' +
         '<div style="font-size:11px;color:#6b7280;font-weight:600;margin-bottom:6px">QUOTE ДУГААРУУД</div>' +
         quotes.map(q =>
-          '<span style="display:inline-block;background:#fff7ed;color:#FF6B00;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;margin:2px 4px">' + q.quote_number + '</span>'
+          '<span style="display:inline-block;background:#fff7ed;color:#D9531F;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;margin:2px 4px">' + q.quote_number + '</span>'
         ).join('') +
         '</div>' +
 
         // CTA
         '<div style="text-align:center;margin:24px 0">' +
-        '<a href="http://localhost:3000/quote" style="background:#FF6B00;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Захиалга үүсгэх →</a>' +
+        '<a href="http://localhost:3000/quote" style="background:#D9531F;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block">Захиалга үүсгэх →</a>' +
         '</div>' +
 
         '<p style="color:#9ca3af;font-size:12px;text-align:center;margin:16px 0 0">Энэ имэйлийг BizPrint систем автоматаар илгээсэн болно.</p>' +
@@ -885,7 +885,7 @@ export class MailService {
     notes?: string
   }) {
     const fileButton = params.fileUrl
-      ? '<div style="text-align:center;margin:20px 0"><a href="' + params.fileUrl + '" style="background:#FF6B00;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">📥 Дизайн файл татах</a></div>'
+      ? '<div style="text-align:center;margin:20px 0"><a href="' + params.fileUrl + '" style="background:#D9531F;color:#fff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px">📥 Дизайн файл татах</a></div>'
       : '<p style="color:#F59E0B;font-size:13px;text-align:center;margin:16px 0">⚠️ Дизайн файл дараа илгээгдэнэ</p>'
 
     await this.mailerService.sendMail({
@@ -893,7 +893,7 @@ export class MailService {
       subject: `BizPrint — Шинэ захиалга: ${params.productName} × ${params.quantity}`,
       html:
         '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">' +
-        '<div style="background:linear-gradient(135deg,#FF6B00,#F59E0B);padding:24px 32px;color:#fff">' +
+        '<div style="background:linear-gradient(135deg,#D9531F,#F59E0B);padding:24px 32px;color:#fff">' +
         '<h2 style="margin:0">📦 Шинэ захиалга ирлээ!</h2>' +
         '<p style="margin:6px 0 0;opacity:0.85">Танд шинэ хэвлэлийн захиалга хуваарилагдлаа</p>' +
         '</div>' +
@@ -969,7 +969,7 @@ export class MailService {
   }): string {
     const cta = params.ctaText && params.ctaUrl
       ? `<div style="text-align:center;margin:28px 0 8px">` +
-        `<a href="${params.ctaUrl}" style="display:inline-block;background:#FF6B00;color:#ffffff;padding:14px 36px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:0.3px">${params.ctaText}</a>` +
+        `<a href="${params.ctaUrl}" style="display:inline-block;background:#D9531F;color:#ffffff;padding:14px 36px;border-radius:8px;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:0.3px">${params.ctaText}</a>` +
         `</div>`
       : ''
 
@@ -982,7 +982,7 @@ export class MailService {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08)">
 
 <!-- Header -->
-<tr><td style="background:#FF6B00;padding:28px 32px;text-align:center">
+<tr><td style="background:#D9531F;padding:28px 32px;text-align:center">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     <td style="text-align:center">
       <span style="font-size:24px;font-weight:800;color:#FFFFFF;letter-spacing:0.5px">Biz<span style="font-weight:400">Print</span></span>
@@ -1022,7 +1022,7 @@ export class MailService {
         to: inquiry.customer_email,
         subject: `BizPrint — Захиалгын хүсэлт #${inquiry.inquiry_number} хүлээн авлаа`,
         html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
-          <div style="background:#FF6B00;padding:20px;text-align:center"><h1 style="color:white;margin:0">BizPrint</h1></div>
+          <div style="background:#D9531F;padding:20px;text-align:center"><h1 style="color:white;margin:0">BizPrint</h1></div>
           <div style="padding:30px">
             <h2>Захиалгын хүсэлт хүлээн авлаа!</h2>
             <p>Сайн байна уу, <strong>${inquiry.customer_name || 'Харилцагч'}</strong></p>
@@ -1046,7 +1046,7 @@ export class MailService {
         to: params.email,
         subject: `BizPrint — Захиалга #${params.inquiryNumber} шинэчлэгдлээ`,
         html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
-          <div style="background:#FF6B00;padding:20px;text-align:center"><h1 style="color:white;margin:0">BizPrint</h1></div>
+          <div style="background:#D9531F;padding:20px;text-align:center"><h1 style="color:white;margin:0">BizPrint</h1></div>
           <div style="padding:30px">
             <h2>Захиалгын мэдэгдэл</h2>
             <p>Сайн байна уу, <strong>${params.name}</strong></p>
@@ -1079,7 +1079,7 @@ export class MailService {
       await this.mailerService.sendMail({
         to: vendor.email,
         subject: `🖨️ Шинэ захиалга ирлээ — ${inquiry.productName}`,
-        html: this.wrap('Шинэ захиалга', '#FF6B00', `
+        html: this.wrap('Шинэ захиалга', '#D9531F', `
           <p style="margin:0 0 16px;font-size:14px;color:#374151">
             Сайн байна уу, <strong>${vendor.name}</strong>!
           </p>
@@ -1089,11 +1089,11 @@ export class MailService {
           <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
             <tr><td style="padding:10px;color:#6b7280;font-size:13px">Бүтээгдэхүүн</td><td style="padding:10px;font-weight:600;text-align:right">${inquiry.productName}</td></tr>
             <tr style="background:#f9fafb"><td style="padding:10px;color:#6b7280;font-size:13px">Тираж</td><td style="padding:10px;font-weight:600;text-align:right">${this.fmt(inquiry.quantity)} ш</td></tr>
-            <tr><td style="padding:10px;color:#6b7280;font-size:13px">Үнэ</td><td style="padding:10px;font-weight:700;color:#FF6B00;text-align:right">${this.fmt(inquiry.estimatedPrice)}₮</td></tr>
+            <tr><td style="padding:10px;color:#6b7280;font-size:13px">Үнэ</td><td style="padding:10px;font-weight:700;color:#D9531F;text-align:right">${this.fmt(inquiry.estimatedPrice)}₮</td></tr>
             <tr style="background:#f9fafb"><td style="padding:10px;color:#6b7280;font-size:13px">Захиалагч</td><td style="padding:10px;text-align:right">${inquiry.customerName}</td></tr>
           </table>
           <a href="https://bizprint.mn/dashboard/vendor/inquiries"
-            style="display:block;text-align:center;background:#FF6B00;color:#fff;padding:14px;border-radius:8px;text-decoration:none;font-weight:700">
+            style="display:block;text-align:center;background:#D9531F;color:#fff;padding:14px;border-radius:8px;text-decoration:none;font-weight:700">
             Захиалга харах →
           </a>
           <p style="margin:16px 0 0;text-align:center;color:#9ca3af;font-size:11px">
@@ -1154,16 +1154,16 @@ export class MailService {
       await this.mailerService.sendMail({
         to: adminEmail,
         subject: `📦 Шинэ захиалга — ${inquiry.productName} (${inquiry.quantity}ш)`,
-        html: this.wrap('Шинэ захиалга', '#FF6B00', `
+        html: this.wrap('Шинэ захиалга', '#D9531F', `
           <p style="margin:0 0 16px;font-size:14px;color:#374151">Шинэ захиалга ирлээ:</p>
           <table style="width:100%;border-collapse:collapse;margin-bottom:20px">
             <tr><td style="padding:10px;color:#6b7280;font-size:13px">Бүтээгдэхүүн</td><td style="padding:10px;font-weight:600;text-align:right">${inquiry.productName}</td></tr>
             <tr style="background:#f9fafb"><td style="padding:10px;color:#6b7280;font-size:13px">Тираж</td><td style="padding:10px;font-weight:600;text-align:right">${this.fmt(inquiry.quantity)} ш</td></tr>
-            <tr><td style="padding:10px;color:#6b7280;font-size:13px">Үнэ</td><td style="padding:10px;font-weight:700;color:#FF6B00;text-align:right">${this.fmt(inquiry.estimatedPrice)}₮</td></tr>
+            <tr><td style="padding:10px;color:#6b7280;font-size:13px">Үнэ</td><td style="padding:10px;font-weight:700;color:#D9531F;text-align:right">${this.fmt(inquiry.estimatedPrice)}₮</td></tr>
             <tr style="background:#f9fafb"><td style="padding:10px;color:#6b7280;font-size:13px">Захиалагч</td><td style="padding:10px;text-align:right">${inquiry.customerName} — ${inquiry.customerPhone}</td></tr>
           </table>
           <a href="https://bizprint.mn/admin/inquiries"
-            style="display:block;text-align:center;background:#FF6B00;color:#fff;padding:12px;border-radius:8px;text-decoration:none;font-weight:700">
+            style="display:block;text-align:center;background:#D9531F;color:#fff;padding:12px;border-radius:8px;text-decoration:none;font-weight:700">
             Admin → /admin/inquiries
           </a>
         `),

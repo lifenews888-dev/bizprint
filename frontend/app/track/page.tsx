@@ -74,7 +74,7 @@ function TrackContent() {
           placeholder="Захиалгын дугаар (жш: QT-20260411-...)"
           style={{ flex: 1, padding: '14px 18px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 14, color: 'var(--text)', outline: 'none', boxSizing: 'border-box' }} />
         <button type="submit" disabled={loading}
-          style={{ padding: '14px 24px', borderRadius: 12, background: '#FF6B00', color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
+          style={{ padding: '14px 24px', borderRadius: 12, background: '#D9531F', color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
           {loading ? '...' : 'Хайх'}
         </button>
       </form>
@@ -96,7 +96,7 @@ function TrackContent() {
                 <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Захиалгын дугаар</div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' }}>{tracking.order_number}</div>
               </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 20, background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.2)', fontSize: 13, fontWeight: 600, color: '#FF6B00' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 20, background: 'rgba(217,83,31,0.08)', border: '1px solid rgba(217,83,31,0.2)', fontSize: 13, fontWeight: 600, color: '#D9531F' }}>
                 <span>{tracking.status_icon}</span> {tracking.status_label}
               </span>
             </div>
@@ -127,8 +127,8 @@ function TrackContent() {
                   {/* Dot */}
                   <div style={{
                     position: 'absolute', left: -28 + 6, width: 20, height: 20, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, zIndex: 1, flexShrink: 0,
-                    background: step.completed ? 'rgba(16,185,129,0.15)' : step.active ? 'rgba(255,107,0,0.15)' : 'var(--surface2)',
-                    border: step.active ? '2px solid #FF6B00' : step.completed ? '2px solid #10B981' : '1px solid var(--border)',
+                    background: step.completed ? 'rgba(16,185,129,0.15)' : step.active ? 'rgba(217,83,31,0.15)' : 'var(--surface2)',
+                    border: step.active ? '2px solid #D9531F' : step.completed ? '2px solid #10B981' : '1px solid var(--border)',
                   }}>
                     {step.completed ? '✓' : step.active ? '' : ''}
                   </div>
@@ -137,7 +137,7 @@ function TrackContent() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{
                         fontSize: 13, fontWeight: step.active ? 600 : 500,
-                        color: step.active ? '#FF6B00' : step.completed ? 'var(--text)' : 'var(--text3)',
+                        color: step.active ? '#D9531F' : step.completed ? 'var(--text)' : 'var(--text3)',
                       }}>
                         {step.icon} {step.label}
                       </span>
@@ -148,7 +148,7 @@ function TrackContent() {
                       )}
                     </div>
                     {step.active && (
-                      <div style={{ fontSize: 11, color: '#FF6B00', marginTop: 2 }}>● Одоогийн статус</div>
+                      <div style={{ fontSize: 11, color: '#D9531F', marginTop: 2 }}>● Одоогийн статус</div>
                     )}
                   </div>
                 </div>
@@ -161,7 +161,7 @@ function TrackContent() {
             <a href="/contact" style={{ flex: 1, padding: '12px 0', border: '1px solid var(--border)', borderRadius: 12, textAlign: 'center', fontSize: 13, color: 'var(--text2)', textDecoration: 'none' }}>
               💬 Холбогдох
             </a>
-            <a href="tel:+97672000444" style={{ flex: 1, padding: '12px 0', background: '#FF6B00', borderRadius: 12, textAlign: 'center', fontSize: 13, color: '#fff', textDecoration: 'none', fontWeight: 600 }}>
+            <a href="tel:+97672000444" style={{ flex: 1, padding: '12px 0', background: '#D9531F', borderRadius: 12, textAlign: 'center', fontSize: 13, color: '#fff', textDecoration: 'none', fontWeight: 600 }}>
               📞 7200-0444
             </a>
           </div>
@@ -172,7 +172,7 @@ function TrackContent() {
       {!tracking && !loading && !error && (
         <div style={{ textAlign: 'center', color: 'var(--text3)', fontSize: 13, marginTop: 20 }}>
           <p style={{ marginBottom: 8 }}>Захиалгын дугаараа мэдэхгүй байна уу?</p>
-          <a href="mailto:info@bizprint.mn" style={{ color: '#FF6B00', textDecoration: 'none' }}>info@bizprint.mn руу бичнэ үү</a>
+          <a href="mailto:info@bizprint.mn" style={{ color: '#D9531F', textDecoration: 'none' }}>info@bizprint.mn руу бичнэ үү</a>
         </div>
       )}
     </div>

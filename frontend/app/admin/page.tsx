@@ -32,12 +32,12 @@ type AlertList = { count: number; orders: { id: string; product?: string }[] }
 type Alerts = { delayed: AlertList; no_vendor: AlertList; urgent: AlertList; stale: AlertList; file_pending: AlertList; total_alerts: number }
 type Counts = { counts?: Record<string, number> }
 
-const BLUE = '#0B57D0'
+const BLUE = '#D9531F'
 
 const STATUS: Record<string, { label: string; color: string }> = {
   draft: { label: 'Ноорог', color: '#6B7280' },
   quotation_sent: { label: 'Үнэ илгээсэн', color: '#8B5CF6' },
-  confirmed: { label: 'Баталгаажсан', color: '#0B57D0' },
+  confirmed: { label: 'Баталгаажсан', color: '#D9531F' },
   pending_file: { label: 'Файл хүлээж буй', color: '#D97706' },
   file_review: { label: 'Файл шалгаж буй', color: '#D97706' },
   file_rejected: { label: 'Файл буцаасан', color: '#DC2626' },
@@ -82,10 +82,10 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 
 function Stat({ label, value, sub, icon: Icon, href }: { label: string; value: string; sub?: string; icon: typeof Inbox; href?: string }) {
   const body = (
-    <Card className="h-full p-4 transition-colors hover:border-[#0B57D0]/40">
+    <Card className="h-full p-4 transition-colors hover:border-[#D9531F]/40">
       <div className="flex items-center justify-between">
         <span className="text-[13px] text-muted-foreground">{label}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EEF4FF] text-[#0B57D0]"><Icon className="h-4 w-4" /></span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF2EC] text-[#D9531F]"><Icon className="h-4 w-4" /></span>
       </div>
       <div className="mt-2 text-[26px] font-semibold leading-tight tracking-tight text-foreground">{value}</div>
       {sub && <div className="mt-1 text-[12.5px] text-muted-foreground">{sub}</div>}
@@ -96,7 +96,7 @@ function Stat({ label, value, sub, icon: Icon, href }: { label: string; value: s
 
 function Attention({ icon: Icon, label, count, href, tone = 'amber' }: { icon: typeof Inbox; label: string; count: number; href: string; tone?: 'amber' | 'red' | 'blue' }) {
   if (!count) return null
-  const c = tone === 'red' ? 'bg-red-50 text-red-700' : tone === 'blue' ? 'bg-[#EEF4FF] text-[#0B57D0]' : 'bg-amber-50 text-amber-800'
+  const c = tone === 'red' ? 'bg-red-50 text-red-700' : tone === 'blue' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-800'
   return (
     <Link href={href} className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-muted">
       <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${c}`}><Icon className="h-4 w-4" /></span>
@@ -201,7 +201,7 @@ export default function AdminHome() {
       {/* Мэндчилгээ */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#0B57D0]">
+          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#D9531F]">
             {mnDate(new Date())}
           </p>
           <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-foreground sm:text-[30px]">
@@ -213,7 +213,7 @@ export default function AdminHome() {
         </div>
         <div className="flex items-center gap-2">
           {updated && <span className="text-[12px] text-muted-foreground">Шинэчилсэн {hhmm(updated)}</span>}
-          <button onClick={load} disabled={loading} className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-[13px] text-foreground transition-colors hover:border-[#0B57D0] hover:text-[#0B57D0] disabled:opacity-60">
+          <button onClick={load} disabled={loading} className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 text-[13px] text-foreground transition-colors hover:border-[#D9531F] hover:text-[#D9531F] disabled:opacity-60">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Шинэчлэх
           </button>
         </div>
@@ -234,13 +234,13 @@ export default function AdminHome() {
       <Card className="mt-4 p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold text-foreground">Ажлын урсгал</h2>
-          <Link href="/admin/workflow" className="flex items-center gap-1 text-[13px] text-[#0B57D0] hover:underline">Дэлгэрэнгүй <ArrowRight className="h-3.5 w-3.5" /></Link>
+          <Link href="/admin/workflow" className="flex items-center gap-1 text-[13px] text-[#D9531F] hover:underline">Дэлгэрэнгүй <ArrowRight className="h-3.5 w-3.5" /></Link>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {stats.stage.map((s, i) => {
             const Icon = s.icon
             return (
-              <Link key={s.key} href={`/admin/orders?status=${s.statuses[0]}`} className="relative rounded-xl bg-muted/50 p-3 transition-colors hover:bg-[#EEF4FF]">
+              <Link key={s.key} href={`/admin/orders?status=${s.statuses[0]}`} className="relative rounded-xl bg-muted/50 p-3 transition-colors hover:bg-[#FFF2EC]">
                 <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground"><Icon className="h-3.5 w-3.5" />{i + 1}. {s.label}</div>
                 <div className="mt-1.5 text-[22px] font-semibold text-foreground">{s.count}</div>
                 <div className="text-[12px] text-muted-foreground">{money(s.value)}</div>
@@ -255,7 +255,7 @@ export default function AdminHome() {
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-5">
             <h2 className="text-[15px] font-semibold text-foreground">Сүүлийн захиалгууд</h2>
-            <Link href="/admin/orders" className="flex items-center gap-1 text-[13px] text-[#0B57D0] hover:underline">Бүгд <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link href="/admin/orders" className="flex items-center gap-1 text-[13px] text-[#D9531F] hover:underline">Бүгд <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           {stats.latest.length === 0 ? (
             <p className="px-5 py-10 text-center text-[14px] text-muted-foreground">{loading ? 'Уншиж байна…' : 'Захиалга алга'}</p>
@@ -302,7 +302,7 @@ export default function AdminHome() {
             <div className="flex h-[120px] items-end gap-1" role="img" aria-label="Сүүлийн 14 хоногийн орлого">
               {stats.days.map((d) => (
                 <div key={d.key} className="group relative flex flex-1 flex-col items-center justify-end" title={`${d.label}: ${money(d.value)}`}>
-                  <div className="w-full rounded-t-md bg-[#0B57D0]/85 transition-colors group-hover:bg-[#0B57D0]" style={{ height: `${Math.max(2, (d.value / maxDay) * 100)}%`, opacity: d.value ? 1 : 0.25 }} />
+                  <div className="w-full rounded-t-md bg-[#D9531F]/85 transition-colors group-hover:bg-[#D9531F]" style={{ height: `${Math.max(2, (d.value / maxDay) * 100)}%`, opacity: d.value ? 1 : 0.25 }} />
                 </div>
               ))}
             </div>
@@ -319,7 +319,7 @@ export default function AdminHome() {
               { href: '/admin/customers', label: 'Харилцагч' },
               { href: '/admin/chat', label: 'Чат' },
             ].map((l) => (
-              <Link key={l.href} href={l.href} className="rounded-xl bg-muted/50 px-3 py-2.5 text-center text-[13px] font-medium text-foreground transition-colors hover:bg-[#EEF4FF] hover:text-[#0B57D0]">{l.label}</Link>
+              <Link key={l.href} href={l.href} className="rounded-xl bg-muted/50 px-3 py-2.5 text-center text-[13px] font-medium text-foreground transition-colors hover:bg-[#FFF2EC] hover:text-[#D9531F]">{l.label}</Link>
             ))}
           </Card>
         </div>

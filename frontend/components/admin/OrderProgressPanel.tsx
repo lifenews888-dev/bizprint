@@ -83,7 +83,7 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
       <div className="mt-3 flex flex-wrap gap-1.5">
         {p.steps.map((st) => (
           <span key={st.key} title={st.detail}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${st.state === 'done' ? 'bg-[#0B57D0] text-white' : st.state === 'active' ? 'border border-[#0B57D0] text-[#0B57D0]' : 'border border-[var(--border)] text-[var(--text3)]'}`}>
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${st.state === 'done' ? 'bg-[#D9531F] text-white' : st.state === 'active' ? 'border border-[#D9531F] text-[#D9531F]' : 'border border-[var(--border)] text-[var(--text3)]'}`}>
             {st.label}
           </span>
         ))}
@@ -106,13 +106,13 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
                     <input autoFocus inputMode="numeric" value={edit.value} onChange={(e) => setEdit({ id: v.group_id, value: e.target.value.replace(/\D/g, '') })}
                       className="w-28 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-right" aria-label="Үйлдвэрийн үнэ" />
                     <span>₮</span>
-                    <button onClick={saveCost} disabled={busy || !edit.value} className="rounded-full bg-[#0B57D0] px-3 py-1 font-semibold text-white disabled:opacity-60">Хадгалах</button>
+                    <button onClick={saveCost} disabled={busy || !edit.value} className="rounded-full bg-[#D9531F] px-3 py-1 font-semibold text-white disabled:opacity-60">Хадгалах</button>
                     <button onClick={() => setEdit(null)} className="px-2 py-1">Болих</button>
                   </>
                 ) : (
                   <>
                     <span>Үйлдвэрийн үнэ: <b className="text-[var(--text)]">{money(v.cost)}</b> / {money(v.subtotal)}{v.cost_source === 'manual' ? ' · үнийн санал' : v.cost_source ? ' · дүрмээр' : ' · шимтгэлээр'}</span>
-                    <button onClick={() => setEdit({ id: v.group_id, value: String(v.cost) })} className="ml-auto font-semibold text-[#0B57D0]">Засах</button>
+                    <button onClick={() => setEdit({ id: v.group_id, value: String(v.cost) })} className="ml-auto font-semibold text-[#D9531F]">Засах</button>
                   </>
                 )}
               </div>
@@ -126,7 +126,7 @@ export default function OrderProgressPanel({ orderId }: { orderId: string }) {
           {s.unrouted > 0 && (
             <div className="flex items-center gap-2 pt-1">
               <span className="text-amber-800">{s.unrouted} мөр үйлдвэрт хуваарилагдаагүй</span>
-              <button onClick={route} disabled={busy} className="ml-auto rounded-full bg-[#0B57D0] px-3 py-1.5 font-semibold text-white disabled:opacity-60">{busy ? '…' : 'Үйлдвэрт хуваарилах'}</button>
+              <button onClick={route} disabled={busy} className="ml-auto rounded-full bg-[#D9531F] px-3 py-1.5 font-semibold text-white disabled:opacity-60">{busy ? '…' : 'Үйлдвэрт хуваарилах'}</button>
             </div>
           )}
           {msg && <div className="text-[var(--text2)]">{msg}</div>}

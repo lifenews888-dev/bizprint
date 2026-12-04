@@ -20,7 +20,7 @@ const BUSINESS_ROLES = ['vendor', 'factory', 'sales']
 const DESIGNER_ROLES = ['designer', 'creator']
 const DRIVER_ROLES = ['courier']
 
-const inp = "w-full bg-white border border-[#D1D5DB] rounded-[12px] px-4 py-3 text-base text-gray-900 outline-none focus:border-[#0B57D0] transition-colors"
+const inp = "w-full bg-white border border-[#D1D5DB] rounded-[12px] px-4 py-3 text-base text-gray-900 outline-none focus:border-[#D9531F] transition-colors"
 
 interface RegisterRequest {
   [key: string]: string | undefined
@@ -205,7 +205,7 @@ export default function RegisterPage() {
           <div className="mb-6">
             <h2 className="text-[26px] font-bold text-gray-900 mb-1 tracking-[-0.5px]">Бүртгүүлэх</h2>
             <p className="text-sm text-gray-500">
-              Бүртгэлтэй юу? <Link href="/login" className="text-[#0B57D0] no-underline font-medium">Нэвтрэх</Link>
+              Бүртгэлтэй юу? <Link href="/login" className="text-[#D9531F] no-underline font-medium">Нэвтрэх</Link>
             </p>
           </div>
 
@@ -213,7 +213,7 @@ export default function RegisterPage() {
           {step <= totalSteps && (
             <div className="flex gap-2 mb-6">
               {Array.from({ length: totalSteps + 1 }, (_, i) => (
-                <div key={i} className="h-1 flex-1 rounded-full transition-colors" style={{ background: i <= step ? '#0B57D0' : '#E5E7EB' }}/>
+                <div key={i} className="h-1 flex-1 rounded-full transition-colors" style={{ background: i <= step ? '#D9531F' : '#E5E7EB' }}/>
               ))}
             </div>
           )}
@@ -251,7 +251,7 @@ export default function RegisterPage() {
                   )
                 })}
               </div>
-              <button onClick={nextStep} className="w-full mt-5 py-3.5 bg-[#0B57D0] text-white rounded-full text-[15px] font-semibold cursor-pointer hover:bg-[#0842A0] transition-colors flex items-center justify-center gap-2">
+              <button onClick={nextStep} className="w-full mt-5 py-3.5 bg-[#D9531F] text-white rounded-full text-[15px] font-semibold cursor-pointer hover:bg-[#B8431A] transition-colors flex items-center justify-center gap-2">
                 Үргэлжлүүлэх <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -289,7 +289,7 @@ export default function RegisterPage() {
                 <button onClick={() => setStep(0)} className="px-5 py-3 rounded-[10px] text-sm font-medium cursor-pointer transition-colors" style={{ background: '#F5F5F5', border: '1px solid #E5E7EB', color: '#888' }}>
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <button onClick={nextStep} disabled={loading} className="flex-1 py-3 bg-[#0B57D0] text-white rounded-full text-[15px] font-semibold cursor-pointer hover:bg-[#0842A0] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                <button onClick={nextStep} disabled={loading} className="flex-1 py-3 bg-[#D9531F] text-white rounded-full text-[15px] font-semibold cursor-pointer hover:bg-[#B8431A] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : needsRoleFields ? <>Үргэлжлүүлэх <ChevronRight className="w-4 h-4" /></> : 'Бүртгүүлэх'}
                 </button>
               </div>
@@ -301,7 +301,7 @@ export default function RegisterPage() {
             <>
               {BUSINESS_ROLES.includes(role) && (
                 <>
-                  <p className="text-xs text-[#0B57D0] font-semibold mb-3 flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /> Байгууллагын мэдээлэл</p>
+                  <p className="text-xs text-[#D9531F] font-semibold mb-3 flex items-center gap-1.5"><Building2 className="w-3.5 h-3.5" /> Байгууллагын мэдээлэл</p>
                   <div className="mb-3"><label className="block text-xs text-gray-500 mb-2 font-medium">Компанийн нэр *</label><input value={form.company_name} onChange={e => set('company_name', e.target.value)} placeholder="ХХК нэр" className={inp} autoFocus /></div>
                   <div className="mb-3"><label className="block text-xs text-gray-500 mb-2 font-medium">Регистрийн дугаар *</label><input value={form.register_number} onChange={e => set('register_number', e.target.value)} placeholder="1234567" className={inp} /></div>
                   <div className="mb-3"><label className="block text-xs text-gray-500 mb-2 font-medium">ТТД (Татварын дугаар)</label><input value={form.tax_id} onChange={e => set('tax_id', e.target.value)} className={inp} /></div>
@@ -335,7 +335,7 @@ export default function RegisterPage() {
                 <button onClick={() => setStep(1)} className="px-5 py-3 rounded-[10px] text-sm font-medium cursor-pointer" style={{ background: '#F5F5F5', border: '1px solid #E5E7EB', color: '#888' }}>
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <button onClick={nextStep} disabled={loading} className="flex-1 py-3 bg-[#0B57D0] text-white rounded-full text-[15px] font-semibold cursor-pointer hover:bg-[#0842A0] disabled:opacity-50 flex items-center justify-center gap-2">
+                <button onClick={nextStep} disabled={loading} className="flex-1 py-3 bg-[#D9531F] text-white rounded-full text-[15px] font-semibold cursor-pointer hover:bg-[#B8431A] disabled:opacity-50 flex items-center justify-center gap-2">
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Бүртгүүлэх'}
                 </button>
               </div>
@@ -345,17 +345,17 @@ export default function RegisterPage() {
           {/* ═══ SUCCESS ═══ */}
           {step > totalSteps && (
             <div className="text-center py-6">
-              <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: role === 'customer' ? 'rgba(16,185,129,0.15)' : 'rgba(11,87,208,0.15)' }}>
+              <div className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style={{ background: role === 'customer' ? 'rgba(16,185,129,0.15)' : 'rgba(217,83,31,0.15)' }}>
                 {role === 'customer'
                   ? <CheckCircle className="w-8 h-8 text-emerald-500" strokeWidth={1.5} />
-                  : <ShieldCheck className="w-8 h-8 text-[#0B57D0]" strokeWidth={1.5} />}
+                  : <ShieldCheck className="w-8 h-8 text-[#D9531F]" strokeWidth={1.5} />}
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-2">Бүртгэл амжилттай!</h3>
               {role === 'customer' ? (
                 <p className="text-sm text-gray-500">Dashboard руу шилжиж байна...</p>
               ) : (
                 <div>
-                  <p className="text-sm text-[#0B57D0] font-medium mb-2">Баталгаажуулалт хүлээгдэж байна</p>
+                  <p className="text-sm text-[#D9531F] font-medium mb-2">Баталгаажуулалт хүлээгдэж байна</p>
                   <p className="text-xs text-gray-500 leading-relaxed">
                     Таны бүртгэлийг админ шалгаж баталгаажуулсны дараа бүрэн хандалт нээгдэнэ.
                     Имэйл хаягаар мэдэгдэл илгээнэ.

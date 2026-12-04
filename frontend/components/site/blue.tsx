@@ -11,15 +11,15 @@ import { ArrowRight } from 'lucide-react'
 import { brand, footerLinks, contact } from './content'
 import { SocialLive } from './SocialLive'
 
-export const BLUE = '#0B57D0'
-export const BLUE_DARK = '#0842A0'
+export const BLUE = '#D9531F'
+export const BLUE_DARK = '#B8431A'
 export const INK = '#111827'
 
 /** Цэнхэр үндсэн товч */
 export function BlueButton({ href, children, size = 'md', className = '' }: { href: string; children: ReactNode; size?: 'sm' | 'md'; className?: string }) {
   const pad = size === 'sm' ? 'px-4 py-2 text-[15px]' : 'px-6 py-3 text-[17px]'
   return (
-    <Link href={href} className={`inline-flex items-center justify-center gap-2 rounded-full font-medium text-white shadow-[0_6px_18px_rgba(11,87,208,0.28)] transition-colors duration-300 hover:bg-[#0842A0] ${pad} ${className}`} style={{ background: BLUE }}>
+    <Link href={href} className={`inline-flex items-center justify-center gap-2 rounded-full font-medium text-white shadow-[0_6px_18px_rgba(217,83,31,0.28)] transition-colors duration-300 hover:bg-[#B8431A] ${pad} ${className}`} style={{ background: BLUE }}>
       {children}
     </Link>
   )

@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 
 const ENTITY_LABELS: Record<string, string> = {
   digital_card: 'Дижитал карт', invitation: 'Урилга', product_qr: 'Бүтээгдэхүүн QR', quote: 'Үнийн санал',

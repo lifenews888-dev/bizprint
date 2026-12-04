@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react'
 import './site.css'
 
 export const EASE = 'ease-[cubic-bezier(0.25,0.1,0.25,1)]'
-export const ORANGE = '#FF6B00' // BizPrint брэнд өнгө
+export const ORANGE = '#D9531F' // BizPrint брэнд өнгө
 export const HeroShader = dynamic(() => import('./HeroShader'), { ssr: false })
 
 /* ---------- жижиг туслах компонентууд ---------- */
@@ -77,7 +77,7 @@ export function ImageSlot({ src, alt, className = '' }: { src: string; alt: stri
   const [failed, setFailed] = useState(false)
   if (failed)
     return (
-      <div className={`relative flex items-start overflow-hidden bg-gradient-to-br from-[#FF6B00] via-[#ff8a3d] to-[#7c3aed] p-4 ${className}`}>
+      <div className={`relative flex items-start overflow-hidden bg-gradient-to-br from-[#D9531F] via-[#ff8a3d] to-[#7c3aed] p-4 ${className}`}>
         <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-gray-900">{alt}</span>
       </div>
     )

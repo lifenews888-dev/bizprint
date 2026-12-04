@@ -165,7 +165,7 @@ export default async function PostDetailPage({ params }: Params) {
         <nav aria-label="Замнал" className="mb-6">
           <Link
             href="/posts"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text2)] no-underline transition-colors hover:text-[#FF6B00]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--text2)] no-underline transition-colors hover:text-[#D9531F]"
           >
             <ArrowLeft size={15} />Бүх нийтлэл
           </Link>
@@ -175,7 +175,7 @@ export default async function PostDetailPage({ params }: Params) {
           {post.category && (
             <Link
               href={`/posts?category=${encodeURIComponent(post.category)}`}
-              className="text-[11px] font-bold uppercase tracking-wider text-[#FF6B00] no-underline hover:underline"
+              className="text-[11px] font-bold uppercase tracking-wider text-[#D9531F] no-underline hover:underline"
             >
               {post.category}
             </Link>
@@ -212,7 +212,7 @@ export default async function PostDetailPage({ params }: Params) {
         )}
 
         {post.excerpt && (
-          <p className="mt-6 border-l-2 border-[#FF6B00] pl-4 text-[15px] font-medium leading-relaxed text-[var(--text2)]">
+          <p className="mt-6 border-l-2 border-[#D9531F] pl-4 text-[15px] font-medium leading-relaxed text-[var(--text2)]">
             {post.excerpt}
           </p>
         )}
@@ -230,7 +230,7 @@ export default async function PostDetailPage({ params }: Params) {
               <Link
                 key={tag}
                 href={`/posts?tag=${encodeURIComponent(tag)}`}
-                className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text2)] no-underline transition-colors hover:border-[#FF6B00] hover:text-[#FF6B00]"
+                className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text2)] no-underline transition-colors hover:border-[#D9531F] hover:text-[#D9531F]"
               >
                 #{tag}
               </Link>

@@ -97,7 +97,7 @@ export default function AdminB2BPage() {
           <span className="min-w-[9rem] text-center text-sm font-semibold">{monthLabel(month)}</span>
           <button aria-label="Дараагийн сар" disabled={month >= nowMonth()} onClick={() => setMonth((k) => shiftMonth(k, 1))} className="rounded-full px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-30">›</button>
         </div>
-        <button onClick={() => openEdit(null)} className={`${btn} bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Байгууллага нэмэх</button>
+        <button onClick={() => openEdit(null)} className={`${btn} bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Байгууллага нэмэх</button>
       </div>
 
       {err && <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{err}</div>}
@@ -113,7 +113,7 @@ export default function AdminB2BPage() {
 
       <div className="flex gap-2 text-sm">
         {([['all', 'Бүгд'], ['pending', 'Өргөдөл'], ['unpaid', 'Төлөгдөөгүйтэй']] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3.5 py-1.5 font-medium ${filter === k ? 'bg-[#0B57D0] text-white' : 'border border-border bg-card text-muted-foreground hover:bg-muted'}`}>{l}</button>
+          <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3.5 py-1.5 font-medium ${filter === k ? 'bg-[#D9531F] text-white' : 'border border-border bg-card text-muted-foreground hover:bg-muted'}`}>{l}</button>
         ))}
       </div>
 
@@ -142,7 +142,7 @@ export default function AdminB2BPage() {
                   <td className="w-56 px-4 py-3">
                     {c.credit_limit > 0 ? (
                       <>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${pct > 85 ? 'bg-red-500' : 'bg-[#0B57D0]'}`} style={{ width: `${pct}%` }} /></div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={`h-full rounded-full ${pct > 85 ? 'bg-red-500' : 'bg-[#D9531F]'}`} style={{ width: `${pct}%` }} /></div>
                         <div className="mt-1 text-xs text-muted-foreground">{money(c.outstanding)} / {money(c.credit_limit)}</div>
                       </>
                     ) : <span className="text-xs text-muted-foreground">Хязгаар тохируулаагүй</span>}
@@ -154,7 +154,7 @@ export default function AdminB2BPage() {
                   <td className={`px-4 py-3 text-right font-semibold ${c.overdue ? 'text-red-600' : 'text-muted-foreground'}`}>{c.overdue ? money(c.overdue) : '—'}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
                     <button onClick={() => openStatement(c.id)} className={`${btn} border border-border px-3 py-1.5 text-xs hover:bg-muted`}>Нэхэмжлэх</button>
-                    <button onClick={() => openEdit(c)} className={`${btn} ml-1 px-3 py-1.5 text-xs text-[#0B57D0] hover:bg-[#EEF4FF]`}>{c.status === 'pending' ? 'Идэвхжүүлэх' : 'Нөхцөл'}</button>
+                    <button onClick={() => openEdit(c)} className={`${btn} ml-1 px-3 py-1.5 text-xs text-[#D9531F] hover:bg-[#FFF2EC]`}>{c.status === 'pending' ? 'Идэвхжүүлэх' : 'Нөхцөл'}</button>
                   </td>
                 </tr>
               )
@@ -199,7 +199,7 @@ export default function AdminB2BPage() {
               <button disabled={busy} onClick={() => {
                 if (!window.confirm(`${stmt.company.name}: ${money(stmt.totals.unpaid)} төлбөр орсныг бүртгэх үү? Захиалга бүрийн и-баримт, комисс одоо үүснэ.`)) return
                 run(() => apiFetch(`/b2b/admin/companies/${stmt.company.id}/settle`, { method: 'POST', body: { month: stmt.month, ref } }), 'Төлбөр бүртгэгдлээ').then((ok) => { if (ok) openStatement(stmt.company.id) })
-              }} className={`${btn} w-full bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Төлбөр авсан — {money(stmt.totals.unpaid)}</button>
+              }} className={`${btn} w-full bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Төлбөр авсан — {money(stmt.totals.unpaid)}</button>
             </div>
           )}
           <button onClick={() => window.print()} className={`${btn} mt-3 w-full border border-border hover:bg-muted`}>Хэвлэх</button>
@@ -233,7 +233,7 @@ export default function AdminB2BPage() {
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Дансаар захиалахад «Идэвхтэй», урьдчилж төлөхөөс өөр нөхцөл, 0-ээс их хязгаар хэрэгтэй.</p>
           {msg && <div role="status" className={`mt-4 rounded-xl px-4 py-3 text-sm ${msg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{msg.text}</div>}
-          <button disabled={busy} onClick={saveEdit} className={`${btn} mt-4 w-full bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Хадгалах</button>
+          <button disabled={busy} onClick={saveEdit} className={`${btn} mt-4 w-full bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Хадгалах</button>
 
           {!edit.isNew && (
             <div className="mt-6">
@@ -254,7 +254,7 @@ export default function AdminB2BPage() {
                 </select>
                 <button disabled={busy || !contact.trim()} onClick={() => run(() => apiFetch(`/b2b/admin/companies/${edit.id}/members`, { method: 'POST', body: { contact, role: contactRole } }), 'Нэмэгдлээ')
                   .then(async (ok) => { if (ok) { setContact(''); setMembers(await apiFetch<Member[]>(`/b2b/admin/companies/${edit.id}/members`).catch(() => [])) } })}
-                  className={`${btn} shrink-0 bg-[#0B57D0] text-white`}>Нэмэх</button>
+                  className={`${btn} shrink-0 bg-[#D9531F] text-white`}>Нэмэх</button>
               </div>
             </div>
           )}

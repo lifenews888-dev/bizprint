@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api'
 import { QRCodeSVG } from 'qrcode.react'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#0B57D0'
+const ORANGE = '#D9531F'
 
 interface LoyaltyProgram {
   id: string
@@ -31,7 +31,7 @@ export default function VendorLoyalty() {
   const [form, setForm] = useState({
     name: '', description: '', required_stamps: '10',
     reward_type: 'free', reward_description: '', discount_percent: '0',
-    accent_color: '#0B57D0',
+    accent_color: '#D9531F',
   })
 
   const loadData = useCallback(async () => {
@@ -69,7 +69,7 @@ export default function VendorLoyalty() {
       },
     })
     setShowCreate(false)
-    setForm({ name: '', description: '', required_stamps: '10', reward_type: 'free', reward_description: '', discount_percent: '0', accent_color: '#0B57D0' })
+    setForm({ name: '', description: '', required_stamps: '10', reward_type: 'free', reward_description: '', discount_percent: '0', accent_color: '#D9531F' })
     void loadData()
   }
 

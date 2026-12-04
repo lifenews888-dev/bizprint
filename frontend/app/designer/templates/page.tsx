@@ -193,7 +193,7 @@ export default function DesignerTemplatesPage() {
           </div>
           <button
             onClick={() => { setShowForm(!showForm); if (!showForm) resetForm() }}
-            style={{ padding: '10px 20px', background: showForm ? 'var(--surface2)' : '#0B57D0', color: showForm ? 'var(--text2)' : '#fff', border: showForm ? '1px solid var(--border)' : 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}
+            style={{ padding: '10px 20px', background: showForm ? 'var(--surface2)' : '#D9531F', color: showForm ? 'var(--text2)' : '#fff', border: showForm ? '1px solid var(--border)' : 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}
           >
             {showForm ? '✕ Болих' : '+ Шинэ загвар'}
           </button>
@@ -278,7 +278,7 @@ export default function DesignerTemplatesPage() {
               />
               <div
                 onClick={() => templateFileRef.current?.click()}
-                onDragOver={e => { e.preventDefault(); e.currentTarget.style.borderColor = '#0B57D0' }}
+                onDragOver={e => { e.preventDefault(); e.currentTarget.style.borderColor = '#D9531F' }}
                 onDragLeave={e => { e.currentTarget.style.borderColor = 'var(--border)' }}
                 onDrop={e => {
                   e.preventDefault()
@@ -293,7 +293,7 @@ export default function DesignerTemplatesPage() {
                 }}
               >
                 {uploadingTemplate ? (
-                  <div style={{ color: '#0B57D0', fontSize: 13 }}>⏳ Байршуулж байна...</div>
+                  <div style={{ color: '#D9531F', fontSize: 13 }}>⏳ Байршуулж байна...</div>
                 ) : templateFileUrl ? (
                   <>
                     <span style={{ fontSize: 24 }}>📦</span>
@@ -310,7 +310,7 @@ export default function DesignerTemplatesPage() {
                     <span style={{ fontSize: 24 }}>📤</span>
                     <div>
                       <div style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>
-                        Файл чирж тавих эсвэл <span style={{ color: '#0B57D0', fontWeight: 700 }}>энд дарна уу</span>
+                        Файл чирж тавих эсвэл <span style={{ color: '#D9531F', fontWeight: 700 }}>энд дарна уу</span>
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 3 }}>
                         PDF, AI, PSD, EPS, ZIP, FIG, SKETCH, XD — max 50MB
@@ -361,14 +361,14 @@ export default function DesignerTemplatesPage() {
                 {previewImages.map((url, idx) => (
                   <div key={idx} style={{ position: 'relative', paddingBottom: '100%', borderRadius: 10, overflow: 'hidden', background: 'var(--surface2)', border: '1px solid var(--border)' }}>
                     {uploadingImg === idx ? (
-                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0B57D0', fontSize: 12 }}>
+                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D9531F', fontSize: 12 }}>
                         ⏳
                       </div>
                     ) : (
                       <>
                         <img src={url} alt={`preview-${idx}`} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                         {idx === 0 && (
-                          <div style={{ position: 'absolute', top: 4, left: 4, background: '#0B57D0', color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4 }}>
+                          <div style={{ position: 'absolute', top: 4, left: 4, background: '#D9531F', color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4 }}>
                             MAIN
                           </div>
                         )}
@@ -404,7 +404,7 @@ export default function DesignerTemplatesPage() {
                       border: '2px dashed var(--border)', cursor: 'pointer',
                       background: 'var(--surface2)', transition: 'border-color 0.2s',
                     }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = '#0B57D0'}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = '#D9531F'}
                     onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
                   >
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
@@ -433,7 +433,7 @@ export default function DesignerTemplatesPage() {
             </div>
 
             {/* Info notice */}
-            <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 16, padding: '10px 14px', background: 'rgba(11,87,208,0.06)', border: '1px solid rgba(11,87,208,0.15)', borderRadius: 8 }}>
+            <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 16, padding: '10px 14px', background: 'rgba(217,83,31,0.06)', border: '1px solid rgba(217,83,31,0.15)', borderRadius: 8 }}>
               ℹ️ Загварын үнийг BizPrint админ баталгаажуулна. Борлуулалтын тохирсон хувь таны хэтэвчинд байршина.
             </div>
 
@@ -441,7 +441,7 @@ export default function DesignerTemplatesPage() {
               <button
                 onClick={createTemplate}
                 disabled={saving || !form.title.trim()}
-                style={{ padding: '10px 24px', background: saving || !form.title.trim() ? 'var(--border)' : '#0B57D0', color: '#fff', border: 'none', borderRadius: 8, cursor: saving ? 'wait' : 'pointer', fontSize: 13, fontWeight: 700 }}
+                style={{ padding: '10px 24px', background: saving || !form.title.trim() ? 'var(--border)' : '#D9531F', color: '#fff', border: 'none', borderRadius: 8, cursor: saving ? 'wait' : 'pointer', fontSize: 13, fontWeight: 700 }}
               >
                 {saving ? 'Хадгалж байна...' : '🚀 Байршуулах'}
               </button>
@@ -505,7 +505,7 @@ export default function DesignerTemplatesPage() {
                       </div>
                     )}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-                      <span style={{ fontSize: 16, fontWeight: 700, color: '#0B57D0' }}>{(t.price || 0).toLocaleString()}₮</span>
+                      <span style={{ fontSize: 16, fontWeight: 700, color: '#D9531F' }}>{(t.price || 0).toLocaleString()}₮</span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 11, color: 'var(--text3)' }}>📥 {t.downloads || 0}</span>
                         {t.file_url && <span style={{ fontSize: 11, color: '#10B981' }}>📦 Файл</span>}

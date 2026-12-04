@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 const STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {

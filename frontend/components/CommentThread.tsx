@@ -30,7 +30,7 @@ const errorMessage = (error: unknown, fallback: string) =>
 const ROLE_CONFIG = {
   customer: { label: 'Захиалагч', color: '#3B82F6', bg: '#EFF6FF' },
   creator: { label: 'Creator', color: '#8B5CF6', bg: '#F5F3FF' },
-  admin: { label: 'Админ', color: '#FF6B00', bg: '#FFF7ED' },
+  admin: { label: 'Админ', color: '#D9531F', bg: '#FFF7ED' },
 }
 
 export default function CommentThread({
@@ -215,7 +215,7 @@ export default function CommentThread({
           placeholder="Мессеж бичих..."
           style={{ flex: 1, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 13, outline: 'none', background: 'var(--surface)', color: 'var(--text)' }} />
         <button onClick={() => send()} disabled={sending || (!message.trim() && files.length === 0)}
-          style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#FF6B00', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: sending ? 0.6 : 1, flexShrink: 0 }}>
+          style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#D9531F', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', opacity: sending ? 0.6 : 1, flexShrink: 0 }}>
           {uploading ? '📤' : sending ? '...' : 'Илгээх'}
         </button>
       </div>

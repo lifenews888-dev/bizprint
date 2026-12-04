@@ -36,7 +36,7 @@ export default function GalleryPreview() {
             <p className="text-sm text-[var(--text3)] mt-1">Хамгийн сүүлийн ажлуудаас</p>
           </div>
           <Link href="/gallery"
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#FF6B00] hover:underline">
+            className="flex items-center gap-1.5 text-sm font-semibold text-[#D9531F] hover:underline">
             Бүгдийг харах <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

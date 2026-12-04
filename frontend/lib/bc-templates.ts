@@ -117,13 +117,13 @@ export const BC_TEMPLATES: BcTemplate[] = [
   // ─── 4. Dark Orange ───
   {
     id: 'dark-orange', name: 'Хар улбар шар', category: 'dark',
-    accent: '#FF6B00', bg: '#111111', bgBack: '#111111', textColor: '#F1F5F9', textLight: '#94A3B8',
-    frontShapes: `<circle cx="${W-60}" cy="60" r="80" fill="#FF6B00" opacity="0.15"/>
-      <circle cx="${W-40}" cy="80" r="50" fill="#FF6B00" opacity="0.1"/>
-      <rect x="0" y="${H-3}" width="${W}" height="3" fill="#FF6B00"/>`,
+    accent: '#D9531F', bg: '#111111', bgBack: '#111111', textColor: '#F1F5F9', textLight: '#94A3B8',
+    frontShapes: `<circle cx="${W-60}" cy="60" r="80" fill="#D9531F" opacity="0.15"/>
+      <circle cx="${W-40}" cy="80" r="50" fill="#D9531F" opacity="0.1"/>
+      <rect x="0" y="${H-3}" width="${W}" height="3" fill="#D9531F"/>`,
     backShapes: `<rect width="${W}" height="${H}" fill="#111"/>
-      <circle cx="${W/2}" cy="${H/2}" r="90" fill="#FF6B00" opacity="0.08"/>
-      <circle cx="${W/2}" cy="${H/2}" r="60" fill="#FF6B00" opacity="0.06"/>`,
+      <circle cx="${W/2}" cy="${H/2}" r="90" fill="#D9531F" opacity="0.08"/>
+      <circle cx="${W/2}" cy="${H/2}" r="60" fill="#D9531F" opacity="0.06"/>`,
     frontLayout: {
       name: { x: 25, y: 100, size: 20, bold: true, color: 'accent' },
       title: { x: 25, y: 124, size: 11 },
@@ -353,10 +353,10 @@ export const BC_TEMPLATES: BcTemplate[] = [
   },
   {
     id: 'bizprint-brand', name: 'BizPrint брэнд', category: 'bold',
-    accent: '#FF6B00', bg: '#FFFFFF', bgBack: '#FF6B00', textColor: '#111827', textLight: '#6B7280',
-    frontShapes: `<rect x="0" y="0" width="${W}" height="5" fill="#FF6B00"/>
-      <rect x="0" y="${H-5}" width="${W}" height="5" fill="#FF6B00"/>`,
-    backShapes: `<rect width="${W}" height="${H}" fill="#FF6B00"/>
+    accent: '#D9531F', bg: '#FFFFFF', bgBack: '#D9531F', textColor: '#111827', textLight: '#6B7280',
+    frontShapes: `<rect x="0" y="0" width="${W}" height="5" fill="#D9531F"/>
+      <rect x="0" y="${H-5}" width="${W}" height="5" fill="#D9531F"/>`,
+    backShapes: `<rect width="${W}" height="${H}" fill="#D9531F"/>
       <circle cx="${W/2}" cy="${H/2}" r="80" fill="white" opacity="0.08"/>`,
     frontLayout: { name: { x: 25, y: 50, size: 20, bold: true, color: 'accent' }, title: { x: 25, y: 74, size: 11 }, phone: { x: 50, y: 120, size: 11 }, email: { x: 50, y: 142, size: 11 }, address: { x: 50, y: 164, size: 10 }, website: { x: 50, y: 186, size: 10 }, logo: { x: 320, y: 35, w: 55, h: 55 }, company: { x: 320, y: 105, size: 13, bold: true } },
     backLayout: { logo: { x: W/2-35, y: 55, w: 70, h: 60 }, company: { x: W/2, y: 140, size: 18, bold: true, color: 'text' }, slogan: { x: W/2, y: 165, size: 12 } },

@@ -49,7 +49,7 @@ export default function MessageInput() {
         {/* Attach button */}
         <button
           onClick={() => fileRef.current?.click()}
-          className="flex-shrink-0 w-9 h-9 ml-1 mb-0.5 rounded-lg flex items-center justify-center text-[var(--text3)] hover:text-[#FF6B00] hover:bg-[rgba(255,107,0,0.08)] transition-colors text-base"
+          className="flex-shrink-0 w-9 h-9 ml-1 mb-0.5 rounded-lg flex items-center justify-center text-[var(--text3)] hover:text-[#D9531F] hover:bg-[rgba(217,83,31,0.08)] transition-colors text-base"
           title="Файл хавсаргах"
         >
           📎
@@ -69,8 +69,8 @@ export default function MessageInput() {
 
         {/* Upload indicator */}
         {uploading && (
-          <div className="flex-shrink-0 flex items-center gap-1 text-[10px] text-[#FF6B00] mr-1 mb-2">
-            <div className="w-3 h-3 rounded-full border-2 border-[#FF6B00] border-t-transparent animate-spin" />
+          <div className="flex-shrink-0 flex items-center gap-1 text-[10px] text-[#D9531F] mr-1 mb-2">
+            <div className="w-3 h-3 rounded-full border-2 border-[#D9531F] border-t-transparent animate-spin" />
           </div>
         )}
 
@@ -80,7 +80,7 @@ export default function MessageInput() {
           disabled={!text.trim()}
           className={`flex-shrink-0 w-8 h-8 mr-1 mb-0.5 rounded-lg flex items-center justify-center transition-all ${
             text.trim()
-              ? 'bg-[#FF6B00] text-white shadow-sm shadow-orange-500/20 hover:bg-[#E55D00]'
+              ? 'bg-[#D9531F] text-white shadow-sm shadow-orange-500/20 hover:bg-[#B8431A]'
               : 'bg-[var(--border)] text-[var(--text3)] cursor-default'
           }`}
         >

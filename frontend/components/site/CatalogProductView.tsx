@@ -152,7 +152,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               <div className="mt-3 flex gap-2">
                 {type.img.map((src, i) => (
                   <button key={src} type="button" onClick={() => setImg(i)} aria-label={`Зураг ${i + 1}`}
-                    className={`relative h-16 w-16 overflow-hidden rounded-md border-2 ${i === img ? 'border-[#0B57D0]' : 'border-transparent'}`}>
+                    className={`relative h-16 w-16 overflow-hidden rounded-md border-2 ${i === img ? 'border-[#D9531F]' : 'border-transparent'}`}>
                     <Image src={src} alt="" fill sizes="64px" className="object-cover" />
                   </button>
                 ))}
@@ -174,7 +174,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
             </ul>
 
             {type.slug === 'bizcard' && (
-              <Link href="/business-cards" className="mt-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-[#0B57D0]/5" style={{ borderColor: BLUE }}>
+              <Link href="/business-cards" className="mt-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left transition-colors hover:bg-[#D9531F]/5" style={{ borderColor: BLUE }}>
                 <span>
                   <span className="block text-[16px] font-medium text-gray-900">Файлгүй юу? 389 бэлэн загвараас сонгоорой</span>
                   <span className="block text-[14px] text-gray-600">Мэдээлэл, логогоо өгөхөд эх бэлтгэлийг бид хийнэ</span>

@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api'
 import UpgradeModal from '@/components/UpgradeModal'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 
 const TYPE_LABELS: Record<string, string> = {
   wedding: 'Хурим', birthday: 'Төрсөн өдөр', corporate: 'Байгууллага',

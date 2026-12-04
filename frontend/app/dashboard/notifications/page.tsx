@@ -22,7 +22,7 @@ const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const TYPE_CONFIG: Record<string, { icon: string; color: string; bg: string; label: string }> = {
   order:   { icon: '\uD83D\uDCE6', color: '#3B82F6', bg: '#EFF6FF', label: 'Захиалга' },
   payment: { icon: '\uD83D\uDCB3', color: '#10B981', bg: '#ECFDF5', label: 'Төлбөр' },
-  chat:    { icon: '\uD83D\uDCAC', color: '#FF6B00', bg: '#FFF7ED', label: 'Чат' },
+  chat:    { icon: '\uD83D\uDCAC', color: '#D9531F', bg: '#FFF7ED', label: 'Чат' },
   wallet:  { icon: '\uD83D\uDCB0', color: '#8B5CF6', bg: '#F5F3FF', label: 'Хэтэвч' },
   system:  { icon: '\uD83D\uDD14', color: '#6B7280', bg: '#F9FAFB', label: 'Систем' },
 }
@@ -122,7 +122,7 @@ export default function NotificationsPage() {
           return (
             <button key={f.key} onClick={() => setFilter(f.key)} style={{
               padding: '8px 16px', borderRadius: 999, border: 'none', cursor: 'pointer',
-              background: filter === f.key ? '#FF6B00' : 'var(--surface2, #F3F4F6)',
+              background: filter === f.key ? '#D9531F' : 'var(--surface2, #F3F4F6)',
               color: filter === f.key ? '#fff' : 'var(--text2, #666)',
               fontWeight: filter === f.key ? 700 : 500, fontSize: 13, fontFamily: F,
             }}>
@@ -154,7 +154,7 @@ export default function NotificationsPage() {
                 if (href !== '#') window.location.href = href
               }} style={{
                 display: 'flex', gap: 14, padding: '14px 18px',
-                background: n.is_read ? 'var(--surface, #fff)' : 'rgba(255,107,0,0.04)',
+                background: n.is_read ? 'var(--surface, #fff)' : 'rgba(217,83,31,0.04)',
                 border: '1px solid var(--border, #E5E7EB)',
                 borderRadius: 12, cursor: 'pointer',
                 transition: 'all 0.15s',
@@ -181,7 +181,7 @@ export default function NotificationsPage() {
                       {cfg.label}
                     </span>
                     {!n.is_read && (
-                      <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF6B00' }} />
+                      <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#D9531F' }} />
                     )}
                   </div>
                   {n.message && (

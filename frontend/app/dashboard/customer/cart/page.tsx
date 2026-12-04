@@ -6,7 +6,7 @@ import { useRoleGuard } from '@/lib/use-role-guard'
 import { getCartPricingAudit, getCartPricingAuditSummaryMessage } from '@/lib/cart-pricing-audit'
 import { ShoppingCart, Trash2, ShoppingBag, ArrowRight, Package } from 'lucide-react'
 
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 const FONT = "'Segoe UI',system-ui,sans-serif"
 
 interface CartItem {

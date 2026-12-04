@@ -202,7 +202,7 @@ export default function SiteNav() {
                 <span className="mt-0.5 line-clamp-2 block text-[13px] text-gray-500">{added.detail}</span>
               </span>
             </div>
-            <Link href="/cart" onClick={() => setAdded(null)} className="mt-3 flex h-10 items-center justify-center rounded-full text-[16px] font-medium text-white hover:bg-[#0842A0]" style={{ background: BLUE }}>
+            <Link href="/cart" onClick={() => setAdded(null)} className="mt-3 flex h-10 items-center justify-center rounded-full text-[16px] font-medium text-white hover:bg-[#B8431A]" style={{ background: BLUE }}>
               Сагс харах
             </Link>
           </div>

@@ -67,13 +67,13 @@ export default function LoginPage() {
               <img src="/brand/bizprint-mark-256.png" alt="" width={36} height={36} style={{ borderRadius: 10 }} />
               BizPrint
             </Link>
-            <div style={{ marginTop: 8 }}><Link href="/" style={{ fontSize: 14, color: '#0B57D0', textDecoration: 'none' }}>← Нүүр хуудас руу буцах</Link></div>
+            <div style={{ marginTop: 8 }}><Link href="/" style={{ fontSize: 14, color: '#D9531F', textDecoration: 'none' }}>← Нүүр хуудас руу буцах</Link></div>
           </div>
 
           <div style={{ marginBottom: '32px' }}>
             <h2 style={{ fontSize: '26px', fontWeight: 700, color: '#111827', margin: '0 0 6px', letterSpacing: '-0.5px' }}>Тавтай морил</h2>
             <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
-              Бүртгэлгүй юу? <a href={searchParams.get('next') ? `/register?next=${encodeURIComponent(searchParams.get('next') || '')}` : '/register'} style={{ color: '#0B57D0', textDecoration: 'none', fontWeight: 500 }}>Бүртгүүлэх</a>
+              Бүртгэлгүй юу? <a href={searchParams.get('next') ? `/register?next=${encodeURIComponent(searchParams.get('next') || '')}` : '/register'} style={{ color: '#D9531F', textDecoration: 'none', fontWeight: 500 }}>Бүртгүүлэх</a>
             </p>
           </div>
 
@@ -87,7 +87,7 @@ export default function LoginPage() {
             <label style={{ display: 'block', fontSize: '14px', color: '#374151', marginBottom: '8px', fontWeight: 500 }}>Имэйл эсвэл утас</label>
             <input type="text" value={email} onChange={e => setEmail(e.target.value)}
               placeholder="email@example.com эсвэл 99001122" style={inp}
-              onFocus={e => (e.target.style.borderColor = '#0B57D0')}
+              onFocus={e => (e.target.style.borderColor = '#D9531F')}
               onBlur={e => (e.target.style.borderColor = '#E5E7EB')}
               onKeyDown={e => e.key === 'Enter' && login()} />
           </div>
@@ -95,12 +95,12 @@ export default function LoginPage() {
           <div style={{ marginBottom: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <label style={{ fontSize: '14px', color: '#374151', fontWeight: 500 }}>Нууц үг</label>
-              <a href="/forgot-password" style={{ fontSize: '12px', color: '#0B57D0', textDecoration: 'none', fontWeight: 500 }}>Нууц үг мартсан?</a>
+              <a href="/forgot-password" style={{ fontSize: '12px', color: '#D9531F', textDecoration: 'none', fontWeight: 500 }}>Нууц үг мартсан?</a>
             </div>
             <div style={{ position: 'relative' }}>
               <input type={showPass ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
                 placeholder="Нууц үгээ оруулна уу" style={{ ...inp, paddingRight: '56px' }}
-                onFocus={e => (e.target.style.borderColor = '#0B57D0')}
+                onFocus={e => (e.target.style.borderColor = '#D9531F')}
                 onBlur={e => (e.target.style.borderColor = '#E5E7EB')}
                 onKeyDown={e => e.key === 'Enter' && login()} />
               <button onClick={() => setShowPass(!showPass)}
@@ -111,13 +111,13 @@ export default function LoginPage() {
           </div>
 
           <button onClick={login} disabled={loading}
-            style={{ width: '100%', padding: '14px', background: loading ? '#8FB4EC' : '#0B57D0', color: loading ? '#aaa' : '#fff', border: 'none', borderRadius: '9999px', fontSize: '15px', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', transition: 'background 0.2s', marginBottom: '20px' }}>
+            style={{ width: '100%', padding: '14px', background: loading ? '#8FB4EC' : '#D9531F', color: loading ? '#aaa' : '#fff', border: 'none', borderRadius: '9999px', fontSize: '15px', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', transition: 'background 0.2s', marginBottom: '20px' }}>
             {loading ? 'Нэвтэрж байна...' : 'Нэвтрэх'}
           </button>
 
           <div style={{ textAlign: 'center', paddingTop: '20px', borderTop: '1px solid #E5E7EB' }}>
             <p style={{ fontSize: '13px', color: '#6B7280', margin: '0 0 10px' }}>Партнер болох уу?</p>
-            <a href="/partner" style={{ fontSize: '13px', color: '#0B57D0', textDecoration: 'none', fontWeight: 500, background: '#EEF4FF', border: '1px solid #BFD3F7', borderRadius: '9999px', padding: '8px 18px', display: 'inline-block' }}>
+            <a href="/partner" style={{ fontSize: '13px', color: '#D9531F', textDecoration: 'none', fontWeight: 500, background: '#FFF2EC', border: '1px solid #BFD3F7', borderRadius: '9999px', padding: '8px 18px', display: 'inline-block' }}>
               Партнер болох
             </a>
           </div>

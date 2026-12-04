@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { apiFetch } from '@/lib/api'
 
 const F = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#0B57D0'
+const O = '#D9531F'
 
 const TYPE_LABELS: Record<string, { label: string; icon: string; color: string }> = {
   digital_card: { label: 'Дижитал карт', icon: '💳', color: '#2563EB' },

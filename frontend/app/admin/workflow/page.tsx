@@ -64,7 +64,7 @@ const DESIGN_STATUS_MAP: Record<string, { label: string; color: string; bg: stri
   in_progress:        { label: 'Хийгдэж байна', color: '#F59E0B', bg: '#FFFBEB' },
   under_review:       { label: 'Хэрэглэгч шалгаж байна', color: '#3B82F6', bg: '#EFF6FF' },
   revision_requested: { label: 'Засвар хүсэгдсэн', color: '#EF4444', bg: '#FEF2F2' },
-  updated_version:    { label: 'Шинэчлэгдсэн', color: '#2563EB', bg: '#EEF4FF' },
+  updated_version:    { label: 'Шинэчлэгдсэн', color: '#2563EB', bg: '#FFF2EC' },
   zoom_scheduled:     { label: 'Zoom уулзалт', color: '#06B6D4', bg: '#ECFEFF' },
   approved:           { label: 'Батлагдсан ✓', color: '#10B981', bg: '#ECFDF5' },
   in_production:      { label: 'Үйлдвэрлэлд', color: '#059669', bg: '#D1FAE5' },
@@ -313,7 +313,7 @@ export default function AdminWorkflowPage() {
       <AdminPageHeader title="Production Workflow" description="Захиалга → Дизайн → Prepress → Хэвлэл → QC → Хүргэлт → Дууссан">
         <button onClick={() => setIsLive(!isLive)} style={{ padding: '5px 12px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 11, cursor: 'pointer', background: isLive ? '#dcfce7' : 'var(--surface2)', color: isLive ? '#16a34a' : 'var(--text3)' }}>{isLive ? '● Live' : '○ Live'}</button>
         {(['pipeline', 'table', 'delivery'] as const).map(v => (
-          <button key={v} onClick={() => { setView(v); setFilter('') }} style={{ padding: '6px 14px', borderRadius: 8, border: view === v ? 'none' : '1px solid var(--border)', fontSize: 12, fontWeight: 500, cursor: 'pointer', background: view === v ? '#0B57D0' : 'var(--surface)', color: view === v ? '#fff' : 'var(--text2)' }}>
+          <button key={v} onClick={() => { setView(v); setFilter('') }} style={{ padding: '6px 14px', borderRadius: 8, border: view === v ? 'none' : '1px solid var(--border)', fontSize: 12, fontWeight: 500, cursor: 'pointer', background: view === v ? '#D9531F' : 'var(--surface)', color: view === v ? '#fff' : 'var(--text2)' }}>
             {v === 'pipeline' ? 'Pipeline' : v === 'table' ? 'Хүснэгт' : `Хүргэлт (${deliveries.length})`}
           </button>
         ))}
@@ -321,7 +321,7 @@ export default function AdminWorkflowPage() {
 
       {/* KPI */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap', flexShrink: 0 }}>
-        {[{ label: 'Идэвхтэй', value: activeOrders.length, color: '#0B57D0' }, { label: 'Хэвлэлд', value: stageCounts.printing, color: '#EC4899' }, { label: 'Хүргэлтэнд', value: stageCounts.delivering, color: '#6366F1' }, { label: 'Дууссан', value: stageCounts.completed, color: '#059669' }, { label: 'Машин', value: machines.length, color: '#3B82F6' }, { label: 'Нийт', value: orders.length, color: '#888' }].map(k => (
+        {[{ label: 'Идэвхтэй', value: activeOrders.length, color: '#D9531F' }, { label: 'Хэвлэлд', value: stageCounts.printing, color: '#EC4899' }, { label: 'Хүргэлтэнд', value: stageCounts.delivering, color: '#6366F1' }, { label: 'Дууссан', value: stageCounts.completed, color: '#059669' }, { label: 'Машин', value: machines.length, color: '#3B82F6' }, { label: 'Нийт', value: orders.length, color: '#888' }].map(k => (
           <div key={k.label} style={{ background: 'var(--surface)', borderLeft: `3px solid ${k.color}`, borderRadius: '0 6px 6px 0', padding: '6px 12px', border: '1px solid var(--border)', borderLeftWidth: 3, borderLeftColor: k.color }}>
             <span style={{ fontSize: 18, fontWeight: 700, color: k.color, marginRight: 6 }}>{k.value}</span>
             <span style={{ fontSize: 11, color: 'var(--text3)' }}>{k.label}</span>
@@ -352,7 +352,7 @@ export default function AdminWorkflowPage() {
                         <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.product_name || 'Захиалга'}</div>
                         <div style={{ color: 'var(--text3)', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.customer_name || '—'} · {o.quantity}ш</div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ color: '#0B57D0', fontWeight: 600 }}>₮{Number(o.total_price || 0).toLocaleString()}</span>
+                          <span style={{ color: '#D9531F', fontWeight: 600 }}>₮{Number(o.total_price || 0).toLocaleString()}</span>
                           <div style={{ display: 'flex', gap: 4 }}>{o.file_url && <span style={{ fontSize: 9, color: '#3B82F6' }}>🔎</span>}</div>
                         </div>
                         {/* Design approval badge — only for designing stage */}
@@ -388,7 +388,7 @@ export default function AdminWorkflowPage() {
       {view === 'table' && (
         <div style={{ flex: 1, overflow: 'auto' }}>
           <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
-            <button onClick={() => setFilter('')} style={{ padding: '4px 12px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: !filter ? '#0B57D0' : 'var(--surface2)', color: !filter ? '#fff' : 'var(--text2)' }}>Бүгд ({orders.length})</button>
+            <button onClick={() => setFilter('')} style={{ padding: '4px 12px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: !filter ? '#D9531F' : 'var(--surface2)', color: !filter ? '#fff' : 'var(--text2)' }}>Бүгд ({orders.length})</button>
             {STAGES.map(s => <button key={s.key} onClick={() => setFilter(s.key)} style={{ padding: '4px 12px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: filter === s.key ? s.color + '20' : 'var(--surface2)', color: filter === s.key ? s.color : 'var(--text2)' }}>{s.icon} {s.label} ({stageCounts[s.key]})</button>)}
           </div>
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
@@ -405,7 +405,7 @@ export default function AdminWorkflowPage() {
                       <td style={{ padding: '6px 10px', fontWeight: 500 }}>{o.customer_name || '—'}</td>
                       <td style={{ padding: '6px 10px' }}>{o.product_name || '—'}</td>
                       <td style={{ padding: '6px 10px', color: 'var(--text2)' }}>{o.quantity}</td>
-                      <td style={{ padding: '6px 10px', color: '#0B57D0', fontWeight: 600 }}>₮{Number(o.total_price || 0).toLocaleString()}</td>
+                      <td style={{ padding: '6px 10px', color: '#D9531F', fontWeight: 600 }}>₮{Number(o.total_price || 0).toLocaleString()}</td>
                       <td style={{ padding: '6px 10px' }}><span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 99, background: s.color + '15', color: s.color, fontWeight: 600 }}>{s.label}</span></td>
                       <td style={{ padding: '6px 10px' }}>
                         <div style={{ display: 'flex', gap: 4 }}>
@@ -484,7 +484,7 @@ export default function AdminWorkflowPage() {
               })()}
               <div style={{ display: 'flex', gap: 4, marginTop: 10 }}>
                 {[{ key: 'info', label: '📋 Мэдээлэл' }, { key: 'files', label: `📁 Файлууд (${orderFiles.length})` }, { key: 'trail', label: `📝 Trail (${auditTrail.length})` }].map(t => (
-                  <button key={t.key} className="tab-btn" onClick={() => setModalTab(t.key as any)} style={{ background: modalTab === t.key ? '#0B57D0' : 'var(--surface2)', color: modalTab === t.key ? '#fff' : 'var(--text2)' }}>{t.label}</button>
+                  <button key={t.key} className="tab-btn" onClick={() => setModalTab(t.key as any)} style={{ background: modalTab === t.key ? '#D9531F' : 'var(--surface2)', color: modalTab === t.key ? '#fff' : 'var(--text2)' }}>{t.label}</button>
                 ))}
               </div>
             </div>
@@ -516,7 +516,7 @@ export default function AdminWorkflowPage() {
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)' }}>📁 Файлууд</span>
                   <div>
                     <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.ai,.psd,.eps,.tiff" style={{ display: 'none' }} onChange={e => { if (e.target.files?.[0]) uploadFile(e.target.files[0], detail.id) }} />
-                    <button onClick={() => fileInputRef.current?.click()} disabled={uploading} style={{ padding: '5px 14px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: '#0B57D0', color: '#fff', fontWeight: 600, opacity: uploading ? 0.5 : 1 }}>{uploading ? '⏳ Хуулж байна...' : '📤 Файл нэмэх'}</button>
+                    <button onClick={() => fileInputRef.current?.click()} disabled={uploading} style={{ padding: '5px 14px', borderRadius: 6, border: 'none', fontSize: 11, cursor: 'pointer', background: '#D9531F', color: '#fff', fontWeight: 600, opacity: uploading ? 0.5 : 1 }}>{uploading ? '⏳ Хуулж байна...' : '📤 Файл нэмэх'}</button>
                   </div>
                 </div>
                 {orderFiles.length === 0 ? (
@@ -617,7 +617,7 @@ export default function AdminWorkflowPage() {
                 <input ref={commentFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.ai,.psd,.eps,.tiff" style={{ display: 'none' }} onChange={e => { if (e.target.files?.[0]) setCommentFile(e.target.files[0]) }} />
                 <button onClick={() => commentFileRef.current?.click()} style={{ background: 'var(--surface2)', border: '1px solid var(--border)', color: 'var(--text3)', borderRadius: 8, width: 36, height: 36, cursor: 'pointer', fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} title="Файл хавсаргах">📎</button>
                 <input type="text" value={noteText} onChange={e => setNoteText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleAddNote() }} placeholder="Тэмдэглэл бичих..." style={{ flex: 1, background: 'var(--surface2)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 8, padding: '8px 12px', fontSize: 12, outline: 'none' }} />
-                <button onClick={handleAddNote} disabled={uploading} style={{ background: (noteText.trim() || commentFile) ? '#0B57D0' : 'var(--surface2)', border: 'none', color: (noteText.trim() || commentFile) ? '#fff' : 'var(--text3)', borderRadius: 8, padding: '0 16px', fontSize: 12, fontWeight: 600, cursor: (noteText.trim() || commentFile) ? 'pointer' : 'default', transition: 'all 0.15s' }}>{uploading ? '⏳' : 'Илгээх'}</button>
+                <button onClick={handleAddNote} disabled={uploading} style={{ background: (noteText.trim() || commentFile) ? '#D9531F' : 'var(--surface2)', border: 'none', color: (noteText.trim() || commentFile) ? '#fff' : 'var(--text3)', borderRadius: 8, padding: '0 16px', fontSize: 12, fontWeight: 600, cursor: (noteText.trim() || commentFile) ? 'pointer' : 'default', transition: 'all 0.15s' }}>{uploading ? '⏳' : 'Илгээх'}</button>
               </div>
             </div>
           </div>

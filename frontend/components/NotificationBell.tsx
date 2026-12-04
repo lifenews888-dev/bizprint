@@ -27,7 +27,7 @@ const TYPE_ICONS: Record<string, string> = {
 }
 
 const TYPE_COLORS: Record<string, string> = {
-  chat: '#FF6B00',
+  chat: '#D9531F',
   order: '#3B82F6',
   payment: '#10B981',
   wallet: '#8B5CF6',
@@ -196,7 +196,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {permission !== 'granted' && (
                   <button onClick={requestPermission} style={{
-                    fontSize: 11, color: '#FF6B00', background: 'none',
+                    fontSize: 11, color: '#D9531F', background: 'none',
                     border: 'none', cursor: 'pointer', fontWeight: 600,
                   }}>
                     Push идэвхжүүлэх
@@ -218,7 +218,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
               {FILTERS.map(f => (
                 <button key={f.key} onClick={() => setFilter(f.key)} style={{
                   padding: '4px 10px', borderRadius: 99, border: 'none', cursor: 'pointer',
-                  background: filter === f.key ? '#FF6B00' : 'var(--surface2, #F3F4F6)',
+                  background: filter === f.key ? '#D9531F' : 'var(--surface2, #F3F4F6)',
                   color: filter === f.key ? '#fff' : 'var(--text2, #666)',
                   fontSize: 11, fontWeight: filter === f.key ? 700 : 500,
                 }}>
@@ -247,7 +247,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                 padding: '12px 18px',
                 borderBottom: '1px solid var(--border, #F3F4F6)',
                 cursor: 'pointer',
-                background: n.is_read ? 'transparent' : 'rgba(255,107,0,0.04)',
+                background: n.is_read ? 'transparent' : 'rgba(217,83,31,0.04)',
                 display: 'flex',
                 gap: 12,
                 alignItems: 'flex-start',
@@ -274,7 +274,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                   </div>
                 </div>
                 {!n.is_read && (
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF6B00', flexShrink: 0, marginTop: 6 }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#D9531F', flexShrink: 0, marginTop: 6 }} />
                 )}
               </div>
             ))}
@@ -289,7 +289,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
               {permission === 'granted' ? 'Push мэдэгдэл идэвхтэй' : ''}
             </span>
             <Link href="/dashboard/notifications" style={{
-              fontSize: 11, fontWeight: 600, color: '#FF6B00', textDecoration: 'none',
+              fontSize: 11, fontWeight: 600, color: '#D9531F', textDecoration: 'none',
             }}>
               Бүгдийг харах →
             </Link>

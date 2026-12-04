@@ -70,7 +70,7 @@ export default function StampPage() {
     setSubmitting(false)
   }
 
-  const accent = program?.accent_color || '#FF6B00'
+  const accent = program?.accent_color || '#D9531F'
 
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#FAFAFA', fontFamily: F }}>

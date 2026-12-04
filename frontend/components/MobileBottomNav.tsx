@@ -8,7 +8,7 @@ const TABS = [
     label: 'Нүүр',
     href: '/',
     icon: (active: boolean) => (
-      <svg width="22" height="22" fill={active ? '#FF6B00' : 'none'} stroke={active ? '#FF6B00' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
+      <svg width="22" height="22" fill={active ? '#D9531F' : 'none'} stroke={active ? '#D9531F' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
         <path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V9.5z"/>
         <path d="M9 21V12h6v9" fill="none" stroke={active ? '#fff' : '#999'} strokeWidth="1.8"/>
       </svg>
@@ -18,7 +18,7 @@ const TABS = [
     label: 'Дэлгүүр',
     href: '/shop',
     icon: (active: boolean) => (
-      <svg width="22" height="22" fill="none" stroke={active ? '#FF6B00' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
+      <svg width="22" height="22" fill="none" stroke={active ? '#D9531F' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
         <circle cx="11" cy="11" r="8"/>
         <path d="M21 21l-4.35-4.35"/>
       </svg>
@@ -28,7 +28,7 @@ const TABS = [
     label: 'Хадгалсан',
     href: '/dashboard/customer/wishlist',
     icon: (active: boolean) => (
-      <svg width="22" height="22" fill={active ? '#FF6B00' : 'none'} stroke={active ? '#FF6B00' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
+      <svg width="22" height="22" fill={active ? '#D9531F' : 'none'} stroke={active ? '#D9531F' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
         <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
       </svg>
     ),
@@ -38,7 +38,7 @@ const TABS = [
     label: 'Захиалга',
     href: '/dashboard/customer/orders',
     icon: (active: boolean) => (
-      <svg width="22" height="22" fill="none" stroke={active ? '#FF6B00' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
+      <svg width="22" height="22" fill="none" stroke={active ? '#D9531F' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="18" rx="3"/>
         <path d="M7 8h10M7 12h10M7 16h6"/>
       </svg>
@@ -48,7 +48,7 @@ const TABS = [
     label: 'Профайл',
     href: '/dashboard/customer',
     icon: (active: boolean) => (
-      <svg width="22" height="22" fill={active ? '#FF6B00' : 'none'} stroke={active ? '#FF6B00' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
+      <svg width="22" height="22" fill={active ? '#D9531F' : 'none'} stroke={active ? '#D9531F' : '#999'} strokeWidth="1.8" viewBox="0 0 24 24">
         <circle cx="12" cy="8" r="4" fill="none"/>
         <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
       </svg>
@@ -88,17 +88,17 @@ export default function MobileBottomNav() {
               }}>
                 <div style={{
                   width: 50, height: 50, borderRadius: '50%',
-                  background: active ? '#FF6B00' : 'linear-gradient(135deg, #FF6B00, #e8a87c)',
+                  background: active ? '#D9531F' : 'linear-gradient(135deg, #D9531F, #e8a87c)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   marginTop: -22,
-                  boxShadow: '0 6px 20px rgba(255,107,0,0.35)',
+                  boxShadow: '0 6px 20px rgba(217,83,31,0.35)',
                   transition: 'transform 0.2s',
                 }}>
                   <svg width="22" height="22" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24">
                     <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
                   </svg>
                 </div>
-                <span style={{ fontSize: 10, fontWeight: 600, color: '#FF6B00', marginTop: 4 }}>{tab.label}</span>
+                <span style={{ fontSize: 10, fontWeight: 600, color: '#D9531F', marginTop: 4 }}>{tab.label}</span>
               </a>
             )
           }
@@ -112,13 +112,13 @@ export default function MobileBottomNav() {
               {active && (
                 <div style={{
                   position: 'absolute', top: 0, width: 24, height: 3,
-                  borderRadius: '0 0 3px 3px', background: '#FF6B00',
+                  borderRadius: '0 0 3px 3px', background: '#D9531F',
                 }} />
               )}
               {tab.icon(active)}
               <span style={{
                 fontSize: 10, fontWeight: active ? 700 : 500,
-                color: active ? '#FF6B00' : '#999',
+                color: active ? '#D9531F' : '#999',
                 transition: 'color 0.15s',
               }}>
                 {tab.label}

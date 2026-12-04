@@ -23,7 +23,7 @@ const SKILL_OPTIONS = [
 ]
 
 const CAP_OPTIONS = [
-  { key: 'social', label: 'Сошиал контент', icon: '📱', color: '#FF6B00' },
+  { key: 'social', label: 'Сошиал контент', icon: '📱', color: '#D9531F' },
   { key: 'prepress', label: 'Хэвлэл дизайн', icon: '🖨️', color: '#8B5CF6' },
   { key: 'live', label: 'Live борлуулалт', icon: '📡', color: '#EC4899' },
   { key: 'ai', label: 'AI контент', icon: '🤖', color: '#06B6D4' },
@@ -213,7 +213,7 @@ export default function CreatorProfileModal({
             onChange={e => { if (e.target.files?.[0]) uploadAvatar(e.target.files[0]) }} />
           <div onClick={() => avatarRef.current?.click()} style={{
             width: 72, height: 72, borderRadius: '50%', cursor: 'pointer', position: 'relative',
-            background: avatarUrl ? `url(${avatarUrl}) center/cover` : (tab === 'creator' ? 'linear-gradient(135deg,#8B5CF6,#EC4899)' : 'linear-gradient(135deg,#FF6B00,#FF8C40)'),
+            background: avatarUrl ? `url(${avatarUrl}) center/cover` : (tab === 'creator' ? 'linear-gradient(135deg,#8B5CF6,#EC4899)' : 'linear-gradient(135deg,#D9531F,#FF8C40)'),
             color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700,
           }}>
             {!avatarUrl && (form.full_name || 'U').charAt(0).toUpperCase()}
@@ -304,8 +304,8 @@ export default function CreatorProfileModal({
                   const active = creatorForm.skills.includes(s.key)
                   return (
                     <button key={s.key} onClick={() => toggleSkill(s.key)} style={{
-                      padding: '4px 10px', borderRadius: 6, border: `1px solid ${active ? '#FF6B00' : '#E5E7EB'}`,
-                      background: active ? '#FF6B00' : '#fff', color: active ? '#fff' : '#888',
+                      padding: '4px 10px', borderRadius: 6, border: `1px solid ${active ? '#D9531F' : '#E5E7EB'}`,
+                      background: active ? '#D9531F' : '#fff', color: active ? '#fff' : '#888',
                       fontSize: 10, fontWeight: 500, cursor: 'pointer', fontFamily: F,
                     }}>{s.icon} {s.label}</button>
                   )
@@ -320,7 +320,7 @@ export default function CreatorProfileModal({
                 starter: { label: 'Starter', color: '#6B7280', multiplier: '1.0x', bg: '#F3F4F6' },
                 pro:     { label: 'Pro',     color: '#3B82F6', multiplier: '1.3x', bg: '#EFF6FF' },
                 expert:  { label: 'Expert',  color: '#8B5CF6', multiplier: '1.6x', bg: '#F5F3FF' },
-                elite:   { label: 'Elite',   color: '#FF6B00', multiplier: '2.0x', bg: '#FFF7ED' },
+                elite:   { label: 'Elite',   color: '#D9531F', multiplier: '2.0x', bg: '#FFF7ED' },
               }
               const info = LEVEL_INFO[level] || LEVEL_INFO.starter
               const bd = scoreData?.breakdown || { rating: 0, performance: 0, activity: 0 }
@@ -380,7 +380,7 @@ export default function CreatorProfileModal({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, fontFamily: F }}>
             <div style={{ background: '#F9FAFB', borderRadius: 12, padding: 16 }}>
               <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>Комисс</div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: '#FF6B00' }}>20%</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: '#D9531F' }}>20%</div>
               <div style={{ fontSize: 11, color: '#888', marginTop: 2 }}>Платформ суутгал · Таны орлогын 80% танд очно</div>
             </div>
             <div style={{ background: '#F9FAFB', borderRadius: 12, padding: 16 }}>
@@ -392,14 +392,14 @@ export default function CreatorProfileModal({
               <div style={{ fontSize: 11, color: '#10B981', marginBottom: 4 }}>Жишээ тооцоо</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#888' }}>Захиалгын дүн</span><span style={{ fontWeight: 600 }}>₮100,000</span></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#FF6B00' }}>Комисс (20%)</span><span style={{ color: '#FF6B00' }}>- ₮20,000</span></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#D9531F' }}>Комисс (20%)</span><span style={{ color: '#D9531F' }}>- ₮20,000</span></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: '#EF4444' }}>Татвар (10%)</span><span style={{ color: '#EF4444' }}>- ₮8,000</span></div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px solid #BBF7D0' }}><span style={{ fontWeight: 700, color: '#10B981' }}>Танд очих</span><span style={{ fontWeight: 700, fontSize: 16, color: '#10B981' }}>₮72,000</span></div>
               </div>
             </div>
             <div style={{ fontSize: 11, color: '#888', lineHeight: 1.6 }}>
               Орлого хэтэвч рүү автоматаар шилжинэ. Хэтэвчээс банкны данс руу шилжүүлж болно.
-              <a href="/creator/earnings" style={{ color: '#FF6B00', marginLeft: 4 }}>Орлого харах →</a>
+              <a href="/creator/earnings" style={{ color: '#D9531F', marginLeft: 4 }}>Орлого харах →</a>
             </div>
           </div>
         )}

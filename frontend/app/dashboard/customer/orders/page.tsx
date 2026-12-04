@@ -34,8 +34,8 @@ function Stepper({ steps }: { steps: Step[] }) {
   return (
     <ol className="mt-4 flex items-start">
       {steps.map((s, i) => {
-        const dot = s.state === 'done' ? 'bg-[#0B57D0] text-white' : s.state === 'active' ? 'border-2 border-[#0B57D0] bg-[var(--surface)] text-[#0B57D0]' : 'border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--text3)]'
-        const line = steps[i + 1] && (steps[i + 1].state === 'done' || steps[i + 1].state === 'active') ? 'bg-[#0B57D0]' : 'bg-[var(--border)]'
+        const dot = s.state === 'done' ? 'bg-[#D9531F] text-white' : s.state === 'active' ? 'border-2 border-[#D9531F] bg-[var(--surface)] text-[#D9531F]' : 'border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--text3)]'
+        const line = steps[i + 1] && (steps[i + 1].state === 'done' || steps[i + 1].state === 'active') ? 'bg-[#D9531F]' : 'bg-[var(--border)]'
         return (
           <li key={s.key} className="relative flex flex-1 flex-col items-center text-center">
             {i < steps.length - 1 && <span className={`absolute left-1/2 top-3 h-0.5 w-full ${line}`} aria-hidden />}
@@ -44,7 +44,7 @@ function Stepper({ steps }: { steps: Step[] }) {
                 <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24" aria-hidden><path d="M5 13l4 4L19 7" /></svg>
               ) : i + 1}
             </span>
-            <span className={`mt-1.5 px-0.5 text-[11px] leading-tight ${s.state === 'active' ? 'font-semibold text-[#0B57D0]' : s.state === 'done' ? 'text-[var(--text)]' : 'text-[var(--text3)]'}`}>{s.label}</span>
+            <span className={`mt-1.5 px-0.5 text-[11px] leading-tight ${s.state === 'active' ? 'font-semibold text-[#D9531F]' : s.state === 'done' ? 'text-[var(--text)]' : 'text-[var(--text3)]'}`}>{s.label}</span>
           </li>
         )
       })}
@@ -96,9 +96,9 @@ export default function MyOrdersPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-4 md:px-6 md:py-6">
       {waitingOnMe.length > 0 && (
-        <div className="rounded-2xl border border-[#0B57D0] bg-[#0B57D0]/5 px-4 py-3 text-sm">
-          <span className="font-semibold text-[#0B57D0]">{waitingOnMe.length} захиалга таныг хүлээж байна</span>
-          <span className="text-[var(--text2)]"> — доорх цэнхэр товчоор үргэлжлүүлнэ үү.</span>
+        <div className="rounded-2xl border border-[#D9531F] bg-[#D9531F]/5 px-4 py-3 text-sm">
+          <span className="font-semibold text-[#D9531F]">{waitingOnMe.length} захиалга таныг хүлээж байна</span>
+          <span className="text-[var(--text2)]"> — доорх товчоор үргэлжлүүлнэ үү.</span>
         </div>
       )}
 
@@ -106,12 +106,12 @@ export default function MyOrdersPage() {
         <div className="inline-flex gap-1 rounded-full bg-[var(--surface2)] p-1">
           {([['active', 'Явцад', active.length], ['done', 'Дууссан', done.length]] as const).map(([k, label, n]) => (
             <button key={k} onClick={() => setTab(k)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-[var(--surface)] text-[#0B57D0] shadow-sm' : 'text-[var(--text3)]'}`}>
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-[var(--surface)] text-[#D9531F] shadow-sm' : 'text-[var(--text3)]'}`}>
               {label}{n ? <span className="ml-1.5 text-xs opacity-70">{n}</span> : null}
             </button>
           ))}
         </div>
-        <Link href="/shop" className="whitespace-nowrap rounded-full bg-[#0B57D0] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0842A0]">+ Захиалах</Link>
+        <Link href="/shop" className="whitespace-nowrap rounded-full bg-[#D9531F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#B8431A]">+ Захиалах</Link>
       </div>
 
       {error && <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
@@ -122,7 +122,7 @@ export default function MyOrdersPage() {
         <div className="rounded-2xl border border-dashed border-[var(--border)] px-6 py-14 text-center">
           <div className="text-base font-semibold">{tab === 'active' ? 'Явагдаж буй захиалга алга' : 'Дууссан захиалга алга'}</div>
           <p className="mt-1 text-sm text-[var(--text3)]">Нэрийн хуудаснаас фасадны туг хүртэл — үнээ бодоод шууд захиална.</p>
-          <Link href="/shop" className="mt-4 inline-block rounded-full bg-[#0B57D0] px-5 py-2.5 text-sm font-semibold text-white">Бүтээгдэхүүн үзэх</Link>
+          <Link href="/shop" className="mt-4 inline-block rounded-full bg-[#D9531F] px-5 py-2.5 text-sm font-semibold text-white">Бүтээгдэхүүн үзэх</Link>
         </div>
       ) : (
         <div className="space-y-3">
@@ -160,7 +160,7 @@ export default function MyOrdersPage() {
                     {!items[o.id] && <div className="h-10 animate-pulse rounded-xl bg-[var(--surface2)]" />}
                     {paid && <EbarimtReceiptBox orderId={o.id} />}
                     {paid && (
-                      <Link href="/dashboard/customer/invoices" className="text-xs font-semibold text-[#0B57D0]">Нэхэмжлэх харах</Link>
+                      <Link href="/dashboard/customer/invoices" className="text-xs font-semibold text-[#D9531F]">Нэхэмжлэх харах</Link>
                     )}
                   </div>
                 )}
@@ -171,7 +171,7 @@ export default function MyOrdersPage() {
                   </button>
                   {o.action && (
                     <Link href={o.action.href}
-                      className={`ml-auto rounded-full px-5 py-2.5 text-sm font-semibold ${o.action.kind === 'track' ? 'border border-[var(--border)] hover:bg-[var(--surface2)]' : 'bg-[#0B57D0] text-white hover:bg-[#0842A0]'}`}>
+                      className={`ml-auto rounded-full px-5 py-2.5 text-sm font-semibold ${o.action.kind === 'track' ? 'border border-[var(--border)] hover:bg-[var(--surface2)]' : 'bg-[#D9531F] text-white hover:bg-[#B8431A]'}`}>
                       {o.action.label}
                     </Link>
                   )}

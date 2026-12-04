@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><Loader2 className="w-8 h-8 animate-spin text-[#FF6B00]" /></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><Loader2 className="w-8 h-8 animate-spin text-[#D9531F]" /></div>}>
       <ResetPasswordInner />
     </Suspense>
   )
@@ -81,13 +81,13 @@ function ResetPasswordInner() {
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="text-2xl font-extrabold text-[#FF6B00]">BizPrint</Link>
+          <Link href="/" className="text-2xl font-extrabold text-[#D9531F]">BizPrint</Link>
         </div>
 
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-8">
           {validating ? (
             <div className="text-center py-8">
-              <Loader2 className="w-8 h-8 animate-spin text-[#FF6B00] mx-auto mb-3" />
+              <Loader2 className="w-8 h-8 animate-spin text-[#D9531F] mx-auto mb-3" />
               <p className="text-sm text-[var(--text3)]">Линк шалгаж байна...</p>
             </div>
           ) : !token || !valid ? (
@@ -99,7 +99,7 @@ function ResetPasswordInner() {
               <p className="text-sm text-[var(--text3)] mb-6">
                 Нууц үг сэргээх линкийн хугацаа дууссан эсвэл аль хэдийн ашиглагдсан байна.
               </p>
-              <Link href="/forgot-password" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF6B00] text-white rounded-lg text-sm font-semibold hover:bg-[#E55D00] transition-colors">
+              <Link href="/forgot-password" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#D9531F] text-white rounded-lg text-sm font-semibold hover:bg-[#B8431A] transition-colors">
                 Дахин хүсэлт илгээх
               </Link>
             </div>
@@ -111,15 +111,15 @@ function ResetPasswordInner() {
               <h2 className="text-lg font-bold text-[var(--text)] mb-2">Нууц үг шинэчлэгдлээ!</h2>
               <p className="text-sm text-[var(--text3)] mb-2">Шинэ нууц үгээрээ нэвтэрнэ үү.</p>
               <p className="text-xs text-[var(--text3)] mb-6">3 секундын дараа нэвтрэх хуудас руу шилжинэ...</p>
-              <Link href="/login" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF6B00] text-white rounded-lg text-sm font-semibold hover:bg-[#E55D00] transition-colors">
+              <Link href="/login" className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#D9531F] text-white rounded-lg text-sm font-semibold hover:bg-[#B8431A] transition-colors">
                 Нэвтрэх
               </Link>
             </div>
           ) : (
             <>
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/10 flex items-center justify-center">
-                  <Lock className="w-5 h-5 text-[#FF6B00]" strokeWidth={1.5} />
+                <div className="w-10 h-10 rounded-xl bg-[#D9531F]/10 flex items-center justify-center">
+                  <Lock className="w-5 h-5 text-[#D9531F]" strokeWidth={1.5} />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-[var(--text)]">Шинэ нууц үг</h2>
@@ -138,7 +138,7 @@ function ResetPasswordInner() {
                 <div className="relative mb-1">
                   <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
                     placeholder="8+ тэмдэгт" autoFocus
-                    className="w-full h-11 px-4 pr-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors" />
+                    className="w-full h-11 px-4 pr-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors" />
                   <button type="button" onClick={() => setShowPw(!showPw)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text3)] hover:text-[var(--text)] cursor-pointer">
                     {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -168,13 +168,13 @@ function ResetPasswordInner() {
                 <label className="block text-xs font-semibold text-[var(--text2)] mb-1.5">Нууц үг давтах</label>
                 <input type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
                   placeholder="Дахин оруулна уу"
-                  className="w-full h-11 px-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] outline-none focus:border-[#FF6B00] transition-colors mb-1" />
+                  className="w-full h-11 px-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm text-[var(--text)] outline-none focus:border-[#D9531F] transition-colors mb-1" />
                 {confirm && password !== confirm && (
                   <p className="text-xs text-red-500 mb-3">Нууц үг таарахгүй байна</p>
                 )}
 
                 <button type="submit" disabled={loading || password.length < 8 || password !== confirm}
-                  className="w-full h-11 rounded-lg bg-[#FF6B00] text-white font-semibold text-sm hover:bg-[#E55D00] transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 mt-4">
+                  className="w-full h-11 rounded-lg bg-[#D9531F] text-white font-semibold text-sm hover:bg-[#B8431A] transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2 mt-4">
                   {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Шинэчилж байна...</> : 'Нууц үг шинэчлэх'}
                 </button>
               </form>

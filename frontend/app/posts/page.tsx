@@ -94,7 +94,7 @@ export default async function PostsPage({
 
       <div className="mx-auto max-w-[1180px] px-4 py-10 sm:py-14">
         <header className="mb-8">
-          <div className="mb-2 flex items-center gap-2 text-[#FF6B00]">
+          <div className="mb-2 flex items-center gap-2 text-[#D9531F]">
             <Newspaper size={18} />
             <span className="text-xs font-bold uppercase tracking-wider">BizPrint Blog</span>
           </div>

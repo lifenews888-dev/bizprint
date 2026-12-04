@@ -56,7 +56,7 @@ export default function DigitalCardDashboard() {
           <button onClick={async () => {
             await apiFetch('/digital-card', { method: 'POST', body: {} })
             window.location.reload()
-          }} style={{ marginTop: 16, padding: '12px 32px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+          }} style={{ marginTop: 16, padding: '12px 32px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
             Дижитал карт үүсгэх
           </button>
         </div>
@@ -101,7 +101,7 @@ export default function DigitalCardDashboard() {
                 try {
                   await paySubscription()
                 } catch (e: any) { alert(e.message) }
-              }} style={{ width: '100%', padding: '14px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+              }} style={{ width: '100%', padding: '14px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
                 QR сэргээх — ₮{(settings?.qr_price_yearly || 29900).toLocaleString('mn-MN')}/жил
               </button>
             )}
@@ -111,7 +111,7 @@ export default function DigitalCardDashboard() {
                 try {
                   await paySubscription()
                 } catch (e: any) { alert(e.message) }
-              }} style={{ width: '100%', padding: '12px', background: '#fff', color: '#FF6B00', border: '2px solid #FF6B00', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              }} style={{ width: '100%', padding: '12px', background: '#fff', color: '#D9531F', border: '2px solid #D9531F', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                 1 жилээр сунгах — ₮{settings.qr_price_yearly.toLocaleString('mn-MN')}
               </button>
             )}
@@ -129,15 +129,15 @@ export default function DigitalCardDashboard() {
           {/* Туршилт — нэрийн хуудас захиалах руу */}
           <div
             onClick={() => window.location.href = '/business-cards'}
-            style={{ flex: 1, padding: 16, background: '#FFF7ED', borderRadius: 12, border: '2px solid #FF6B0030', cursor: 'pointer', transition: 'all .15s' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = '#FF6B00'; (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 12px rgba(255,107,0,0.15)' }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = '#FF6B0030'; (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = 'none' }}
+            style={{ flex: 1, padding: 16, background: '#FFF7ED', borderRadius: 12, border: '2px solid #D9531F30', cursor: 'pointer', transition: 'all .15s' }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = '#D9531F'; (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 12px rgba(217,83,31,0.15)' }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = '#D9531F30'; (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = 'none' }}
           >
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#FF6B00' }}>Туршилт</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#D9531F' }}>Туршилт</div>
             <div style={{ fontSize: 28, fontWeight: 800, color: '#111', marginTop: 4 }}>Үнэгүй</div>
             <div style={{ fontSize: 12, color: '#6B7280', marginTop: 4 }}>{settings?.qr_trial_days || 90} хоног</div>
             <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 8 }}>Нэрийн хуудас захиалахад автоматаар идэвхжинэ</div>
-            <div style={{ marginTop: 12, padding: '8px 0', background: '#FF6B00', color: '#fff', borderRadius: 8, textAlign: 'center', fontSize: 13, fontWeight: 600 }}>
+            <div style={{ marginTop: 12, padding: '8px 0', background: '#D9531F', color: '#fff', borderRadius: 8, textAlign: 'center', fontSize: 13, fontWeight: 600 }}>
               Нэрийн хуудас захиалах →
             </div>
           </div>
@@ -275,7 +275,7 @@ function ProfileEditor({ card, onSave }: { card: any; onSave: () => void }) {
             )
           })}
           {socials.length < 8 && (
-            <button onClick={addSocial} style={{ padding: '6px 0', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: '#FF6B00', fontWeight: 500, textAlign: 'left' }}>
+            <button onClick={addSocial} style={{ padding: '6px 0', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: '#D9531F', fontWeight: 500, textAlign: 'left' }}>
               + Сошиал нэмэх
             </button>
           )}
@@ -284,7 +284,7 @@ function ProfileEditor({ card, onSave }: { card: any; onSave: () => void }) {
 
       {/* Save */}
       <div style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={save} disabled={saving} style={{ padding: '12px 32px', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
+        <button onClick={save} disabled={saving} style={{ padding: '12px 32px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}>
           {saving ? 'Хадгалж байна...' : 'Хадгалах'}
         </button>
         {msg && <span style={{ fontSize: 12, color: msg.includes('Алдаа') ? '#EF4444' : '#10B981' }}>{msg}</span>}

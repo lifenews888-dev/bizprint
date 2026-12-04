@@ -12,7 +12,7 @@ const PKG_LABELS: Record<string, { label: string; color: string }> = {
   starter: { label: 'Starter', color: '#10B981' },
   growth: { label: 'Growth', color: '#3B82F6' },
   pro: { label: 'Pro', color: '#8B5CF6' },
-  custom: { label: 'Custom', color: '#0B57D0' },
+  custom: { label: 'Custom', color: '#D9531F' },
 }
 
 export default function CreatorJobsPage() {
@@ -64,7 +64,7 @@ export default function CreatorJobsPage() {
           {jobs.map(j => {
             const pkg = PKG_LABELS[j.package] || PKG_LABELS.custom
             return (
-              <div key={j.id} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 hover:border-[#0B57D0] transition-colors">
+              <div key={j.id} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 hover:border-[#D9531F] transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -81,10 +81,10 @@ export default function CreatorJobsPage() {
                     </div>
                   </div>
                   <div className="text-right ml-4">
-                    <div className="text-xl font-bold text-[#0B57D0]">₮{Number(j.creator_payout).toLocaleString()}</div>
+                    <div className="text-xl font-bold text-[#D9531F]">₮{Number(j.creator_payout).toLocaleString()}</div>
                     <div className="text-[10px] text-[var(--text3)] mb-3">Таны орлого</div>
                     <button onClick={() => setSelected(j)}
-                      className="px-4 py-2 bg-[#0B57D0] text-white rounded-lg text-sm font-bold hover:bg-[#0842A0] transition-colors">
+                      className="px-4 py-2 bg-[#D9531F] text-white rounded-lg text-sm font-bold hover:bg-[#B8431A] transition-colors">
                       Дэлгэрэнгүй
                     </button>
                   </div>
@@ -136,13 +136,13 @@ export default function CreatorJobsPage() {
                 </div>
               )}
 
-              <div className="bg-[#0B57D0]/5 border border-[#0B57D0]/20 rounded-lg p-4 text-center">
-                <div className="text-2xl font-bold text-[#0B57D0]">₮{Number(selected.creator_payout).toLocaleString()}</div>
+              <div className="bg-[#D9531F]/5 border border-[#D9531F]/20 rounded-lg p-4 text-center">
+                <div className="text-2xl font-bold text-[#D9531F]">₮{Number(selected.creator_payout).toLocaleString()}</div>
                 <div className="text-xs text-[var(--text3)]">Ажил хийж дуусгасны дараа олох орлого</div>
               </div>
 
               <button onClick={() => acceptJob(selected.id)} disabled={!!accepting}
-                className="w-full py-3 bg-[#0B57D0] text-white rounded-xl text-sm font-bold hover:bg-[#0842A0] transition-colors disabled:opacity-50">
+                className="w-full py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors disabled:opacity-50">
                 {accepting === selected.id ? 'Хүлээнэ үү...' : 'Ажлыг хүлээн авах'}
               </button>
             </div>

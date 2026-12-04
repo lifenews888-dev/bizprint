@@ -124,7 +124,7 @@ export default function PublicProductQr() {
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, background: '#FAFAFA' }}>
       <div style={{ textAlign: 'center' }}>
-        <div style={{ width: 32, height: 32, border: '3px solid #FF6B00', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
+        <div style={{ width: 32, height: 32, border: '3px solid #D9531F', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
         <div style={{ color: '#9CA3AF', fontSize: 14 }}>Ачааллаж байна...</div>
       </div>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
@@ -138,7 +138,7 @@ export default function PublicProductQr() {
     </div>
   )
 
-  const accent = product.accent_color || '#FF6B00'
+  const accent = product.accent_color || '#D9531F'
   const price = Number(product.price)
   const allImages = [product.main_image_url, ...(product.gallery_urls || [])].filter((url): url is string => Boolean(url))
   const features = Array.isArray(product.features) ? product.features : []

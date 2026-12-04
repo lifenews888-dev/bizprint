@@ -59,7 +59,7 @@ export default function EbarimtAdminPage() {
       <div className="flex flex-wrap gap-2">
         {['', 'pending', 'failed', 'sent', 'returned'].map((k) => (
           <button key={k || 'all'} onClick={() => setFilter(k)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${filter === k ? 'bg-[#0B57D0] text-white' : 'border border-[var(--border)] text-[var(--text2)]'}`}>
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${filter === k ? 'bg-[#D9531F] text-white' : 'border border-[var(--border)] text-[var(--text2)]'}`}>
             {k ? ST[k].label : 'Бүгд'}{k && d?.counts[k] ? ` ${d.counts[k]}` : ''}
           </button>
         ))}
@@ -85,7 +85,7 @@ export default function EbarimtAdminPage() {
                 <td className="max-w-[260px] px-4 py-3 text-xs">{r.ddtd ? <span className="font-mono">{r.ddtd}</span> : <span className="text-red-700">{r.error || ''}</span>}</td>
                 <td className="px-4 py-3 text-right">
                   {(r.status === 'pending' || r.status === 'failed') && live && (
-                    <button onClick={() => retry(r.id)} disabled={busy === r.id} className="rounded-full bg-[#0B57D0] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">{busy === r.id ? '…' : 'Илгээх'}</button>
+                    <button onClick={() => retry(r.id)} disabled={busy === r.id} className="rounded-full bg-[#D9531F] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60">{busy === r.id ? '…' : 'Илгээх'}</button>
                   )}
                 </td>
               </tr>

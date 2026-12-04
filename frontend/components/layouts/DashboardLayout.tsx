@@ -169,7 +169,7 @@ export default function DashboardLayout({ children, navGroups, creatorNavGroups,
             const count = item.badge ? badges[item.badge] || 0 : 0
             return (
               <button key={item.href} onClick={() => router.push(item.href)} title={compact ? item.label : undefined}
-                className={`relative mb-0.5 flex w-full items-center gap-3 rounded-xl text-sm transition ${compact ? 'justify-center py-2.5' : 'px-3 py-2.5'} ${active ? 'bg-[#0B57D0]/10 font-semibold text-[#0B57D0]' : 'text-[var(--text2)] hover:bg-[var(--surface2)] hover:text-[var(--text)]'}`}>
+                className={`relative mb-0.5 flex w-full items-center gap-3 rounded-xl text-sm transition ${compact ? 'justify-center py-2.5' : 'px-3 py-2.5'} ${active ? 'bg-[#D9531F]/10 font-semibold text-[#D9531F]' : 'text-[var(--text2)] hover:bg-[var(--surface2)] hover:text-[var(--text)]'}`}>
                 <Icon d={item.icon} />
                 {!compact && <span className="flex-1 truncate text-left">{item.label}</span>}
                 {count > 0 && (
@@ -205,7 +205,7 @@ export default function DashboardLayout({ children, navGroups, creatorNavGroups,
     <>
       {!compact && mounted && user && (
         <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0B57D0] text-sm font-semibold text-white">{initial}</div>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D9531F] text-sm font-semibold text-white">{initial}</div>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{user.full_name || user.email}</div>
             <div className="text-xs text-[var(--text3)]">{roleLabel}</div>
@@ -217,7 +217,7 @@ export default function DashboardLayout({ children, navGroups, creatorNavGroups,
           <div className="flex rounded-full bg-[var(--surface2)] p-1">
             {[{ label: 'Захиалагч', on: !creatorMode, to: false }, { label: 'Бүтээгч', on: creatorMode, to: true }].map(m => (
               <button key={m.label} onClick={() => handleModeSwitch(m.to)}
-                className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition ${m.on ? 'bg-[#0B57D0] text-white' : 'text-[var(--text3)]'}`}>{m.label}</button>
+                className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition ${m.on ? 'bg-[#D9531F] text-white' : 'text-[var(--text3)]'}`}>{m.label}</button>
             ))}
           </div>
         </div>
@@ -323,7 +323,7 @@ export default function DashboardLayout({ children, navGroups, creatorNavGroups,
             const active = isActive(item.href)
             return (
               <button key={item.href} onClick={() => router.push(item.href)}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? 'font-semibold text-[#0B57D0]' : 'text-[var(--text3)]'}`}>
+                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? 'font-semibold text-[#D9531F]' : 'text-[var(--text3)]'}`}>
                 <Icon d={item.icon} className="h-5 w-5" />
                 <span className="max-w-full truncate px-1">{item.label}</span>
               </button>

@@ -15,7 +15,7 @@ const CREATOR_TYPES = [
     features: ['Instagram / TikTok постер', 'Story & Reel бүтээх', 'Брэнд контент', 'Zoom хамтран ажиллах'],
     earnings: '₮100K – 500K',
     earningUnit: 'контент',
-    color: '#FF6B00',
+    color: '#D9531F',
     badge: 'Zoom + Approval',
   },
   {
@@ -146,7 +146,7 @@ export default function BecomeCreatorPage() {
       <div className="text-5xl mb-4">🎉</div>
       <h2 className="text-2xl font-bold text-[var(--text)] mb-2">Та Creator боллоо!</h2>
       <p className="text-sm text-[var(--text2)] mb-6">Creator dashboard руугаа орж ажил эхлээрэй</p>
-      <a href="/creator" className="px-6 py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold">Creator Dashboard →</a>
+      <a href="/creator" className="px-6 py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold">Creator Dashboard →</a>
     </div>
   )
 
@@ -282,7 +282,7 @@ export default function BecomeCreatorPage() {
         <div className="mb-5">
           <label className="text-sm font-bold text-[var(--text)] mb-2 block">Танилцуулга *</label>
           <textarea value={bio} onChange={e => setBio(e.target.value)} rows={3} placeholder="Өөрийгөө товч танилцуулна уу..."
-            className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#FF6B00] outline-none" />
+            className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#D9531F] outline-none" />
         </div>
 
         {/* Skills */}
@@ -298,8 +298,8 @@ export default function BecomeCreatorPage() {
               <button key={s.key} onClick={() => toggleSkill(s.key)}
                 className={`p-2.5 rounded-xl text-left text-xs font-medium transition-all ${
                   skills.includes(s.key)
-                    ? 'bg-[#FF6B00] text-white border-2 border-[#FF6B00]'
-                    : 'bg-[var(--bg)] text-[var(--text2)] border-2 border-[var(--border)] hover:border-[#FF6B00]'
+                    ? 'bg-[#D9531F] text-white border-2 border-[#D9531F]'
+                    : 'bg-[var(--bg)] text-[var(--text2)] border-2 border-[var(--border)] hover:border-[#D9531F]'
                 }`}>
                 <span className="text-base block mb-0.5">{s.icon}</span>
                 {s.label}
@@ -313,14 +313,14 @@ export default function BecomeCreatorPage() {
           <label className="text-sm font-bold text-[var(--text)] mb-2 block">Портфолио линк</label>
           <input type="url" value={portfolioUrl} onChange={e => setPortfolioUrl(e.target.value)}
             placeholder="https://behance.net/..."
-            className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#FF6B00] outline-none" />
+            className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#D9531F] outline-none" />
         </div>
 
         {/* Motivation */}
         <div className="mb-6">
           <label className="text-sm font-bold text-[var(--text)] mb-2 block">Яагаад Creator болмоор байна вэ?</label>
           <textarea value={motivation} onChange={e => setMotivation(e.target.value)} rows={2} placeholder="Та яагаад контент бүтээх хүсэлтэй байна..."
-            className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#FF6B00] outline-none" />
+            className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#D9531F] outline-none" />
         </div>
 
         {/* Summary before submit */}
@@ -346,7 +346,7 @@ export default function BecomeCreatorPage() {
         )}
 
         <button onClick={handleSubmit} disabled={submitting}
-          className="w-full py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] transition-colors disabled:opacity-50">
+          className="w-full py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors disabled:opacity-50">
           {submitting ? 'Илгээж байна...' : 'Өргөдөл илгээх'}
         </button>
       </div>

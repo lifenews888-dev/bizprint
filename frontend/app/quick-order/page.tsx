@@ -102,7 +102,7 @@ export default function QuickOrderPage() {
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <Link href="/" style={{ textDecoration: 'none' }}>
-            <span style={{ fontSize: 22, fontWeight: 800 }}><span style={{ color: '#FF6B00' }}>Biz</span><span style={{ color: 'var(--text)' }}>Print</span></span>
+            <span style={{ fontSize: 22, fontWeight: 800 }}><span style={{ color: '#D9531F' }}>Biz</span><span style={{ color: 'var(--text)' }}>Print</span></span>
           </Link>
           <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginTop: 12 }}>Хурдан захиалга</h1>
           <p style={{ fontSize: 13, color: 'var(--text3)', marginTop: 4 }}>3 алхамд захиалга өгнө</p>
@@ -112,7 +112,7 @@ export default function QuickOrderPage() {
             {[1, 2, 3].map(s => (
               <div key={s} style={{
                 width: step === s ? 28 : 8, height: 8, borderRadius: 4, transition: 'all 0.3s',
-                background: step > s ? '#FF6B00' : step === s ? '#FF6B00' : 'var(--border)',
+                background: step > s ? '#D9531F' : step === s ? '#D9531F' : 'var(--border)',
               }} />
             ))}
           </div>
@@ -135,12 +135,12 @@ export default function QuickOrderPage() {
                   }}
                     style={{
                       padding: 16, borderRadius: 12, textAlign: 'left', cursor: 'pointer',
-                      border: `2px solid ${selected === t.id ? '#FF6B00' : 'var(--border)'}`,
-                      background: selected === t.id ? 'rgba(255,107,0,0.06)' : 'var(--bg)',
+                      border: `2px solid ${selected === t.id ? '#D9531F' : 'var(--border)'}`,
+                      background: selected === t.id ? 'rgba(217,83,31,0.06)' : 'var(--bg)',
                     }}>
                     <div style={{ fontSize: 24, marginBottom: 6 }}>{t.icon}</div>
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{t.name}</div>
-                    <div style={{ fontSize: 11, color: '#FF6B00', marginTop: 2 }}>{t.price}</div>
+                    <div style={{ fontSize: 11, color: '#D9531F', marginTop: 2 }}>{t.price}</div>
                   </button>
                 ))}
               </div>
@@ -178,7 +178,7 @@ export default function QuickOrderPage() {
 
               <div style={{ display: 'flex', gap: 10 }}>
                 <button onClick={() => setStep(1)} style={{ flex: 1, padding: '12px 0', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', fontSize: 13, cursor: 'pointer' }}>← Буцах</button>
-                <button onClick={() => { fbPixel.initiateCheckout({ value: 0, productName: PRINT_TYPES.find(t => t.id === selected)?.name }); setStep(3) }} style={{ flex: 1, padding: '12px 0', borderRadius: 12, border: 'none', background: '#FF6B00', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+                <button onClick={() => { fbPixel.initiateCheckout({ value: 0, productName: PRINT_TYPES.find(t => t.id === selected)?.name }); setStep(3) }} style={{ flex: 1, padding: '12px 0', borderRadius: 12, border: 'none', background: '#D9531F', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                   {file ? 'Дараах →' : 'Файлгүй үргэлжлэх →'}
                 </button>
               </div>
@@ -217,7 +217,7 @@ export default function QuickOrderPage() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Холбоо барих</span>
-                  <strong style={{ color: '#FF6B00' }}>30 минутад хариулна</strong>
+                  <strong style={{ color: '#D9531F' }}>30 минутад хариулна</strong>
                 </div>
               </div>
 
@@ -251,7 +251,7 @@ export default function QuickOrderPage() {
 
               <div style={{ display: 'flex', gap: 10 }}>
                 <Link href="/quote" style={{ flex: 1, textAlign: 'center', padding: '12px 0', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', textDecoration: 'none', fontSize: 13 }}>Үнэ тооцоолох</Link>
-                <Link href="/" style={{ flex: 1, textAlign: 'center', padding: '12px 0', borderRadius: 12, border: 'none', background: '#FF6B00', color: '#fff', textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>Нүүр хуудас</Link>
+                <Link href="/" style={{ flex: 1, textAlign: 'center', padding: '12px 0', borderRadius: 12, border: 'none', background: '#D9531F', color: '#fff', textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>Нүүр хуудас</Link>
               </div>
             </div>
           )}

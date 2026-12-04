@@ -13,7 +13,7 @@ export default function FBLandingPage() {
   return (
     <div style={{ minHeight: '100vh', background: 'linear-gradient(to bottom, #0A0A0A, #111)' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '48px 20px', textAlign: 'center' }}>
-        <p style={{ color: '#FF6B00', fontWeight: 600, marginBottom: 12, fontSize: 14 }}>BizPrint — Хэвлэлийн платформ</p>
+        <p style={{ color: '#D9531F', fontWeight: 600, marginBottom: 12, fontSize: 14 }}>BizPrint — Хэвлэлийн платформ</p>
         <h1 style={{ fontSize: 36, fontWeight: 800, color: '#fff', lineHeight: 1.2, marginBottom: 12 }}>
           Нэрийн хуудас,<br />Флаер, Баннер
         </h1>
@@ -29,12 +29,12 @@ export default function FBLandingPage() {
               <div style={{ fontSize: 28, marginBottom: 8 }}>{p.icon}</div>
               <p style={{ fontWeight: 600, color: '#fff', fontSize: 13 }}>{p.product}</p>
               <p style={{ fontSize: 11, color: '#666', marginTop: 2 }}>{p.qty}</p>
-              <p style={{ color: '#FF6B00', fontWeight: 700, marginTop: 8, fontSize: 15 }}>{p.price}</p>
+              <p style={{ color: '#D9531F', fontWeight: 700, marginTop: 8, fontSize: 15 }}>{p.price}</p>
             </div>
           ))}
         </div>
 
-        <Link href="/business-cards" style={{ display: 'inline-block', padding: '16px 48px', background: '#FF6B00', color: '#fff', fontWeight: 700, fontSize: 17, borderRadius: 16, textDecoration: 'none', boxShadow: '0 8px 24px rgba(255,107,0,0.3)' }}>
+        <Link href="/business-cards" style={{ display: 'inline-block', padding: '16px 48px', background: '#D9531F', color: '#fff', fontWeight: 700, fontSize: 17, borderRadius: 16, textDecoration: 'none', boxShadow: '0 8px 24px rgba(217,83,31,0.3)' }}>
           Нэрийн хуудас үнэгүй бүтээх →
         </Link>
         <p style={{ color: '#666', fontSize: 13, marginTop: 12 }}>30 минутад хариу өгнө</p>

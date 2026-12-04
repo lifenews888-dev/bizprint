@@ -96,7 +96,7 @@ export default function SalesCustomersPage() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 20 }}>
-        <Kpi label="Нийт хэрэглэгч" value={customers.length.toString()} color="#0B57D0" icon="👥" />
+        <Kpi label="Нийт хэрэглэгч" value={customers.length.toString()} color="#D9531F" icon="👥" />
         <Kpi label="Идэвхтэй (захиалгатай)" value={activeCustomers.toString()} color="#10B981" icon="✓" />
         <Kpi label="Нийт захиалга" value={totalOrders.toString()} color="#378ADD" icon="📦" />
         <Kpi label="Нийт LTV" value={totalLtv.toLocaleString() + '₮'} color="#8B5CF6" icon="💰" />
@@ -144,7 +144,7 @@ export default function SalesCustomersPage() {
               <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
                 <div style={{
                   width: 44, height: 44, borderRadius: '50%',
-                  background: c.avatar_url ? `url(${c.avatar_url}) center/cover` : 'linear-gradient(135deg,#0B57D0,#FFA25C)',
+                  background: c.avatar_url ? `url(${c.avatar_url}) center/cover` : 'linear-gradient(135deg,#D9531F,#FFA25C)',
                   color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontWeight: 700, fontSize: 16, flexShrink: 0,
                 }}>
@@ -179,7 +179,7 @@ export default function SalesCustomersPage() {
                 </div>
                 <div>
                   <div style={{ fontSize: 10, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>LTV</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#0B57D0' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#D9531F' }}>
                     {Number(c.lifetime_value || 0).toLocaleString()}₮
                   </div>
                 </div>

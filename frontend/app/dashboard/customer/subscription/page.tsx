@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api'
 import UpgradeModal from '@/components/UpgradeModal'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 
 const TIER_ICONS: Record<string, string> = { free: '\u{1F193}', pro: '\u{1F680}', business: '\u{1F3E2}', enterprise: '\u{1F451}' }
 const STATUS_COLORS: Record<string, { color: string; bg: string; label: string }> = {

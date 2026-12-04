@@ -311,7 +311,7 @@ export default function ChatWidget() {
       return (
         <a href={m.fileUrl} target="_blank" rel="noreferrer"
           className={`flex items-center gap-2 px-3 py-2 rounded-lg no-underline ${m.from === 'me' ? 'bg-white/15' : 'bg-[#F3F4F6]'}`}>
-          <div className="w-8 h-8 rounded bg-[rgba(255,107,0,0.12)] flex items-center justify-center text-[9px] font-extrabold text-[#FF6B00] flex-shrink-0">{ext}</div>
+          <div className="w-8 h-8 rounded bg-[rgba(217,83,31,0.12)] flex items-center justify-center text-[9px] font-extrabold text-[#D9531F] flex-shrink-0">{ext}</div>
           <div className="min-w-0">
             <div className={`text-xs font-medium truncate ${m.from === 'me' ? 'text-white' : 'text-[#333]'}`}>{m.fileName || 'Файл'}</div>
             <div className={`text-[10px] ${m.from === 'me' ? 'text-white/60' : 'text-[#999]'}`}>Татах</div>
@@ -334,7 +334,7 @@ export default function ChatWidget() {
 
       {/* Toggle button + badge */}
       <button onClick={toggle}
-        className="chat-widget fixed bottom-6 right-6 w-12 h-12 rounded-full bg-[#FF6B00] hover:bg-[#E55D00] border-none cursor-pointer shadow-lg shadow-orange-500/30 flex items-center justify-center z-[1000] transition-all hover:scale-105">
+        className="chat-widget fixed bottom-6 right-6 w-12 h-12 rounded-full bg-[#D9531F] hover:bg-[#B8431A] border-none cursor-pointer shadow-lg shadow-orange-500/30 flex items-center justify-center z-[1000] transition-all hover:scale-105">
         <span className="text-white text-xl">{open ? '✕' : '💬'}</span>
         {unread > 0 && !open && (
           <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center px-1 animate-bounce">
@@ -349,7 +349,7 @@ export default function ChatWidget() {
           <input ref={fileRef} type="file" accept="image/*,.pdf,.ai,.psd,.eps,.zip,.doc,.docx" onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }} className="hidden" />
 
           {/* Header */}
-          <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-gradient-to-r from-[#FF6B00] to-[#FF8C42] flex-shrink-0">
+          <div className="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-gradient-to-r from-[#D9531F] to-[#F08156] flex-shrink-0">
             <div className="flex items-center gap-2.5">
               {view === 'chat' && (
                 <button onClick={() => { setView('list'); setActiveRoom(null) }} className="text-white/80 hover:text-white text-base mr-0.5 bg-transparent border-none cursor-pointer">←</button>
@@ -377,11 +377,11 @@ export default function ChatWidget() {
                   <div className="py-10 px-6 text-center text-[#666] text-sm">
                     <div className="text-3xl mb-3">🔒</div>
                     <p className="mb-4 font-medium text-[#333]">Чатаар ярилцахын тулд нэвтрэнэ үү</p>
-                    <a href="/login" className="inline-block px-6 py-2.5 bg-[#FF6B00] text-white rounded-xl text-xs font-semibold no-underline hover:bg-[#E55D00] transition-colors">
+                    <a href="/login" className="inline-block px-6 py-2.5 bg-[#D9531F] text-white rounded-xl text-xs font-semibold no-underline hover:bg-[#B8431A] transition-colors">
                       Нэвтрэх →
                     </a>
                     <p className="text-[11px] text-[#999] mt-3">
-                      Эсвэл <a href="/contact" className="text-[#FF6B00] no-underline">холбогдох хэсгээс</a> мессеж бичнэ үү
+                      Эсвэл <a href="/contact" className="text-[#D9531F] no-underline">холбогдох хэсгээс</a> мессеж бичнэ үү
                     </p>
                   </div>
                 ) : (
@@ -408,7 +408,7 @@ export default function ChatWidget() {
                       <div className="flex justify-between mt-0.5">
                         <span className="text-[11px] text-[#999] truncate">{lastMsg}</span>
                         {(room.unread_count || 0) > 0 && (
-                          <span className="flex-shrink-0 bg-[#FF6B00] text-white rounded-full min-w-[16px] h-4 text-[9px] font-bold flex items-center justify-center px-1 ml-1">
+                          <span className="flex-shrink-0 bg-[#D9531F] text-white rounded-full min-w-[16px] h-4 text-[9px] font-bold flex items-center justify-center px-1 ml-1">
                             {room.unread_count}
                           </span>
                         )}
@@ -437,7 +437,7 @@ export default function ChatWidget() {
                     )}
                     <div className={`px-3 py-2 text-[13px] leading-relaxed ${
                       m.from === 'me'
-                        ? 'bg-[#FF6B00] text-white rounded-[14px_14px_4px_14px]'
+                        ? 'bg-[#D9531F] text-white rounded-[14px_14px_4px_14px]'
                         : 'bg-[#F3F4F6] text-[#333] rounded-[14px_14px_14px_4px]'
                     }`}>
                       <MsgContent m={m} />
@@ -448,8 +448,8 @@ export default function ChatWidget() {
                   </div>
                 ))}
                 {uploading && (
-                  <div className="self-end px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-lg text-xs text-[#FF6B00] flex items-center gap-1.5">
-                    <div className="w-3 h-3 rounded-full border-2 border-[#FF6B00] border-t-transparent animate-spin" />
+                  <div className="self-end px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-lg text-xs text-[#D9531F] flex items-center gap-1.5">
+                    <div className="w-3 h-3 rounded-full border-2 border-[#D9531F] border-t-transparent animate-spin" />
                     Илгээж байна...
                   </div>
                 )}
@@ -459,7 +459,7 @@ export default function ChatWidget() {
               {/* Input + file button */}
               <div className="p-2 border-t border-[#E5E7EB] flex items-center gap-1.5 flex-shrink-0">
                 <button onClick={() => fileRef.current?.click()}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#999] hover:text-[#FF6B00] hover:bg-orange-50 transition-colors text-sm bg-transparent border-none cursor-pointer flex-shrink-0"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-[#999] hover:text-[#D9531F] hover:bg-orange-50 transition-colors text-sm bg-transparent border-none cursor-pointer flex-shrink-0"
                   title="Файл хавсаргах">
                   📎
                 </button>
@@ -467,11 +467,11 @@ export default function ChatWidget() {
                   value={input} onChange={e => setInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && send()}
                   placeholder="Мессеж бичих..."
-                  className="flex-1 px-3 py-2 bg-[#F8F8F8] border border-[#E5E7EB] rounded-lg text-[13px] text-[#333] outline-none focus:border-[#FF6B00] transition-colors placeholder:text-[#BBB]"
+                  className="flex-1 px-3 py-2 bg-[#F8F8F8] border border-[#E5E7EB] rounded-lg text-[13px] text-[#333] outline-none focus:border-[#D9531F] transition-colors placeholder:text-[#BBB]"
                 />
                 <button onClick={send} disabled={!input.trim()}
                   className={`w-8 h-8 rounded-lg flex items-center justify-center border-none cursor-pointer transition-colors flex-shrink-0 ${
-                    input.trim() ? 'bg-[#FF6B00] hover:bg-[#E55D00] text-white' : 'bg-[#E5E7EB] text-[#999] cursor-default'
+                    input.trim() ? 'bg-[#D9531F] hover:bg-[#B8431A] text-white' : 'bg-[#E5E7EB] text-[#999] cursor-default'
                   }`}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 </button>

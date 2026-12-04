@@ -115,14 +115,14 @@ export default function BizcardTemplateView({ code }: { code: string }) {
     return (
       <main className="min-h-screen bg-[#F7F5F2] px-5 py-14">
         <div className="mx-auto max-w-xl rounded-3xl bg-white p-7 text-center sm:p-10">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6B00] text-white"><Check className="h-7 w-7" /></span>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#D9531F] text-white"><Check className="h-7 w-7" /></span>
           <h1 className="mt-5 text-[26px] font-semibold tracking-[-0.02em] text-gray-900">Захиалга хүлээн авлаа</h1>
           {done.number && <p className="mt-2 text-[15px] text-gray-600">Дугаар: <span className="font-medium text-gray-900">{done.number}</span></p>}
           <p className="mt-1 text-[14px] text-gray-500">Загвар {code} · {pick && fmt(pick.priced.inc)}</p>
           <ol className="mt-7 space-y-3 text-left text-[14px] text-gray-700">
-            <li className="flex gap-3"><b className="text-[#FF6B00]">1.</b> Манай дизайнер таны мэдээлэл, логогоор {code} загварын эх бэлтгэлийг хийнэ.</li>
-            <li className="flex gap-3"><b className="text-[#FF6B00]">2.</b> Бэлэн болсон загварыг утас эсвэл имэйлээр илгээж батлуулна. Засвар байвал хэлээрэй.</li>
-            <li className="flex gap-3"><b className="text-[#FF6B00]">3.</b> Батласны дараа төлбөрөө төлж, хэвлэлд орно.</li>
+            <li className="flex gap-3"><b className="text-[#D9531F]">1.</b> Манай дизайнер таны мэдээлэл, логогоор {code} загварын эх бэлтгэлийг хийнэ.</li>
+            <li className="flex gap-3"><b className="text-[#D9531F]">2.</b> Бэлэн болсон загварыг утас эсвэл имэйлээр илгээж батлуулна. Засвар байвал хэлээрэй.</li>
+            <li className="flex gap-3"><b className="text-[#D9531F]">3.</b> Батласны дараа төлбөрөө төлж, хэвлэлд орно.</li>
           </ol>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/business-cards" className="rounded-full border border-gray-300 px-6 py-3 text-[14px] font-medium text-gray-900 hover:border-gray-900">Өөр загвар үзэх</Link>
@@ -177,7 +177,7 @@ export default function BizcardTemplateView({ code }: { code: string }) {
 
           {/* Захиалга */}
           <div>
-            <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-[#FF6B00]">Нэрийн хуудасны загвар</p>
+            <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-[#D9531F]">Нэрийн хуудасны загвар</p>
             <h1 className="mt-1 text-[clamp(1.9rem,4vw,2.75rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-gray-900">{code}</h1>
             <p className="mt-3 text-[14px] leading-[1.6] text-gray-600">Эх бэлтгэл үнэд багтсан. Батлуулсны дараа хэвлэнэ.</p>
 
@@ -192,7 +192,7 @@ export default function BizcardTemplateView({ code }: { code: string }) {
                   </div>
                   <div className="text-right">
                     <p className="text-[22px] font-medium text-gray-900">{fmt(pick.priced.inc)}</p>
-                    <button type="button" onClick={() => setPick(null)} className="inline-flex items-center gap-1 text-[12px] text-[#FF6B00] hover:underline"><Pencil className="h-3 w-3" /> Өөрчлөх</button>
+                    <button type="button" onClick={() => setPick(null)} className="inline-flex items-center gap-1 text-[12px] text-[#D9531F] hover:underline"><Pencil className="h-3 w-3" /> Өөрчлөх</button>
                   </div>
                 </div>
               ) : type ? (
@@ -209,7 +209,7 @@ export default function BizcardTemplateView({ code }: { code: string }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 {FIELDS.map((f) => (
                   <label key={f.k} className={f.wide ? 'sm:col-span-2' : ''}>
-                    <span className="mb-1 block text-[13px] text-gray-700">{f.l}{f.req && <span className="text-[#FF6B00]"> *</span>}</span>
+                    <span className="mb-1 block text-[13px] text-gray-700">{f.l}{f.req && <span className="text-[#D9531F]"> *</span>}</span>
                     <input className={input} type={f.type || 'text'} value={card[f.k]} placeholder={f.ph} onChange={(e) => set(f.k, e.target.value)} />
                   </label>
                 ))}
@@ -232,8 +232,8 @@ export default function BizcardTemplateView({ code }: { code: string }) {
                   <button type="button" aria-label="Устгах" onClick={() => setLogo(null)} className="rounded-full p-2 text-gray-500 hover:bg-gray-100"><X className="h-4 w-4" /></button>
                 </div>
               ) : (
-                <label className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors ${noLogo ? 'border-gray-200 opacity-50' : 'border-gray-300 hover:border-[#FF6B00]'}`}>
-                  <ImagePlus className="h-7 w-7 text-[#FF6B00]" />
+                <label className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors ${noLogo ? 'border-gray-200 opacity-50' : 'border-gray-300 hover:border-[#D9531F]'}`}>
+                  <ImagePlus className="h-7 w-7 text-[#D9531F]" />
                   <span className="text-[14px] font-medium text-gray-900">Лого оруулах</span>
                   <span className="text-[12px] text-gray-500">AI, PDF, SVG, EPS эсвэл өндөр чанартай PNG/JPG · 15MB хүртэл</span>
                   <input type="file" className="hidden" accept=".ai,.pdf,.svg,.eps,.png,.jpg,.jpeg,.webp,.cdr,.psd" onChange={(e) => onLogo(e.target.files?.[0])} />
@@ -241,7 +241,7 @@ export default function BizcardTemplateView({ code }: { code: string }) {
               )}
               {!logo && (
                 <label className="mt-3 flex items-center gap-2 text-[13px] text-gray-700">
-                  <input type="checkbox" checked={noLogo} onChange={(e) => setNoLogo(e.target.checked)} className="h-4 w-4 accent-[#FF6B00]" />
+                  <input type="checkbox" checked={noLogo} onChange={(e) => setNoLogo(e.target.checked)} className="h-4 w-4 accent-[#D9531F]" />
                   Логогүй (зөвхөн нэр, текстээр)
                 </label>
               )}
@@ -271,9 +271,9 @@ export default function BizcardTemplateView({ code }: { code: string }) {
                   {pick && <p className="mt-1 text-[11px] text-white/50">Үүнээс НӨАТ {fmt(vatPart(pick.priced.inc))}</p>}
                 </div>
               </div>
-              {error && <p role="alert" className="mt-4 rounded-xl bg-[#FF6B00]/15 px-4 py-3 text-[13px] text-[#FFB37A]">{error}</p>}
+              {error && <p role="alert" className="mt-4 rounded-xl bg-[#D9531F]/15 px-4 py-3 text-[13px] text-[#FFB37A]">{error}</p>}
               <button type="button" onClick={submit} disabled={busy}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-6 py-4 text-[15px] font-medium text-white hover:opacity-90 disabled:opacity-60">
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#D9531F] px-6 py-4 text-[15px] font-medium text-white hover:opacity-90 disabled:opacity-60">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} Захиалга баталгаажуулах
               </button>
               <p className="mt-3 text-center text-[12px] text-white/50">Төлбөрийг эх бэлтгэл батласны дараа төлнө.</p>

@@ -149,7 +149,7 @@ export default function ProductCard({ product, categoryLabel, onAddToCart }: Pro
             {discount && <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">-{discount}%</span>}
             {p.badge === 'NEW' && <span className="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">ШИНЭ</span>}
             {p.badge === 'HOT' && <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">ХИТ</span>}
-            {p.is_bestseller && !p.badge && <span className="bg-[#FF6B00] text-white text-[10px] font-bold px-2 py-0.5 rounded-md">Bestseller</span>}
+            {p.is_bestseller && !p.badge && <span className="bg-[#D9531F] text-white text-[10px] font-bold px-2 py-0.5 rounded-md">Bestseller</span>}
             {p.is_featured && <span className="bg-violet-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">⭐</span>}
             {p.video_url && <span className="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">🎬</span>}
             {isOutOfStock && <span className="bg-gray-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">Дууссан</span>}
@@ -168,7 +168,7 @@ export default function ProductCard({ product, categoryLabel, onAddToCart }: Pro
               className="absolute top-2.5 right-2.5 z-10 px-3 h-8 rounded-full text-[11px] font-bold border-none cursor-pointer shadow-md transition-colors"
               style={{
                 background: adopted ? '#10B981' : 'rgba(255,255,255,0.92)',
-                color: adopted ? '#fff' : '#FF6B00',
+                color: adopted ? '#fff' : '#D9531F',
               }}>
               {adopting ? '…' : adopted ? '✓ Миний дэлгүүрт' : '💼 Би борлуулна'}
             </button>
@@ -192,7 +192,7 @@ export default function ProductCard({ product, categoryLabel, onAddToCart }: Pro
               onClick={e => { e.preventDefault(); e.stopPropagation(); onAddToCart?.(p.id) }}
               aria-label="Захиалах"
               title="Захиалах"
-              className="w-9 h-9 rounded-full bg-[#FF6B00] text-white flex items-center justify-center border-none cursor-pointer shadow-lg shadow-[#FF6B00]/30 hover:bg-[#E55D00] transition-all"
+              className="w-9 h-9 rounded-full bg-[#D9531F] text-white flex items-center justify-center border-none cursor-pointer shadow-lg shadow-[#D9531F]/30 hover:bg-[#B8431A] transition-all"
             >
               <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             </button>
@@ -206,14 +206,14 @@ export default function ProductCard({ product, categoryLabel, onAddToCart }: Pro
             <div className="text-[10px] text-[var(--text3)] font-medium mb-0.5 truncate">{categoryLabel || p.category}</div>
           )}
           {/* Name */}
-          <div className="text-[13px] font-semibold text-[var(--text)] mb-1.5 truncate leading-tight group-hover:text-[#FF6B00] transition-colors">
+          <div className="text-[13px] font-semibold text-[var(--text)] mb-1.5 truncate leading-tight group-hover:text-[#D9531F] transition-colors">
             {productName}
           </div>
           {/* Price row */}
           <div className="flex items-center gap-2 flex-wrap">
             {oldPrice ? (
               <>
-                <span className="text-base font-extrabold text-[#FF6B00]">{fmt(price)}</span>
+                <span className="text-base font-extrabold text-[#D9531F]">{fmt(price)}</span>
                 <span className="text-xs text-[var(--text3)] line-through">{fmt(oldPrice)}</span>
                 <span className="text-[10px] font-bold bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">-{discount}%</span>
               </>
@@ -223,7 +223,7 @@ export default function ProductCard({ product, categoryLabel, onAddToCart }: Pro
                 <span className="text-base font-extrabold text-[var(--text)]">{fmt(price)}</span>
               </>
             ) : (
-              <span className="text-xs font-semibold text-[#FF6B00]">Үнэ авах</span>
+              <span className="text-xs font-semibold text-[#D9531F]">Үнэ авах</span>
             )}
           </div>
           {minQuantity > 1 && (

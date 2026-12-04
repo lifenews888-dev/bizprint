@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 html { scroll-behavior: smooth; }
-:focus-visible { outline: 2px solid #0B57D0; outline-offset: 2px; }
+:focus-visible { outline: 2px solid #D9531F; outline-offset: 2px; }
 
 /* Reserve space for mobile sticky CTA bar so content isn't covered */
 @media (max-width: 767px) {
@@ -49,33 +49,33 @@ html { scroll-behavior: smooth; }
 }
 
 :root {
-  /* ── Брэндийн өнгө: bizprint.mn-ийн цэнхэр (DESIGN.md). --orange-* нэр хуучин кодыг эвдэхгүйн тулд үлдсэн, утга нь цэнхэр ── */
-  --primary: #0B57D0;
-  --primary-hover: #0842A0;
-  --primary-light: #EEF4FF;
-  --primary-gradient: linear-gradient(135deg, #0B57D0 0%, #3B82F6 100%);
+  /* ── Брэндийн өнгө: логоны улбар (DESIGN.md). Үндсэн #D9531F — цагаан бичигтэй товчинд уншигдахуйц, цайвар #F08156 нь логоны өөрийн өнгө ── */
+  --primary: #D9531F;
+  --primary-hover: #B8431A;
+  --primary-light: #FFF2EC;
+  --primary-gradient: linear-gradient(135deg, #F08156 0%, #D9531F 100%);
   --secondary: #8B5CF6;
   --secondary-hover: #7C3AED;
   --secondary-light: #F3F0FF;
   --secondary-gradient: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
 
   /* ── Orange opacity tokens ── */
-  --orange: #0B57D0;
-  --orange-hover: #0842A0;
-  --orange-03: rgba(11,87,208,0.03);
-  --orange-04: rgba(11,87,208,0.04);
-  --orange-05: rgba(11,87,208,0.05);
-  --orange-06: rgba(11,87,208,0.06);
-  --orange-07: rgba(11,87,208,0.07);
-  --orange-08: rgba(11,87,208,0.08);
-  --orange-10: rgba(11,87,208,0.1);
-  --orange-12: rgba(11,87,208,0.12);
-  --orange-15: rgba(11,87,208,0.15);
-  --orange-20: rgba(11,87,208,0.2);
-  --orange-25: rgba(11,87,208,0.25);
-  --orange-30: rgba(11,87,208,0.3);
-  --orange-35: rgba(11,87,208,0.35);
-  --orange-40: rgba(11,87,208,0.4);
+  --orange: #D9531F;
+  --orange-hover: #B8431A;
+  --orange-03: rgba(217,83,31,0.03);
+  --orange-04: rgba(217,83,31,0.04);
+  --orange-05: rgba(217,83,31,0.05);
+  --orange-06: rgba(217,83,31,0.06);
+  --orange-07: rgba(217,83,31,0.07);
+  --orange-08: rgba(217,83,31,0.08);
+  --orange-10: rgba(217,83,31,0.1);
+  --orange-12: rgba(217,83,31,0.12);
+  --orange-15: rgba(217,83,31,0.15);
+  --orange-20: rgba(217,83,31,0.2);
+  --orange-25: rgba(217,83,31,0.25);
+  --orange-30: rgba(217,83,31,0.3);
+  --orange-35: rgba(217,83,31,0.35);
+  --orange-40: rgba(217,83,31,0.4);
 
   --bg:       #0A0A0A;
   --surface:  #111111;
@@ -313,7 +313,7 @@ input[type='range']::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #0B57D0;
+  background: #D9531F;
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
@@ -326,7 +326,7 @@ input[type='range']::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #0B57D0;
+  background: #D9531F;
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 1px 4px rgba(0,0,0,0.2);
@@ -359,13 +359,13 @@ input[type='range']::-moz-range-thumb {
 .post-content ul { list-style: disc; }
 .post-content ol { list-style: decimal; }
 .post-content li { margin-bottom: 0.4em; }
-.post-content a { color: #0B57D0; text-decoration: underline; }
-.post-content a:hover { color: #E55D00; }
+.post-content a { color: #D9531F; text-decoration: underline; }
+.post-content a:hover { color: #B8431A; }
 .post-content strong { font-weight: 700; }
 .post-content blockquote {
   margin: 1.5em 0;
   padding: 0.2em 0 0.2em 1.1em;
-  border-left: 3px solid #0B57D0;
+  border-left: 3px solid #D9531F;
   color: var(--text2);
   font-style: italic;
 }
@@ -413,8 +413,8 @@ input[type='range']::-moz-range-thumb {
   margin: 0 0 1.4em;
   padding: 1em 1.15em;
   border-radius: 12px;
-  background: color-mix(in srgb, #0B57D0 7%, transparent);
-  border: 1px solid color-mix(in srgb, #0B57D0 25%, transparent);
+  background: color-mix(in srgb, #D9531F 7%, transparent);
+  border: 1px solid color-mix(in srgb, #D9531F 25%, transparent);
 }
 .post-content .answer-box p:last-child { margin-bottom: 0; }
 .post-content .table-wrap { overflow-x: auto; }
@@ -426,29 +426,29 @@ input[type='range']::-moz-range-thumb {
   border: 1px solid var(--border);
 }
 
-/* ── Админ: bizprint.mn-ийн цэнхэр загвар (зөвхөн /admin доторх .admin-theme) ── */
+/* ── Админ: брэндийн улбар загвар (зөвхөн /admin доторх .admin-theme) ── */
 .admin-theme {
-  --primary: #0B57D0;
-  --primary-hover: #0842A0;
-  --primary-light: #EEF4FF;
-  --primary-gradient: linear-gradient(135deg, #0B57D0 0%, #3B82F6 100%);
-  --orange: #0B57D0;
-  --orange-hover: #0842A0;
-  --orange-03: rgba(11,87,208,0.03);
-  --orange-04: rgba(11,87,208,0.04);
-  --orange-05: rgba(11,87,208,0.05);
-  --orange-06: rgba(11,87,208,0.06);
-  --orange-07: rgba(11,87,208,0.07);
-  --orange-08: rgba(11,87,208,0.08);
-  --orange-10: rgba(11,87,208,0.1);
-  --orange-12: rgba(11,87,208,0.12);
-  --orange-15: rgba(11,87,208,0.15);
-  --orange-20: rgba(11,87,208,0.2);
-  --orange-25: rgba(11,87,208,0.25);
-  --orange-30: rgba(11,87,208,0.3);
-  --orange-35: rgba(11,87,208,0.35);
-  --orange-40: rgba(11,87,208,0.4);
-  --sidebar-primary: #0B57D0;
-  --sidebar-ring: #0B57D0;
+  --primary: #D9531F;
+  --primary-hover: #B8431A;
+  --primary-light: #FFF2EC;
+  --primary-gradient: linear-gradient(135deg, #F08156 0%, #D9531F 100%);
+  --orange: #D9531F;
+  --orange-hover: #B8431A;
+  --orange-03: rgba(217,83,31,0.03);
+  --orange-04: rgba(217,83,31,0.04);
+  --orange-05: rgba(217,83,31,0.05);
+  --orange-06: rgba(217,83,31,0.06);
+  --orange-07: rgba(217,83,31,0.07);
+  --orange-08: rgba(217,83,31,0.08);
+  --orange-10: rgba(217,83,31,0.1);
+  --orange-12: rgba(217,83,31,0.12);
+  --orange-15: rgba(217,83,31,0.15);
+  --orange-20: rgba(217,83,31,0.2);
+  --orange-25: rgba(217,83,31,0.25);
+  --orange-30: rgba(217,83,31,0.3);
+  --orange-35: rgba(217,83,31,0.35);
+  --orange-40: rgba(217,83,31,0.4);
+  --sidebar-primary: #D9531F;
+  --sidebar-ring: #D9531F;
   font-family: "DM Sans", "Segoe UI", system-ui, sans-serif;
 }

@@ -84,7 +84,7 @@ function readCreatorCapabilities(): string[] {
 }
 
 const STAT_CARDS: Array<{ key: keyof CreatorEarnings; label: string; icon: string; color: string }> = [
-  { key: 'active_jobs', label: 'Идэвхтэй ажил', icon: '🎯', color: '#FF6B00' },
+  { key: 'active_jobs', label: 'Идэвхтэй ажил', icon: '🎯', color: '#D9531F' },
   { key: 'completed_jobs', label: 'Дууссан ажил', icon: '✅', color: '#10B981' },
   { key: 'total_earned', label: 'Нийт орлого', icon: '💰', color: '#8B5CF6' },
   { key: 'pending_payout', label: 'Хүлээгдэж буй', icon: '⏳', color: '#F59E0B' },
@@ -95,7 +95,7 @@ const STAT_CARDS: Array<{ key: keyof CreatorEarnings; label: string; icon: strin
 const STATUS_LABEL: Record<string, { text: string; color: string }> = {
   open: { text: 'Нээлттэй', color: '#10B981' },
   assigned: { text: 'Хуваарилсан', color: '#3B82F6' },
-  in_progress: { text: 'Хийгдэж буй', color: '#FF6B00' },
+  in_progress: { text: 'Хийгдэж буй', color: '#D9531F' },
   submitted: { text: 'Илгээсэн', color: '#8B5CF6' },
   revision: { text: 'Засвар', color: '#F59E0B' },
   approved: { text: 'Батлагдсан', color: '#10B981' },
@@ -154,7 +154,7 @@ export default function CreatorDashboardContent() {
           <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text)', margin: 0, fontFamily: "'DM Sans',sans-serif" }}>Creator Dashboard</h1>
           <p style={{ fontSize: 14, color: 'var(--text2)', margin: '4px 0 0', fontFamily: "'DM Sans',sans-serif" }}>Контент бүтээх, орлого олох</p>
         </div>
-        <a href="/creator/jobs" style={{ padding: '8px 16px', background: '#FF6B00', color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none', fontFamily: "'DM Sans',sans-serif" }}>
+        <a href="/creator/jobs" style={{ padding: '8px 16px', background: '#D9531F', color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none', fontFamily: "'DM Sans',sans-serif" }}>
           Ажил хайх →
         </a>
       </div>
@@ -182,7 +182,7 @@ export default function CreatorDashboardContent() {
       {capabilities.length > 0 && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
           {(capabilities.includes('social') || capabilities.includes('ugc')) && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, background: 'rgba(255,107,0,0.1)', color: '#FF6B00', fontSize: 12, fontWeight: 700, fontFamily: "'DM Sans',sans-serif" }}>📱 Сошиал контент</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontSize: 12, fontWeight: 700, fontFamily: "'DM Sans',sans-serif" }}>📱 Сошиал контент</span>
           )}
           {(capabilities.includes('prepress') || capabilities.includes('design')) && (
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, background: 'rgba(139,92,246,0.1)', color: '#8B5CF6', fontSize: 12, fontWeight: 700, fontFamily: "'DM Sans',sans-serif" }}>🖨️ Хэвлэлийн эх бэлтгэл</span>
@@ -205,7 +205,7 @@ export default function CreatorDashboardContent() {
               <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', margin: 0, fontFamily: "'DM Sans',sans-serif" }}>Миний оноо</h3>
               {(() => {
                 const level = scoreData?.level || 'starter'
-                const colors: Record<string, string> = { starter: '#6B7280', pro: '#3B82F6', expert: '#8B5CF6', elite: '#FF6B00' }
+                const colors: Record<string, string> = { starter: '#6B7280', pro: '#3B82F6', expert: '#8B5CF6', elite: '#D9531F' }
                 return <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 99, background: (colors[level] || '#6B7280') + '15', color: colors[level] || '#6B7280' }}>{level.charAt(0).toUpperCase() + level.slice(1)}</span>
               })()}
             </div>
@@ -215,7 +215,7 @@ export default function CreatorDashboardContent() {
             </div>
             {/* Score bar */}
             <div style={{ height: 8, background: 'var(--surface2)', borderRadius: 4, overflow: 'hidden', marginBottom: 16 }}>
-              <div style={{ height: '100%', width: `${scoreData?.score || 0}%`, background: '#FF6B00', borderRadius: 4 }} />
+              <div style={{ height: '100%', width: `${scoreData?.score || 0}%`, background: '#D9531F', borderRadius: 4 }} />
             </div>
             {/* Breakdown */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
@@ -234,9 +234,9 @@ export default function CreatorDashboardContent() {
               ))}
             </div>
             {rankData && (
-              <div style={{ marginTop: 12, padding: '8px 12px', background: 'rgba(255,107,0,0.06)', borderRadius: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ marginTop: 12, padding: '8px 12px', background: 'rgba(217,83,31,0.06)', borderRadius: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: 11, color: 'var(--text2)', fontFamily: "'DM Sans',sans-serif" }}>Долоо хоногийн rank оноо</span>
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#FF6B00', fontFamily: "'DM Sans',sans-serif" }}>{rankData.rankScore}/100</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: '#D9531F', fontFamily: "'DM Sans',sans-serif" }}>{rankData.rankScore}/100</span>
               </div>
             )}
           </div>
@@ -252,13 +252,13 @@ export default function CreatorDashboardContent() {
                   return (
                     <div key={c.creator_id} style={{
                       display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8,
-                      background: isMe ? 'rgba(255,107,0,0.08)' : 'var(--bg)',
-                      border: isMe ? '1px solid rgba(255,107,0,0.2)' : '1px solid transparent',
+                      background: isMe ? 'rgba(217,83,31,0.08)' : 'var(--bg)',
+                      border: isMe ? '1px solid rgba(217,83,31,0.2)' : '1px solid transparent',
                     }}>
                       <span style={{ fontSize: i < 3 ? 18 : 12, width: 24, textAlign: 'center', fontWeight: 700, color: i >= 3 ? 'var(--text3)' : undefined }}>{medal}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: isMe ? 700 : 500, color: isMe ? '#FF6B00' : 'var(--text)', fontFamily: "'DM Sans',sans-serif" }}>
-                          {c.name} {isMe && <span style={{ fontSize: 9, color: '#FF6B00' }}>(Та)</span>}
+                        <div style={{ fontSize: 13, fontWeight: isMe ? 700 : 500, color: isMe ? '#D9531F' : 'var(--text)', fontFamily: "'DM Sans',sans-serif" }}>
+                          {c.name} {isMe && <span style={{ fontSize: 9, color: '#D9531F' }}>(Та)</span>}
                         </div>
                         <div style={{ fontSize: 10, color: 'var(--text3)', fontFamily: "'DM Sans',sans-serif" }}>
                           {c.completedJobs} ажил · ₮{(c.totalEarned || 0).toLocaleString()}
@@ -304,7 +304,7 @@ export default function CreatorDashboardContent() {
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', margin: 0, fontFamily: "'DM Sans',sans-serif" }}>Миний төслүүд</h2>
-            <a href="/creator/projects" style={{ fontSize: 12, color: '#FF6B00', textDecoration: 'none', fontFamily: "'DM Sans',sans-serif" }}>Бүгд →</a>
+            <a href="/creator/projects" style={{ fontSize: 12, color: '#D9531F', textDecoration: 'none', fontFamily: "'DM Sans',sans-serif" }}>Бүгд →</a>
           </div>
           {projects.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--text3)' }}>
@@ -333,7 +333,7 @@ export default function CreatorDashboardContent() {
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', margin: 0, fontFamily: "'DM Sans',sans-serif" }}>Нээлттэй ажлууд</h2>
-            <a href="/creator/jobs" style={{ fontSize: 12, color: '#FF6B00', textDecoration: 'none', fontFamily: "'DM Sans',sans-serif" }}>Бүгд →</a>
+            <a href="/creator/jobs" style={{ fontSize: 12, color: '#D9531F', textDecoration: 'none', fontFamily: "'DM Sans',sans-serif" }}>Бүгд →</a>
           </div>
           {jobs.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--text3)' }}>
@@ -350,7 +350,7 @@ export default function CreatorDashboardContent() {
                     <div style={{ fontSize: 11, color: 'var(--text3)', fontFamily: "'DM Sans',sans-serif" }}>{j.content_type} • {j.package}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#FF6B00', fontFamily: "'DM Sans',sans-serif" }}>₮{Number(j.creator_payout).toLocaleString()}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#D9531F', fontFamily: "'DM Sans',sans-serif" }}>₮{Number(j.creator_payout).toLocaleString()}</div>
                     <div style={{ fontSize: 10, color: 'var(--text3)', fontFamily: "'DM Sans',sans-serif" }}>{j.quantity} ширхэг</div>
                   </div>
                 </a>

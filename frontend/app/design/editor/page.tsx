@@ -34,7 +34,7 @@ const CARD_W = 90
 const CARD_H = 54
 const SCALE = 4
 
-const BG_COLORS = ['#FFFFFF', '#1a1a2e', '#FF6B00', '#2563EB', '#10B981', '#8B5CF6', '#F59E0B', '#0A0A0A', '#C4A882']
+const BG_COLORS = ['#FFFFFF', '#1a1a2e', '#D9531F', '#2563EB', '#10B981', '#8B5CF6', '#F59E0B', '#0A0A0A', '#C4A882']
 
 function EditorContent() {
   const params = useSearchParams()
@@ -61,7 +61,7 @@ function EditorContent() {
   const [elements, setElements] = useState<CanvasElement[]>([
     { id: '1', type: 'text', content: 'Таны нэр', x: 24, y: 40, fontSize: 20, fontWeight: '700', color: '#1a1a1a' },
     { id: '2', type: 'text', content: 'Албан тушаал', x: 24, y: 68, fontSize: 12, fontWeight: '400', color: '#666666' },
-    { id: '3', type: 'text', content: '+976 9900 0000', x: 24, y: 130, fontSize: 11, fontWeight: '500', color: '#FF6B00' },
+    { id: '3', type: 'text', content: '+976 9900 0000', x: 24, y: 130, fontSize: 11, fontWeight: '500', color: '#D9531F' },
     { id: '4', type: 'text', content: 'info@company.mn', x: 24, y: 150, fontSize: 10, fontWeight: '400', color: '#666666' },
     { id: '5', type: 'text', content: 'www.company.mn', x: 24, y: 168, fontSize: 10, fontWeight: '400', color: '#999999' },
   ])
@@ -186,12 +186,12 @@ function EditorContent() {
           <button onClick={addText} style={{ padding: '6px 14px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text2)', fontSize: 12, cursor: 'pointer' }}>+ Текст</button>
           {designRequestId ? (
             <button onClick={saveToRequest} disabled={saving}
-              style={{ padding: '6px 16px', border: 'none', borderRadius: 8, background: saving ? '#7A3500' : '#FF6B00', color: '#fff', fontSize: 12, fontWeight: 600, cursor: saving ? 'wait' : 'pointer' }}>
+              style={{ padding: '6px 16px', border: 'none', borderRadius: 8, background: saving ? '#7A3500' : '#D9531F', color: '#fff', fontSize: 12, fontWeight: 600, cursor: saving ? 'wait' : 'pointer' }}>
               {saving ? 'Хадгалж байна...' : '💾 Захиалгад хадгалах'}
             </button>
           ) : (
             <button onClick={() => router.push(`/orders/new?productType=${productType}&hasDesign=true`)}
-              style={{ padding: '6px 16px', border: 'none', borderRadius: 8, background: '#FF6B00', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+              style={{ padding: '6px 16px', border: 'none', borderRadius: 8, background: '#D9531F', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
               Захиалах →
             </button>
           )}
@@ -199,8 +199,8 @@ function EditorContent() {
       </div>
 
       {designRequestId && (
-        <div style={{ background: 'rgba(255,107,0,0.08)', borderBottom: '1px solid rgba(255,107,0,0.25)', padding: '8px 16px', fontSize: 12, color: 'var(--text2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span>📎 Дизайн захиалга <strong style={{ color: '#FF6B00' }}>#{designRequestId.slice(0, 8)}</strong>-д ажиллаж байна</span>
+        <div style={{ background: 'rgba(217,83,31,0.08)', borderBottom: '1px solid rgba(217,83,31,0.25)', padding: '8px 16px', fontSize: 12, color: 'var(--text2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>📎 Дизайн захиалга <strong style={{ color: '#D9531F' }}>#{designRequestId.slice(0, 8)}</strong>-д ажиллаж байна</span>
           {saveMsg && <span style={{ color: saveMsg.ok ? '#10B981' : '#EF4444', fontWeight: 600 }}>{saveMsg.text}</span>}
         </div>
       )}
@@ -212,7 +212,7 @@ function EditorContent() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 20 }}>
             {BG_COLORS.map(c => (
               <button key={c} onClick={() => setBg(c)}
-                style={{ width: 28, height: 28, borderRadius: 6, background: c, border: bg === c ? '2px solid #FF6B00' : '1px solid var(--border)', cursor: 'pointer', transition: 'transform 0.1s', transform: bg === c ? 'scale(1.1)' : 'none' }} />
+                style={{ width: 28, height: 28, borderRadius: 6, background: c, border: bg === c ? '2px solid #D9531F' : '1px solid var(--border)', cursor: 'pointer', transition: 'transform 0.1s', transform: bg === c ? 'scale(1.1)' : 'none' }} />
             ))}
           </div>
 
@@ -234,9 +234,9 @@ function EditorContent() {
                 {[{ v: '400', l: 'Нимгэн' }, { v: '600', l: 'Дундаж' }, { v: '700', l: 'Зузаан' }].map(w => (
                   <button key={w.v} onClick={() => updateElement(selected!, { fontWeight: w.v })}
                     style={{ flex: 1, padding: '5px 0', borderRadius: 6, fontSize: 10, cursor: 'pointer',
-                      border: selectedEl.fontWeight === w.v ? '1.5px solid #FF6B00' : '1px solid var(--border)',
-                      background: selectedEl.fontWeight === w.v ? 'rgba(255,107,0,0.08)' : 'var(--surface)',
-                      color: selectedEl.fontWeight === w.v ? '#FF6B00' : 'var(--text3)' }}>
+                      border: selectedEl.fontWeight === w.v ? '1.5px solid #D9531F' : '1px solid var(--border)',
+                      background: selectedEl.fontWeight === w.v ? 'rgba(217,83,31,0.08)' : 'var(--surface)',
+                      color: selectedEl.fontWeight === w.v ? '#D9531F' : 'var(--text3)' }}>
                     {w.l}
                   </button>
                 ))}
@@ -272,7 +272,7 @@ function EditorContent() {
                   style={{
                     position: 'absolute', left: el.x, top: el.y, cursor: 'move', userSelect: 'none',
                     fontSize: el.fontSize, fontWeight: el.fontWeight, color: el.color, lineHeight: 1.3, whiteSpace: 'pre',
-                    outline: selected === el.id ? '2px solid #FF6B00' : 'none', outlineOffset: 2,
+                    outline: selected === el.id ? '2px solid #D9531F' : 'none', outlineOffset: 2,
                     padding: '1px 2px',
                   }}
                   onClick={e => { e.stopPropagation(); setSelected(el.id) }}
@@ -291,7 +291,7 @@ function EditorContent() {
 
 export default function EditorPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#FF6B00', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, border: '3px solid var(--border)', borderTopColor: '#D9531F', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /><style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style></div>}>
       <EditorContent />
     </Suspense>
   )

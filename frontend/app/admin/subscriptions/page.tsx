@@ -37,7 +37,7 @@ export default function AdminSubscriptions() {
         <div className="grid grid-cols-3 gap-3 mb-6">
           {[
             { label: 'Идэвхтэй эрх', value: stats.totalActive, color: '#10B981' },
-            { label: 'Нийт орлого', value: `${Number(stats.totalRevenue).toLocaleString()}₮`, color: '#0B57D0' },
+            { label: 'Нийт орлого', value: `${Number(stats.totalRevenue).toLocaleString()}₮`, color: '#D9531F' },
             { label: 'Багцаар', value: stats.byPlan?.length || 0, color: '#8B5CF6' },
           ].map(k => (
             <div key={k.label} className="rounded-xl border border-border bg-card p-5 text-center">

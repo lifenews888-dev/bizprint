@@ -69,8 +69,8 @@ export default function ProGate({ feature, description, children, plan = 'basic'
       {/* Lock overlay */}
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
         <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 20, padding: 24, textAlign: 'center', maxWidth: 360, width: '100%', boxShadow: '0 20px 48px rgba(0,0,0,0.15)' }}>
-          <div style={{ width: 48, height: 48, background: 'rgba(255,107,0,0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-            <svg width="22" height="22" fill="none" stroke="#FF6B00" strokeWidth="2" viewBox="0 0 24 24">
+          <div style={{ width: 48, height: 48, background: 'rgba(217,83,31,0.1)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+            <svg width="22" height="22" fill="none" stroke="#D9531F" strokeWidth="2" viewBox="0 0 24 24">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
@@ -80,7 +80,7 @@ export default function ProGate({ feature, description, children, plan = 'basic'
             {description || `Энэ боломжийг ашиглахад ${PLAN_LABEL[plan]} төлөвлөгөө шаардлагатай`}
           </p>
           <div style={{ display: 'flex', gap: 8 }}>
-            <Link href="/pricing" style={{ flex: 1, padding: '10px 0', background: '#FF6B00', color: '#fff', borderRadius: 12, fontSize: 12, fontWeight: 600, textAlign: 'center', textDecoration: 'none' }}>
+            <Link href="/pricing" style={{ flex: 1, padding: '10px 0', background: '#D9531F', color: '#fff', borderRadius: 12, fontSize: 12, fontWeight: 600, textAlign: 'center', textDecoration: 'none' }}>
               Upgrade
             </Link>
             <Link href="/pricing" style={{ flex: 1, padding: '10px 0', border: '1px solid var(--border)', borderRadius: 12, fontSize: 12, color: 'var(--text2)', textAlign: 'center', textDecoration: 'none' }}>

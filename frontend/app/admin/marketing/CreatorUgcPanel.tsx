@@ -10,7 +10,7 @@ const SKILL_LABELS: Record<string, string> = {
 }
 const UGC_STATUS: Record<string, { label: string; color: string }> = {
   open: { label: 'Нээлттэй', color: '#10B981' }, assigned: { label: 'Creator олдсон', color: '#3B82F6' },
-  in_progress: { label: 'Хийгдэж буй', color: '#0B57D0' }, submitted: { label: 'Шалгуулахаар', color: '#8B5CF6' },
+  in_progress: { label: 'Хийгдэж буй', color: '#D9531F' }, submitted: { label: 'Шалгуулахаар', color: '#8B5CF6' },
   revision: { label: 'Засвар', color: '#F59E0B' }, approved: { label: 'Батлагдсан', color: '#10B981' },
   completed: { label: 'Дууссан', color: '#6B7280' }, cancelled: { label: 'Цуцалсан', color: '#EF4444' },
 }
@@ -28,7 +28,7 @@ const LEVEL_CONFIG: Record<string, { label: string; color: string; bg: string }>
   starter: { label: 'Starter', color: '#6B7280', bg: '#F3F4F6' },
   pro:     { label: 'Pro',     color: '#3B82F6', bg: '#EFF6FF' },
   expert:  { label: 'Expert',  color: '#8B5CF6', bg: '#F5F3FF' },
-  elite:   { label: 'Elite',   color: '#0B57D0', bg: '#EEF4FF' },
+  elite:   { label: 'Elite',   color: '#D9531F', bg: '#FFF2EC' },
 }
 const LEVELS = ['starter', 'pro', 'expert', 'elite'] as const
 const CAP_LABELS: Record<string, { label: string; icon: string }> = {
@@ -393,12 +393,12 @@ export default function CreatorUgcPanel() {
           {/* KPIs — clickable */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
             {[
-              { label: 'UGC захиалга', value: ugc.length, sub: `${activeUgc.length} идэвхтэй`, icon: '🎨', color: '#0B57D0', tab: 'ugc' as SubTab },
+              { label: 'UGC захиалга', value: ugc.length, sub: `${activeUgc.length} идэвхтэй`, icon: '🎨', color: '#D9531F', tab: 'ugc' as SubTab },
               { label: 'Creators', value: creators.length, sub: `${pending.length} хүлээгдэж буй`, icon: '👥', color: '#8B5CF6', tab: 'creators' as SubTab },
               { label: 'Платформ орлого', value: `₮${revenue.toLocaleString()}`, sub: `${completedUgc.length} дууссан`, icon: '💰', color: '#10B981', tab: 'revenue' as SubTab },
               { label: 'Дундаж үнэ', value: ugc.length > 0 ? `₮${Math.round(ugc.reduce((s, r) => s + Number(r.budget || 0), 0) / ugc.length).toLocaleString()}` : '₮0', sub: 'захиалгад', icon: '📊', color: '#3B82F6', tab: 'revenue' as SubTab },
             ].map((k, i) => (
-              <div key={i} onClick={() => setSub(k.tab)} className="bg-white rounded-xl border border-[#E5E7EB] p-4 cursor-pointer hover:shadow-md hover:border-[#0B57D0]/30 transition-all">
+              <div key={i} onClick={() => setSub(k.tab)} className="bg-white rounded-xl border border-[#E5E7EB] p-4 cursor-pointer hover:shadow-md hover:border-[#D9531F]/30 transition-all">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-lg">{k.icon}</span>
                   <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ color: k.color, background: k.color + '12' }}>{k.sub}</span>
@@ -414,7 +414,7 @@ export default function CreatorUgcPanel() {
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 mb-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-[#111]">🔥 Идэвхтэй ажлууд ({activeUgc.length})</h3>
-                <button onClick={() => setSub('ugc')} className="text-[11px] text-[#0B57D0] hover:underline font-medium">Бүгд →</button>
+                <button onClick={() => setSub('ugc')} className="text-[11px] text-[#D9531F] hover:underline font-medium">Бүгд →</button>
               </div>
               <div className="space-y-2">
                 {activeUgc.slice(0, 5).map(r => {
@@ -432,7 +432,7 @@ export default function CreatorUgcPanel() {
                       </div>
                       <div className="text-right shrink-0">
                         <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ color: st.color, background: st.color + '12' }}>{st.label}</span>
-                        <div className="text-xs font-bold text-[#0B57D0] mt-1">₮{Number(r.budget || 0).toLocaleString()}</div>
+                        <div className="text-xs font-bold text-[#D9531F] mt-1">₮{Number(r.budget || 0).toLocaleString()}</div>
                       </div>
                     </div>
                   )
@@ -446,11 +446,11 @@ export default function CreatorUgcPanel() {
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-[#111]">UGC Pipeline</h3>
-                <button onClick={() => setSub('ugc')} className="text-[11px] text-[#0B57D0] hover:underline">Бүгд →</button>
+                <button onClick={() => setSub('ugc')} className="text-[11px] text-[#D9531F] hover:underline">Бүгд →</button>
               </div>
               {[
                 { label: 'Нээлттэй', count: ugc.filter(r => r.status === 'open').length, color: '#10B981', filter: 'open' },
-                { label: 'Хийгдэж буй', count: ugc.filter(r => ['assigned', 'in_progress'].includes(r.status)).length, color: '#0B57D0', filter: 'in_progress' },
+                { label: 'Хийгдэж буй', count: ugc.filter(r => ['assigned', 'in_progress'].includes(r.status)).length, color: '#D9531F', filter: 'in_progress' },
                 { label: 'Шалгуулахаар', count: ugc.filter(r => r.status === 'submitted').length, color: '#8B5CF6', filter: 'submitted' },
                 { label: 'Батлагдсан', count: ugc.filter(r => r.status === 'approved').length, color: '#3B82F6', filter: 'approved' },
                 { label: 'Дууссан', count: completedUgc.length, color: '#6B7280', filter: 'completed' },
@@ -472,7 +472,7 @@ export default function CreatorUgcPanel() {
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-[#111]">Creator өргөдлүүд</h3>
-                <button onClick={() => setSub('creators')} className="text-[11px] text-[#0B57D0] hover:underline">Бүгд →</button>
+                <button onClick={() => setSub('creators')} className="text-[11px] text-[#D9531F] hover:underline">Бүгд →</button>
               </div>
               {pending.length === 0 ? (
                 <div className="text-center py-6 text-[#999] text-xs">✅ Хүлээгдэж буй өргөдөл байхгүй</div>
@@ -497,7 +497,7 @@ export default function CreatorUgcPanel() {
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-[#111]">🏆 Шилдэг Creators</h3>
-                <button onClick={() => setSub('performance')} className="text-[11px] text-[#0B57D0] hover:underline font-medium">Бүгд →</button>
+                <button onClick={() => setSub('performance')} className="text-[11px] text-[#D9531F] hover:underline font-medium">Бүгд →</button>
               </div>
               {creatorStats.length === 0 ? (
                 <div className="text-center py-6 text-[#999] text-xs">👥 Creator байхгүй</div>
@@ -529,7 +529,7 @@ export default function CreatorUgcPanel() {
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-[#111]">Сүүлийн UGC</h3>
-                <button onClick={() => setSub('ugc')} className="text-[11px] text-[#0B57D0] hover:underline font-medium">Бүгд →</button>
+                <button onClick={() => setSub('ugc')} className="text-[11px] text-[#D9531F] hover:underline font-medium">Бүгд →</button>
               </div>
               {ugc.length === 0 ? (
                 <div className="text-center py-6 text-[#999] text-xs">📭 Контент захиалга байхгүй</div>
@@ -547,7 +547,7 @@ export default function CreatorUgcPanel() {
                     </div>
                     <div className="text-right shrink-0">
                       <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ color: st.color, background: st.color + '12' }}>{st.label}</span>
-                      <div className="text-[10px] font-bold text-[#0B57D0] mt-1">₮{Number(r.budget || 0).toLocaleString()}</div>
+                      <div className="text-[10px] font-bold text-[#D9531F] mt-1">₮{Number(r.budget || 0).toLocaleString()}</div>
                     </div>
                   </div>
                 )
@@ -561,7 +561,7 @@ export default function CreatorUgcPanel() {
               <h3 className="text-sm font-bold text-[#111] mb-4">⭐ Үнэлгээний тойм</h3>
               <div className="grid grid-cols-4 gap-4 mb-4">
                 <div className="text-center">
-                  <div className="text-3xl font-bold text-[#0B57D0]">{ratingAnalytics.avgRating}</div>
+                  <div className="text-3xl font-bold text-[#D9531F]">{ratingAnalytics.avgRating}</div>
                   <div className="text-[10px] text-[#888]">Дундаж үнэлгээ</div>
                   <div className="flex justify-center gap-0.5 mt-1">
                     {[1,2,3,4,5].map(s => (
@@ -575,7 +575,7 @@ export default function CreatorUgcPanel() {
                 </div>
                 {ratingAnalytics.byType?.ugc && (
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-[#0B57D0]">{ratingAnalytics.byType.ugc.avg.toFixed(1)}</div>
+                    <div className="text-2xl font-bold text-[#D9531F]">{ratingAnalytics.byType.ugc.avg.toFixed(1)}</div>
                     <div className="text-[10px] text-[#888]">🎬 UGC ({ratingAnalytics.byType.ugc.count})</div>
                   </div>
                 )}
@@ -623,7 +623,7 @@ export default function CreatorUgcPanel() {
                     <div className="flex-1">
                       <div className="text-xs font-medium text-[#111]">{c.full_name}</div>
                       <div className="flex gap-1 mt-0.5">
-                        {(c.capabilities?.includes('social') || c.capabilities?.includes('ugc')) && <span className="text-[8px] px-1 rounded bg-[#0B57D0]/10 text-[#0B57D0]">Сошиал</span>}
+                        {(c.capabilities?.includes('social') || c.capabilities?.includes('ugc')) && <span className="text-[8px] px-1 rounded bg-[#D9531F]/10 text-[#D9531F]">Сошиал</span>}
                         {(c.capabilities?.includes('prepress') || c.capabilities?.includes('design')) && <span className="text-[8px] px-1 rounded bg-[#8B5CF6]/10 text-[#8B5CF6]">Эх бэлтгэл</span>}
                         {c.capabilities?.includes('live') && <span className="text-[8px] px-1 rounded bg-[#EC4899]/10 text-[#EC4899]">Лайв</span>}
                         {c.capabilities?.includes('ai') && <span className="text-[8px] px-1 rounded bg-[#06B6D4]/10 text-[#06B6D4]">🤖 AI</span>}
@@ -653,7 +653,7 @@ export default function CreatorUgcPanel() {
               { key: 'completed', label: 'Дууссан', count: completedUgc.length },
             ].map(f => (
               <button key={f.key} onClick={() => setUgcFilter(f.key)}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-medium ${ugcFilter === f.key ? 'bg-[#0B57D0] text-white' : 'bg-white text-[#555] border border-[#E5E7EB]'}`}>
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-medium ${ugcFilter === f.key ? 'bg-[#D9531F] text-white' : 'bg-white text-[#555] border border-[#E5E7EB]'}`}>
                 {f.label} ({f.count})
               </button>
             ))}
@@ -671,7 +671,7 @@ export default function CreatorUgcPanel() {
               {filteredUgc.map(r => {
                 const st = UGC_STATUS[r.status] || { label: r.status, color: '#6B7280' }
                 return (
-                  <div key={r.id} className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden hover:shadow-md hover:border-[#0B57D0]/30 transition-all cursor-pointer" onClick={() => setSelectedUgc(r)}>
+                  <div key={r.id} className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden hover:shadow-md hover:border-[#D9531F]/30 transition-all cursor-pointer" onClick={() => setSelectedUgc(r)}>
                     <div className="h-16 flex items-center justify-center relative" style={{ background: `linear-gradient(135deg, ${st.color}08, ${st.color}03)` }}>
                       <span className="text-3xl">{r.content_type ? CT_ICON[r.content_type] || '🎨' : '🎨'}</span>
                       <span className="absolute top-2 right-2 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-white border" style={{ color: st.color, borderColor: st.color + '30' }}>{st.label}</span>
@@ -681,7 +681,7 @@ export default function CreatorUgcPanel() {
                       <p className="text-[10px] text-[#888] line-clamp-1 mb-2">{r.description}</p>
                       <div className="flex items-center justify-between">
                         <div className="text-[10px] text-[#999]">{r.customer_name} • {r.content_type}</div>
-                        <div className="text-xs font-bold text-[#0B57D0]">₮{Number(r.budget).toLocaleString()}</div>
+                        <div className="text-xs font-bold text-[#D9531F]">₮{Number(r.budget).toLocaleString()}</div>
                       </div>
                       {r.creator_name && <div className="text-[10px] text-[#999] mt-1">🎨 {r.creator_name}</div>}
                     </div>
@@ -750,7 +750,7 @@ export default function CreatorUgcPanel() {
                     {/* Capabilities */}
                     {caps.length > 0 && (
                       <div className="flex gap-1 flex-wrap mb-2">
-                        {(caps.includes('social') || caps.includes('ugc')) && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#0B57D0]/10 text-[#0B57D0] font-bold">📱 Сошиал</span>}
+                        {(caps.includes('social') || caps.includes('ugc')) && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#D9531F]/10 text-[#D9531F] font-bold">📱 Сошиал</span>}
                         {(caps.includes('prepress') || caps.includes('design')) && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#8B5CF6]/10 text-[#8B5CF6] font-bold">🖨️ Эх бэлтгэл</span>}
                         {caps.includes('live') && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#EC4899]/10 text-[#EC4899] font-bold">📡 Лайв</span>}
                         {caps.includes('ai') && <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#06B6D4]/10 text-[#06B6D4] font-bold">🤖 AI</span>}
@@ -807,7 +807,7 @@ export default function CreatorUgcPanel() {
           <div className="flex items-center justify-between mb-4">
             <div className="text-xs text-[#888]">{packages.length} багц бүртгэлтэй</div>
             <button onClick={() => { resetPkgForm(); setShowPkgForm(true) }}
-              className="px-4 py-2 bg-[#0B57D0] text-white rounded-lg text-xs font-bold hover:bg-[#0842A0]">+ Шинэ багц</button>
+              className="px-4 py-2 bg-[#D9531F] text-white rounded-lg text-xs font-bold hover:bg-[#B8431A]">+ Шинэ багц</button>
           </div>
 
           {packages.length === 0 ? (
@@ -816,7 +816,7 @@ export default function CreatorUgcPanel() {
               <div className="text-sm font-bold text-[#111] mb-1">UGC багц байхгүй</div>
               <div className="text-xs text-[#999] mb-4">Багц үүсгэж хэрэглэгчдэд санал болгоорой</div>
               <button onClick={() => { resetPkgForm(); setShowPkgForm(true) }}
-                className="px-4 py-2 bg-[#0B57D0] text-white rounded-lg text-xs font-bold">Багц үүсгэх</button>
+                className="px-4 py-2 bg-[#D9531F] text-white rounded-lg text-xs font-bold">Багц үүсгэх</button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -855,7 +855,7 @@ export default function CreatorUgcPanel() {
                       <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg p-2.5 mb-3">
                         <div className="text-[10px] font-bold text-[#10B981] mb-0.5">&quot;Онцгой Брэнд boost&quot; багц</div>
                         <div className="text-[10px] text-[#666]">{pkg.brand_boost_description}</div>
-                        {brandBoostPrice > 0 && <div className="text-[10px] text-[#0B57D0] font-bold mt-1">Нийт үнэ: ₮{brandBoostPrice.toLocaleString()}</div>}
+                        {brandBoostPrice > 0 && <div className="text-[10px] text-[#D9531F] font-bold mt-1">Нийт үнэ: ₮{brandBoostPrice.toLocaleString()}</div>}
                       </div>
                     )}
                     <div className="flex gap-2 pt-2 border-t border-[#E5E7EB]">
@@ -885,67 +885,67 @@ export default function CreatorUgcPanel() {
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Нэр *</label>
                       <input value={pkgForm.name} onChange={e => setPkgForm({...pkgForm, name: e.target.value})} placeholder="Starter"
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Slug *</label>
                       <input value={pkgForm.slug} onChange={e => setPkgForm({...pkgForm, slug: e.target.value})} placeholder="starter"
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Тайлбар</label>
                     <textarea value={pkgForm.description} onChange={e => setPkgForm({...pkgForm, description: e.target.value})} rows={2} placeholder="Эхлэж буй бизнес хэрэглэгчдэд зориулав."
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] resize-none" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F] resize-none" />
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Зорилтот хэрэглэгч</label>
                     <input value={pkgForm.target_audience} onChange={e => setPkgForm({...pkgForm, target_audience: e.target.value})} placeholder="Жижиг бизнес эрхлэгчид"
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Үнэ (₮)</label>
                       <input type="number" value={pkgForm.price} onChange={e => setPkgForm({...pkgForm, price: Number(e.target.value)})}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Хямдралтай үнэ</label>
                       <input type="number" value={pkgForm.discount_price} onChange={e => setPkgForm({...pkgForm, discount_price: Number(e.target.value)})}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Хямдрал шошго</label>
                       <input value={pkgForm.discount_label} onChange={e => setPkgForm({...pkgForm, discount_label: e.target.value})} placeholder="5% OFF"
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Хугацаа (сар)</label>
                       <input type="number" min={1} value={pkgForm.duration_months} onChange={e => setPkgForm({...pkgForm, duration_months: Number(e.target.value)})}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Контент тоо</label>
                       <input type="number" min={1} value={pkgForm.content_count} onChange={e => setPkgForm({...pkgForm, content_count: Number(e.target.value)})}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Эрэмбэ</label>
                       <input type="number" value={pkgForm.sort_order} onChange={e => setPkgForm({...pkgForm, sort_order: Number(e.target.value)})}
-                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                        className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                     </div>
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Онцлогууд (мөр бүрт нэг)</label>
                     <textarea value={pkgForm.features.join('\n')} onChange={e => setPkgForm({...pkgForm, features: e.target.value.split('\n').filter(Boolean)})} rows={3}
                       placeholder={'Нэмэлт үнэ цэн\nUGC Маркетингийн гарын авлага\nБрэндүүдийн хаалттай community'}
-                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] resize-none" />
+                      className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F] resize-none" />
                   </div>
                   <div className="flex gap-4">
                     <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={pkgForm.is_active} onChange={e => setPkgForm({...pkgForm, is_active: e.target.checked})} className="w-4 h-4 rounded accent-[#0B57D0]" />
+                      <input type="checkbox" checked={pkgForm.is_active} onChange={e => setPkgForm({...pkgForm, is_active: e.target.checked})} className="w-4 h-4 rounded accent-[#D9531F]" />
                       <span className="text-xs text-[#555]">Идэвхтэй</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -974,7 +974,7 @@ export default function CreatorUgcPanel() {
                 </div>
                 <div className="px-6 py-4 border-t border-[#E5E7EB] flex justify-end gap-2">
                   <button onClick={() => { setShowPkgForm(false); resetPkgForm() }} className="px-4 py-2 border border-[#E5E7EB] rounded-lg text-xs text-[#555]">Болих</button>
-                  <button onClick={savePkg} className="px-6 py-2 bg-[#0B57D0] text-white rounded-lg text-xs font-bold hover:bg-[#0842A0]">
+                  <button onClick={savePkg} className="px-6 py-2 bg-[#D9531F] text-white rounded-lg text-xs font-bold hover:bg-[#B8431A]">
                     {editingPkg ? 'Хадгалах' : 'Үүсгэх'}
                   </button>
                 </div>
@@ -996,7 +996,7 @@ export default function CreatorUgcPanel() {
                 { key: 'ai' as const, label: '🤖 AI контент' },
               ].map(t => (
                 <button key={t.key} onClick={() => setPricingTab(t.key)}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-medium ${pricingTab === t.key ? 'bg-[#0B57D0] text-white' : 'bg-white text-[#555] border border-[#E5E7EB]'}`}>
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-medium ${pricingTab === t.key ? 'bg-[#D9531F] text-white' : 'bg-white text-[#555] border border-[#E5E7EB]'}`}>
                   {t.label}
                 </button>
               ))}
@@ -1007,7 +1007,7 @@ export default function CreatorUgcPanel() {
                   className="px-3 py-1.5 bg-[#10B981] text-white rounded-lg text-[11px] font-bold">Анхны үнэ оруулах</button>
               )}
               <button onClick={() => setEditPrice({ service_type: pricingTab, content_type: '', label: '', base_price: 0, margin_percent: 25, rush_multiplier: 1.5, revision_cost: 0, free_revisions: 2, bonus_commission: 0, min_duration: 60, is_active: true, sort_order: 0 })}
-                className="px-3 py-1.5 bg-[#0B57D0] text-white rounded-lg text-[11px] font-bold">+ Шинэ үнэ</button>
+                className="px-3 py-1.5 bg-[#D9531F] text-white rounded-lg text-[11px] font-bold">+ Шинэ үнэ</button>
             </div>
           </div>
 
@@ -1051,7 +1051,7 @@ export default function CreatorUgcPanel() {
                         </td>
                         <td className="py-3 px-4 text-right text-[#3B82F6] font-bold">₮{Number(p.base_price).toLocaleString()}</td>
                         <td className="py-3 px-4 text-right text-[#888]">{Number(p.margin_percent)}%</td>
-                        <td className="py-3 px-4 text-right text-[#0B57D0] font-bold">₮{Number(p.final_price).toLocaleString()}</td>
+                        <td className="py-3 px-4 text-right text-[#D9531F] font-bold">₮{Number(p.final_price).toLocaleString()}</td>
                         <td className="py-3 px-4 text-right text-[#888]">{Number(p.rush_multiplier)}×</td>
                         <td className="py-3 px-4 text-right text-[#888]">₮{Number(p.revision_cost).toLocaleString()}</td>
                         <td className="py-3 px-4 text-right text-[#888]">{p.free_revisions}</td>
@@ -1093,12 +1093,12 @@ export default function CreatorUgcPanel() {
                       <div>
                         <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Нэр *</label>
                         <input value={editPrice.label || ''} onChange={e => setEditPrice({...editPrice, label: e.target.value})} placeholder="Жн: Постер"
-                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                       </div>
                       <div>
                         <label className="text-[10px] font-bold text-[#888] uppercase mb-1 block">Код (content_type) *</label>
                         <input value={editPrice.content_type || ''} onChange={e => setEditPrice({...editPrice, content_type: e.target.value})} placeholder="Жн: poster"
-                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                          className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                       </div>
                     </div>
                   )}
@@ -1112,7 +1112,7 @@ export default function CreatorUgcPanel() {
                       <div className="flex-1 relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#888]">₮</span>
                         <input type="number" value={editPrice.base_price} onChange={e => setEditPrice({...editPrice, base_price: Number(e.target.value)})}
-                          className="w-full pl-8 pr-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-bold text-[#3B82F6] outline-none focus:border-[#0B57D0] text-center" />
+                          className="w-full pl-8 pr-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-bold text-[#3B82F6] outline-none focus:border-[#D9531F] text-center" />
                       </div>
                       <button onClick={() => setEditPrice({...editPrice, base_price: Number(editPrice.base_price) + 5000})}
                         className="w-9 h-9 rounded-lg border border-[#E5E7EB] flex items-center justify-center text-lg text-[#888] hover:bg-[#F3F4F6]">+</button>
@@ -1131,19 +1131,19 @@ export default function CreatorUgcPanel() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-[10px] font-bold text-[#888] uppercase">Платформ Margin</label>
-                      <span className="text-sm font-bold text-[#0B57D0]">{Number(editPrice.margin_percent)}%</span>
+                      <span className="text-sm font-bold text-[#D9531F]">{Number(editPrice.margin_percent)}%</span>
                     </div>
                     <input type="range" min={0} max={100} step={5} value={editPrice.margin_percent}
                       onChange={e => setEditPrice({...editPrice, margin_percent: Number(e.target.value)})}
-                      className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#0B57D0]"
-                      style={{ background: `linear-gradient(to right, #0B57D0 ${editPrice.margin_percent}%, #E5E7EB ${editPrice.margin_percent}%)` }} />
+                      className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#D9531F]"
+                      style={{ background: `linear-gradient(to right, #D9531F ${editPrice.margin_percent}%, #E5E7EB ${editPrice.margin_percent}%)` }} />
                     <div className="flex justify-between text-[8px] text-[#999] mt-1">
                       <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
                     </div>
                   </div>
 
                   {/* Auto-calculated final price */}
-                  <div className="bg-gradient-to-r from-[#EEF4FF] to-[#FEF3C7] border border-[#FFEDD5] rounded-xl p-4">
+                  <div className="bg-gradient-to-r from-[#FFF2EC] to-[#FEF3C7] border border-[#FFEDD5] rounded-xl p-4">
                     <div className="grid grid-cols-3 gap-3 text-center">
                       <div>
                         <div className="text-[9px] text-[#888] uppercase">Creator авах</div>
@@ -1155,7 +1155,7 @@ export default function CreatorUgcPanel() {
                       </div>
                       <div>
                         <div className="text-[9px] text-[#888] uppercase">Хэрэглэгч төлөх</div>
-                        <div className="text-base font-bold text-[#0B57D0]">₮{Math.round(Number(editPrice.base_price) * (1 + Number(editPrice.margin_percent) / 100)).toLocaleString()}</div>
+                        <div className="text-base font-bold text-[#D9531F]">₮{Math.round(Number(editPrice.base_price) * (1 + Number(editPrice.margin_percent) / 100)).toLocaleString()}</div>
                       </div>
                     </div>
                   </div>
@@ -1228,7 +1228,7 @@ export default function CreatorUgcPanel() {
                     if (!editPrice.id && (!editPrice.label || !editPrice.content_type)) { alert('Нэр, код бөглөнө үү'); return }
                     await apiFetch('/creator/pricing', { method: 'POST', body: JSON.stringify(editPrice) })
                     setEditPrice(null); load()
-                  }} className="flex-1 py-2.5 bg-[#0B57D0] text-white rounded-lg text-xs font-bold hover:bg-[#0842A0]">
+                  }} className="flex-1 py-2.5 bg-[#D9531F] text-white rounded-lg text-xs font-bold hover:bg-[#B8431A]">
                     {editPrice.id ? 'Хадгалах' : 'Үүсгэх'}
                   </button>
                 </div>
@@ -1273,7 +1273,7 @@ export default function CreatorUgcPanel() {
                   <label className="text-[10px] font-bold text-[#888] uppercase tracking-wider mb-2 block">Бүтээгчийн чиглэл</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { key: 'social', label: 'Сошиал контент', icon: '📱', color: '#0B57D0', aliases: ['ugc'] },
+                      { key: 'social', label: 'Сошиал контент', icon: '📱', color: '#D9531F', aliases: ['ugc'] },
                       { key: 'prepress', label: 'Хэвлэлийн эх бэлтгэл', icon: '🖨️', color: '#8B5CF6', aliases: ['design'] },
                       { key: 'live', label: 'Лайв стримэр', icon: '📡', color: '#EC4899', aliases: [] },
                       { key: 'ai', label: 'AI контент бүтээгч', icon: '🤖', color: '#06B6D4', aliases: [] },
@@ -1577,7 +1577,7 @@ export default function CreatorUgcPanel() {
                 <span className="text-lg font-bold text-[#111]">{levelModal.score || '—'}<span className="text-xs font-normal text-[#888]">/100</span></span>
               </div>
               <div className="h-2 bg-[#E5E7EB] rounded-full overflow-hidden mb-3">
-                <div className="h-full rounded-full bg-[#0B57D0] transition-all" style={{ width: `${levelModal.score || 0}%` }} />
+                <div className="h-full rounded-full bg-[#D9531F] transition-all" style={{ width: `${levelModal.score || 0}%` }} />
               </div>
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-white rounded-lg p-2"><div className="text-[9px] text-[#888]">⭐ Үнэлгээ</div><div className="text-xs font-bold">{levelModal.rating?.toFixed(1) || '—'}</div></div>
@@ -1617,7 +1617,7 @@ export default function CreatorUgcPanel() {
             <div className="flex gap-2">
               <button onClick={() => setLevelModal(null)} className="flex-1 py-2.5 bg-[#F3F4F6] text-[#555] rounded-xl text-sm font-medium">Болих</button>
               <button onClick={() => promoteCreator(levelModal.id, newLevel)} disabled={processing}
-                className="flex-1 py-2.5 bg-[#0B57D0] text-white rounded-xl text-sm font-bold disabled:opacity-50">Override хадгалах</button>
+                className="flex-1 py-2.5 bg-[#D9531F] text-white rounded-xl text-sm font-bold disabled:opacity-50">Override хадгалах</button>
             </div>
           </div>
         </div>
@@ -1736,7 +1736,7 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
               <label className="text-[11px] font-medium text-[#555] mb-1 block">Платформ комисс (%)</label>
               <input type="number" min={0} max={50} value={settings.commissionPercent}
                 onChange={e => setSettings(s => ({ ...s, commissionPercent: Number(e.target.value) }))}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#0B57D0] outline-none" />
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#D9531F] outline-none" />
               <div className="text-[10px] text-[#999] mt-1">Creator: {100 - settings.commissionPercent}% · Платформ: {settings.commissionPercent}%</div>
             </div>
           </div>
@@ -1747,7 +1747,7 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
                 <div key={item.key} className="flex items-center justify-between gap-4">
                   <div><div className="text-xs font-medium text-[#111]">{item.label}</div><div className="text-[10px] text-[#999]">{item.desc}</div></div>
                   <button onClick={() => setSettings(s => ({ ...s, [item.key]: !s[item.key] }))}
-                    className="w-10 h-5 rounded-full p-0.5 transition-colors" style={{ background: settings[item.key] ? '#0B57D0' : '#D1D5DB' }}>
+                    className="w-10 h-5 rounded-full p-0.5 transition-colors" style={{ background: settings[item.key] ? '#D9531F' : '#D1D5DB' }}>
                     <div className="w-4 h-4 rounded-full bg-white transition-transform" style={{ transform: settings[item.key] ? 'translateX(20px)' : 'translateX(0)' }} />
                   </button>
                 </div>
@@ -1760,7 +1760,7 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
               <div>
                 <label className="text-[11px] font-medium text-[#555] mb-1 block">Marketplace-д гарах хамгийн бага түвшин</label>
                 <select value={settings.minLevelForMarketplace} onChange={e => setSettings(s => ({ ...s, minLevelForMarketplace: e.target.value }))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#0B57D0] outline-none">
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#D9531F] outline-none">
                   {(['starter','pro','expert','elite'] as const).map(l => <option key={l} value={l}>{l.charAt(0).toUpperCase()+l.slice(1)}</option>)}
                 </select>
               </div>
@@ -1768,11 +1768,11 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
                 <label className="text-[11px] font-medium text-[#555] mb-1 block">Хамгийн бага портфолио тоо</label>
                 <input type="number" min={0} max={20} value={settings.minPortfolioItems}
                   onChange={e => setSettings(s => ({ ...s, minPortfolioItems: Number(e.target.value) }))}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#0B57D0] outline-none" />
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#D9531F] outline-none" />
               </div>
             </div>
           </div>
-          <button onClick={saveSettings} className="px-6 py-2.5 bg-[#0B57D0] text-white rounded-xl text-sm font-bold hover:bg-[#0842A0] transition-colors">Хадгалах</button>
+          <button onClick={saveSettings} className="px-6 py-2.5 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors">Хадгалах</button>
         </div>
       )}
 
@@ -1787,7 +1787,7 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
             ) : approved.map(c => (
               <button key={c.id} onClick={() => { setSelectedCreator(c); loadPerms(c.user_id || c.id) }}
                 className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg mb-1 text-left transition-colors ${
-                  selectedCreator?.id === c.id ? 'bg-[#0B57D0]/8 border border-[#0B57D0]/20' : 'hover:bg-[#FAFAFA]'}`}>
+                  selectedCreator?.id === c.id ? 'bg-[#D9531F]/8 border border-[#D9531F]/20' : 'hover:bg-[#FAFAFA]'}`}>
                 <div className="w-8 h-8 rounded-full bg-[#8B5CF6]/12 flex items-center justify-center text-[10px] font-bold text-[#8B5CF6]">{c.full_name?.charAt(0)?.toUpperCase()}</div>
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-medium text-[#111] truncate">{c.full_name}</div>
@@ -1906,7 +1906,7 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
             <div className="grid grid-cols-2 gap-3 mb-5">
               <div className="p-3 bg-[#F9FAFB] rounded-xl">
                 <div className="text-[10px] text-[#888] mb-1">Платформ комисс</div>
-                <div className="text-xl font-bold text-[#0B57D0]">{settings.commissionPercent}%</div>
+                <div className="text-xl font-bold text-[#D9531F]">{settings.commissionPercent}%</div>
               </div>
               <div className="p-3 bg-[#F9FAFB] rounded-xl">
                 <div className="text-[10px] text-[#888] mb-1">Татвар суутгал</div>
@@ -1920,16 +1920,16 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
             <h3 className="text-sm font-bold text-[#111] mb-4">🧮 Төлбөр тооцоолуур</h3>
             <label className="text-[11px] font-medium text-[#555] mb-1 block">Захиалгын дүн (₮)</label>
             <input type="number" value={payoutPreview} onChange={e => setPayoutPreview(Number(e.target.value) || 0)}
-              className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#0B57D0] outline-none mb-4" />
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm focus:border-[#D9531F] outline-none mb-4" />
 
             <div className="space-y-2">
               <div className="flex justify-between p-3 bg-[#F9FAFB] rounded-xl">
                 <span className="text-xs text-[#888]">Захиалгын дүн</span>
                 <span className="text-sm font-bold text-[#111]">₮{payoutPreview.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between p-3 bg-[#EEF4FF] rounded-xl">
-                <span className="text-xs text-[#0B57D0]">Платформ комисс ({commRate}%)</span>
-                <span className="text-sm font-bold text-[#0B57D0]">- ₮{previewCommission.toLocaleString()}</span>
+              <div className="flex justify-between p-3 bg-[#FFF2EC] rounded-xl">
+                <span className="text-xs text-[#D9531F]">Платформ комисс ({commRate}%)</span>
+                <span className="text-sm font-bold text-[#D9531F]">- ₮{previewCommission.toLocaleString()}</span>
               </div>
               <div className="flex justify-between p-3 bg-[#FEF2F2] rounded-xl">
                 <span className="text-xs text-[#EF4444]">Татвар ({taxRate}%)</span>
@@ -1944,7 +1944,7 @@ function GovernancePanel({ settings, setSettings, saveSettings, creatorStats, al
             {/* Visual bar */}
             <div className="mt-4 h-6 rounded-full overflow-hidden flex text-[9px] font-bold text-white">
               <div className="flex items-center justify-center" style={{ width: `${(previewCreatorGets/payoutPreview)*100}%`, background: '#10B981' }}>Creator</div>
-              <div className="flex items-center justify-center" style={{ width: `${(previewCommission/payoutPreview)*100}%`, background: '#0B57D0' }}>Комисс</div>
+              <div className="flex items-center justify-center" style={{ width: `${(previewCommission/payoutPreview)*100}%`, background: '#D9531F' }}>Комисс</div>
               <div className="flex items-center justify-center" style={{ width: `${(previewTax/payoutPreview)*100}%`, background: '#EF4444' }}>Татвар</div>
             </div>
           </div>

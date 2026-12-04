@@ -81,7 +81,7 @@ export default function WishlistPage() {
     toast.success('Сагсанд нэмэгдлээ')
   }
 
-  if (loading) return <div className="min-h-[50vh] flex items-center justify-center"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#FF6B00] rounded-full animate-spin" /></div>
+  if (loading) return <div className="min-h-[50vh] flex items-center justify-center"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#D9531F] rounded-full animate-spin" /></div>
 
   if (products.length === 0) return (
     <div className="min-h-[50vh] flex flex-col items-center justify-center px-4">
@@ -90,7 +90,7 @@ export default function WishlistPage() {
       </div>
       <h2 className="text-xl font-bold text-[var(--text)] mb-2">Хадгалсан бараа байхгүй</h2>
       <p className="text-sm text-[var(--text3)] mb-6">Бүтээгдэхүүн дээрх ❤️ товчийг дарж хадгална уу</p>
-      <Link href="/shop" className="inline-flex items-center gap-2 px-6 py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold no-underline hover:bg-[#E55D00] transition-colors">
+      <Link href="/shop" className="inline-flex items-center gap-2 px-6 py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold no-underline hover:bg-[#B8431A] transition-colors">
         <ShoppingBag className="w-4 h-4" strokeWidth={1.5} /> Дэлгүүр хэсэх
       </Link>
     </div>
@@ -118,10 +118,10 @@ export default function WishlistPage() {
                   </div>
                 </Link>
                 <div className="p-3">
-                  <Link href={`/product/${p.slug || p.id}`} className="text-sm font-semibold text-[var(--text)] no-underline hover:text-[#FF6B00] transition-colors line-clamp-2">{p.name_mn || p.name}</Link>
-                  <div className="text-base font-extrabold text-[#FF6B00] mt-1">{fmt(price)}</div>
+                  <Link href={`/product/${p.slug || p.id}`} className="text-sm font-semibold text-[var(--text)] no-underline hover:text-[#D9531F] transition-colors line-clamp-2">{p.name_mn || p.name}</Link>
+                  <div className="text-base font-extrabold text-[#D9531F] mt-1">{fmt(price)}</div>
                   <div className="flex gap-2 mt-2">
-                    <button onClick={() => handleAddToCart(p)} className="flex-1 flex items-center justify-center gap-1 py-2 rounded-lg bg-[#FF6B00] text-white text-xs font-bold border-none cursor-pointer hover:bg-[#E55D00] transition-colors">
+                    <button onClick={() => handleAddToCart(p)} className="flex-1 flex items-center justify-center gap-1 py-2 rounded-lg bg-[#D9531F] text-white text-xs font-bold border-none cursor-pointer hover:bg-[#B8431A] transition-colors">
                       <ShoppingCart className="w-3.5 h-3.5" strokeWidth={1.5} /> Сагслах
                     </button>
                     <button onClick={() => { toggleWishlist(p.id); toast('Хасагдлаа') }} className="w-9 h-9 rounded-lg border border-red-200 bg-red-50 flex items-center justify-center cursor-pointer text-red-500 hover:bg-red-100 transition-colors">

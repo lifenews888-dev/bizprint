@@ -111,7 +111,7 @@ export default function ProofingPage() {
                 <button key={v.id} onClick={() => selectVersion(v)}
                   className="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
                   style={{
-                    background: current?.id === v.id ? '#FF6B00' : 'var(--surface2)',
+                    background: current?.id === v.id ? '#D9531F' : 'var(--surface2)',
                     color: current?.id === v.id ? '#fff' : 'var(--text3)',
                   }}>
                   v{v.version}
@@ -123,7 +123,7 @@ export default function ProofingPage() {
           <button onClick={() => { setAdding(!adding); setNewAnnotation(null); }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors"
             style={{
-              background: adding ? '#FF6B00' : 'transparent',
+              background: adding ? '#D9531F' : 'transparent',
               color: adding ? '#fff' : 'var(--text3)',
               border: adding ? 'none' : '1px solid var(--border)',
             }}>
@@ -145,7 +145,7 @@ export default function ProofingPage() {
 
             {annotations.filter(a => !a.resolved).map((ann, i) => (
               <div key={ann.id} className="absolute group" style={{ left: `${ann.x}%`, top: `${ann.y}%`, transform: 'translate(-50%, -50%)' }}>
-                <div className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shadow-md cursor-pointer hover:scale-110 transition-transform" style={{ background: '#FF6B00' }}>
+                <div className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center shadow-md cursor-pointer hover:scale-110 transition-transform" style={{ background: '#D9531F' }}>
                   {i + 1}
                 </div>
                 <div className="absolute left-8 top-0 w-48 rounded-xl p-3 shadow-xl hidden group-hover:block z-10" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
@@ -205,9 +205,9 @@ export default function ProofingPage() {
               <p className="text-xs font-medium uppercase tracking-wide mb-3" style={{ color: 'var(--text3)' }}>Нээлттэй ({openAnnots.length})</p>
               <div className="space-y-2 mb-4">
                 {openAnnots.map((ann, i) => (
-                  <div key={ann.id} className="rounded-xl p-3" style={{ background: 'rgba(255,107,0,0.05)', border: '1px solid rgba(255,107,0,0.2)' }}>
+                  <div key={ann.id} className="rounded-xl p-3" style={{ background: 'rgba(217,83,31,0.05)', border: '1px solid rgba(217,83,31,0.2)' }}>
                     <div className="flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: '#FF6B00' }}>{i + 1}</div>
+                      <div className="w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: '#D9531F' }}>{i + 1}</div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs" style={{ color: 'var(--text2)' }}>{ann.text}</p>
                         <p className="text-xs mt-1" style={{ color: 'var(--text4)' }}>{ann.author}</p>

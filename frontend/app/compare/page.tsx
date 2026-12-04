@@ -23,7 +23,7 @@ export default function ComparePage() {
   products.forEach(p => { if (p.compare_specs) Object.keys(p.compare_specs).forEach(k => allKeys.add(k)) })
   const defaultKeys = ['category', 'base_price', 'sale_price', 'stock_quantity', 'lead_time_days', 'sku']
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#FF6B00] rounded-full animate-spin" /></div>
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-[var(--bg)]"><div className="w-10 h-10 border-[3px] border-[var(--border)] border-t-[#D9531F] rounded-full animate-spin" /></div>
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -45,7 +45,7 @@ export default function ComparePage() {
             <span className="text-5xl block mb-4">📊</span>
             <h2 className="text-lg font-bold text-[var(--text)] mb-2">Харьцуулах бараа байхгүй</h2>
             <p className="text-sm text-[var(--text3)] mb-4">Бүтээгдэхүүний хуудаснаас "Харьцуулах" товчийг дарна уу</p>
-            <a href="/shop" className="inline-block px-6 py-2.5 bg-[#FF6B00] text-white rounded-lg text-sm font-bold no-underline hover:bg-[#E55D00] transition-colors">Дэлгүүр үзэх</a>
+            <a href="/shop" className="inline-block px-6 py-2.5 bg-[#D9531F] text-white rounded-lg text-sm font-bold no-underline hover:bg-[#B8431A] transition-colors">Дэлгүүр үзэх</a>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -61,8 +61,8 @@ export default function ComparePage() {
                         <div className="w-24 h-24 mx-auto rounded-xl overflow-hidden bg-[var(--surface2)] mb-2">
                           {p.thumbnail_url ? <img src={p.thumbnail_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-3xl">🖨️</div>}
                         </div>
-                        <a href={`/product/${p.slug || p.id}`} className="text-sm font-bold text-[var(--text)] no-underline hover:text-[#FF6B00] transition-colors">{p.name_mn || p.name}</a>
-                        <div className="text-lg font-extrabold text-[#FF6B00] mt-1">{fmt(Number(p.sale_price ?? p.base_price ?? 0))}</div>
+                        <a href={`/product/${p.slug || p.id}`} className="text-sm font-bold text-[var(--text)] no-underline hover:text-[#D9531F] transition-colors">{p.name_mn || p.name}</a>
+                        <div className="text-lg font-extrabold text-[#D9531F] mt-1">{fmt(Number(p.sale_price ?? p.base_price ?? 0))}</div>
                       </div>
                     </th>
                   ))}

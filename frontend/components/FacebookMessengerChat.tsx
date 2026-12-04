@@ -65,7 +65,7 @@ export default function FacebookMessengerChat() {
         // @ts-expect-error — non-standard FB SDK attrs
         attribution="biz_inbox"
         page_id={PAGE_ID}
-        theme_color="#FF6B00"
+        theme_color="#D9531F"
         logged_in_greeting="Сайн байна уу! BizPrint-д тавтай морил 🖨️ Захиалга, үнэ тооцоолоход туслая!"
         logged_out_greeting="Сайн байна уу! BizPrint-д тавтай морил 🖨️ Захиалга, үнэ тооцоолоход туслая!"
         greeting_dialog_display="hide"

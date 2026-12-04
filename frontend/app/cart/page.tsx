@@ -89,7 +89,7 @@ export default function CartPage() {
             </dl>
             <p className="mt-1 text-[13.5px] text-gray-500">Багтсан {money(vatPart(total))} НӨАТ</p>
             {auditMessage && auditTone === 'warning' && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[13.5px] text-amber-800">{auditMessage}</p>}
-            <button type="button" onClick={() => router.push('/checkout')} className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[16px] font-medium text-white transition-colors hover:bg-[#0842A0]" style={{ background: BLUE }}>
+            <button type="button" onClick={() => router.push('/checkout')} className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[16px] font-medium text-white transition-colors hover:bg-[#B8431A]" style={{ background: BLUE }}>
               Захиалах <ChevronRight size={16} />
             </button>
             <div className="my-4 flex items-center gap-3 text-[13.5px] text-gray-400"><span className="h-px flex-1 bg-gray-200" />эсвэл<span className="h-px flex-1 bg-gray-200" /></div>

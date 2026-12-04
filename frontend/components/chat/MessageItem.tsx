@@ -20,7 +20,7 @@ function TextBubble({ content, isMe }: { content: string; isMe: boolean }) {
   return (
     <div className={`px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap max-w-[480px] ${
       isMe
-        ? 'bg-gradient-to-br from-[#FF6B00] to-[#FF8C42] text-white rounded-[18px_18px_4px_18px] shadow-[0_2px_12px_rgba(255,107,0,0.2)]'
+        ? 'bg-gradient-to-br from-[#D9531F] to-[#F08156] text-white rounded-[18px_18px_4px_18px] shadow-[0_2px_12px_rgba(217,83,31,0.2)]'
         : 'bg-[var(--surface2)] text-[var(--text)] rounded-[18px_18px_18px_4px] border border-[var(--border)]'
     }`}>
       {content}
@@ -50,7 +50,7 @@ function FileBubble({ name, url, isMe }: { name: string; url: string; isMe: bool
           ? 'bg-white/10 border border-white/15 hover:bg-white/20'
           : 'bg-[var(--surface2)] border border-[var(--border)] hover:bg-[var(--surface3)]'
       }`}>
-      <div className="w-9 h-9 rounded-lg bg-[rgba(255,107,0,0.12)] flex items-center justify-center text-[10px] font-extrabold text-[#FF6B00] flex-shrink-0">
+      <div className="w-9 h-9 rounded-lg bg-[rgba(217,83,31,0.12)] flex items-center justify-center text-[10px] font-extrabold text-[#D9531F] flex-shrink-0">
         {ext}
       </div>
       <div className="min-w-0">

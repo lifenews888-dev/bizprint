@@ -55,7 +55,7 @@ function SearchResults() {
       <form onSubmit={handleSearch} style={{ display: 'flex', gap: 10, marginBottom: 28 }}>
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Бүтээгдэхүүн хайх..." autoFocus
           style={{ flex: 1, padding: '14px 18px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, color: 'var(--text)', outline: 'none', boxSizing: 'border-box' }} />
-        <button type="submit" style={{ padding: '14px 24px', borderRadius: 12, background: '#FF6B00', color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Хайх</button>
+        <button type="submit" style={{ padding: '14px 24px', borderRadius: 12, background: '#D9531F', color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Хайх</button>
       </form>
 
       {q && <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 20 }}>&ldquo;{q}&rdquo; — {loading ? 'Хайж байна...' : `${results.length} үр дүн`}</p>}
@@ -100,7 +100,7 @@ function SearchResults() {
               </div>
               <div style={{ padding: 12 }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{productName}</p>
-                <p style={{ fontSize: 14, fontWeight: 700, color: '#FF6B00' }}>
+                <p style={{ fontSize: 14, fontWeight: 700, color: '#D9531F' }}>
                   {Number(p.base_price) > 0 ? <><span style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 400 }}>-аас </span>₮{Number(p.base_price).toLocaleString()}</> : 'Үнэ авах'}
                 </p>
               </div>
@@ -117,7 +117,7 @@ function SearchResults() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 24 }}>
             {SUGGESTED_SEARCHES.map(s => (
               <button key={s} onClick={() => router.push(`/search?q=${encodeURIComponent(s)}`)}
-                style={{ padding: '8px 16px', background: '#FFF7ED', border: 'none', borderRadius: 20, fontSize: 13, color: '#FF6B00', cursor: 'pointer', fontWeight: 500 }}>
+                style={{ padding: '8px 16px', background: '#FFF7ED', border: 'none', borderRadius: 20, fontSize: 13, color: '#D9531F', cursor: 'pointer', fontWeight: 500 }}>
                 {s}
               </button>
             ))}

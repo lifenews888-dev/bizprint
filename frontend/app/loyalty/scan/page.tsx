@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { apiFetch, getToken } from '@/lib/api'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const ORANGE = '#FF6B00'
+const ORANGE = '#D9531F'
 
 interface ScanCard {
   current_stamps?: number

@@ -10,7 +10,7 @@ export type OverviewCheck = { key: string; label: string; hint: string; tone: 'r
 const TONE = {
   red: { dot: 'bg-red-500', badge: 'bg-red-100 text-red-700' },
   amber: { dot: 'bg-amber-500', badge: 'bg-amber-100 text-amber-800' },
-  blue: { dot: 'bg-[#0B57D0]', badge: 'bg-[#EEF4FF] text-[#0B57D0]' },
+  blue: { dot: 'bg-sky-500', badge: 'bg-sky-50 text-sky-700' },
 }
 const PAY: Record<string, string> = { cash: 'бэлэн', bank: 'данс', invoice: 'нэхэмжлэх' }
 
@@ -71,7 +71,7 @@ export default function TodayChecks({ checks, loading }: { checks: OverviewCheck
                     ))}
                     <div className="flex items-center gap-4 px-2 pt-1 text-[12.5px]">
                       {c.count > c.items.length && <span className="text-muted-foreground">+{c.count - c.items.length} бусад</span>}
-                      {c.href && <Link href={c.href} className="font-semibold text-[#0B57D0] hover:underline">Нээх →</Link>}
+                      {c.href && <Link href={c.href} className="font-semibold text-[#D9531F] hover:underline">Нээх →</Link>}
                     </div>
                   </div>
                 )}

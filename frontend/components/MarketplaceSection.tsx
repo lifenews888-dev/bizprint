@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 
 const F = "'Segoe UI',system-ui,sans-serif"
-const LEVEL_COLORS: Record<string, string> = { starter: '#6B7280', pro: '#3B82F6', expert: '#8B5CF6', elite: '#FF6B00' }
+const LEVEL_COLORS: Record<string, string> = { starter: '#6B7280', pro: '#3B82F6', expert: '#8B5CF6', elite: '#D9531F' }
 
 interface CreatorSummary {
   creator_id: string
@@ -66,7 +66,7 @@ export default function MarketplaceSection() {
             <span style={{ fontSize: 9, background: '#8B5CF6', color: '#fff', padding: '2px 8px', borderRadius: 99, fontWeight: 700 }}>AI</span>
             <span style={{ fontSize: 15, fontWeight: 700, fontFamily: F }}>Шилдэг Creators</span>
           </div>
-          <button onClick={() => router.push('/marketplace')} style={{ fontSize: 12, color: '#FF6B00', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, fontFamily: F }}>Бүгд →</button>
+          <button onClick={() => router.push('/marketplace')} style={{ fontSize: 12, color: '#D9531F', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, fontFamily: F }}>Бүгд →</button>
         </div>
         {loading ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
@@ -85,7 +85,7 @@ export default function MarketplaceSection() {
               return (
                 <div key={`${c.creator_id}-${i}`} onClick={() => router.push(`/creators/${c.creator_id}`)}
                   style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, cursor: 'pointer', transition: 'all .2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#FF6B00'; e.currentTarget.style.transform = 'translateY(-2px)' }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#D9531F'; e.currentTarget.style.transform = 'translateY(-2px)' }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'none' }}>
                   {i < 3 && <div style={{ fontSize: 9, fontWeight: 700, color: '#fff', background: i === 0 ? '#FFD700' : i === 1 ? '#C0C0C0' : '#CD7F32', display: 'inline-block', padding: '2px 8px', borderRadius: 99, marginBottom: 8 }}>#{i + 1}</div>}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -117,12 +117,12 @@ export default function MarketplaceSection() {
           ]).map((p, i) => (
             <div key={i} onClick={() => router.push('/dashboard/customer/ugc')}
               style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 20, cursor: 'pointer', transition: 'all .2s' }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = '#FF6B00'; e.currentTarget.style.transform = 'translateY(-2px)' }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = '#D9531F'; e.currentTarget.style.transform = 'translateY(-2px)' }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.transform = 'none' }}>
               <div style={{ fontSize: 24, marginBottom: 8 }}>{['🎨', '💼', '🚀'][i] || '📦'}</div>
               <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, fontFamily: F }}>{p.name}</div>
               <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 8, fontFamily: F }}>{p.content_count} контент • {p.duration_months} сар</div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: ['#10B981', '#3B82F6', '#8B5CF6'][i] || '#FF6B00' }}>₮{Number(p.price).toLocaleString()}</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: ['#10B981', '#3B82F6', '#8B5CF6'][i] || '#D9531F' }}>₮{Number(p.price).toLocaleString()}</div>
             </div>
           ))}
         </div>
@@ -131,7 +131,7 @@ export default function MarketplaceSection() {
       {/* CTA */}
       <div style={{ display: 'flex', gap: 12 }}>
         <button onClick={() => router.push('/marketplace')}
-          style={{ flex: 1, padding: '14px 0', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
+          style={{ flex: 1, padding: '14px 0', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
           Marketplace харах →
         </button>
         <button onClick={() => router.push('/dashboard/customer/ugc')}

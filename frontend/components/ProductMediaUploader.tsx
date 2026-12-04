@@ -156,7 +156,7 @@ export default function ProductMediaUploader({ images, videoUrl, onChange, token
                       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                     />
                     {isFirst && (
-                      <div style={{ position: 'absolute', top: 6, left: 6, background: '#FF6B00', color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 99 }}>
+                      <div style={{ position: 'absolute', top: 6, left: 6, background: '#D9531F', color: '#fff', fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 99 }}>
                         ҮНДСЭН
                       </div>
                     )}
@@ -176,7 +176,7 @@ export default function ProductMediaUploader({ images, videoUrl, onChange, token
                   </>
                 ) : isLoading ? (
                   <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-                    <div style={{ width: 20, height: 20, border: '2px solid #FF6B00', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                    <div style={{ width: 20, height: 20, border: '2px solid #D9531F', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
                     <span style={{ fontSize: 10, color: 'var(--text3)' }}>Uploading...</span>
                   </div>
                 ) : (
@@ -209,7 +209,7 @@ export default function ProductMediaUploader({ images, videoUrl, onChange, token
                       onKeyDown={e => { if (e.key === 'Enter') setUrlForSlot(i) }}
                     />
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button onClick={() => setUrlForSlot(i)} style={{ flex: 1, fontSize: 10, padding: '3px 0', background: '#FF6B00', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: FONT }}>OK</button>
+                      <button onClick={() => setUrlForSlot(i)} style={{ flex: 1, fontSize: 10, padding: '3px 0', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: FONT }}>OK</button>
                       <button onClick={() => setShowUrlInput(null)} style={{ flex: 1, fontSize: 10, padding: '3px 0', background: 'var(--surface2)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 4, cursor: 'pointer', fontFamily: FONT }}>✕</button>
                     </div>
                   </div>

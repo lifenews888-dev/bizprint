@@ -14,7 +14,7 @@ const API = API_URL
 const EMOJI_QUICK = ['👍', '❤️', '😊', '🙏', '👏', '🔥', '✅', '😂']
 
 const ROLE_CONFIG: Record<string, { color: string; bg: string; label: string; emoji: string }> = {
-  admin:    { color: '#FF6B00', bg: 'rgba(255,107,0,0.12)',  label: 'Админ',     emoji: '👑' },
+  admin:    { color: '#D9531F', bg: 'rgba(217,83,31,0.12)',  label: 'Админ',     emoji: '👑' },
   designer: { color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)', label: 'Дизайнер',  emoji: '🎨' },
   courier:  { color: '#10B981', bg: 'rgba(16,185,129,0.12)', label: 'Жолооч',    emoji: '🚚' },
   customer: { color: '#3B82F6', bg: 'rgba(59,130,246,0.12)', label: 'Хэрэглэгч', emoji: '👤' },
@@ -198,7 +198,7 @@ export default function ChatBox({ userId, userName, role }: Props) {
       return (
         <a href={fileUrl} target="_blank" rel="noreferrer"
           style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', background: isMe ? 'rgba(255,255,255,0.15)' : 'var(--surface2)', borderRadius: 10, textDecoration: 'none', border: isMe ? 'none' : '1px solid var(--border)', minWidth: 180 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 8, background: isMe ? 'rgba(255,255,255,0.2)' : 'rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, color: isMe ? '#fff' : '#FF6B00', flexShrink: 0 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 8, background: isMe ? 'rgba(255,255,255,0.2)' : 'rgba(217,83,31,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, color: isMe ? '#fff' : '#D9531F', flexShrink: 0 }}>
             {ext}
           </div>
           <div>
@@ -214,19 +214,19 @@ export default function ChatBox({ userId, userName, role }: Props) {
     return (
       <div style={{
         padding: '10px 14px',
-        background: isMe ? 'linear-gradient(135deg, #FF6B00, #FF8C42)' : 'var(--surface2)',
+        background: isMe ? 'linear-gradient(135deg, #D9531F, #F08156)' : 'var(--surface2)',
         color: isMe ? '#fff' : 'var(--text)',
         borderRadius: isMe ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
         fontSize: 14, lineHeight: 1.6,
         border: isMe ? 'none' : '1px solid var(--border)',
-        boxShadow: isMe ? '0 2px 12px rgba(255,107,0,0.2)' : 'none',
+        boxShadow: isMe ? '0 2px 12px rgba(217,83,31,0.2)' : 'none',
         wordBreak: 'break-word', whiteSpace: 'pre-wrap',
       }}>
         {replyName && (
           <div style={{
             padding: '4px 8px', borderRadius: 6, marginBottom: 6,
-            background: isMe ? 'rgba(255,255,255,0.15)' : 'rgba(255,107,0,0.06)',
-            borderLeft: '2px solid ' + (isMe ? 'rgba(255,255,255,0.5)' : '#FF6B00'),
+            background: isMe ? 'rgba(255,255,255,0.15)' : 'rgba(217,83,31,0.06)',
+            borderLeft: '2px solid ' + (isMe ? 'rgba(255,255,255,0.5)' : '#D9531F'),
             fontSize: 11, color: isMe ? 'rgba(255,255,255,0.85)' : 'var(--text2)',
           }}>
             <div style={{ fontWeight: 600, fontSize: 10 }}>{replyName}</div>
@@ -262,8 +262,8 @@ export default function ChatBox({ userId, userName, role }: Props) {
           style={{
             position: 'absolute', bottom: 70, right: 0,
             width: 380, height: 560,
-            background: dragOver ? 'rgba(255,107,0,0.05)' : 'var(--surface)',
-            border: dragOver ? '2px dashed #FF6B00' : '1px solid var(--border)',
+            background: dragOver ? 'rgba(217,83,31,0.05)' : 'var(--surface)',
+            border: dragOver ? '2px dashed #D9531F' : '1px solid var(--border)',
             borderRadius: 20,
             boxShadow: '0 24px 64px rgba(0,0,0,0.25)',
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
@@ -280,7 +280,7 @@ export default function ChatBox({ userId, userName, role }: Props) {
           `}</style>
 
           {/* HEADER */}
-          <div style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #FF6B00, #FF8C42)', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+          <div style={{ padding: '14px 16px', background: 'linear-gradient(135deg, #D9531F, #F08156)', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
               {view === 'chat' ? (otherName[0]?.toUpperCase() || '?') : view === 'new' ? '➕' : '💬'}
             </div>
@@ -317,9 +317,9 @@ export default function ChatBox({ userId, userName, role }: Props) {
               {CHAT_TARGETS.filter(t => t.role !== role).map(target => (
                 <div key={target.role} onClick={() => startChatWith(target.role, target.label)}
                   style={{ padding: '14px 16px', background: 'var(--surface2)', borderRadius: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--border)', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#FF6B00'; e.currentTarget.style.background = 'rgba(255,107,0,0.05)' }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = '#D9531F'; e.currentTarget.style.background = 'rgba(217,83,31,0.05)' }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.background = 'var(--surface2)' }}>
-                  <div style={{ width: 44, height: 44, borderRadius: '50%', background: (ROLE_CONFIG[target.role]?.bg || 'rgba(255,107,0,0.1)'), border: `2px solid ${ROLE_CONFIG[target.role]?.color || '#FF6B00'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: '50%', background: (ROLE_CONFIG[target.role]?.bg || 'rgba(217,83,31,0.1)'), border: `2px solid ${ROLE_CONFIG[target.role]?.color || '#D9531F'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>
                     {target.emoji}
                   </div>
                   <div>
@@ -343,7 +343,7 @@ export default function ChatBox({ userId, userName, role }: Props) {
                     Adminтай, дизайнертай, борлуулагчтай шууд харилц
                   </div>
                   <button onClick={() => setView('new')}
-                    style={{ background: 'linear-gradient(135deg, #FF6B00, #FF8C42)', border: 'none', borderRadius: 12, padding: '12px 24px', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 14, width: '100%', boxShadow: '0 4px 16px rgba(255,107,0,0.35)' }}>
+                    style={{ background: 'linear-gradient(135deg, #D9531F, #F08156)', border: 'none', borderRadius: 12, padding: '12px 24px', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 14, width: '100%', boxShadow: '0 4px 16px rgba(217,83,31,0.35)' }}>
                     💬 Чат эхлэх
                   </button>
                 </div>
@@ -355,9 +355,9 @@ export default function ChatBox({ userId, userName, role }: Props) {
                     return (
                       <div key={room.room_id} onClick={() => { joinRoom(room.room_id); setView('chat') }}
                         style={{ padding: '12px 14px', cursor: 'pointer', display: 'flex', gap: 10, alignItems: 'center', borderBottom: '1px solid var(--border)', transition: 'background 0.15s' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,107,0,0.04)')}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(217,83,31,0.04)')}
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
-                        <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(255,107,0,0.1)', border: '2px solid #FF6B00', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, color: '#FF6B00', flexShrink: 0 }}>
+                        <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(217,83,31,0.1)', border: '2px solid #D9531F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, color: '#D9531F', flexShrink: 0 }}>
                           {initials}
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -370,7 +370,7 @@ export default function ChatBox({ userId, userName, role }: Props) {
                           </div>
                         </div>
                         {(room.unread_count ?? 0) > 0 && (
-                          <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#FF6B00', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#D9531F', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             {room.unread_count}
                           </div>
                         )}
@@ -411,13 +411,13 @@ export default function ChatBox({ userId, userName, role }: Props) {
                       onMouseEnter={e => { const btn = e.currentTarget.querySelector('.reply-btn') as HTMLElement; if (btn) btn.style.opacity = '1' }}
                       onMouseLeave={e => { const btn = e.currentTarget.querySelector('.reply-btn') as HTMLElement; if (btn) btn.style.opacity = '0' }}>
                       {showName && (
-                        <div style={{ fontSize: 10, fontWeight: 700, color: '#FF6B00', marginBottom: 3, marginLeft: 40 }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, color: '#D9531F', marginBottom: 3, marginLeft: 40 }}>
                           {msg.sender_name}
                         </div>
                       )}
                       <div style={{ display: 'flex', gap: 7, alignItems: 'flex-end', justifyContent: isMe ? 'flex-end' : 'flex-start' }}>
                         {!isMe && (
-                          <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(255,107,0,0.1)', border: '1.5px solid #FF6B00', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: '#FF6B00', flexShrink: 0, alignSelf: 'flex-end', marginBottom: 2 }}>
+                          <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(217,83,31,0.1)', border: '1.5px solid #D9531F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: '#D9531F', flexShrink: 0, alignSelf: 'flex-end', marginBottom: 2 }}>
                             {(msg.sender_name || 'U')[0]?.toUpperCase()}
                           </div>
                         )}
@@ -449,8 +449,8 @@ export default function ChatBox({ userId, userName, role }: Props) {
                 })}
                 {uploading && (
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <div style={{ padding: '10px 14px', background: 'rgba(255,107,0,0.1)', borderRadius: 12, fontSize: 13, color: '#FF6B00', display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid #FF6B00', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
+                    <div style={{ padding: '10px 14px', background: 'rgba(217,83,31,0.1)', borderRadius: 12, fontSize: 13, color: '#D9531F', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid #D9531F', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
                       Байршуулж байна...
                     </div>
                   </div>
@@ -459,9 +459,9 @@ export default function ChatBox({ userId, userName, role }: Props) {
                 {currentTyping.length > 0 && (
                   <div style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', background: 'var(--surface2)', borderRadius: 12, fontSize: 11, color: 'var(--text3)' }}>
                     <span style={{ display: 'flex', gap: 2 }}>
-                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#FF6B00', animation: 'typeBounce 1.4s ease-in-out infinite', animationDelay: '0s' }} />
-                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#FF6B00', animation: 'typeBounce 1.4s ease-in-out infinite', animationDelay: '0.2s' }} />
-                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#FF6B00', animation: 'typeBounce 1.4s ease-in-out infinite', animationDelay: '0.4s' }} />
+                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#D9531F', animation: 'typeBounce 1.4s ease-in-out infinite', animationDelay: '0s' }} />
+                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#D9531F', animation: 'typeBounce 1.4s ease-in-out infinite', animationDelay: '0.2s' }} />
+                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: '#D9531F', animation: 'typeBounce 1.4s ease-in-out infinite', animationDelay: '0.4s' }} />
                     </span>
                     {currentTyping.join(', ')} бичиж байна...
                   </div>
@@ -471,9 +471,9 @@ export default function ChatBox({ userId, userName, role }: Props) {
 
               {/* Reply bar */}
               {replyTo && (
-                <div style={{ padding: '6px 12px', borderTop: '1px solid var(--border)', background: 'rgba(255,107,0,0.04)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ flex: 1, fontSize: 11, color: 'var(--text2)', borderLeft: '2px solid #FF6B00', paddingLeft: 8 }}>
-                    <div style={{ fontWeight: 600, color: '#FF6B00', fontSize: 10 }}>↩ {replyTo.sender_name || replyTo.sender_id}</div>
+                <div style={{ padding: '6px 12px', borderTop: '1px solid var(--border)', background: 'rgba(217,83,31,0.04)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ flex: 1, fontSize: 11, color: 'var(--text2)', borderLeft: '2px solid #D9531F', paddingLeft: 8 }}>
+                    <div style={{ fontWeight: 600, color: '#D9531F', fontSize: 10 }}>↩ {replyTo.sender_name || replyTo.sender_id}</div>
                     <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 250 }}>{replyTo.message}</div>
                   </div>
                   <button onClick={() => setReplyTo(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: 'var(--text3)', padding: 2 }}>✕</button>
@@ -497,13 +497,13 @@ export default function ChatBox({ userId, userName, role }: Props) {
                 <div style={{ display: 'flex', gap: 7, alignItems: 'flex-end', background: 'var(--surface2)', border: '1.5px solid var(--border)', borderRadius: 14, padding: '7px 7px 7px 12px', transition: 'border-color 0.2s' }}>
                   <button onClick={() => setShowEmoji(!showEmoji)}
                     title="Emoji"
-                    style={{ width: 32, height: 32, borderRadius: 9, border: 'none', background: showEmoji ? 'rgba(255,107,0,0.1)' : 'var(--surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)', fontSize: 16, flexShrink: 0, transition: 'all 0.2s' }}>
+                    style={{ width: 32, height: 32, borderRadius: 9, border: 'none', background: showEmoji ? 'rgba(217,83,31,0.1)' : 'var(--surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)', fontSize: 16, flexShrink: 0, transition: 'all 0.2s' }}>
                     😊
                   </button>
                   <button onClick={() => fileInputRef.current?.click()}
                     title="Файл/зураг илгээх"
                     style={{ width: 32, height: 32, borderRadius: 9, border: 'none', background: 'var(--surface)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)', fontSize: 16, flexShrink: 0, transition: 'all 0.2s' }}
-                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,107,0,0.1)'; e.currentTarget.style.color = '#FF6B00' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(217,83,31,0.1)'; e.currentTarget.style.color = '#D9531F' }}
                     onMouseLeave={e => { e.currentTarget.style.background = 'var(--surface)'; e.currentTarget.style.color = 'var(--text3)' }}>
                     📎
                   </button>
@@ -522,10 +522,10 @@ export default function ChatBox({ userId, userName, role }: Props) {
                     style={{
                       width: 34, height: 34, borderRadius: 9, border: 'none', flexShrink: 0,
                       cursor: text.trim() ? 'pointer' : 'default',
-                      background: text.trim() ? 'linear-gradient(135deg, #FF6B00, #FF8C42)' : 'var(--border)',
+                      background: text.trim() ? 'linear-gradient(135deg, #D9531F, #F08156)' : 'var(--border)',
                       color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
                       transition: 'all 0.2s',
-                      boxShadow: text.trim() ? '0 3px 10px rgba(255,107,0,0.4)' : 'none',
+                      boxShadow: text.trim() ? '0 3px 10px rgba(217,83,31,0.4)' : 'none',
                     }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <line x1="22" y1="2" x2="11" y2="13" />
@@ -565,11 +565,11 @@ export default function ChatBox({ userId, userName, role }: Props) {
         }}
         style={{
           width: 54, height: 54, borderRadius: '50%',
-          background: view !== 'closed' ? 'var(--surface)' : 'linear-gradient(135deg, #FF6B00, #FF8C42)',
+          background: view !== 'closed' ? 'var(--surface)' : 'linear-gradient(135deg, #D9531F, #F08156)',
           border: view !== 'closed' ? '2px solid var(--border)' : 'none',
           cursor: 'pointer', position: 'relative',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: view !== 'closed' ? '0 4px 16px rgba(0,0,0,0.15)' : '0 6px 24px rgba(255,107,0,0.45)',
+          boxShadow: view !== 'closed' ? '0 4px 16px rgba(0,0,0,0.15)' : '0 6px 24px rgba(217,83,31,0.45)',
           transition: 'all 0.3s cubic-bezier(0.34,1.56,0.64,1)',
         }}>
         {view !== 'closed' ? (

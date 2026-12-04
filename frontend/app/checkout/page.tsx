@@ -507,7 +507,7 @@ function CheckoutInner() {
           )}
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => router.push(isDigitalPurchase ? '/dashboard/customer/subscription' : '/dashboard/orders')} style={{
-              flex: 1, padding: '14px', background: '#0B57D0', color: '#fff', border: 'none',
+              flex: 1, padding: '14px', background: '#D9531F', color: '#fff', border: 'none',
               borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer',
             }}>{isDigitalPurchase ? 'Эрх & Багц' : 'Захиалга харах'}</button>
             <button onClick={() => router.push('/')} style={{
@@ -534,7 +534,7 @@ function CheckoutInner() {
           </div>
 
           {order.total_price && (
-            <div style={{ textAlign: 'center', fontSize: 32, fontWeight: 800, color: '#0B57D0', marginBottom: 24 }}>
+            <div style={{ textAlign: 'center', fontSize: 32, fontWeight: 800, color: '#D9531F', marginBottom: 24 }}>
               {fmt(order.total_price)}
             </div>
           )}
@@ -603,11 +603,11 @@ function CheckoutInner() {
 
           {/* Байгууллагын данс */}
           {payMethod === 'b2b_account' && (
-            <div style={{ background: '#EEF4FF', border: '1px solid #C7D7FB', borderRadius: 14, padding: 20, marginBottom: 20 }}>
-              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#0842A0' }}>
+            <div style={{ background: '#FFF2EC', border: '1px solid #FBD3C1', borderRadius: 14, padding: 20, marginBottom: 20 }}>
+              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#B8431A' }}>
                 {order.options?.b2b?.approval === 'pending' ? 'Менежерийн батлалт хүлээгдэж байна' : 'Байгууллагын дансанд бүртгэгдлээ'}
               </p>
-              <ul style={{ fontSize: 13, color: '#0842A0', margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+              <ul style={{ fontSize: 13, color: '#B8431A', margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
                 {order.options?.b2b?.approval === 'pending'
                   ? <li>Байгууллагын менежер батлангуут ажил эхэлнэ — танд мэдэгдэл ирнэ.</li>
                   : <li>Ажил шууд эхэлсэн. Явцыг «Миний захиалга»-аас харна.</li>}
@@ -639,7 +639,7 @@ function CheckoutInner() {
 
           <div style={{ display: 'flex', gap: 12 }}>
             <button onClick={() => router.push(payMethod === 'b2b_account' ? '/dashboard/customer/orders' : '/dashboard/orders')} style={{
-              flex: 1, padding: '14px', background: '#0B57D0', color: '#fff', border: 'none',
+              flex: 1, padding: '14px', background: '#D9531F', color: '#fff', border: 'none',
               borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer',
             }}>Захиалга харах</button>
             <button onClick={() => router.push('/')} style={{
@@ -658,7 +658,7 @@ function CheckoutInner() {
     <div style={{ maxWidth: 700, margin: '0 auto', padding: '20px 16px 56px', fontFamily: FONT }}>
       {/* Header */}
       <div style={{ marginBottom: 32 }}>
-        <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: '#0B57D0', fontSize: 15, cursor: 'pointer', marginBottom: 12, padding: 0 }}>
+        <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: '#D9531F', fontSize: 15, cursor: 'pointer', marginBottom: 12, padding: 0 }}>
           ← Буцах
         </button>
         <h1 style={{ fontSize: 26, fontWeight: 600, margin: '0 0 12px', letterSpacing: '-0.02em' }}>
@@ -715,7 +715,7 @@ function CheckoutInner() {
           )}
 
           {isDigitalPurchase && digitalInfo && (
-            <div style={{ background: '#EEF4FF', border: '1px solid #BFD3F7', borderRadius: 16, padding: 24 }}>
+            <div style={{ background: '#FFF2EC', border: '1px solid #BFD3F7', borderRadius: 16, padding: 24 }}>
               <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>
                 {digitalInfo.type === 'subscription' ? 'Багц' : digitalInfo.type === 'addon' ? 'Нэмэлт эрх' : 'Дижитал бүтээгдэхүүн'}
               </h3>
@@ -728,12 +728,12 @@ function CheckoutInner() {
                     {digitalInfo.plan?.description || digitalInfo.addon?.description || digitalInfo.product?.description}
                   </div>
                   {digitalInfo.type === 'subscription' && (
-                    <div style={{ fontSize: 12, color: '#0B57D0', marginTop: 4, fontWeight: 600 }}>
+                    <div style={{ fontSize: 12, color: '#D9531F', marginTop: 4, fontWeight: 600 }}>
                       {billingCycle === 'yearly' ? 'Жилийн төлбөр' : 'Сарын төлбөр'}
                     </div>
                   )}
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 800, color: '#0B57D0' }}>
+                <div style={{ fontSize: 24, fontWeight: 800, color: '#D9531F' }}>
                   {digitalInfo.price === 0 ? 'Үнэгүй' : fmt(digitalInfo.price)}
                 </div>
               </div>
@@ -806,7 +806,7 @@ function CheckoutInner() {
                           <span style={{ opacity: 0.75, fontWeight: 600 }}>{audit.detail}</span>
                         </div>
                       </div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0B57D0', whiteSpace: 'nowrap' }}>{fmt(item.price * item.qty)}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#D9531F', whiteSpace: 'nowrap' }}>{fmt(item.price * item.qty)}</div>
                     </div>
                     )
                   })}
@@ -821,7 +821,7 @@ function CheckoutInner() {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 16 }}>
                   <span style={{ fontWeight: 700 }}>Нийт дүн:</span>
-                  <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 20 }}>{fmt(cartTotal)}</span>
+                  <span style={{ fontWeight: 800, color: '#D9531F', fontSize: 20 }}>{fmt(cartTotal)}</span>
                 </div>
                 <div style={{ marginTop: 12 }}>
                   <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Нэмэлт тайлбар</label>
@@ -836,7 +836,7 @@ function CheckoutInner() {
                 </p>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   <button onClick={() => router.push('/shop')} style={{
-                    padding: '11px 18px', background: '#0B57D0', color: '#fff', border: 'none',
+                    padding: '11px 18px', background: '#D9531F', color: '#fff', border: 'none',
                     borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: FONT,
                   }}>
                     Дэлгүүр үзэх
@@ -856,14 +856,14 @@ function CheckoutInner() {
           {error && <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '12px 16px', color: '#DC2626', fontSize: 14 }}>{error}</div>}
 
           {showStepOneForm && regularCheckoutRequiresLogin && (
-            <div style={{ background: '#EEF4FF', border: '1px solid #BFD3F7', borderRadius: 16, padding: 20 }}>
+            <div style={{ background: '#FFF2EC', border: '1px solid #BFD3F7', borderRadius: 16, padding: 20 }}>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Захиалга өгөхийн тулд нэвтэрнэ үү</div>
               <p style={{ fontSize: 14, color: 'var(--text2)', lineHeight: 1.6, margin: '0 0 14px' }}>
                 Таны сагс хадгалагдсан. Нэвтэрсний (эсвэл 1 минутад бүртгүүлсний) дараа энэ хуудас руу автоматаар буцаж ирээд төлбөрөө төлнө.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <button onClick={() => router.push('/login?next=' + encodeURIComponent('/checkout'))} style={{
-                  padding: '14px 10px', background: '#0B57D0', color: '#fff', border: 'none', borderRadius: 12,
+                  padding: '14px 10px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 12,
                   fontWeight: 700, fontSize: 15, cursor: 'pointer',
                 }}>Нэвтрэх</button>
                 <button onClick={() => router.push('/register?next=' + encodeURIComponent('/checkout'))} style={{
@@ -905,7 +905,7 @@ function CheckoutInner() {
             }}
             disabled={stepOneBlocked}
             style={{
-            padding: '16px', background: stepOneBlocked ? '#ccc' : '#0B57D0', color: '#fff', border: 'none',
+            padding: '16px', background: stepOneBlocked ? '#ccc' : '#D9531F', color: '#fff', border: 'none',
             borderRadius: 999, fontWeight: 700, fontSize: 16, cursor: stepOneBlocked ? 'not-allowed' : 'pointer',
           }}>
             Үргэлжлүүлэх →
@@ -923,16 +923,16 @@ function CheckoutInner() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {payMethods.map(m => (
                 <div key={m.value} onClick={() => { if (!m.disabled) setPayMethod(m.value) }} aria-disabled={m.disabled || undefined} style={{
-                  border: `2px solid ${payMethod === m.value ? '#0B57D0' : 'var(--border)'}`,
+                  border: `2px solid ${payMethod === m.value ? '#D9531F' : 'var(--border)'}`,
                   borderRadius: 12, padding: '16px 20px', cursor: m.disabled ? 'not-allowed' : 'pointer', opacity: m.disabled ? 0.55 : 1,
-                  background: payMethod === m.value ? '#EEF4FF' : 'var(--surface2)',
+                  background: payMethod === m.value ? '#FFF2EC' : 'var(--surface2)',
                   display: 'flex', alignItems: 'center', gap: 16,
                 }}>
                   <div style={{
-                    width: 20, height: 20, borderRadius: '50%', border: `2px solid ${payMethod === m.value ? '#0B57D0' : 'var(--border2)'}`,
+                    width: 20, height: 20, borderRadius: '50%', border: `2px solid ${payMethod === m.value ? '#D9531F' : 'var(--border2)'}`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                   }}>
-                    {payMethod === m.value && <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#0B57D0' }} />}
+                    {payMethod === m.value && <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#D9531F' }} />}
                   </div>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 15 }}>{m.label}</div>
@@ -964,7 +964,7 @@ function CheckoutInner() {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
                     <span style={{ fontWeight: 700 }}>Нийт:</span>
-                    <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 18 }}>{digitalInfo.price === 0 ? 'Үнэгүй' : fmt(digitalInfo.price)}</span>
+                    <span style={{ fontWeight: 800, color: '#D9531F', fontSize: 18 }}>{digitalInfo.price === 0 ? 'Үнэгүй' : fmt(digitalInfo.price)}</span>
                   </div>
                 </>
               ) : (
@@ -991,7 +991,7 @@ function CheckoutInner() {
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
                         <span style={{ fontWeight: 700 }}>Нийт:</span>
-                        <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 18 }}>{fmt(onAccount && b2b?.company ? cartTotal - Math.round(cartTotal * b2b.company.discount_rate / 100) : cartTotal)}</span>
+                        <span style={{ fontWeight: 800, color: '#D9531F', fontSize: 18 }}>{fmt(onAccount && b2b?.company ? cartTotal - Math.round(cartTotal * b2b.company.discount_rate / 100) : cartTotal)}</span>
                       </div>
                     </>
                   ) : form.product_name ? (
@@ -1017,7 +1017,7 @@ function CheckoutInner() {
               border: '1px solid var(--border)', borderRadius: 999, fontWeight: 600, fontSize: 14, cursor: 'pointer',
             }}>← Буцах</button>
             <button onClick={submitOrder} disabled={saving} style={{
-              flex: 2, padding: '14px', background: saving ? '#ccc' : '#0B57D0', color: '#fff',
+              flex: 2, padding: '14px', background: saving ? '#ccc' : '#D9531F', color: '#fff',
               border: 'none', borderRadius: 999, fontWeight: 700, fontSize: 16, cursor: saving ? 'default' : 'pointer',
             }}>
               {saving ? 'Илгээж байна...' : isDigitalPurchase ? 'Идэвхжүүлэх' : 'Захиалга баталгаажуулах'}

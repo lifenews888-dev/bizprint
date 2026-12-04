@@ -25,13 +25,13 @@ type Biz = { company: string; field: string; about: string; phones: string; addr
 function Big({ on, onClick, emoji, label, hint }: { on: boolean; onClick: () => void; emoji?: string; label: string; hint?: string }) {
   return (
     <button type="button" onClick={onClick}
-      className={`flex min-h-[64px] w-full items-center gap-3 rounded-[18px] border-2 px-4 py-3 text-left transition ${on ? 'border-[#0B57D0] bg-[#EEF4FF]' : 'border-gray-200 bg-white hover:border-gray-400'}`}>
+      className={`flex min-h-[64px] w-full items-center gap-3 rounded-[18px] border-2 px-4 py-3 text-left transition ${on ? 'border-[#D9531F] bg-[#FFF2EC]' : 'border-gray-200 bg-white hover:border-gray-400'}`}>
       {emoji && <span className="text-[26px] leading-none">{emoji}</span>}
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] font-medium text-gray-900">{label}</span>
         {hint && <span className="block text-[13px] text-gray-500">{hint}</span>}
       </span>
-      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#0B57D0] bg-[#0B57D0] text-white' : 'border-gray-300'}`}>{on && <Check className="h-4 w-4" />}</span>
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#D9531F] bg-[#D9531F] text-white' : 'border-gray-300'}`}>{on && <Check className="h-4 w-4" />}</span>
     </button>
   )
 }
@@ -49,7 +49,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function DontKnow({ on, onClick, text = 'Мэдэхгүй — та нар шийдээрэй' }: { on: boolean; onClick: () => void; text?: string }) {
   return (
     <button type="button" onClick={onClick}
-      className={`mt-3 w-full rounded-[18px] border-2 border-dashed px-4 py-3 text-[15px] ${on ? 'border-[#0B57D0] bg-[#EEF4FF] text-[#0B57D0]' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`}>
+      className={`mt-3 w-full rounded-[18px] border-2 border-dashed px-4 py-3 text-[15px] ${on ? 'border-[#D9531F] bg-[#FFF2EC] text-[#D9531F]' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`}>
       🤷 {text}
     </button>
   )
@@ -76,7 +76,7 @@ function Files({ files, setFiles, label, hint, onError }: { files: File[]; setFi
           </div>
         ))}
         {files.length < MAX_FILES && (
-          <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-gray-300 bg-gray-50 text-center text-[13px] text-gray-600 hover:border-[#0B57D0]">
+          <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-gray-300 bg-gray-50 text-center text-[13px] text-gray-600 hover:border-[#D9531F]">
             <ImagePlus className="mb-1 h-6 w-6" />Зураг нэмэх
             <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = '' }} />
           </label>
@@ -197,7 +197,7 @@ export default function BriefView() {
     return (
       <div className="bg-white">
         <section className="mx-auto max-w-[620px] px-5 py-16 text-center sm:py-24">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#0B57D0] text-white"><Check className="h-8 w-8" /></div>
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#D9531F] text-white"><Check className="h-8 w-8" /></div>
           <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-gray-500">Захиалгын дугаар · {done.code}</p>
           <h1 className="mt-3 text-[30px] font-semibold leading-tight text-gray-900">Хүлээн авлаа, баярлалаа!</h1>
           <p className="mx-auto mt-4 max-w-md text-[17px] leading-[1.6] text-gray-600">
@@ -227,9 +227,9 @@ export default function BriefView() {
   return (
     <div className="bg-white">
       <section className="mx-auto max-w-[640px] px-5 pb-32 pt-6 sm:pt-10">
-        <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#0B57D0]">Эх бэлтгэл үнэгүй · 3 минут</p>
+        <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[#D9531F]">Эх бэлтгэл үнэгүй · 3 минут</p>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
-          <div className="h-full rounded-full bg-[#0B57D0] transition-all" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-[#D9531F] transition-all" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
         </div>
         <p className="mt-1.5 text-[13px] text-gray-500">{step + 1} / {steps.length}</p>
 
@@ -273,7 +273,7 @@ export default function BriefView() {
                     </div>
                   </div>
                 ))}
-                {people.length < 30 && <button type="button" onClick={() => setPeople([...people, emptyPerson()])} className="flex w-full items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-gray-300 py-3 text-[15px] text-gray-700 hover:border-[#0B57D0]"><Plus className="h-4 w-4" />Хүн нэмэх</button>}
+                {people.length < 30 && <button type="button" onClick={() => setPeople([...people, emptyPerson()])} className="flex w-full items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-gray-300 py-3 text-[15px] text-gray-700 hover:border-[#D9531F]"><Plus className="h-4 w-4" />Хүн нэмэх</button>}
                 <p className="text-[13px] text-gray-500">Олон хүнийх бол Excel-ээ дараагийн алхамд зургаар, эсвэл Messenger-ээр явуулж болно.</p>
               </div>
             )}
@@ -302,7 +302,7 @@ export default function BriefView() {
                 <div className="flex flex-wrap gap-2">
                   {FIELDS.map((f) => (
                     <button key={f.v} type="button" onClick={() => setB('field', biz.field === f.v ? '' : f.v)}
-                      className={`rounded-full border-2 px-4 py-2 text-[15px] ${biz.field === f.v ? 'border-[#0B57D0] bg-[#EEF4FF] text-[#0B57D0]' : 'border-gray-200 text-gray-800'}`}>{f.emoji} {f.label}</button>
+                      className={`rounded-full border-2 px-4 py-2 text-[15px] ${biz.field === f.v ? 'border-[#D9531F] bg-[#FFF2EC] text-[#D9531F]' : 'border-gray-200 text-gray-800'}`}>{f.emoji} {f.label}</button>
                   ))}
                 </div>
               </div>
@@ -329,10 +329,10 @@ export default function BriefView() {
                 const on = look.includes(id)
                 return (
                   <button key={id} type="button" onClick={() => setLook((o) => (on ? o.filter((x) => x !== id) : [...o.filter((x) => x !== DONT_KNOW), id]))}
-                    className={`relative overflow-hidden rounded-[18px] border-[3px] text-left transition ${on ? 'border-[#0B57D0]' : 'border-transparent'}`}>
+                    className={`relative overflow-hidden rounded-[18px] border-[3px] text-left transition ${on ? 'border-[#D9531F]' : 'border-transparent'}`}>
                     <StylePoster s={s} />
                     <div className="bg-gray-50 px-3 py-2"><div className="text-[15px] font-medium text-gray-900">{s.name}</div></div>
-                    {on && <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#0B57D0] text-white"><Check className="h-4 w-4" /></span>}
+                    {on && <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#D9531F] text-white"><Check className="h-4 w-4" /></span>}
                   </button>
                 )
               })}
@@ -378,9 +378,9 @@ export default function BriefView() {
           {step > 0 && <button type="button" onClick={() => go(-1)} className="flex items-center gap-1 rounded-full border border-gray-200 px-5 py-3.5 text-[15px] text-gray-800"><ChevronLeft className="h-4 w-4" />Буцах</button>}
           <div className="flex-1" />
           {cur !== 'contact' ? (
-            <button type="button" onClick={() => go(1)} className="rounded-full bg-[#0B57D0] px-8 py-3.5 text-[16px] font-medium text-white">Үргэлжлүүлэх</button>
+            <button type="button" onClick={() => go(1)} className="rounded-full bg-[#D9531F] px-8 py-3.5 text-[16px] font-medium text-white">Үргэлжлүүлэх</button>
           ) : (
-            <button type="button" onClick={submit} disabled={sending} className="rounded-full bg-[#0B57D0] px-8 py-3.5 text-[16px] font-medium text-white disabled:opacity-60">{sending ? 'Илгээж байна…' : 'Илгээх'}</button>
+            <button type="button" onClick={submit} disabled={sending} className="rounded-full bg-[#D9531F] px-8 py-3.5 text-[16px] font-medium text-white disabled:opacity-60">{sending ? 'Илгээж байна…' : 'Илгээх'}</button>
           )}
         </div>
       </div>

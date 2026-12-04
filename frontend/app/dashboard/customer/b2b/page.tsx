@@ -80,7 +80,7 @@ export default function B2BAccountPage() {
     return (
       <div className="mx-auto max-w-2xl p-4 sm:p-6">
         <div className={`${card} p-6 sm:p-8`}>
-          <span className="inline-block rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#0B57D0]">Байгууллагын данс</span>
+          <span className="inline-block rounded-full bg-[#FFF2EC] px-3 py-1 text-xs font-semibold text-[#D9531F]">Байгууллагын данс</span>
           <h1 className="mt-3 text-2xl font-bold text-[var(--text)]">Ажилтнууд тань нэг данснаас захиалаг</h1>
           <ul className="mt-4 space-y-2 text-sm text-[var(--text2)]">
             <li>Урьдчилж төлөхгүй — сарын эцэст нэг нэхэмжлэх, байгууллагын нэр дээр и-баримт</li>
@@ -88,7 +88,7 @@ export default function B2BAccountPage() {
             <li>Тогтмол харилцагчид тусгай хөнгөлөлт</li>
           </ul>
           <p className="mt-4 text-sm text-[var(--text3)]">Танай байгууллага бүртгэлтэй бол эзэн эсвэл менежерээс таныг нэмэхийг хүснэ үү.</p>
-          <Link href="/b2b" className={`${btn} mt-5 bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Байгууллагын данс нээх</Link>
+          <Link href="/b2b" className={`${btn} mt-5 bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Байгууллагын данс нээх</Link>
         </div>
       </div>
     )
@@ -124,7 +124,7 @@ export default function B2BAccountPage() {
             <p className="text-xs text-[var(--text3)]">Боломжит үлдэгдэл</p>
             <p className="mt-1 text-2xl font-bold text-[var(--text)]">{money(c.available)}</p>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--border)]" aria-label={`Ашигласан ${used}%`}>
-              <div className={`h-full rounded-full ${used > 85 ? 'bg-red-500' : 'bg-[#0B57D0]'}`} style={{ width: `${used}%` }} />
+              <div className={`h-full rounded-full ${used > 85 ? 'bg-red-500' : 'bg-[#D9531F]'}`} style={{ width: `${used}%` }} />
             </div>
             <p className="mt-1.5 text-xs text-[var(--text3)]">Төлөгдөөгүй {money(c.outstanding)} / хязгаар {money(c.credit_limit)}</p>
           </div>
@@ -141,7 +141,7 @@ export default function B2BAccountPage() {
         </div>
         {acct.can_order_on_account && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Link href="/shop" className={`${btn} bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Захиалга өгөх</Link>
+            <Link href="/shop" className={`${btn} bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Захиалга өгөх</Link>
             <span className="text-xs text-[var(--text3)]">Төлбөрийн алхамд «Байгууллагын данс» автоматаар сонгогдоно{m.requires_approval ? ' · таны захиалгыг менежер батална' : ''}</span>
           </div>
         )}
@@ -163,7 +163,7 @@ export default function B2BAccountPage() {
                 <div className="flex items-center gap-2">
                   <span className="mr-1 text-sm font-bold text-[var(--text)]">{money(a.total_price)}</span>
                   <button disabled={!!busy} onClick={() => act(`r${a.id}`, () => apiFetch(`/b2b/me/approvals/${a.id}/reject`, { method: 'POST', body: {} }), 'Татгалзлаа — захиалга цуцлагдсан')} className={`${btn} border border-[var(--border)] text-[var(--text2)] hover:bg-[var(--surface2)]`}>Татгалзах</button>
-                  <button disabled={!!busy} onClick={() => act(`a${a.id}`, () => apiFetch(`/b2b/me/approvals/${a.id}/approve`, { method: 'POST', body: {} }), 'Батлагдлаа — ажил эхэллээ')} className={`${btn} bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Батлах</button>
+                  <button disabled={!!busy} onClick={() => act(`a${a.id}`, () => apiFetch(`/b2b/me/approvals/${a.id}/approve`, { method: 'POST', body: {} }), 'Батлагдлаа — ажил эхэллээ')} className={`${btn} bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Батлах</button>
                 </div>
               </li>
             ))}
@@ -204,9 +204,9 @@ export default function B2BAccountPage() {
                         <p className="truncate text-sm font-semibold text-[var(--text)]">{o.product_name || 'Захиалга'}</p>
                         <p className="text-xs text-[var(--text3)]">{day(o.created_at)} · #{o.id.slice(0, 8).toUpperCase()}{orders.scope === 'company' && o.customer_name ? ` · ${o.customer_name}` : ''}</p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
                         <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st[1]}`}>{st[0]}</span>
-                        <span className={`w-24 text-right text-sm font-bold ${o.status === 'cancelled' ? 'text-[var(--text3)] line-through' : 'text-[var(--text)]'}`}>{money(o.total_price)}</span>
+                        <span className={`text-right text-sm font-bold sm:w-24 ${o.status === 'cancelled' ? 'text-[var(--text3)] line-through' : 'text-[var(--text)]'}`}>{money(o.total_price)}</span>
                       </div>
                     </li>
                   )
@@ -263,7 +263,7 @@ export default function B2BAccountPage() {
             <input value={form.monthlyBudget} onChange={(e) => setForm({ ...form, monthlyBudget: e.target.value })} inputMode="numeric" placeholder="Сарын төсөв" aria-label="Сарын төсөв"
               className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]" />
             <label className="flex items-center gap-1.5 text-xs text-[var(--text2)]"><input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} />Батлалттай</label>
-            <button disabled={!!busy} className={`${btn} bg-[#0B57D0] text-white hover:bg-[#0842A0]`}>Нэмэх</button>
+            <button disabled={!!busy} className={`${btn} bg-[#D9531F] text-white hover:bg-[#B8431A]`}>Нэмэх</button>
           </form>
           <p className="mt-2 text-xs text-[var(--text3)]">Ажилтан эхлээд bizprint.mn-д бүртгүүлсэн байх ёстой.</p>
         </section>

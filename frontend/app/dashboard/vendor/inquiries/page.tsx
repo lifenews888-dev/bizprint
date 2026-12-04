@@ -165,7 +165,7 @@ export default function VendorInquiriesDashboard() {
               { l: 'Нийт орлого', v: Number(summary.totalGross || 0), c: 'var(--text)' },
               { l: 'Шимтгэл (BizPrint)', v: Number(summary.totalCommission || 0), c: '#EF4444' },
               { l: 'Цэвэр орлого', v: Number(summary.totalNet || 0), c: '#10B981' },
-              { l: 'Хүлээгдэж байгаа', v: Number(summary.pendingPayout || 0), c: '#0B57D0' },
+              { l: 'Хүлээгдэж байгаа', v: Number(summary.pendingPayout || 0), c: '#D9531F' },
             ].map(s => (
               <div key={s.l} style={STAT()}>
                 <p style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>{s.l}</p>
@@ -187,7 +187,7 @@ export default function VendorInquiriesDashboard() {
               style={{
                 padding: '8px 16px', borderRadius: 10, fontSize: 13, cursor: 'pointer',
                 border: tab === t.k ? 'none' : '1px solid var(--border)',
-                background: tab === t.k ? '#0B57D0' : 'var(--surface)',
+                background: tab === t.k ? '#D9531F' : 'var(--surface)',
                 color: tab === t.k ? '#fff' : 'var(--text2)',
               }}>
               {t.l}
@@ -208,7 +208,7 @@ export default function VendorInquiriesDashboard() {
                 </div>
               ) : (
                 newOrders.map(inq => (
-                  <div key={inq.id} className={CARD} style={{ borderColor: 'rgba(11,87,208,0.3)' }}>
+                  <div key={inq.id} className={CARD} style={{ borderColor: 'rgba(217,83,31,0.3)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                       <div>
                         <p style={{ fontWeight: 600, color: 'var(--text)' }}>{inq.product_name || inq.category}</p>
@@ -221,7 +221,7 @@ export default function VendorInquiriesDashboard() {
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         {Number(inq.estimated_price) > 0 && (
-                          <p style={{ color: '#0B57D0', fontWeight: 700, fontSize: 17 }}>
+                          <p style={{ color: '#D9531F', fontWeight: 700, fontSize: 17 }}>
                             {Number(inq.estimated_price).toLocaleString()}₮
                           </p>
                         )}
@@ -388,7 +388,7 @@ export default function VendorInquiriesDashboard() {
                 </p>
                 <div style={{ background: 'var(--surface2)', borderRadius: 12, padding: 16 }}>
                   <p style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 4 }}>Дараагийн тооцоолол</p>
-                  <p style={{ fontSize: 26, fontWeight: 800, color: '#0B57D0' }}>
+                  <p style={{ fontSize: 26, fontWeight: 800, color: '#D9531F' }}>
                     {Number(summary?.pendingPayout || 0).toLocaleString()}₮
                   </p>
                 </div>

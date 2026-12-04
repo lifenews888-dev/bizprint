@@ -180,7 +180,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Bizprint" />
-        <meta name="theme-color" content="#FF6B00" />
+        <meta name="theme-color" content="#D9531F" />
         <script dangerouslySetInnerHTML={{ __html: PWA_BOOTSTRAP }} />
         <script
           type="application/ld+json"

@@ -89,7 +89,7 @@ type CustomerTicket = {
 const TIER_COLORS: Record<string, { bg: string; color: string }> = {
   RETAIL: { bg: 'var(--surface2)', color: 'var(--text2)' },
   B2B: { bg: 'rgba(59,130,246,0.1)', color: '#3B82F6' },
-  VIP: { bg: 'rgba(11,87,208,0.1)', color: '#0B57D0' },
+  VIP: { bg: 'rgba(217,83,31,0.1)', color: '#D9531F' },
   WHOLESALE: { bg: 'rgba(16,185,129,0.1)', color: '#10B981' },
 }
 
@@ -124,7 +124,7 @@ type DrawerTab = typeof DRAWER_TABS[number]
 
 const TICKET_STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   open: { bg: 'rgba(59,130,246,0.1)', color: '#3B82F6' },
-  in_progress: { bg: 'rgba(11,87,208,0.1)', color: '#0B57D0' },
+  in_progress: { bg: 'rgba(217,83,31,0.1)', color: '#D9531F' },
   resolved: { bg: 'rgba(16,185,129,0.1)', color: '#10B981' },
   closed: { bg: 'var(--surface2)', color: 'var(--text2)' },
 }
@@ -133,7 +133,7 @@ const QUOTE_STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   draft: { bg: 'var(--surface2)', color: 'var(--text2)' },
   sent: { bg: 'rgba(59,130,246,0.1)', color: '#3B82F6' },
   confirmed: { bg: 'rgba(16,185,129,0.1)', color: '#10B981' },
-  ordered: { bg: 'rgba(11,87,208,0.1)', color: '#0B57D0' },
+  ordered: { bg: 'rgba(217,83,31,0.1)', color: '#D9531F' },
   expired: { bg: 'rgba(239,68,68,0.1)', color: '#DC2626' },
 }
 
@@ -155,7 +155,7 @@ const inp: CSSProperties = {
 
 const btnPrimary: CSSProperties = {
   padding: '10px 20px',
-  background: '#0B57D0',
+  background: '#D9531F',
   color: '#fff',
   border: 'none',
   borderRadius: 8,
@@ -436,10 +436,10 @@ function CustomerDrawer({
             style={{
               padding: '10px 16px',
               border: 'none',
-              borderBottom: tab === t ? '2px solid #0B57D0' : '2px solid transparent',
+              borderBottom: tab === t ? '2px solid #D9531F' : '2px solid transparent',
               marginBottom: -2,
               background: 'transparent',
-              color: tab === t ? '#0B57D0' : 'var(--text2)',
+              color: tab === t ? '#D9531F' : 'var(--text2)',
               fontWeight: tab === t ? 600 : 400,
               fontSize: 13,
               cursor: 'pointer',
@@ -569,7 +569,7 @@ function InfoTab({ profile, customerId, onUpdated }: { profile: Customer | null;
           {tags.map(t => (
             <span key={t} style={{
               fontSize: 12, padding: '3px 10px', borderRadius: 99,
-              background: 'rgba(11,87,208,0.1)', color: '#0B57D0',
+              background: 'rgba(217,83,31,0.1)', color: '#D9531F',
               display: 'flex', alignItems: 'center', gap: 4,
             }}>
               {t}
@@ -800,7 +800,7 @@ function InteractionsTab({ customerId }: { customerId: string }) {
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <span style={{
                       fontSize: 11, padding: '2px 8px', borderRadius: 99,
-                      background: 'rgba(11,87,208,0.1)', color: '#0B57D0', fontWeight: 600,
+                      background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontWeight: 600,
                     }}>
                       {INTERACTION_LABELS[item.type || ''] || item.type}
                     </span>

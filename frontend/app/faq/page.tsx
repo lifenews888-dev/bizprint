@@ -111,8 +111,8 @@ export default function FaqPage() {
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text)', marginBottom: 8 }}>
           {hero.hero_title.includes(' ')
-            ? <>{hero.hero_title.split(' ').slice(0, -1).join(' ')} <span style={{ color: '#FF6B00' }}>{hero.hero_title.split(' ').pop()}</span></>
-            : <span style={{ color: '#FF6B00' }}>{hero.hero_title}</span>
+            ? <>{hero.hero_title.split(' ').slice(0, -1).join(' ')} <span style={{ color: '#D9531F' }}>{hero.hero_title.split(' ').pop()}</span></>
+            : <span style={{ color: '#D9531F' }}>{hero.hero_title}</span>
           }
         </h1>
         <p style={{ fontSize: 14, color: 'var(--text3)' }}>{hero.hero_desc}</p>
@@ -132,11 +132,11 @@ export default function FaqPage() {
 
       {/* Category filter */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
-        <button onClick={() => setActiveCategory(null)} style={{ padding: '8px 16px', borderRadius: 99, border: '1px solid var(--border)', background: !activeCategory ? '#FF6B00' : 'var(--surface)', color: !activeCategory ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+        <button onClick={() => setActiveCategory(null)} style={{ padding: '8px 16px', borderRadius: 99, border: '1px solid var(--border)', background: !activeCategory ? '#D9531F' : 'var(--surface)', color: !activeCategory ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
           Бүгд
         </button>
         {CATEGORIES.map(c => (
-          <button key={c.key} onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)} style={{ padding: '8px 16px', borderRadius: 99, border: '1px solid var(--border)', background: activeCategory === c.key ? '#FF6B00' : 'var(--surface)', color: activeCategory === c.key ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+          <button key={c.key} onClick={() => setActiveCategory(activeCategory === c.key ? null : c.key)} style={{ padding: '8px 16px', borderRadius: 99, border: '1px solid var(--border)', background: activeCategory === c.key ? '#D9531F' : 'var(--surface)', color: activeCategory === c.key ? '#fff' : 'var(--text2)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
             {c.icon} {c.label}
           </button>
         ))}
@@ -169,10 +169,10 @@ export default function FaqPage() {
       </div>
 
       {/* Contact CTA */}
-      <div style={{ textAlign: 'center', marginTop: 40, padding: 32, borderRadius: 16, background: 'rgba(255,107,0,0.05)', border: '1px solid rgba(255,107,0,0.2)' }}>
+      <div style={{ textAlign: 'center', marginTop: 40, padding: 32, borderRadius: 16, background: 'rgba(217,83,31,0.05)', border: '1px solid rgba(217,83,31,0.2)' }}>
         <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 8 }}>Хариулт олдсонгүй юу?</p>
         <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>Бидэнтэй холбогдоорой</p>
-        <a href="tel:+97672000444" style={{ display: 'inline-block', padding: '10px 24px', borderRadius: 10, background: '#FF6B00', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>📞 7200-0444</a>
+        <a href="tel:+97672000444" style={{ display: 'inline-block', padding: '10px 24px', borderRadius: 10, background: '#D9531F', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>📞 7200-0444</a>
       </div>
     </div>
   )

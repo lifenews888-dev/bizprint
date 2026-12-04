@@ -86,7 +86,7 @@ export default function SalesHome() {
         {error && !loading && <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>}
 
         {/* Таны холбоос */}
-        <section className="rounded-2xl bg-[#0B57D0] p-5 text-white md:p-6">
+        <section className="rounded-2xl bg-[#D9531F] p-5 text-white md:p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center">
             <div className="min-w-0 flex-1">
               <div className="text-sm opacity-80">Таны борлуулалтын холбоос</div>
@@ -97,7 +97,7 @@ export default function SalesHome() {
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
-              <button onClick={() => share(mainLink)} disabled={!ref} className="flex-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B57D0] disabled:opacity-60 md:flex-none">Хуваалцах</button>
+              <button onClick={() => share(mainLink)} disabled={!ref} className="flex-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#D9531F] disabled:opacity-60 md:flex-none">Хуваалцах</button>
               <button onClick={() => copy(mainLink, 'main')} disabled={!ref} className="flex-1 rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold disabled:opacity-60 md:flex-none">{copied === 'main' ? 'Хуулагдлаа' : 'Хуулах'}</button>
               <button onClick={() => setShowQr((v) => !v)} disabled={!ref} aria-label="QR код" className="rounded-full border border-white/40 px-4 py-2.5 text-sm font-semibold disabled:opacity-60">QR</button>
             </div>
@@ -122,7 +122,7 @@ export default function SalesHome() {
               <option value={`/s/${ref?.code || ''}`}>Миний дэлгүүр</option>
             </select>
             <button onClick={() => targetLink && copy(target.startsWith('/s/') ? storeLink : targetLink, 'target')} disabled={!target || !ref}
-              className="rounded-full bg-[#0B57D0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-50">
+              className="rounded-full bg-[#D9531F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#B8431A] disabled:opacity-50">
               {copied === 'target' ? 'Хуулагдлаа' : 'Холбоос хуулах'}
             </button>
           </div>
@@ -137,9 +137,9 @@ export default function SalesHome() {
             { label: 'Энэ сарын захиалга', value: String(month.length), sub: money(month.reduce((s, r) => s + Number(r.order_total), 0)) },
             { label: 'Таны үйлчлүүлэгч', value: String(ref?.referral_count ?? 0) },
           ].map((k) => (
-            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#0B57D0] bg-[#0B57D0]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
+            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#D9531F] bg-[#D9531F]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
               <div className="text-xs text-[var(--text3)]">{k.label}</div>
-              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#0B57D0]' : ''}`}>{k.value}</div>
+              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#D9531F]' : ''}`}>{k.value}</div>
               {k.sub && <div className="mt-0.5 text-[11px] text-[var(--text3)]">{k.sub}</div>}
             </div>
           ))}
@@ -188,9 +188,9 @@ export default function SalesHome() {
                 {leaders.map((l) => {
                   const me = l.salesUserId === user?.id
                   return (
-                    <li key={l.salesUserId} className={`flex items-center gap-3 rounded-xl px-2 py-2 ${me ? 'bg-[#0B57D0]/10' : ''}`}>
-                      <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${l.rank === 1 ? 'bg-[#0B57D0] text-white' : 'bg-[var(--surface2)]'}`}>{l.rank}</span>
-                      <span className={`flex-1 truncate text-sm ${me ? 'font-semibold text-[#0B57D0]' : ''}`}>{me ? 'Та' : l.name || 'Борлуулагч'}</span>
+                    <li key={l.salesUserId} className={`flex items-center gap-3 rounded-xl px-2 py-2 ${me ? 'bg-[#D9531F]/10' : ''}`}>
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${l.rank === 1 ? 'bg-[#D9531F] text-white' : 'bg-[var(--surface2)]'}`}>{l.rank}</span>
+                      <span className={`flex-1 truncate text-sm ${me ? 'font-semibold text-[#D9531F]' : ''}`}>{me ? 'Та' : l.name || 'Борлуулагч'}</span>
                       <span className="text-xs text-[var(--text3)]">{l.orderCount} захиалга</span>
                     </li>
                   )

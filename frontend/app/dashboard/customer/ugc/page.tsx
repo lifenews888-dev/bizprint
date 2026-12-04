@@ -6,7 +6,7 @@ import { apiFetch, apiUpload, getToken } from '@/lib/api'
 /* ═══ SERVICES CONFIG ═══ */
 const SERVICES = [
   {
-    key: 'social' as const, icon: '📱', label: 'Сошиал контент', color: '#FF6B00',
+    key: 'social' as const, icon: '📱', label: 'Сошиал контент', color: '#D9531F',
     desc: 'Таны брэндийн сошиал хуудсанд зориулсан пост, reel, story контент',
     longDesc: 'Мэргэжлийн бүтээгчид таны брэндэд зориулсан Instagram, Facebook, TikTok контент бэлтгэж өгнө. Zoom-р screen share хийж хамтарна.',
     forWhom: ['Бизнес эрхлэгч', 'Онлайн дэлгүүр', 'Брэнд хөгжүүлэгч'],
@@ -80,7 +80,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   draft: { label: 'Ноорог', color: '#6B7280' },
   open: { label: 'Нээлттэй', color: '#10B981' },
   assigned: { label: 'Creator олдсон', color: '#3B82F6' },
-  in_progress: { label: 'Хийгдэж буй', color: '#FF6B00' },
+  in_progress: { label: 'Хийгдэж буй', color: '#D9531F' },
   submitted: { label: 'Шалгуулахаар ирсэн', color: '#8B5CF6' },
   revision: { label: 'Засвар хүссэн', color: '#F59E0B' },
   approved: { label: 'Батлагдсан', color: '#10B981' },
@@ -153,13 +153,13 @@ function StepIndicator({ status }: { status: string }) {
           <div
             title={s}
             className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold ${
-              i <= idx ? 'bg-[#FF6B00] text-white' : 'bg-[var(--bg)] text-[var(--text3)]'
+              i <= idx ? 'bg-[#D9531F] text-white' : 'bg-[var(--bg)] text-[var(--text3)]'
             }`}
           >
             {i + 1}
           </div>
           {i < STEPS.length - 1 && (
-            <div className={`w-4 h-0.5 ${i < idx ? 'bg-[#FF6B00]' : 'bg-[var(--border)]'}`} />
+            <div className={`w-4 h-0.5 ${i < idx ? 'bg-[#D9531F]' : 'bg-[var(--border)]'}`} />
           )}
         </div>
       ))}
@@ -358,17 +358,17 @@ export default function CustomerUgcPage() {
           <h1 className="text-lg font-bold text-[var(--text)]">Контент Marketplace</h1>
           <div className="flex bg-[var(--surface)] border border-[var(--border)] rounded-lg p-0.5">
             <button onClick={() => setPageView('marketplace')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${pageView === 'marketplace' ? 'bg-[#FF6B00] text-white' : 'text-[var(--text2)]'}`}>
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${pageView === 'marketplace' ? 'bg-[#D9531F] text-white' : 'text-[var(--text2)]'}`}>
               Marketplace
             </button>
             <button onClick={() => setPageView('orders')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${pageView === 'orders' ? 'bg-[#FF6B00] text-white' : 'text-[var(--text2)]'}`}>
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${pageView === 'orders' ? 'bg-[#D9531F] text-white' : 'text-[var(--text2)]'}`}>
               Миний захиалга {requests.length > 0 && <span className="ml-1 text-[10px] bg-white/20 px-1.5 rounded-full">{requests.length}</span>}
             </button>
           </div>
         </div>
         <button onClick={() => { resetForm(); setShowForm(true) }}
-          className="px-4 py-2 bg-[#FF6B00] text-white rounded-lg text-xs font-bold hover:bg-[#E55D00] transition-colors">
+          className="px-4 py-2 bg-[#D9531F] text-white rounded-lg text-xs font-bold hover:bg-[#B8431A] transition-colors">
           + Контент захиалах
         </button>
       </div>
@@ -380,7 +380,7 @@ export default function CustomerUgcPage() {
         <div className="px-6 py-6">
 
           {/* ── HERO ── */}
-          <div className="bg-gradient-to-r from-[#FF6B00] to-[#EC4899] rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
+          <div className="bg-gradient-to-r from-[#D9531F] to-[#EC4899] rounded-2xl p-8 mb-8 text-white relative overflow-hidden">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="relative z-10">
               <h2 className="text-2xl md:text-3xl font-extrabold mb-2 tracking-tight">Мэргэжлийн Creator-уудаар<br/>контент бүтээлгээрэй</h2>
@@ -399,7 +399,7 @@ export default function CustomerUgcPage() {
               </div>
               <div className="flex gap-3">
                 <button onClick={() => { setMode('piece'); resetForm(); setShowForm(true) }}
-                  className="px-5 py-2.5 bg-white text-[#FF6B00] rounded-xl text-sm font-bold hover:bg-white/90 transition-colors">
+                  className="px-5 py-2.5 bg-white text-[#D9531F] rounded-xl text-sm font-bold hover:bg-white/90 transition-colors">
                   Ширхэгээр захиалах
                 </button>
                 <button onClick={() => { setMode('package'); resetForm(); setShowForm(true) }}
@@ -423,7 +423,7 @@ export default function CustomerUgcPage() {
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0" style={{ background: s.color + '12' }}>{s.icon}</div>
                       <div className="flex-1">
-                        <h4 className="text-base font-bold text-[var(--text)] mb-1 group-hover:text-[#FF6B00] transition-colors">{s.label}</h4>
+                        <h4 className="text-base font-bold text-[var(--text)] mb-1 group-hover:text-[#D9531F] transition-colors">{s.label}</h4>
                         <p className="text-xs text-[var(--text2)] leading-relaxed mb-3">{s.longDesc}</p>
 
                         {/* For whom */}
@@ -496,8 +496,8 @@ export default function CustomerUgcPage() {
               {/* Duration toggle */}
               {pkg3m.length > 0 && (
                 <div className="flex bg-[var(--surface)] border border-[var(--border)] rounded-lg p-0.5 w-fit mb-4">
-                  <button onClick={() => setPkgDurationTab(1)} className={`px-3 py-1 rounded-md text-xs font-medium ${pkgDurationTab === 1 ? 'bg-[#FF6B00] text-white' : 'text-[var(--text2)]'}`}>1 сар</button>
-                  <button onClick={() => setPkgDurationTab(3)} className={`px-3 py-1 rounded-md text-xs font-medium ${pkgDurationTab === 3 ? 'bg-[#FF6B00] text-white' : 'text-[var(--text2)]'}`}>3 сар</button>
+                  <button onClick={() => setPkgDurationTab(1)} className={`px-3 py-1 rounded-md text-xs font-medium ${pkgDurationTab === 1 ? 'bg-[#D9531F] text-white' : 'text-[var(--text2)]'}`}>1 сар</button>
+                  <button onClick={() => setPkgDurationTab(3)} className={`px-3 py-1 rounded-md text-xs font-medium ${pkgDurationTab === 3 ? 'bg-[#D9531F] text-white' : 'text-[var(--text2)]'}`}>3 сар</button>
                 </div>
               )}
 
@@ -571,7 +571,7 @@ export default function CustomerUgcPage() {
                         <span className="text-[10px] text-[var(--text3)]">• {c.rating_count || 0} ажил</span>
                       </div>
                       <div className="flex gap-1 mt-1">
-                        {(c.capabilities?.includes('social') || c.capabilities?.includes('ugc')) && <span className="text-[8px] px-1.5 py-0.5 rounded bg-[#FF6B00]/10 text-[#FF6B00]">📱</span>}
+                        {(c.capabilities?.includes('social') || c.capabilities?.includes('ugc')) && <span className="text-[8px] px-1.5 py-0.5 rounded bg-[#D9531F]/10 text-[#D9531F]">📱</span>}
                         {(c.capabilities?.includes('prepress') || c.capabilities?.includes('design')) && <span className="text-[8px] px-1.5 py-0.5 rounded bg-[#8B5CF6]/10 text-[#8B5CF6]">🖨️</span>}
                         {c.capabilities?.includes('live') && <span className="text-[8px] px-1.5 py-0.5 rounded bg-[#EC4899]/10 text-[#EC4899]">📡</span>}
                       </div>
@@ -594,10 +594,10 @@ export default function CustomerUgcPage() {
                     }
                     setMode('piece'); setContentType(ct.key); resetForm(); setContentType(ct.key); setShowForm(true); setStep(2)
                   }}
-                  className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 text-center hover:border-[#FF6B00] hover:shadow-sm transition-all">
+                  className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 text-center hover:border-[#D9531F] hover:shadow-sm transition-all">
                   <div className="text-2xl mb-2">{ct.icon}</div>
                   <div className="text-xs font-medium text-[var(--text)]">{ct.label}</div>
-                  <div className="text-[10px] text-[#FF6B00] font-bold mt-1">{ct.key === 'business_card' ? 'Үнэгүй editor' : `₮${ct.price.toLocaleString()}`}</div>
+                  <div className="text-[10px] text-[#D9531F] font-bold mt-1">{ct.key === 'business_card' ? 'Үнэгүй editor' : `₮${ct.price.toLocaleString()}`}</div>
                 </button>
               ))}
             </div>
@@ -608,7 +608,7 @@ export default function CustomerUgcPage() {
             <h3 className="text-lg font-bold text-[var(--text)] mb-4">Хэрхэн ажилладаг вэ?</h3>
             <div className="grid grid-cols-4 gap-4">
               {[
-                { step: '01', title: 'Захиалга', desc: 'Контентын төрөл, тоо, тайлбараа бичнэ', icon: '📝', color: '#FF6B00' },
+                { step: '01', title: 'Захиалга', desc: 'Контентын төрөл, тоо, тайлбараа бичнэ', icon: '📝', color: '#D9531F' },
                 { step: '02', title: 'Creator олдоно', desc: 'Мэргэжлийн Creator таны ажлыг хүлээн авна', icon: '🎨', color: '#3B82F6' },
                 { step: '03', title: 'Zoom хамтарна', desc: 'Screen share-р хамтран ажиллана', icon: '💻', color: '#8B5CF6' },
                 { step: '04', title: 'Бэлэн болно', desc: 'Контент батлагдаж, файлаа авна', icon: '✅', color: '#10B981' },
@@ -629,7 +629,7 @@ export default function CustomerUgcPage() {
             <h3 className="text-xl font-bold text-[var(--text)] mb-2">Бэлэн үү?</h3>
             <p className="text-sm text-[var(--text2)] mb-5 max-w-sm mx-auto">Брэндийн контентоо мэргэжлийн Creator-уудаар бүтээлгээрэй</p>
             <button onClick={() => { resetForm(); setShowForm(true) }}
-              className="px-8 py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] transition-colors">
+              className="px-8 py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors">
               Контент захиалах →
             </button>
           </div>
@@ -647,7 +647,7 @@ export default function CustomerUgcPage() {
         <div className="grid grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Нийт', val: requests.length, color: '#3B82F6' },
-            { label: 'Идэвхтэй', val: requests.filter(r => activeStatuses.includes(r.status)).length, color: '#FF6B00' },
+            { label: 'Идэвхтэй', val: requests.filter(r => activeStatuses.includes(r.status)).length, color: '#D9531F' },
             { label: 'Дууссан', val: requests.filter(r => r.status === 'completed').length, color: '#10B981' },
             { label: 'Зарцуулсан', val: `₮${requests.reduce((s, r) => s + Number(r.budget || 0), 0).toLocaleString()}`, color: '#8B5CF6' },
           ].map((s, i) => (
@@ -669,7 +669,7 @@ export default function CustomerUgcPage() {
           ]).map(t => (
             <button key={t.key} onClick={() => setTab(t.key)}
               className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
-                tab === t.key ? 'bg-[#FF6B00] text-white' : 'bg-[var(--surface)] text-[var(--text2)] border border-[var(--border)]'
+                tab === t.key ? 'bg-[#D9531F] text-white' : 'bg-[var(--surface)] text-[var(--text2)] border border-[var(--border)]'
               }`}>
               {t.label}
             </button>
@@ -685,7 +685,7 @@ export default function CustomerUgcPage() {
           <div className="text-4xl mb-3">📭</div>
           <h2 className="text-base font-bold text-[var(--text)] mb-1">Захиалга байхгүй</h2>
           <p className="text-sm text-[var(--text2)] mb-4">Marketplace хэсгээс контент захиалаарай</p>
-          <button onClick={() => setPageView('marketplace')} className="px-5 py-2.5 bg-[#FF6B00] text-white rounded-xl text-sm font-bold">Marketplace →</button>
+          <button onClick={() => setPageView('marketplace')} className="px-5 py-2.5 bg-[#D9531F] text-white rounded-xl text-sm font-bold">Marketplace →</button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -697,7 +697,7 @@ export default function CustomerUgcPage() {
               <div key={r.id} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 hover:shadow-sm transition-shadow">
                 <div className="flex items-start justify-between">
                   <div className="flex gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/10 flex items-center justify-center text-xl shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#D9531F]/10 flex items-center justify-center text-xl shrink-0">
                       {ct?.icon || '🎨'}
                     </div>
                     <div>
@@ -719,7 +719,7 @@ export default function CustomerUgcPage() {
                     </div>
                   </div>
                   <div className="text-right ml-4 shrink-0">
-                    <div className="text-base font-bold text-[#FF6B00]">₮{Number(r.budget).toLocaleString()}</div>
+                    <div className="text-base font-bold text-[#D9531F]">₮{Number(r.budget).toLocaleString()}</div>
                     <div className="flex gap-2 mt-2">
                       {r.status === 'submitted' && (
                         <>
@@ -763,7 +763,7 @@ export default function CustomerUgcPage() {
               {[1,2,3,4,5].map(r => (
                 <button key={r} onClick={() => setApproveModal({ ...approveModal, rating: r })}
                   className={`w-10 h-10 rounded-lg text-sm font-bold transition-colors ${
-                    approveModal.rating === r ? 'bg-[#FF6B00] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)]'
+                    approveModal.rating === r ? 'bg-[#D9531F] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)]'
                   }`}>
                   {r}
                 </button>
@@ -790,7 +790,7 @@ export default function CustomerUgcPage() {
               onChange={e => setRevisionModal({ ...revisionModal, notes: e.target.value })}
               rows={4}
               placeholder="Ямар засвар хийх шаардлагатай вэ..."
-              className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#FF6B00] outline-none transition-colors mb-5"
+              className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#D9531F] outline-none transition-colors mb-5"
             />
             <div className="flex gap-3">
               <button onClick={() => setRevisionModal(null)}
@@ -818,7 +818,7 @@ export default function CustomerUgcPage() {
                 <h2 className="text-lg font-bold text-[var(--text)]">Контент захиалах</h2>
                 <div className="flex gap-1">
                   {[1,2,3,4].map(s => (
-                    <div key={s} className={`w-5 h-1.5 rounded-full transition-colors ${step >= s ? 'bg-[#FF6B00]' : 'bg-[var(--border)]'}`} />
+                    <div key={s} className={`w-5 h-1.5 rounded-full transition-colors ${step >= s ? 'bg-[#D9531F]' : 'bg-[var(--border)]'}`} />
                   ))}
                 </div>
               </div>
@@ -851,7 +851,7 @@ export default function CustomerUgcPage() {
                   <div className="grid grid-cols-2 gap-3 mb-5">
                     <button onClick={() => setMode('piece')}
                       className={`rounded-xl p-4 text-left border-2 transition-all ${
-                        mode === 'piece' ? 'border-[#FF6B00] bg-[#FF6B00]/5' : 'border-[var(--border)] hover:border-[#FF6B00]/40'
+                        mode === 'piece' ? 'border-[#D9531F] bg-[#D9531F]/5' : 'border-[var(--border)] hover:border-[#D9531F]/40'
                       }`}>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-xl">📦</span>
@@ -873,7 +873,7 @@ export default function CustomerUgcPage() {
                   </div>
 
                   <button onClick={() => setStep(2)}
-                    className="w-full py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] transition-colors">
+                    className="w-full py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors">
                     Үргэлжлүүлэх →
                   </button>
                 </div>
@@ -883,7 +883,7 @@ export default function CustomerUgcPage() {
               {step === 2 && (
                 <div>
                   {/* Back button */}
-                  <button onClick={() => setStep(1)} className="text-xs text-[var(--text2)] hover:text-[#FF6B00] transition-colors mb-4">← Буцах</button>
+                  <button onClick={() => setStep(1)} className="text-xs text-[var(--text2)] hover:text-[#D9531F] transition-colors mb-4">← Буцах</button>
 
                   {mode === 'piece' ? (
                     <>
@@ -903,7 +903,7 @@ export default function CustomerUgcPage() {
                               className={`p-3 rounded-xl text-center transition-all ${
                                 contentType === c.key
                                   ? 'text-white shadow-lg scale-105'
-                                  : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)] hover:border-[#FF6B00]'
+                                  : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)] hover:border-[#D9531F]'
                               }`}
                               style={contentType === c.key ? { background: SERVICES.find(s => s.key === serviceType)?.color, boxShadow: `0 4px 12px ${SERVICES.find(s => s.key === serviceType)?.color}30` } : {}}>
                               <div className="text-xl">{c.icon}</div>
@@ -927,7 +927,7 @@ export default function CustomerUgcPage() {
                               className="w-10 h-10 flex items-center justify-center text-lg text-[var(--text2)] hover:bg-[var(--bg)] transition-colors">+</button>
                           </div>
                           <div className="text-sm text-[var(--text2)]">
-                            × ₮{unitPrice.toLocaleString()} = <span className="font-bold text-[#FF6B00]">₮{pieceTotal.toLocaleString()}</span>
+                            × ₮{unitPrice.toLocaleString()} = <span className="font-bold text-[#D9531F]">₮{pieceTotal.toLocaleString()}</span>
                           </div>
                         </div>
                       </div>
@@ -942,13 +942,13 @@ export default function CustomerUgcPage() {
                         <div className="flex gap-2 mb-4">
                           <button onClick={() => setPkgDurationTab(1)}
                             className={`px-5 py-2 rounded-lg text-xs font-bold transition-colors ${
-                              pkgDurationTab === 1 ? 'bg-[#FF6B00] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)]'
+                              pkgDurationTab === 1 ? 'bg-[#D9531F] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)]'
                             }`}>
                             1 сар
                           </button>
                           <button onClick={() => setPkgDurationTab(3)}
                             className={`px-5 py-2 rounded-lg text-xs font-bold transition-colors ${
-                              pkgDurationTab === 3 ? 'bg-[#FF6B00] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)]'
+                              pkgDurationTab === 3 ? 'bg-[#D9531F] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)]'
                             }`}>
                             3 сар
                           </button>
@@ -963,15 +963,15 @@ export default function CustomerUgcPage() {
                             return (
                               <button key={p.id} onClick={() => setSelectedPkgId(p.id)}
                                 className={`rounded-xl p-4 text-left transition-all border-2 relative ${
-                                  selectedPkgId === p.id ? 'border-[#FF6B00] bg-[#FF6B00]/5 shadow-lg' : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--text3)]'
+                                  selectedPkgId === p.id ? 'border-[#D9531F] bg-[#D9531F]/5 shadow-lg' : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--text3)]'
                                 }`}>
                                 {p.is_popular && (
-                                  <div className="absolute -top-2 right-2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#FF6B00] text-white">Эрэлттэй</div>
+                                  <div className="absolute -top-2 right-2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#D9531F] text-white">Эрэлттэй</div>
                                 )}
                                 {hasDiscount && p.discount_label && (
                                   <div className="absolute -top-2 left-2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#10B981] text-white">{p.discount_label}</div>
                                 )}
-                                <div className="text-xs font-bold text-[#FF6B00] mb-1">{p.name}</div>
+                                <div className="text-xs font-bold text-[#D9531F] mb-1">{p.name}</div>
                                 <div className="text-[10px] text-[var(--text3)] mb-2">{p.duration_months} сарын багц</div>
                                 {p.description && <p className="text-[11px] text-[var(--text2)] mb-2 line-clamp-2">{p.description}</p>}
                                 <div className="flex items-baseline gap-2 mb-2">
@@ -981,7 +981,7 @@ export default function CustomerUgcPage() {
                                   )}
                                 </div>
                                 {p.content_count && (
-                                  <div className="text-[11px] text-[#FF6B00] font-medium mb-2">
+                                  <div className="text-[11px] text-[#D9531F] font-medium mb-2">
                                     Reel хамтран: {p.content_count} ширхэг
                                   </div>
                                 )}
@@ -1018,7 +1018,7 @@ export default function CustomerUgcPage() {
                           {CONTENT_TYPES.slice(0, 5).map(c => (
                             <button key={c.key} onClick={() => openContentType(c.key)}
                               className={`p-2.5 rounded-xl text-center text-xs transition-all ${
-                                contentType === c.key ? 'bg-[#FF6B00] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)] hover:border-[#FF6B00]'
+                                contentType === c.key ? 'bg-[#D9531F] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)] hover:border-[#D9531F]'
                               }`}>
                               <div className="text-lg">{c.icon}</div>
                               <div className="text-[10px] mt-0.5">{c.label}</div>
@@ -1029,7 +1029,7 @@ export default function CustomerUgcPage() {
                           {CONTENT_TYPES.slice(5).map(c => (
                             <button key={c.key} onClick={() => openContentType(c.key)}
                               className={`p-2.5 rounded-xl text-center text-xs transition-all ${
-                                contentType === c.key ? 'bg-[#FF6B00] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)] hover:border-[#FF6B00]'
+                                contentType === c.key ? 'bg-[#D9531F] text-white' : 'bg-[var(--bg)] text-[var(--text2)] border border-[var(--border)] hover:border-[#D9531F]'
                               }`}>
                               <div className="text-lg">{c.icon}</div>
                               <div className="text-[10px] mt-0.5">{c.label}</div>
@@ -1051,13 +1051,13 @@ export default function CustomerUgcPage() {
                         onChange={e => {
                           if (e.target.files) setReferenceFiles(Array.from(e.target.files))
                         }}
-                        className="w-full text-sm text-[var(--text2)] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#FF6B00]/10 file:text-[#FF6B00] hover:file:bg-[#FF6B00]/20"
+                        className="w-full text-sm text-[var(--text2)] file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#D9531F]/10 file:text-[#D9531F] hover:file:bg-[#D9531F]/20"
                       />
                       {referenceFiles.length > 0 && (
                         <div className="mt-3 flex gap-2 items-center">
                           <span className="text-xs text-[var(--text2)]">{referenceFiles.length} файл сонгогдсон</span>
                           <button onClick={handleFileUpload} disabled={uploading}
-                            className="px-3 py-1.5 bg-[#FF6B00] text-white rounded-lg text-[11px] font-bold hover:bg-[#E55D00] disabled:opacity-50">
+                            className="px-3 py-1.5 bg-[#D9531F] text-white rounded-lg text-[11px] font-bold hover:bg-[#B8431A] disabled:opacity-50">
                             {uploading ? 'Байршуулж байна...' : 'Байршуулах'}
                           </button>
                         </div>
@@ -1082,7 +1082,7 @@ export default function CustomerUgcPage() {
                     <label className="text-sm font-bold text-[var(--text)] mb-2 block">Гарчиг *</label>
                     <input type="text" value={title} onChange={e => setTitle(e.target.value)}
                       placeholder="Жн: Шинэ бүтээгдэхүүний Instagram постер"
-                      className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#FF6B00] outline-none transition-colors" />
+                      className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#D9531F] outline-none transition-colors" />
                   </div>
 
                   {/* Description */}
@@ -1090,7 +1090,7 @@ export default function CustomerUgcPage() {
                     <label className="text-sm font-bold text-[var(--text)] mb-2 block">Тайлбар *</label>
                     <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3}
                       placeholder="Контентын дэлгэрэнгүй тайлбар, шаардлага, стиль..."
-                      className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#FF6B00] outline-none transition-colors" />
+                      className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] resize-none focus:border-[#D9531F] outline-none transition-colors" />
                   </div>
 
                   {/* Deadline + Brand notes */}
@@ -1098,13 +1098,13 @@ export default function CustomerUgcPage() {
                     <div>
                       <label className="text-sm font-bold text-[var(--text)] mb-2 block">Хугацаа</label>
                       <input type="date" value={deadline} onChange={e => setDeadline(e.target.value)}
-                        className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#FF6B00] outline-none transition-colors" />
+                        className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#D9531F] outline-none transition-colors" />
                     </div>
                     <div>
                       <label className="text-sm font-bold text-[var(--text)] mb-2 block">Брэнд удирдамж</label>
                       <input type="text" value={brandNotes} onChange={e => setBrandNotes(e.target.value)}
                         placeholder="Өнгө, фонт, стиль..."
-                        className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#FF6B00] outline-none transition-colors" />
+                        className="w-full px-4 py-3 bg-[var(--bg)] border border-[var(--border)] rounded-xl text-sm text-[var(--text)] focus:border-[#D9531F] outline-none transition-colors" />
                     </div>
                   </div>
 
@@ -1113,7 +1113,7 @@ export default function CustomerUgcPage() {
                     if (!title.trim() || !description.trim()) { alert('Гарчиг, тайлбар бичнэ үү'); return }
                     setStep(3)
                   }}
-                    className="w-full py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] transition-colors">
+                    className="w-full py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors">
                     Үргэлжлүүлэх →
                   </button>
                 </div>
@@ -1122,7 +1122,7 @@ export default function CustomerUgcPage() {
               {/* ═══ STEP 3: Confirm ═══ */}
               {step === 3 && (
                 <div>
-                  <button onClick={() => setStep(2)} className="text-xs text-[var(--text2)] hover:text-[#FF6B00] transition-colors mb-4">← Буцах</button>
+                  <button onClick={() => setStep(2)} className="text-xs text-[var(--text2)] hover:text-[#D9531F] transition-colors mb-4">← Буцах</button>
 
                   <h3 className="text-base font-bold text-[var(--text)] mb-4">Захиалга баталгаажуулах</h3>
 
@@ -1168,7 +1168,7 @@ export default function CustomerUgcPage() {
                     <div className="mt-4 pt-4 border-t border-[var(--border)]">
                       <div className="flex justify-between items-center">
                         <span className="text-sm font-bold text-[var(--text)]">Нийт үнэ</span>
-                        <span className="text-2xl font-bold text-[#FF6B00]">₮{totalPrice.toLocaleString()}</span>
+                        <span className="text-2xl font-bold text-[#D9531F]">₮{totalPrice.toLocaleString()}</span>
                       </div>
                       <div className="text-[10px] text-[var(--text3)] text-right mt-1">
                         Платформ хураамж: ₮{Math.round(totalPrice * 0.2).toLocaleString()} (20%)
@@ -1177,8 +1177,8 @@ export default function CustomerUgcPage() {
                   </div>
 
                   {/* How it works */}
-                  <div className="bg-[#FF6B00]/5 border border-[#FF6B00]/15 rounded-xl p-4 mb-5">
-                    <div className="text-xs font-bold text-[#FF6B00] mb-2">Хэрхэн ажилладаг вэ?</div>
+                  <div className="bg-[#D9531F]/5 border border-[#D9531F]/15 rounded-xl p-4 mb-5">
+                    <div className="text-xs font-bold text-[#D9531F] mb-2">Хэрхэн ажилладаг вэ?</div>
                     <div className="space-y-1.5 text-[11px] text-[var(--text2)]">
                       <div>1. Захиалга илгээгдэж, Creator-ууд хүлээн авна</div>
                       <div>2. Creator ажлыг хийж, контент илгээнэ</div>
@@ -1189,7 +1189,7 @@ export default function CustomerUgcPage() {
 
                   {/* Submit */}
                   <button onClick={handleSubmit} disabled={submitting}
-                    className="w-full py-3.5 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] transition-colors disabled:opacity-50">
+                    className="w-full py-3.5 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] transition-colors disabled:opacity-50">
                     {submitting ? 'Илгээж байна...' : `Захиалах — ₮${totalPrice.toLocaleString()}`}
                   </button>
                 </div>
@@ -1208,7 +1208,7 @@ export default function CustomerUgcPage() {
 
                       <div className="bg-[var(--bg)] rounded-xl p-4 mb-5 text-center">
                         <div className="text-[10px] text-[var(--text3)]">Төлөх дүн</div>
-                        <div className="text-3xl font-bold text-[#FF6B00]">₮{totalPrice.toLocaleString()}</div>
+                        <div className="text-3xl font-bold text-[#D9531F]">₮{totalPrice.toLocaleString()}</div>
                       </div>
 
                       {/* Payment methods */}
@@ -1221,14 +1221,14 @@ export default function CustomerUgcPage() {
                         ].map(m => (
                           <button key={m.key} onClick={() => setPaymentMethod(m.key)}
                             className={`w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all text-left ${
-                              paymentMethod === m.key ? 'border-[#FF6B00] bg-[#FF6B00]/5' : 'border-[var(--border)] hover:border-[var(--text3)]'
+                              paymentMethod === m.key ? 'border-[#D9531F] bg-[#D9531F]/5' : 'border-[var(--border)] hover:border-[var(--text3)]'
                             }`}>
                             <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl" style={{ background: m.color + '15' }}>{m.icon}</div>
                             <div>
                               <div className="text-sm font-bold text-[var(--text)]">{m.label}</div>
                               <div className="text-[10px] text-[var(--text3)]">{m.desc}</div>
                             </div>
-                            {paymentMethod === m.key && <div className="ml-auto text-[#FF6B00] text-lg">●</div>}
+                            {paymentMethod === m.key && <div className="ml-auto text-[#D9531F] text-lg">●</div>}
                           </button>
                         ))}
                       </div>
@@ -1248,7 +1248,7 @@ export default function CustomerUgcPage() {
                         }
                         setPayProcessing(false)
                       }} disabled={payProcessing}
-                        className="w-full py-3.5 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00] disabled:opacity-50">
+                        className="w-full py-3.5 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A] disabled:opacity-50">
                         {payProcessing ? 'Боловсруулж байна...' : 'Төлбөр хийх'}
                       </button>
 
@@ -1284,8 +1284,8 @@ export default function CustomerUgcPage() {
                           <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Банк:</span><span className="font-bold text-[var(--text)]">Хаан банк</span></div>
                           <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Данс:</span><span className="font-bold text-[var(--text)]">5000 XXXX XXXX</span></div>
                           <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Хүлээн авагч:</span><span className="font-bold text-[var(--text)]">BizPrint ХХК</span></div>
-                          <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Гүйлгээний утга:</span><span className="font-bold text-[#FF6B00]">{paymentInfo.invoice_no}</span></div>
-                          <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Дүн:</span><span className="font-bold text-[#FF6B00]">₮{Number(paymentInfo.amount).toLocaleString()}</span></div>
+                          <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Гүйлгээний утга:</span><span className="font-bold text-[#D9531F]">{paymentInfo.invoice_no}</span></div>
+                          <div className="flex justify-between text-xs"><span className="text-[var(--text3)]">Дүн:</span><span className="font-bold text-[#D9531F]">₮{Number(paymentInfo.amount).toLocaleString()}</span></div>
                         </div>
                       )}
 
@@ -1298,7 +1298,7 @@ export default function CustomerUgcPage() {
                       </div>
 
                       <button onClick={() => { setShowForm(false); resetForm(); setPaymentInfo(null); setCreatedRequestId(''); load(); setPageView('orders') }}
-                        className="w-full py-3 bg-[#FF6B00] text-white rounded-xl text-sm font-bold hover:bg-[#E55D00]">
+                        className="w-full py-3 bg-[#D9531F] text-white rounded-xl text-sm font-bold hover:bg-[#B8431A]">
                         Дууслаа — Захиалгууд руу буцах
                       </button>
                     </>

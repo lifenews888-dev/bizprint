@@ -43,11 +43,11 @@ export function ProductCard({ t }: { t: ProductType }) {
       <div className="mt-auto flex items-center gap-1.5 pt-3">
         {/* Шууд сагсанд нэмэхгүй: захиалга бүрт хэвлэлийн эх файлын сонголт (файл бэлэн / зөвлөгөө / загвар) заавал хийгдэнэ */}
         {quick ? (
-          <Link href={`/product/${t.slug}#artwork`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white transition-colors hover:bg-[#0842A0]" style={{ background: BLUE }}>
+          <Link href={`/product/${t.slug}#artwork`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white transition-colors hover:bg-[#B8431A]" style={{ background: BLUE }}>
             <ShoppingCart size={14} /> Захиалах
           </Link>
         ) : (
-          <Link href={`/product/${t.slug}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white hover:bg-[#0842A0]" style={{ background: BLUE }}>
+          <Link href={`/product/${t.slug}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white hover:bg-[#B8431A]" style={{ background: BLUE }}>
             Хэмжээ сонгох
           </Link>
         )}
@@ -181,7 +181,7 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <label className="relative w-full max-w-[340px]">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${title}-аас хайх…`}
-              className="h-11 w-full rounded-lg border-0 bg-gray-100 pl-3 pr-9 text-[16px] text-gray-900 outline-none focus:ring-2 focus:ring-[#0B57D0]/30" aria-label="Бараа хайх" />
+              className="h-11 w-full rounded-lg border-0 bg-gray-100 pl-3 pr-9 text-[16px] text-gray-900 outline-none focus:ring-2 focus:ring-[#D9531F]/30" aria-label="Бараа хайх" />
             <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500" />
           </label>
           <label className="flex items-center gap-1.5 text-[15px] text-gray-500">

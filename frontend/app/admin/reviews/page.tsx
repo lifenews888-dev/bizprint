@@ -41,7 +41,7 @@ export default function AdminReviewsPage() {
                   {r.is_approved ? (
                     <span style={{ padding: '2px 10px', borderRadius: 99, background: 'rgba(16,185,129,0.1)', color: '#10B981', fontSize: 11, fontWeight: 600 }}>Батлагдсан</span>
                   ) : (
-                    <button onClick={() => approve(r.id)} style={{ padding: '4px 12px', borderRadius: 8, background: '#0B57D0', color: '#fff', border: 'none', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>Батлах</button>
+                    <button onClick={() => approve(r.id)} style={{ padding: '4px 12px', borderRadius: 8, background: '#D9531F', color: '#fff', border: 'none', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>Батлах</button>
                   )}
                 </div>
               </div>

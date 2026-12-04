@@ -16,7 +16,7 @@ type Brief = {
 }
 
 const STATUS: Record<string, { label: string; color: string }> = {
-  new: { label: 'Шинэ', color: '#0B57D0' },
+  new: { label: 'Шинэ', color: '#D9531F' },
   contacted: { label: 'Холбогдсон', color: '#8B5CF6' },
   quoted: { label: 'Үнэ өгсөн', color: '#3B82F6' },
   won: { label: 'Захиалга болсон', color: '#10B981' },
@@ -148,7 +148,7 @@ export default function AdminDesignBriefsPage() {
                 <div className="text-xs text-muted-foreground">{sel.code} · {fmtDate(sel.created_at)}</div>
                 <h2 className="text-lg font-bold">{sel.product}{sel.scope === 'quote' && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 align-middle text-xs font-medium text-amber-800">Үнэ тохиролцох</span>}</h2>
                 <div className="text-sm">{sel.name}{sel.company ? ` · ${sel.company}` : ''}</div>
-                <div className="text-sm"><a className="text-[#0B57D0]" href={`tel:${sel.phone}`}>{sel.phone}</a>{sel.email && <> · <a className="text-[#0B57D0]" href={`mailto:${sel.email}`}>{sel.email}</a></>}</div>
+                <div className="text-sm"><a className="text-[#D9531F]" href={`tel:${sel.phone}`}>{sel.phone}</a>{sel.email && <> · <a className="text-[#D9531F]" href={`mailto:${sel.email}`}>{sel.email}</a></>}</div>
               </div>
               <select value={sel.status} onChange={(e) => save({ status: e.target.value })} className="rounded-lg border border-border bg-transparent px-2 py-1.5 text-sm">
                 {Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
@@ -164,7 +164,7 @@ export default function AdminDesignBriefsPage() {
                 {STYLE_CARDS.filter((s) => sel.liked_styles.includes(s.id) || sel.disliked_styles.includes(s.id)).map((s) => {
                   const like = sel.liked_styles.includes(s.id)
                   return (
-                    <span key={s.id} className={`flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${like ? 'border-[#0B57D0]' : 'border-border opacity-60 line-through'}`}>
+                    <span key={s.id} className={`flex items-center gap-2 rounded-full border px-2 py-1 text-sm ${like ? 'border-[#D9531F]' : 'border-border opacity-60 line-through'}`}>
                       <span className="h-4 w-4 rounded-full border border-border" style={{ background: s.bg }} />{like ? '👍' : '👎'} {s.name}
                     </span>
                   )
@@ -177,7 +177,7 @@ export default function AdminDesignBriefsPage() {
                 {SLIDERS.filter((s) => sel.sliders?.[s.key] !== undefined).map((s) => (
                   <div key={s.key} className="text-xs">
                     <div className="flex justify-between text-muted-foreground"><span>{s.left}</span><span>{s.right}</span></div>
-                    <div className="relative mt-1 h-1.5 rounded-full bg-muted"><span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0B57D0]" style={{ left: `${sel.sliders[s.key]}%` }} /></div>
+                    <div className="relative mt-1 h-1.5 rounded-full bg-muted"><span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#D9531F]" style={{ left: `${sel.sliders[s.key]}%` }} /></div>
                   </div>
                 ))}
               </div>
@@ -221,7 +221,7 @@ export default function AdminDesignBriefsPage() {
               <textarea value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[70px] w-full rounded-lg border border-border bg-transparent p-2 text-sm" placeholder="ж: Утсаар ярьсан, 3 ноорог Баасанд" />
               <div className="mt-2 flex flex-wrap gap-2">
                 <button onClick={() => save({ admin_note: note })} className="rounded-lg border border-border px-3 py-1.5 text-sm">Тэмдэглэл хадгалах</button>
-                <button onClick={copy} className="rounded-lg bg-[#0B57D0] px-3 py-1.5 text-sm text-white">Дизайнерт хуулах</button>
+                <button onClick={copy} className="rounded-lg bg-[#D9531F] px-3 py-1.5 text-sm text-white">Дизайнерт хуулах</button>
               </div>
             </div>
           </div>

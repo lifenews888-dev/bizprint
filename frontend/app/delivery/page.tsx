@@ -61,7 +61,7 @@ export default function DeliveryPage() {
     <div style={{ maxWidth: 800, margin: '0 auto', padding: '48px 20px', fontFamily: "'DM Sans',system-ui,sans-serif" }}>
       {/* Hero */}
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
-        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(255,107,0,0.1)', color: '#FF6B00', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>🚚 Хүргэлт</span>
+        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>🚚 Хүргэлт</span>
         <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text)', marginBottom: 8 }}>{d.hero_title}</h1>
         <p style={{ fontSize: 14, color: 'var(--text3)' }}>{d.hero_desc}</p>
       </div>
@@ -74,7 +74,7 @@ export default function DeliveryPage() {
             <div key={z.name} style={{ padding: 24, borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)', textAlign: 'center' }}>
               <div style={{ fontSize: 36, marginBottom: 8 }}>{z.icon}</div>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{z.name}</h3>
-              <p style={{ fontSize: 13, color: '#FF6B00', fontWeight: 600, marginBottom: 4 }}>{z.time}</p>
+              <p style={{ fontSize: 13, color: '#D9531F', fontWeight: 600, marginBottom: 4 }}>{z.time}</p>
               <p style={{ fontSize: 13, color: 'var(--text3)' }}>{z.price}</p>
             </div>
           ))}
@@ -87,7 +87,7 @@ export default function DeliveryPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {d.policies.map(p => (
             <div key={p.title} style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: 20, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(255,107,0,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>{p.icon}</div>
+              <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(217,83,31,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>{p.icon}</div>
               <div>
                 <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{p.title}</h4>
                 <p style={{ fontSize: 13, color: 'var(--text3)', lineHeight: 1.5 }}>{p.desc}</p>
@@ -98,10 +98,10 @@ export default function DeliveryPage() {
       </div>
 
       {/* CTA */}
-      <div style={{ textAlign: 'center', padding: 32, borderRadius: 16, background: 'rgba(255,107,0,0.05)', border: '1px solid rgba(255,107,0,0.2)' }}>
+      <div style={{ textAlign: 'center', padding: 32, borderRadius: 16, background: 'rgba(217,83,31,0.05)', border: '1px solid rgba(217,83,31,0.2)' }}>
         <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginBottom: 8 }}>Хүргэлтийн талаар асуух зүйл байна уу?</p>
         <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>Бидэнтэй холбогдоорой</p>
-        <a href="/contact" style={{ display: 'inline-block', padding: '10px 24px', borderRadius: 10, background: '#FF6B00', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Холбоо барих</a>
+        <a href="/contact" style={{ display: 'inline-block', padding: '10px 24px', borderRadius: 10, background: '#D9531F', color: '#fff', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>Холбоо барих</a>
       </div>
     </div>
   )

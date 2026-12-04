@@ -88,7 +88,7 @@ export default function CampaignRequestView() {
     return (
       <div className="bg-white">
         <section className="mx-auto max-w-[760px] px-5 py-16 text-center sm:py-24">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] text-[30px] text-white">✓</div>
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#D9531F] to-[#8B5CF6] text-[30px] text-white">✓</div>
           <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-gray-500">Хүсэлтийн дугаар · {done.code}</p>
           <h1 className="mt-3">Хүсэлт хүлээн авлаа.</h1>
           <p className="mx-auto mt-4 max-w-lg text-[16px] leading-[1.6] text-gray-600">
@@ -96,7 +96,7 @@ export default function CampaignRequestView() {
             Урьдчилсан дүн: <b className="text-gray-900">{fmt(done.estimate)}</b> (НӨАТ орсон).
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a href={brand.phoneHref} className="rounded-full bg-[#FF6B00] px-5 py-3 text-[14px] font-semibold text-white hover:bg-[#e65f00]">Одоо залгах · {brand.phone}</a>
+            <a href={brand.phoneHref} className="rounded-full bg-[#D9531F] px-5 py-3 text-[14px] font-semibold text-white hover:bg-[#e65f00]">Одоо залгах · {brand.phone}</a>
             <a href={MESSENGER} target="_blank" rel="noopener noreferrer" className="rounded-full border border-gray-200 px-5 py-3 text-[14px] font-medium text-gray-900 hover:border-gray-400">Messenger-ээр бичих</a>
             {done.linked && getToken() && (
               <Link href={`/campaign/${done.id}`} className="rounded-full border border-gray-200 px-5 py-3 text-[14px] font-medium text-gray-900 hover:border-gray-400">Хүсэлтээ харах</Link>
@@ -130,7 +130,7 @@ export default function CampaignRequestView() {
             ['НӨАТ-тэй нэхэмжлэх', 'Байгууллагын нэр дээр нэхэмжлэх, И-баримт гаргана.'],
           ].map(([t, s], i) => (
             <li key={t} className="flex gap-3 rounded-2xl bg-[#F6F5FA] p-4">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B00] to-[#8B5CF6] text-[13px] font-semibold text-white">{i + 1}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D9531F] to-[#8B5CF6] text-[13px] font-semibold text-white">{i + 1}</span>
               <span><b className="block text-[14px] text-gray-900">{t}</b><span className="text-[13px] leading-snug text-gray-600">{s}</span></span>
             </li>
           ))}
@@ -220,14 +220,14 @@ export default function CampaignRequestView() {
             <dl className="space-y-1.5 border-t border-gray-100 pt-4 text-[14px]">
               <div className="flex items-baseline justify-between">
                 <dt className="text-gray-900">Урьдчилсан дүн</dt>
-                <dd className="text-[30px] font-medium leading-none tracking-[-0.02em] text-[#FF6B00]">{fmt(total)}</dd>
+                <dd className="text-[30px] font-medium leading-none tracking-[-0.02em] text-[#D9531F]">{fmt(total)}</dd>
               </div>
               <p className="text-right text-[12px] text-gray-500">НӨАТ орсон · үүнээс НӨАТ {fmt(vatPart(total))}</p>
               <p className="text-[12px] leading-[1.5] text-gray-500">Их тиражид хөнгөлөлт, хүргэлт, загварын үнийг менежер эцсийн санал дээр тохирно.</p>
             </dl>
             {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">{error}</p>}
             <button type="button" onClick={submit} disabled={sending}
-              className="w-full rounded-full bg-[#FF6B00] px-5 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#e65f00] disabled:opacity-60">
+              className="w-full rounded-full bg-[#D9531F] px-5 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#e65f00] disabled:opacity-60">
               {sending ? 'Илгээж байна…' : 'Хүсэлт илгээх →'}
             </button>
             <p className="text-center text-[12px] text-gray-500">Ажлын 24 цагт үнийн саналтай холбогдоно · {brand.phone}</p>

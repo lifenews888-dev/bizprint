@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
-const O = '#FF6B00'
+const O = '#D9531F'
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
 interface Props {

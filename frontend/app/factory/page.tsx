@@ -134,7 +134,7 @@ export default async function FactoryPage() {
 
       <style>{`
         .factory-card:hover {
-          border-color: #FF6B00 !important;
+          border-color: #D9531F !important;
           transform: translateY(-2px);
         }
       `}</style>

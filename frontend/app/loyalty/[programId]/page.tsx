@@ -129,7 +129,7 @@ export default function LoyaltyPage() {
   if (loading) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, background: '#FAFAFA' }}>
       <div style={{ textAlign: 'center', color: '#9CA3AF' }}>
-        <div style={{ width: 32, height: 32, border: '3px solid #E5E7EB', borderTopColor: '#FF6B00', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
+        <div style={{ width: 32, height: 32, border: '3px solid #E5E7EB', borderTopColor: '#D9531F', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 12px' }} />
         Ачааллаж байна...
         <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
       </div>
@@ -143,7 +143,7 @@ export default function LoyaltyPage() {
     </div>
   )
 
-  const accent = program.accent_color || '#FF6B00'
+  const accent = program.accent_color || '#D9531F'
   const stamps = card?.current_stamps || 0
   const rewards = card?.rewards || 0
   const required = Math.max(1, program.required_stamps || 1)

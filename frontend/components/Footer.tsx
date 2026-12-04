@@ -166,7 +166,7 @@ export default function Footer() {
     mastercard: MastercardIcon,
     qpay: () => <PaymentIcon label="QPay" color="#00B140" />,
     socialpay: () => <PaymentIcon label="Social Pay" color="#3B82F6" />,
-    monpay: () => <PaymentIcon label="MonPay" color="#FF6B00" />,
+    monpay: () => <PaymentIcon label="MonPay" color="#D9531F" />,
   }
 
   const HELP_ICONS: Record<string, () => React.ReactElement> = {
@@ -187,7 +187,7 @@ export default function Footer() {
                 <img src={settings.footer_logo_url} alt={siteName} className="h-8" />
               ) : (
                 <span className="text-xl font-extrabold text-white tracking-tight">
-                  <span className="text-[#FF6B00]">{siteName.substring(0, 3)}</span>{siteName.substring(3)}
+                  <span className="text-[#D9531F]">{siteName.substring(0, 3)}</span>{siteName.substring(3)}
                 </span>
               )}
             </Link>
@@ -196,15 +196,15 @@ export default function Footer() {
             <div className="flex flex-col gap-2.5 mb-5">
               {showLocation && location && (
                 <span className="flex items-center gap-2 text-sm text-gray-400">
-                  <span className="text-[#FF6B00]"><MapPinIcon /></span>{location}
+                  <span className="text-[#D9531F]"><MapPinIcon /></span>{location}
                 </span>
               )}
               <a href={`mailto:${email}`} className="flex items-center gap-2 text-sm text-gray-400 no-underline hover:text-white transition-colors">
-                <span className="text-[#FF6B00]"><EmailIcon /></span>{email}
+                <span className="text-[#D9531F]"><EmailIcon /></span>{email}
               </a>
             </div>
 
-            <a href={`tel:${phone}`} className="flex items-center gap-2 text-lg font-bold text-white no-underline hover:text-[#FF6B00] transition-colors">
+            <a href={`tel:${phone}`} className="flex items-center gap-2 text-lg font-bold text-white no-underline hover:text-[#D9531F] transition-colors">
               <PhoneIcon />{phone}
             </a>
           </div>
@@ -225,9 +225,9 @@ export default function Footer() {
           <div>
             <h4 className="text-base font-bold text-white mb-2">Мэдээлэл авах</h4>
             <p className="text-sm text-gray-400 mb-4">Шинэ бүтээгдэхүүн, хямдралын мэдээлэл авах</p>
-            <form onSubmit={e => e.preventDefault()} className="flex items-center bg-[#2D1F4E] rounded-xl overflow-hidden border border-[#3D2A60] focus-within:border-[#FF6B00] transition-colors">
+            <form onSubmit={e => e.preventDefault()} className="flex items-center bg-[#2D1F4E] rounded-xl overflow-hidden border border-[#3D2A60] focus-within:border-[#D9531F] transition-colors">
               <input type="email" placeholder="И-мэйл хаяг..." className="flex-1 bg-transparent text-sm text-white px-4 py-3 outline-none placeholder:text-gray-500" />
-              <button type="submit" className="bg-transparent text-[#FF6B00] hover:text-white px-4 py-3 transition-colors border-none cursor-pointer"><ArrowRightIcon /></button>
+              <button type="submit" className="bg-transparent text-[#D9531F] hover:text-white px-4 py-3 transition-colors border-none cursor-pointer"><ArrowRightIcon /></button>
             </form>
 
             {/* Social icons — all from CMS */}
@@ -260,7 +260,7 @@ export default function Footer() {
                 <span className="text-gray-400"><IconComp /></span>
                 <div>
                   <div className="text-sm font-bold text-white">{card.title}</div>
-                  <span className="text-xs text-[#FF6B00] underline">{card.cta}</span>
+                  <span className="text-xs text-[#D9531F] underline">{card.cta}</span>
                 </div>
               </a>
             )

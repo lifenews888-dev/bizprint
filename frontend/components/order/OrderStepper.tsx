@@ -47,7 +47,7 @@ export default function OrderStepper({ currentStatus }: Props) {
               width: 28, height: 28, borderRadius: '50%',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 12, fontWeight: 700,
-              background: isDone ? '#FF6B00' : isActive ? '#FF6B00' : '#E5E7EB',
+              background: isDone ? '#D9531F' : isActive ? '#D9531F' : '#E5E7EB',
               color: isDone || isActive ? '#fff' : '#9CA3AF',
               border: isActive ? '3px solid #FFCCA8' : 'none',
               transition: 'all 0.2s',
@@ -57,7 +57,7 @@ export default function OrderStepper({ currentStatus }: Props) {
             {/* Label */}
             <span style={{
               fontSize: 11, fontWeight: isActive ? 700 : 500,
-              color: isDone ? '#FF6B00' : isActive ? '#111' : '#9CA3AF',
+              color: isDone ? '#D9531F' : isActive ? '#111' : '#9CA3AF',
               marginLeft: 4, marginRight: 8, whiteSpace: 'nowrap',
             }}>
               {step.label}
@@ -66,7 +66,7 @@ export default function OrderStepper({ currentStatus }: Props) {
             {i < STEPS.length - 1 && (
               <div style={{
                 width: 20, height: 2,
-                background: isDone ? '#FF6B00' : '#E5E7EB',
+                background: isDone ? '#D9531F' : '#E5E7EB',
                 marginRight: 4, flexShrink: 0,
               }} />
             )}

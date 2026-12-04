@@ -172,13 +172,13 @@ export default function ProductionBoardPage() {
             {(['kanban', 'gantt'] as ViewMode[]).map(v => (
               <button key={v} onClick={() => setViewMode(v)}
                 className="px-3 py-1.5 text-xs font-medium transition-colors"
-                style={{ background: viewMode === v ? '#0B57D0' : 'transparent', color: viewMode === v ? '#fff' : 'var(--text3)' }}>
+                style={{ background: viewMode === v ? '#D9531F' : 'transparent', color: viewMode === v ? '#fff' : 'var(--text3)' }}>
                 {v === 'kanban' ? 'Kanban' : 'Gantt'}
               </button>
             ))}
           </div>
           <button onClick={() => router.push('/dashboard/factory/jobs/new')}
-            className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90" style={{ background: '#0B57D0' }}>
+            className="px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90" style={{ background: '#D9531F' }}>
             + Шинэ ажил
           </button>
         </div>
@@ -240,7 +240,7 @@ export default function ProductionBoardPage() {
                           <span className="text-xs ml-auto truncate" style={{ color: '#378ADD' }}>{job.machineName}</span>
                         ) : job.status === 'QUEUED' ? (
                           <button onClick={e => { e.stopPropagation(); setAssignModal({ open: true, jobId: job.id }); }}
-                            className="text-xs ml-auto hover:underline" style={{ color: '#0B57D0' }}>Машин сонгох</button>
+                            className="text-xs ml-auto hover:underline" style={{ color: '#D9531F' }}>Машин сонгох</button>
                         ) : null}
                       </div>
 

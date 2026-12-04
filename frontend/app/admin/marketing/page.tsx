@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 
 /* ═══ Config ═══ */
 const CAMPAIGN_TYPES = [
-  { key: 'discount', label: 'Хямдрал', icon: '🏷️', color: '#0B57D0' },
+  { key: 'discount', label: 'Хямдрал', icon: '🏷️', color: '#D9531F' },
   { key: 'referral', label: 'Referral', icon: '👥', color: '#8B5CF6' },
   { key: 'bundle', label: 'Багц', icon: '📦', color: '#3B82F6' },
   { key: 'free_shipping', label: 'Үнэгүй хүргэлт', icon: '🚚', color: '#10B981' },
@@ -190,7 +190,7 @@ export default function AdminMarketingPage() {
       {/* KPI */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5">
         {[
-          { icon: '💰', label: 'Нийт орлого', value: fmt(stats.revenue), color: '#0B57D0' },
+          { icon: '💰', label: 'Нийт орлого', value: fmt(stats.revenue), color: '#D9531F' },
           { icon: '📦', label: 'Сарын захиалга', value: String(stats.monthOrders), color: '#3B82F6' },
           { icon: '🎯', label: 'Идэвхтэй кампанит', value: String(stats.active), color: '#10B981' },
           { icon: '👥', label: 'Нийт хэрэглэгч', value: String(stats.totalUsers), color: '#8B5CF6' },
@@ -210,7 +210,7 @@ export default function AdminMarketingPage() {
         {TABS.map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-              tab === t.key ? 'bg-[#0B57D0] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#0B57D0]'
+              tab === t.key ? 'bg-[#D9531F] text-white' : 'bg-white text-[#555] border border-[#E5E7EB] hover:border-[#D9531F]'
             }`}>
             {t.label} {t.count != null && <span className="text-[10px] opacity-75">({t.count})</span>}
           </button>
@@ -235,7 +235,7 @@ export default function AdminMarketingPage() {
         if (activeCampaigns.length > 0) insights.push({ icon: '✅', type: 'success', title: `${activeCampaigns.length} кампанит идэвхтэй`, desc: activeCampaigns.map(c => c.name).join(', '), action: 'Удирдах', actionFn: () => setTab('campaigns') })
         if (stats.returning > 2) insights.push({ icon: '💎', type: 'success', title: `${stats.returning} давтан хэрэглэгч`, desc: 'Loyalty program эхлүүлэх боломжтой', action: 'Loyalty үүсгэх', actionFn: () => setTab('campaigns') })
 
-        const typeColors = { warning: { bg: '#FEF2F2', border: '#FECACA', color: '#DC2626' }, opportunity: { bg: '#EEF4FF', border: '#FFEDD5', color: '#EA580C' }, success: { bg: '#F0FDF4', border: '#BBF7D0', color: '#16A34A' } }
+        const typeColors = { warning: { bg: '#FEF2F2', border: '#FECACA', color: '#DC2626' }, opportunity: { bg: '#FFF2EC', border: '#FFEDD5', color: '#EA580C' }, success: { bg: '#F0FDF4', border: '#BBF7D0', color: '#16A34A' } }
 
         return (
         <div className="space-y-5">
@@ -277,7 +277,7 @@ export default function AdminMarketingPage() {
                   { label: 'Сайтын зочид', value: visitors, color: '#3B82F6' },
                   { label: 'Бүртгэл', value: stats.totalUsers, color: '#8B5CF6' },
                   { label: 'Үнийн санал', value: Math.round(stats.totalUsers * 0.6), color: '#F59E0B' },
-                  { label: 'Захиалга', value: orders.length, color: '#0B57D0' },
+                  { label: 'Захиалга', value: orders.length, color: '#D9531F' },
                   { label: 'Төлбөр', value: paidOrders, color: '#10B981' },
                 ]}
                 height={260}
@@ -288,13 +288,13 @@ export default function AdminMarketingPage() {
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-5">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-bold text-[#111]">📊 Кампанит ажлууд</h2>
-                <button onClick={() => { resetForm(); setShowForm(true); setTab('campaigns') }} className="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-[#0B57D0] text-white hover:bg-[#0842A0]">+ Шинэ</button>
+                <button onClick={() => { resetForm(); setShowForm(true); setTab('campaigns') }} className="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-[#D9531F] text-white hover:bg-[#B8431A]">+ Шинэ</button>
               </div>
               {campaigns.length === 0 ? (
                 <div className="text-center py-8">
                   <div className="text-3xl mb-2">🎯</div>
                   <div className="text-sm text-[#999] mb-3">Кампанит ажил байхгүй</div>
-                  <button onClick={() => { resetForm(); setShowForm(true); setTab('campaigns') }} className="text-xs font-bold px-4 py-2 rounded-lg bg-[#0B57D0] text-white">Эхний кампанит үүсгэх</button>
+                  <button onClick={() => { resetForm(); setShowForm(true); setTab('campaigns') }} className="text-xs font-bold px-4 py-2 rounded-lg bg-[#D9531F] text-white">Эхний кампанит үүсгэх</button>
                 </div>
               ) : campaigns.slice(0, 4).map(c => {
                 const t = CAMPAIGN_TYPES.find(ct => ct.key === c.type) || CAMPAIGN_TYPES[0]
@@ -312,16 +312,16 @@ export default function AdminMarketingPage() {
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${c.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                         {c.is_active ? 'ON' : 'OFF'}
                       </span>
-                      <button onClick={() => { setEditing(c); setTab('campaigns') }} className="text-[9px] text-[#888] hover:text-[#0B57D0] ml-1">⚙️</button>
+                      <button onClick={() => { setEditing(c); setTab('campaigns') }} className="text-[9px] text-[#888] hover:text-[#D9531F] ml-1">⚙️</button>
                     </div>
                   </div>
                 )
               })}
-              {campaigns.length > 4 && <button onClick={() => setTab('campaigns')} className="text-xs text-[#0B57D0] mt-2 font-medium hover:underline">Бүгд харах ({campaigns.length}) →</button>}
+              {campaigns.length > 4 && <button onClick={() => setTab('campaigns')} className="text-xs text-[#D9531F] mt-2 font-medium hover:underline">Бүгд харах ({campaigns.length}) →</button>}
             </div>
 
             {/* Quick actions */}
-            <div className="xl:col-span-2 bg-gradient-to-r from-[#0B57D0]/5 to-[#8B5CF6]/5 rounded-xl border border-[#0B57D0]/10 p-5">
+            <div className="xl:col-span-2 bg-gradient-to-r from-[#D9531F]/5 to-[#8B5CF6]/5 rounded-xl border border-[#D9531F]/10 p-5">
               <h2 className="text-sm font-bold text-[#111] mb-3">⚡ Түргэн үйлдэл</h2>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
@@ -331,7 +331,7 @@ export default function AdminMarketingPage() {
                   { icon: '🎨', label: 'Creator удирдах', desc: 'UGC & Marketplace', fn: () => setTab('ugc') },
                 ].map(a => (
                   <button key={a.label} onClick={a.fn}
-                    className="text-left p-4 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#0B57D0] hover:shadow-md transition-all cursor-pointer">
+                    className="text-left p-4 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#D9531F] hover:shadow-md transition-all cursor-pointer">
                     <div className="text-2xl mb-2">{a.icon}</div>
                     <div className="text-xs font-bold text-[#111]">{a.label}</div>
                     <div className="text-[10px] text-[#999] mt-0.5">{a.desc}</div>
@@ -349,7 +349,7 @@ export default function AdminMarketingPage() {
         <div className="bg-white rounded-xl border border-[#E5E7EB] overflow-hidden">
           <div className="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#111]">Кампанит ажлууд</h2>
-            <button onClick={() => { resetForm(); setShowForm(true) }} className="text-xs text-[#0B57D0] font-semibold hover:underline">+ Шинэ</button>
+            <button onClick={() => { resetForm(); setShowForm(true) }} className="text-xs text-[#D9531F] font-semibold hover:underline">+ Шинэ</button>
           </div>
           {campaigns.length === 0 ? (
             <div className="text-center py-12 text-[#999]"><div className="text-4xl mb-3">🎯</div><div className="text-sm">Кампанит ажил үүсгэнэ үү</div></div>
@@ -367,7 +367,7 @@ export default function AdminMarketingPage() {
                       <tr key={c.id} className="border-t border-[#F3F4F6] hover:bg-[#FAFAFA]">
                         <td className="px-5 py-3"><div className="font-semibold text-[#111]">{c.name}</div>{c.code && <div className="text-[10px] text-[#999] font-mono mt-0.5">{c.code}</div>}</td>
                         <td className="px-3 py-3"><span className="text-[10px] font-bold px-2 py-0.5 rounded-md" style={{ background: t.color + '12', color: t.color }}>{t.icon} {t.label}</span></td>
-                        <td className="text-right px-3 py-3 font-bold text-[#0B57D0]">{c.discount_percent}%</td>
+                        <td className="text-right px-3 py-3 font-bold text-[#D9531F]">{c.discount_percent}%</td>
                         <td className="px-3 py-3 text-[#888]">{c.start_date?.slice(0, 10)} — {c.end_date?.slice(0, 10)}</td>
                         <td className="text-center px-3 py-3">
                           <button onClick={() => toggle(c)} className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border ${c.is_active ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
@@ -403,7 +403,7 @@ export default function AdminMarketingPage() {
               <div className="text-2xl font-extrabold text-[#111] mb-2">
                 {seg.key === 'all' ? stats.totalUsers : seg.key === 'new' ? stats.newUsers : seg.key === 'returning' ? stats.returning : seg.key === 'high_value' ? Math.round(stats.totalUsers * 0.1) : Math.round(stats.totalUsers * 0.3)}
               </div>
-              <button className="text-xs text-[#0B57D0] font-semibold hover:underline">Кампанит хийх →</button>
+              <button className="text-xs text-[#D9531F] font-semibold hover:underline">Кампанит хийх →</button>
             </div>
           ))}
         </div>
@@ -444,7 +444,7 @@ export default function AdminMarketingPage() {
                       setAutomationStates(prev => ({ ...prev, [auto.key]: { ...prev[auto.key], active: !isActive } }))
                       apiFetch(`/marketing/automation/${auto.key}`, { method: 'PATCH', body: JSON.stringify({ is_active: !isActive }) }).catch(() => {})
                     }}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${isActive ? 'bg-red-50 text-red-500 hover:bg-red-100' : 'bg-[#0B57D0] text-white hover:bg-[#0842A0]'}`}>
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${isActive ? 'bg-red-50 text-red-500 hover:bg-red-100' : 'bg-[#D9531F] text-white hover:bg-[#B8431A]'}`}>
                       {isActive ? '⏸ Зогсоох' : '▶ Идэвхжүүлэх'}
                     </button>
                   </div>
@@ -488,7 +488,7 @@ export default function AdminMarketingPage() {
                           ...prev, [editingAuto.key]: { ...prev[editingAuto.key], channel: ch.key, active: prev[editingAuto.key]?.active || false, message: prev[editingAuto.key]?.message || '' }
                         }))}
                           className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                            automationStates[editingAuto.key]?.channel === ch.key ? 'bg-[#0B57D0] text-white' : 'bg-[#F3F4F6] text-[#555]'}`}>
+                            automationStates[editingAuto.key]?.channel === ch.key ? 'bg-[#D9531F] text-white' : 'bg-[#F3F4F6] text-[#555]'}`}>
                           {ch.label}
                         </button>
                       ))}
@@ -503,7 +503,7 @@ export default function AdminMarketingPage() {
                       }))}
                       placeholder={`${editingAuto.label} мессеж...`}
                       rows={3}
-                      className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm resize-none outline-none focus:border-[#0B57D0]" />
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#E5E7EB] text-sm resize-none outline-none focus:border-[#D9531F]" />
                   </div>
                   <div className="bg-[#F9FAFB] rounded-xl p-3">
                     <div className="text-[10px] font-semibold text-[#888] mb-1">Trigger нөхцөл</div>
@@ -521,7 +521,7 @@ export default function AdminMarketingPage() {
                       method: 'PUT', body: JSON.stringify({ trigger: editingAuto.trigger, channel: current.channel, message: current.message, is_active: true })
                     }).catch(() => {})
                     setEditingAuto(null)
-                  }} className="flex-1 py-2.5 bg-[#0B57D0] text-white rounded-xl text-sm font-bold">Хадгалах & Идэвхжүүлэх</button>
+                  }} className="flex-1 py-2.5 bg-[#D9531F] text-white rounded-xl text-sm font-bold">Хадгалах & Идэвхжүүлэх</button>
                 </div>
               </div>
             </div>
@@ -535,7 +535,7 @@ export default function AdminMarketingPage() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-[#111]">🎟️ Купон кодууд</h2>
             <button onClick={() => { resetForm(); setForm(f => ({ ...f, type: 'discount', code: 'BIZPRINT' + Math.random().toString(36).slice(2, 6).toUpperCase() })); setShowForm(true) }}
-              className="px-3 py-1.5 text-xs font-bold bg-[#0B57D0] text-white rounded-lg">+ Шинэ купон</button>
+              className="px-3 py-1.5 text-xs font-bold bg-[#D9531F] text-white rounded-lg">+ Шинэ купон</button>
           </div>
           {campaigns.filter(c => c.code).length === 0 ? (
             <div className="text-center py-8 text-[#999]"><div className="text-3xl mb-2">🎟️</div><div className="text-sm">Купон код байхгүй</div></div>
@@ -544,7 +544,7 @@ export default function AdminMarketingPage() {
               {campaigns.filter(c => c.code).map(c => (
                 <div key={c.id} className="flex items-center justify-between py-3 px-4 bg-[#F8F8F8] rounded-xl">
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-sm font-bold text-[#0B57D0] bg-blue-50 px-3 py-1 rounded-lg">{c.code}</span>
+                    <span className="font-mono text-sm font-bold text-[#D9531F] bg-blue-50 px-3 py-1 rounded-lg">{c.code}</span>
                     <span className="text-xs text-[#555]">{c.name}</span>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
@@ -573,7 +573,7 @@ export default function AdminMarketingPage() {
               <div>
                 <label className="text-xs font-semibold text-[#555] mb-1 block">Кампанитын нэр *</label>
                 <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Жишээ: Зуны баярын аян"
-                  className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                  className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
               </div>
               <div>
                 <label className="text-xs font-semibold text-[#555] mb-2 block">Төрөл</label>
@@ -591,28 +591,28 @@ export default function AdminMarketingPage() {
                 <div>
                   <label className="text-xs font-semibold text-[#555] mb-1 block">Хямдрал (%)</label>
                   <input type="number" min={0} max={100} value={form.discount_percent} onChange={e => setForm({ ...form, discount_percent: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" />
+                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-[#555] mb-1 block">Купон код</label>
                   <input value={form.code} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="SUMMER2026"
-                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-mono outline-none focus:border-[#0B57D0]" />
+                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-mono outline-none focus:border-[#D9531F]" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className="text-xs font-semibold text-[#555] mb-1 block">Эхлэх огноо</label>
                   <input type="date" value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })}
-                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" /></div>
+                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" /></div>
                 <div><label className="text-xs font-semibold text-[#555] mb-1 block">Дуусах огноо</label>
                   <input type="date" value={form.end_date} onChange={e => setForm({ ...form, end_date: e.target.value })}
-                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0]" /></div>
+                    className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F]" /></div>
               </div>
               <div>
                 <label className="text-xs font-semibold text-[#555] mb-2 block">Зорилтот сегмент</label>
                 <div className="flex flex-wrap gap-1.5">
                   {SEGMENTS.map(s => (
                     <button key={s.key} type="button" onClick={() => setForm({ ...form, target_segment: s.key })}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${form.target_segment === s.key ? 'bg-[#0B57D0] text-white border-[#0B57D0]' : 'text-[#555] border-[#E5E7EB]'}`}>
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${form.target_segment === s.key ? 'bg-[#D9531F] text-white border-[#D9531F]' : 'text-[#555] border-[#E5E7EB]'}`}>
                       {s.icon} {s.label}
                     </button>
                   ))}
@@ -626,7 +626,7 @@ export default function AdminMarketingPage() {
                       const channels = form.channels.includes(ch.key) ? form.channels.filter(c => c !== ch.key) : [...form.channels, ch.key]
                       setForm({ ...form, channels })
                     }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${form.channels.includes(ch.key) ? 'bg-[#0B57D0] text-white border-[#0B57D0]' : 'text-[#555] border-[#E5E7EB]'}`}>
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${form.channels.includes(ch.key) ? 'bg-[#D9531F] text-white border-[#D9531F]' : 'text-[#555] border-[#E5E7EB]'}`}>
                       {ch.icon} {ch.label}
                     </button>
                   ))}
@@ -634,11 +634,11 @@ export default function AdminMarketingPage() {
               </div>
               <div><label className="text-xs font-semibold text-[#555] mb-1 block">Тайлбар</label>
                 <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2}
-                  className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#0B57D0] resize-none" /></div>
+                  className="w-full px-3 py-2.5 border border-[#E5E7EB] rounded-lg text-sm outline-none focus:border-[#D9531F] resize-none" /></div>
             </div>
             <div className="px-6 py-4 border-t border-[#E5E7EB] flex justify-end gap-2 flex-shrink-0">
               <button onClick={resetForm} className="px-4 py-2.5 border border-[#E5E7EB] rounded-lg text-sm font-medium text-[#555]">Болих</button>
-              <button onClick={save} disabled={!form.name.trim()} className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-colors ${form.name.trim() ? 'bg-[#0B57D0] hover:bg-[#0842A0] text-white' : 'bg-[#E5E7EB] text-[#999]'}`}>
+              <button onClick={save} disabled={!form.name.trim()} className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-colors ${form.name.trim() ? 'bg-[#D9531F] hover:bg-[#B8431A] text-white' : 'bg-[#E5E7EB] text-[#999]'}`}>
                 {editing ? '✓ Хадгалах' : '✓ Үүсгэх'}
               </button>
             </div>
