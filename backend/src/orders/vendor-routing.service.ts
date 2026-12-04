@@ -52,6 +52,39 @@ export class VendorRoutingService implements OnModuleInit {
         this.routeOrder(p.orderId).catch((e) => this.logger.warn(`routeOrder(${p.orderId}) failed: ${e.message}`))
       }
     })
+    this.eventBus.on(BizEvent.DESIGN_APPROVED, (p: any) => {
+      if (p?.orderId && p?.fileUrl) {
+        this.attachApprovedDesign(p.orderId, p.fileUrl, p.versionNumber).catch((e) => this.logger.warn(`attach design to ${p.orderId} failed: ${e.message}`))
+      }
+    })
+  }
+
+  /**
+   * Дизайнерын загвар батлагдмагц «Загвар гаргуулах» мөрүүдэд батлагдсан файлыг хавсаргаж,
+   * тэдгээр мөрийг авсан үйлдвэрт мэдэгдэнэ (одоо хэвлэж болно).
+   */
+  async attachApprovedDesign(orderId: string, fileUrl: string, version?: number) {
+    if (!orderId || !fileUrl) return { updated: 0 }
+    const lines = await this.items.find({ where: { order_id: orderId } })
+    const target = lines.filter((l: any) => l.specs?.artwork?.mode === 'design')
+    if (!target.length) return { updated: 0 }
+    const name = `Батлагдсан загвар${version ? ` v${version}` : ''}`
+    for (const l of target as any[]) {
+      const a = l.specs.artwork
+      const files = [...(a.files || []).filter((f: any) => f?.url !== fileUrl), { url: fileUrl, name, size: 0 }]
+      await this.items.update(l.id, { specs: { ...l.specs, artwork: { ...a, mode: 'ready', designed: true, files } } } as any)
+    }
+    const order = await this.orders.findOne({ where: { id: orderId } })
+    const groupIds = [...new Set(target.map((l: any) => l.vendor_group_id).filter(Boolean))] as string[]
+    if (order && groupIds.length) {
+      const groups = await this.groups.find({ where: { id: In(groupIds) } })
+      const vendors = await this.groups.manager.getRepository(Vendor).find({ where: { id: In(groups.map((g) => g.vendor_id)) } })
+      for (const v of vendors) {
+        const vLines = (await this.items.find({ where: { order_id: orderId } })).filter((l: any) => groups.some((g) => g.id === l.vendor_group_id && g.vendor_id === v.id))
+        await this.notifyVendor(order, v, vLines, 'Загвар батлагдлаа — эх файл хавсаргав, хэвлэлд оруулж болно.')
+      }
+    }
+    return { updated: target.length }
   }
 
   async getRouting(): Promise<VendorRouting> {
@@ -202,7 +235,7 @@ export class VendorRoutingService implements OnModuleInit {
   }
 
   /** Үйлдвэрт: юу хэвлэх, хэдийг, эх файл. Хэрэглэгчийн төлсөн үнийг харуулахгүй. */
-  private async notifyVendor(order: Order, vendor: Vendor, lines: OrderItem[]) {
+  private async notifyVendor(order: Order, vendor: Vendor, lines: OrderItem[], lead?: string) {
     if (!vendor.contact_email) return
     const name = (l: OrderItem) => String(l.specs?.product_name || l.specs?.name || 'Бүтээгдэхүүн')
     const products = lines.map((l) => `${name(l)} × ${l.quantity}`).join(', ')
@@ -218,6 +251,7 @@ export class VendorRoutingService implements OnModuleInit {
       })
       .concat(files.length > 1 ? files.slice(1).map((u) => `Файл: ${esc(abs(u))}`) : [])
       .join('<br>')
+    const fullNotes = lead ? `<strong>${esc(lead)}</strong><br>${notes}` : notes
     await this.mail.sendVendorOrderAssigned({
       to: vendor.contact_email,
       vendorName: vendor.company_name,
@@ -226,7 +260,7 @@ export class VendorRoutingService implements OnModuleInit {
       quantity: lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0),
       customerName: 'BizPrint',
       fileUrl: files[0] ? abs(files[0]) : undefined,
-      notes,
+      notes: fullNotes,
     }).catch((e) => this.logger.warn(`Vendor email to ${vendor.company_name} failed: ${e.message}`))
   }
 }

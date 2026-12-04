@@ -196,6 +196,12 @@ export default function DesignerDashboard() {
     } catch {}
   }, [])
 
+  // «Ажлууд» самбараас ?id=… -аар ирвэл тэр ажлыг шууд нээнэ
+  useEffect(() => {
+    const id = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('id') : null
+    if (id && user?.id) { setActiveTab('overview'); void loadDetail(id) }
+  }, [user?.id, loadDetail])
+
   const selectRequest = (r: DesignRequest) => {
     setSelected(r)
     setActiveTab('overview')

@@ -590,62 +590,11 @@ export class DesignRequestsService {
       }).catch(() => {})
     }
 
-    // ── Auto-advance order to PREPRESS + notify factory ─────────────────────
-    if (dr.order_id) {
-      try {
-        // 1. Move order to prepress, store approved design file URL
-        await this.orderRepo.update(dr.order_id, {
-          status: OrderStatus.FILE_REVIEW,
-          file_url: dr.file_url,
-        })
-
-        // 2. Send production email to ALL registered factory users
-        const order = await this.orderRepo.findOne({ where: { id: dr.order_id } })
-        const factoryUsers = await this.userRepo.find({
-          where: { role: 'factory', is_active: true },
-          select: ['id', 'email', 'full_name', 'company_name'],
-        })
-
-        // Also check settings fallback email (in case no factory users registered yet)
-        const fallbackEmail = await this.settingsService.get('factory_order_email').catch(() => null)
-        const extraEmails: Array<{ email: string; name?: string }> =
-          fallbackEmail ? [{ email: fallbackEmail, name: 'Үйлдвэр' }] : []
-
-        const recipients = [
-          ...factoryUsers.map(u => ({ email: u.email, name: u.company_name || u.full_name || 'Үйлдвэр' })),
-          ...extraEmails.filter(e => !factoryUsers.some(u => u.email === e.email)),
-        ]
-
-        if (recipients.length > 0) {
-          const emailPayload = {
-            orderId: dr.order_id,
-            productName: dr.product_name || (order as any)?.product_name || 'Бүтээгдэхүүн',
-            quantity: (order as any)?.quantity || 0,
-            fileUrl: dr.file_url,
-            customerName: dr.customer_name || 'Хэрэглэгч',
-            notes: (order as any)?.notes,
-          }
-          console.log(`[DesignApproval] Sending production email to ${recipients.length} factory recipient(s)`)
-          for (const r of recipients) {
-            this.mailService.sendFactoryProductionOrder({
-              to: r.email,
-              factoryName: r.name,
-              ...emailPayload,
-            }).catch(e => console.log(`Factory email error (${r.email}):`, e.message))
-          }
-        } else {
-          console.log('[DesignApproval] No factory users or fallback email configured — skipping factory notification')
-        }
-
-        // 3. Emit order status changed event
-        this.eventBus.emit(BizEvent.ORDER_STATUS_UPDATED, {
-          orderId: dr.order_id,
-          status: OrderStatus.FILE_REVIEW,
-          customerId: dr.customer_id,
-        })
-      } catch (e) {
-        console.log('Order prepress transition error:', e.message)
-      }
+    // Батлагдсан файлыг захиалгад хадгална. Захиалгын төлвийг буцаахгүй (өмнө нь FILE_REVIEW руу
+    // буцаадаг, бүх үйлдвэрт имэйл явуулдаг байсан). Файлыг хуваарилагдсан үйлдвэрт
+    // VendorRoutingService DESIGN_APPROVED-ийг сонсож хүргэнэ.
+    if (dr.order_id && dr.file_url) {
+      await this.orderRepo.update(dr.order_id, { file_url: dr.file_url }).catch(() => {})
     }
 
     // Emit DESIGN_APPROVED → production can start
@@ -725,9 +674,12 @@ export class DesignRequestsService {
       const defaultFeeSetting = await this.settingsService.get('designer_fee_per_job')
       const taxSetting = await this.settingsService.get('tax_haoat_percent')
 
-      const grossFee = customFeeSetting
-        ? parseFloat(customFeeSetting)
-        : defaultFeeSetting ? parseFloat(defaultFeeSetting) : DEFAULT_DESIGNER_FEE
+      // Ажил үүсэхэд дизайнерт харуулсан хөлс (design_fee) давуу
+      const grossFee = Number(dr.design_fee) > 0
+        ? Number(dr.design_fee)
+        : customFeeSetting
+          ? parseFloat(customFeeSetting)
+          : defaultFeeSetting ? parseFloat(defaultFeeSetting) : DEFAULT_DESIGNER_FEE
 
       const taxPercent = taxSetting ? parseFloat(taxSetting) : DEFAULT_TAX_PERCENT
       const taxAmount = Math.round(grossFee * taxPercent / 100)

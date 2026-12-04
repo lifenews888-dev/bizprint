@@ -1,10 +1,22 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, Query, UseGuards, Request, UseInterceptors, UploadedFile } from '@nestjs/common'
+import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, Query, UseGuards, Request, UseInterceptors, UploadedFile, Headers, ForbiddenException } from '@nestjs/common'
+import { timingSafeEqual } from 'crypto'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { DeliveryService } from './delivery.service'
 import { WebhookService } from './webhook.service'
 import { DeliveryStatus } from './delivery.entity'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { AdminGuard } from '../admin/admin.guard'
+
+/**
+ * SECURITY: гадны хүргэлтийн компанийн дуудлага нууц түлхүүртэй байх ёстой (өмнө нь хэн ч
+ * хүргэлт үүсгэж, төлөв өөрчилж болдог байв). DELIVERY_PROVIDER_SECRET тохируулаагүй бол хаалттай.
+ */
+function assertProvider(secret?: string) {
+  const want = process.env.DELIVERY_PROVIDER_SECRET
+  if (!want || !secret || secret.length !== want.length || !timingSafeEqual(Buffer.from(secret), Buffer.from(want))) {
+    throw new ForbiddenException('Provider secret required')
+  }
+}
 
 @Controller('delivery')
 export class DeliveryController {
@@ -20,7 +32,7 @@ export class DeliveryController {
   // SECURITY: delivery CRUD previously had no auth at all. All first-party
   // callers (admin web, driver app) already send a Bearer token.
   @Get()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   findAll() {
     return this.service.findAll()
   }
@@ -46,8 +58,11 @@ export class DeliveryController {
   updateStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body('status') status: DeliveryStatus,
+    @Body('note') note: string | undefined,
+    @Request() req: any,
   ) {
-    return this.service.updateStatus(id, status)
+    // SECURITY: өмнө нь нэвтэрсэн хэн ч дурын хүргэлтийг «хүргэсэн» болгож хүргэгчийн хөлс олгуулж болдог байв
+    return this.service.updateStatusAs(id, status, req.user, note)
   }
 
   // ==========================================
@@ -56,11 +71,20 @@ export class DeliveryController {
 
   @Patch(':id/location')
   @UseGuards(JwtAuthGuard)
-  updateLocation(
+  async updateLocation(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: { lat: number; lng: number; accuracy?: number },
+    @Request() req: any,
   ) {
+    await this.service.assertCourierOwns(id, req.user)
     return this.service.updateLocation(id, body.lat, body.lng, body.accuracy)
+  }
+
+  /** Хүргэгчийн самбар: идэвхтэй ба хүргэсэн хүргэлтүүд */
+  @Get('driver/board')
+  @UseGuards(JwtAuthGuard)
+  driverBoard(@Request() req: any) {
+    return this.service.driverBoard(req.user.id)
   }
 
   @Get('driver/active')
@@ -82,7 +106,9 @@ export class DeliveryController {
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
     @Body('photo_url') photoUrl?: string,
+    @Request() req?: any,
   ) {
+    await this.service.assertCourierOwns(id, req?.user)
     // If file uploaded, construct URL; otherwise use photo_url from body
     const url = file ? `/uploads/${file.filename}` : (photoUrl || '')
     return this.service.saveProofPhoto(id, url)
@@ -96,7 +122,7 @@ export class DeliveryController {
   // POST /delivery/provider/assign
   // Body: { order_id, provider, provider_order_id, tracking_url, courier_name, courier_phone }
   @Post('provider/assign')
-  providerAssign(@Body() body: {
+  providerAssign(@Headers('x-provider-secret') secret: string | undefined, @Body() body: {
     order_id: string
     provider: string
     provider_order_id: string
@@ -106,6 +132,7 @@ export class DeliveryController {
     courier_phone?: string
     estimated_at?: string
   }) {
+    assertProvider(secret)
     return this.service.createFromProvider(body)
   }
 
@@ -113,7 +140,7 @@ export class DeliveryController {
   // POST /delivery/provider/callback
   // Body: { provider_order_id, status, courier_name, lat, lng }
   @Post('provider/callback')
-  providerCallback(@Body() body: {
+  providerCallback(@Headers('x-provider-secret') secret: string | undefined, @Body() body: {
     provider_order_id: string
     status: string
     courier_name?: string
@@ -123,6 +150,7 @@ export class DeliveryController {
     note?: string
     estimated_at?: string
   }) {
+    assertProvider(secret)
     return this.service.providerCallback(body.provider_order_id, body)
   }
 

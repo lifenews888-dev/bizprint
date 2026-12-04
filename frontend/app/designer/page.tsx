@@ -1,330 +1,204 @@
 'use client'
-import { apiFetch, API_URL, getToken } from '@/lib/api'
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import DashboardLayout from '@/components/layouts/DashboardLayout'
-import KpiCard from '@/components/dashboard/KpiCard'
 import { useRoleGuard } from '@/lib/use-role-guard'
 import { DESIGNER_MENU } from '@/config/sidebar-config'
+import { apiFetch } from '@/lib/api'
 
-interface Order {
+/**
+ * Дизайнерын «Ажлууд» самбар.
+ * «Загвар гаргуулах» сонгосон захиалга баталгаажмагц энд «Чөлөөт ажил» болж гарна.
+ * Дизайнер «Авах» дарж өөртөө авна → хувилбар илгээнэ → үйлчлүүлэгч батлахад хөлс хэтэвчинд орно.
+ */
+
+type Job = {
   id: string
-  quantity: number
-  total_price: number
+  code: string
   status: string
-  product_type?: string
+  product_name: string | null
+  requirements: string | null
+  deadline: string | null
+  design_fee: number
+  current_version: number
+  preview_url: string | null
+  customer_name: string | null
   created_at: string
-  file_url?: string
-  notes?: string
-  customer?: { full_name: string; email: string }
-  options?: Record<string, string>
+  updated_at: string
 }
 
-interface User { id: string; email: string; full_name: string; role: string }
-interface UploadResponse { url?: string; file_url?: string; filename?: string }
-
-const ST_MN: Record<string, string> = {
-  pending: '\u0425\u04af\u043b\u044d\u044d\u0433\u0434\u044d\u0436 \u0431\u0430\u0439\u043d\u0430',
-  paid: '\u0422\u04e9\u043b\u04e9\u0433\u0434\u0441\u04e9\u043d',
-  in_production: '\u0425\u044d\u0432\u043b\u044d\u0436 \u0431\u0430\u0439\u043d\u0430',
-  completed: '\u0414\u0443\u0443\u0441\u0441\u0430\u043d',
-  shipped: '\u0425\u04af\u0440\u0433\u044d\u0433\u0434\u0441\u044d\u043d',
-  cancelled: '\u0426\u0443\u0446\u043b\u0430\u0433\u0434\u0441\u0430\u043d',
+const STATUS: Record<string, { label: string; tone: string; hint?: string }> = {
+  pending: { label: 'Чөлөөт', tone: 'bg-amber-100 text-amber-800' },
+  assigned: { label: 'Эхлээгүй', tone: 'bg-sky-100 text-sky-800', hint: 'Анхны хувилбараа оруулна уу' },
+  in_progress: { label: 'Хийж байна', tone: 'bg-sky-100 text-sky-800' },
+  under_review: { label: 'Үйлчлүүлэгч хянаж байна', tone: 'bg-violet-100 text-violet-800' },
+  revision_requested: { label: 'Засвар хүссэн', tone: 'bg-red-100 text-red-700', hint: 'Үйлчлүүлэгчийн тайлбарыг уншаад шинэ хувилбар оруулна уу' },
+  updated_version: { label: 'Шинэ хувилбар илгээсэн', tone: 'bg-violet-100 text-violet-800' },
+  zoom_scheduled: { label: 'Zoom товлосон', tone: 'bg-sky-100 text-sky-800' },
+  approved: { label: 'Батлагдсан', tone: 'bg-emerald-100 text-emerald-800' },
+  in_production: { label: 'Үйлдвэрлэлд', tone: 'bg-emerald-100 text-emerald-800' },
+  rejected: { label: 'Цуцлагдсан', tone: 'bg-[var(--surface2)] text-[var(--text3)]' },
 }
-const ST_CLR: Record<string, string> = {
-  pending: '#F59E0B', paid: '#378ADD', in_production: '#8B5CF6',
-  completed: '#10B981', shipped: '#1D9E75', cancelled: '#e24b4a',
-}
+const DONE = ['approved', 'in_production', 'rejected']
+const NEEDS_ME = ['assigned', 'in_progress', 'revision_requested']
 
-const WORKFLOW = [
-  { status: 'pending',       label: '\u0425\u04af\u043b\u044d\u044d\u0433\u0434\u044d\u0436 \u0431\u0430\u0439\u043d\u0430', icon: '\u23f3' },
-  { status: 'paid',          label: '\u0422\u04e9\u043b\u04e9\u0433\u0434\u0441\u04e9\u043d',        icon: '\ud83d\udcb3' },
-  { status: 'in_production', label: '\u0425\u044d\u0432\u043b\u044d\u0436 \u0431\u0430\u0439\u043d\u0430',   icon: '\ud83d\udda8\ufe0f' },
-  { status: 'completed',     label: '\u0414\u0443\u0443\u0441\u0441\u0430\u043d',         icon: '\u2705' },
-]
+const TABS = [
+  { key: 'open', label: 'Чөлөөт ажил' },
+  { key: 'mine', label: 'Миний ажил' },
+  { key: 'done', label: 'Дууссан' },
+] as const
 
-type FilterType = 'all' | 'pending' | 'paid' | 'in_production' | 'completed'
+const money = (n: number) => `${Math.round(n || 0).toLocaleString('en-US')}₮`
+const day = (d: string) => { const x = new Date(d); return `${x.getMonth() + 1}-р сарын ${x.getDate()}` }
 
-export default function DesignerDashboard() {
+export default function DesignerJobsPage() {
   const router = useRouter()
-  const { user: guardUser, loading: authLoading } = useRoleGuard(['designer', 'admin'])
-  const [user, setUser]         = useState<User | null>(null)
-  const [orders, setOrders]     = useState<Order[]>([])
-  const [loading, setLoading]   = useState(true)
-  const [filter, setFilter]     = useState<FilterType>('all')
-  const [selected, setSelected] = useState<Order | null>(null)
-  const [uploading, setUploading] = useState(false)
-  const [toast, setToast]       = useState<{ msg: string; ok: boolean } | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const { user, loading: authLoading } = useRoleGuard(['designer', 'admin'])
+  const [open, setOpen] = useState<Job[]>([])
+  const [mine, setMine] = useState<Job[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('open')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [more, setMore] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const d = await apiFetch<{ open: Job[]; mine: Job[] }>('/design-requests/board/me')
+      setOpen(d.open || [])
+      setMine(d.mine || [])
+      setError('')
+    } catch (e: any) {
+      setError(e?.message || 'Ажлуудыг ачаалж чадсангүй')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     if (authLoading) return
-    const ud = localStorage.getItem('user')
-    const tk = getToken()
-    if (!ud || !tk) { router.push('/login'); return }
-    const u = JSON.parse(ud)
-    // Дизайнерийн ажлын талбар: дизайны хүсэлт, хувилбар, батлалт (/designer/approval).
-    // Захиалгын жагсаалт (/admin/orders) зөвхөн админд нээлттэй.
-    if (!['admin', 'superadmin'].includes(u?.role)) { router.replace('/designer/approval'); return }
-    setUser(u)
-    fetchOrders()
-  }, [])
+    void load()
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 30000)
+    return () => clearInterval(t)
+  }, [authLoading, load])
 
-  async function fetchOrders() {
-    setLoading(true)
+  // Чөлөөт ажил байхгүй бол өөрийн ажил руу
+  useEffect(() => {
+    if (!loading && tab === 'open' && !open.length && mine.some((j) => !DONE.includes(j.status))) setTab('mine')
+  }, [loading]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const active = mine.filter((j) => !DONE.includes(j.status))
+  const done = mine.filter((j) => DONE.includes(j.status))
+  const list = tab === 'open' ? open : tab === 'mine' ? active : done
+  const month = useMemo(() => {
+    const n = new Date()
+    return mine
+      .filter((j) => ['approved', 'in_production'].includes(j.status) && new Date(j.updated_at).getMonth() === n.getMonth() && new Date(j.updated_at).getFullYear() === n.getFullYear())
+      .reduce((s, j) => s + j.design_fee, 0)
+  }, [mine])
+
+  const claim = async (j: Job) => {
+    setBusy(j.id)
+    setError('')
     try {
-      const r = await apiFetch<Order[]>('/admin/orders')
-      setOrders(Array.isArray(r) ? r : [])
-    } catch {}
-    setLoading(false)
+      await apiFetch(`/design-requests/${j.id}/claim`, { method: 'PATCH' })
+      router.push(`/designer/approval?id=${j.id}`)
+    } catch (e: any) {
+      setError(e?.message || 'Авч чадсангүй')
+      void load()
+    } finally {
+      setBusy(null)
+    }
   }
 
-  function showToast(msg: string, ok = true) {
-    setToast({ msg, ok })
-    setTimeout(() => setToast(null), 3000)
-  }
-
-  async function updateStatus(order: Order, status: string) {
-    try {
-      await apiFetch<void>(`/orders/${order.id}/status`, {
-        method: 'PATCH',
-        body: { status },
-      })
-      showToast('\u0422\u04e9\u043b\u04e9\u0432 \u0448\u0438\u043d\u044d\u0447\u043b\u044d\u0433\u0434\u043b\u044d\u044d \u2713')
-      const updated = { ...order, status }
-      setOrders(prev => prev.map(o => o.id === order.id ? updated : o))
-      setSelected(updated)
-    } catch { showToast('\u0410\u043b\u0434\u0430\u0430 \u0433\u0430\u0440\u043b\u0430\u0430', false) }
-  }
-
-  async function uploadFile(order: Order, file: File) {
-    setUploading(true)
-    try {
-      const fd = new FormData()
-      fd.append('file', file)
-      // Захиалгын файл болгон хадгална (захиалгын түүх, үйлдвэрт харагдана)
-      const uploadData = await apiFetch<UploadResponse & { file?: { url?: string } }>(`/orders/${order.id}/upload-file`, { method: 'POST', body: fd })
-      const url = uploadData?.url || uploadData?.file_url || uploadData?.file?.url || ''
-      showToast('\u0424\u0430\u0439\u043b \u0430\u043c\u0436\u0438\u043b\u0442\u0430\u0439 \u0438\u043b\u044d\u0433\u0434\u043b\u044d\u044d \u2713')
-      const updated = { ...order, file_url: url }
-      setOrders(prev => prev.map(o => o.id === order.id ? updated : o))
-      setSelected(updated)
-    } catch { showToast('\u0424\u0430\u0439\u043b \u0438\u043b\u044d\u0433\u044d\u0445 \u0430\u043b\u0434\u0430\u0430', false) }
-    setUploading(false)
-  }
-
-  const filtered = orders.filter(o => filter === 'all' || o.status === filter)
-  const stats = {
-    total: orders.length,
-    pending: orders.filter(o => o.status === 'pending').length,
-    inProd: orders.filter(o => o.status === 'in_production').length,
-    done: orders.filter(o => o.status === 'completed').length,
-  }
-
-  const s: React.CSSProperties = { background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 12px', color: 'var(--text)', fontSize: 13, outline: 'none' }
-
-  if (authLoading) return <div style={{ minHeight: '100vh', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text2)' }}>Ачааллаж байна...</div>
+  const counts = { open: open.length, mine: active.length, done: done.length }
 
   return (
-    <DashboardLayout navGroups={DESIGNER_MENU} user={user || guardUser || undefined}>
-      {toast && (
-        <div style={{ position: 'fixed', top: 20, right: 20, zIndex: 9999, background: toast.ok ? '#1D9E75' : '#e24b4a', color: '#fff', padding: '12px 20px', borderRadius: 10, fontSize: 14, fontWeight: 600, boxShadow: '0 4px 24px rgba(0,0,0,0.3)' }}>
-          {toast.msg}
-        </div>
-      )}
-
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Дизайнерийн удирдлага</h1>
-        <p style={{ color: 'var(--text2)', fontSize: 13, margin: '4px 0 0' }}>Захиалгын дизайн, файл дамжуулалт, workflow</p>
-      </div>
-
-      <KpiCard items={[
-        { label: 'Нийт захиалга', value: stats.total, color: 'purple', icon: '🎨' },
-        { label: 'Хүлээгдэж байна', value: stats.pending, color: 'orange', icon: '⏳' },
-        { label: 'Хэвлэж байна', value: stats.inProd, color: 'blue', icon: '🖨️' },
-        { label: 'Дууссан', value: stats.done, color: 'green', icon: '✅' },
-      ]} />
-
-        {/* File transfer info banner */}
-        <div style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.2)', borderRadius: 10, padding: '12px 18px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 20 }}>📁</span>
-          <div style={{ fontSize: 13, color: 'var(--text)' }}>
-            <strong>Файл дамжуулалтын workflow:</strong> Хэрэглэгч → файл upload → Дизайнер засварлана → Үйлдвэрт илгээнэ
-          </div>
+    <DashboardLayout navGroups={DESIGNER_MENU} user={user || undefined}>
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-4 md:px-6 md:py-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            { label: 'Чөлөөт ажил', value: String(open.length), hi: open.length > 0 },
+            { label: 'Надаас хүлээж буй', value: String(active.filter((j) => NEEDS_ME.includes(j.status)).length) },
+            { label: 'Хянагдаж буй', value: String(active.filter((j) => !NEEDS_ME.includes(j.status)).length) },
+            { label: 'Энэ сарын хөлс', value: money(month) },
+          ].map((k) => (
+            <div key={k.label} className={`rounded-2xl border p-4 ${k.hi ? 'border-[#0B57D0] bg-[#0B57D0]/5' : 'border-[var(--border)] bg-[var(--surface)]'}`}>
+              <div className="text-xs text-[var(--text3)]">{k.label}</div>
+              <div className={`mt-1 text-xl font-bold md:text-2xl ${k.hi ? 'text-[#0B57D0]' : ''}`}>{k.value}</div>
+            </div>
+          ))}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: selected ? '1fr 420px' : '1fr', gap: 20 }}>
-
-          {/* Orders table */}
-          <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-            {/* Filter tabs */}
-            <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', padding: '0 4px', overflowX: 'auto' }}>
-              {([
-                { key: 'all', label: 'Бүгд (' + orders.length + ')' },
-                { key: 'pending', label: 'Хүлээгдэж байна' },
-                { key: 'paid', label: 'Төлөгдсөн' },
-                { key: 'in_production', label: 'Хэвлэж байна' },
-                { key: 'completed', label: 'Дууссан' },
-              ] as { key: FilterType; label: string }[]).map(f => (
-                <button key={f.key} onClick={() => setFilter(f.key)}
-                  style={{ background: 'none', border: 'none', padding: '12px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: filter === f.key ? '#8B5CF6' : 'var(--text2)', borderBottom: filter === f.key ? '2px solid #8B5CF6' : '2px solid transparent', marginBottom: -1, whiteSpace: 'nowrap' }}>
-                  {f.label}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr 0.7fr 0.8fr 1fr 60px', padding: '10px 20px', background: 'var(--surface2)', borderBottom: '1px solid var(--border)', fontSize: 11, fontWeight: 700, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
-              <span>ID</span><span>Бүтээгдэхүүн</span><span>Тоо</span><span>Дүн</span><span>Төлөв</span><span>Файл</span>
-            </div>
-
-            {loading ? (
-              <div style={{ padding: 48, textAlign: 'center', color: 'var(--text2)' }}>Уншиж байна...</div>
-            ) : filtered.length === 0 ? (
-              <div style={{ padding: 48, textAlign: 'center', color: 'var(--text2)' }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🎨</div>
-                <div style={{ fontWeight: 600 }}>Захиалга байхгүй байна</div>
-              </div>
-            ) : filtered.map((o, i) => (
-              <div key={o.id}
-                onClick={() => setSelected(selected?.id === o.id ? null : o)}
-                style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr 0.7fr 0.8fr 1fr 60px', padding: '12px 20px', borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none', alignItems: 'center', fontSize: 13, cursor: 'pointer', background: selected?.id === o.id ? 'rgba(139,92,246,0.06)' : 'transparent' }}
-                onMouseEnter={e => { if (selected?.id !== o.id) e.currentTarget.style.background = 'var(--surface2)' }}
-                onMouseLeave={e => { if (selected?.id !== o.id) e.currentTarget.style.background = 'transparent' }}>
-                <code style={{ fontSize: 11, color: 'var(--text2)' }}>{o.id.slice(0, 10)}...</code>
-                <span style={{ fontSize: 12 }}>{o.product_type || '—'}</span>
-                <span>{o.quantity} ш</span>
-                <span style={{ fontWeight: 600, color: '#FF6B00' }}>{Number(o.total_price).toLocaleString()}₮</span>
-                <span style={{ background: (ST_CLR[o.status] || '#888') + '20', color: ST_CLR[o.status] || '#888', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 600, width: 'fit-content' }}>
-                  {ST_MN[o.status] || o.status}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {o.file_url ? (
-                    <span style={{ fontSize: 16 }} title="Файл байна">📎</span>
-                  ) : (
-                    <span style={{ fontSize: 14, color: 'var(--text3)' }}>—</span>
-                  )}
-                </div>
-              </div>
+        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+          <div className="inline-flex gap-1 rounded-full bg-[var(--surface2)] p-1">
+            {TABS.map((t) => (
+              <button key={t.key} onClick={() => setTab(t.key)}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-[var(--surface)] text-[#0B57D0] shadow-sm' : 'text-[var(--text3)]'}`}>
+                {t.label}{counts[t.key] ? <span className="ml-1.5 text-xs opacity-70">{counts[t.key]}</span> : null}
+              </button>
             ))}
           </div>
-
-          {/* Detail panel */}
-          {selected && (
-            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 24, height: 'fit-content', position: 'sticky', top: 74 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>Захиалгын дэлгэрэнгүй</div>
-                <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', fontSize: 20 }}>×</button>
-              </div>
-
-              {/* Info */}
-              <div style={{ background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 14px', marginBottom: 16 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  {[
-                    { label: 'ID', val: selected.id.slice(0, 12) + '...' },
-                    { label: 'Тоо', val: selected.quantity + ' ш' },
-                    { label: 'Дүн', val: Number(selected.total_price).toLocaleString() + '₮' },
-                    { label: 'Огноо', val: new Date(selected.created_at).toLocaleDateString('mn-MN') },
-                  ].map(item => (
-                    <div key={item.label}>
-                      <div style={{ fontSize: 11, color: 'var(--text2)', marginBottom: 2 }}>{item.label}</div>
-                      <div style={{ fontSize: 13, fontWeight: 500 }}>{item.val}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Workflow */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, color: 'var(--text2)', marginBottom: 8, textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.07em' }}>Workflow</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {WORKFLOW.map((step, i) => {
-                    const curIdx = WORKFLOW.findIndex(w => w.status === selected.status)
-                    const isDone = i <= curIdx
-                    const isCur = step.status === selected.status
-                    return (
-                      <div key={step.status} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, background: isCur ? 'rgba(139,92,246,0.08)' : 'transparent', border: isCur ? '1px solid rgba(139,92,246,0.3)' : '1px solid transparent' }}>
-                        <div style={{ width: 22, height: 22, borderRadius: '50%', background: isDone ? '#8B5CF6' : 'var(--border)', color: isDone ? '#fff' : 'var(--text3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
-                          {isDone ? '✓' : i + 1}
-                        </div>
-                        <span style={{ fontSize: 13, fontWeight: isCur ? 600 : 400, color: isCur ? '#8B5CF6' : isDone ? 'var(--text)' : 'var(--text2)' }}>
-                          {step.icon} {step.label}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* File section */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, color: 'var(--text2)', marginBottom: 8, textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.07em' }}>📁 Файл дамжуулалт</div>
-
-                {/* Customer file */}
-                <div style={{ background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 12px', marginBottom: 8 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text2)', marginBottom: 6 }}>Хэрэглэгчийн файл</div>
-                  {selected.file_url ? (
-                    <a href={API_URL + '/' + selected.file_url} target="_blank" rel="noreferrer"
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#378ADD', fontSize: 13, textDecoration: 'none' }}>
-                      <span>📎</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {selected.file_url.split('/').pop()}
-                      </span>
-                      <span style={{ marginLeft: 'auto', fontSize: 11, background: 'rgba(55,138,221,0.1)', border: '1px solid rgba(55,138,221,0.3)', borderRadius: 5, padding: '2px 7px' }}>Татах</span>
-                    </a>
-                  ) : (
-                    <div style={{ fontSize: 12, color: 'var(--text3)', fontStyle: 'italic' }}>Хэрэглэгч файл оруулаагүй байна</div>
-                  )}
-                </div>
-
-                {/* Upload designer file */}
-                <div style={{ background: 'var(--surface2)', border: '1px dashed var(--border)', borderRadius: 8, padding: '12px', textAlign: 'center' }}>
-                  <div style={{ fontSize: 11, color: 'var(--text2)', marginBottom: 8 }}>Дизайнерын боловсруулсан файл үйлдвэрт илгээх</div>
-                  <input ref={fileRef} type="file" accept=".pdf,.ai,.psd,.eps,.png,.jpg" style={{ display: 'none' }}
-                    onChange={e => { if (e.target.files?.[0]) uploadFile(selected, e.target.files[0]) }} />
-                  <button onClick={() => fileRef.current?.click()} disabled={uploading}
-                    style={{ padding: '8px 18px', background: uploading ? 'var(--border)' : '#8B5CF6', color: '#fff', border: 'none', borderRadius: 8, cursor: uploading ? 'not-allowed' : 'pointer', fontSize: 13, fontWeight: 600 }}>
-                    {uploading ? 'Илгээж байна...' : '📤 Файл илгээх'}
-                  </button>
-                  <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>PDF, AI, PSD, EPS, PNG, JPG</div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontSize: 11, color: 'var(--text2)', marginBottom: 2, textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.07em' }}>Төлөв өөрчлөх</div>
-                {selected.status === 'pending' && (
-                  <button onClick={() => updateStatus(selected, 'in_production')}
-                    style={{ padding: '10px', background: '#3B82F6', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
-                    🖨️ Хэвлэлд оруулах
-                  </button>
-                )}
-                {selected.status === 'paid' && (
-                  <button onClick={() => updateStatus(selected, 'in_production')}
-                    style={{ padding: '10px', background: '#8B5CF6', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
-                    🖨️ Хэвлэлд оруулах
-                  </button>
-                )}
-                {selected.status === 'in_production' && (
-                  <button onClick={() => updateStatus(selected, 'completed')}
-                    style={{ padding: '10px', background: '#10B981', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
-                    ✅ Дууссан гэж тэмдэглэх
-                  </button>
-                )}
-                {selected.status === 'completed' && (
-                  <div style={{ padding: '10px', background: 'rgba(16,185,129,0.1)', border: '1px solid #10B981', borderRadius: 8, textAlign: 'center', fontSize: 13, fontWeight: 600, color: '#10B981' }}>
-                    ✓ Захиалга дууссан
-                  </div>
-                )}
-                {!['completed', 'cancelled'].includes(selected.status) && (
-                  <button onClick={() => updateStatus(selected, 'cancelled')}
-                    style={{ padding: '10px', background: 'rgba(226,75,74,0.08)', color: '#e24b4a', border: '1px solid rgba(226,75,74,0.3)', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>
-                    ✕ Цуцлах
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
         </div>
+
+        {error && <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+        {loading ? (
+          <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-[var(--surface2)]" />)}</div>
+        ) : list.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--border)] px-6 py-14 text-center">
+            <div className="text-base font-semibold">{tab === 'open' ? 'Чөлөөт ажил алга' : 'Энд ажил алга'}</div>
+            <p className="mt-1 text-sm text-[var(--text3)]">Үйлчлүүлэгч «Загвар гаргуулах» сонгож захиалмагц энд гарч, мэдэгдэл ирнэ.</p>
+          </div>
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {list.map((j) => {
+              const st = STATUS[j.status] || { label: j.status, tone: 'bg-[var(--surface2)] text-[var(--text2)]' }
+              const expanded = more === j.id
+              const req = j.requirements || ''
+              return (
+                <article key={j.id} className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-bold">#{j.code}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.tone}`}>{st.label}</span>
+                    {j.current_version > 0 && <span className="rounded-full bg-[var(--surface2)] px-2.5 py-0.5 text-xs text-[var(--text2)]">v{j.current_version}</span>}
+                    <span className="ml-auto text-xs text-[var(--text3)]">{day(j.created_at)}</span>
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold">{j.product_name || 'Загвар'}</h3>
+                  {req && (
+                    <p className={`mt-1 whitespace-pre-line text-xs leading-relaxed text-[var(--text2)] ${expanded ? '' : 'line-clamp-3'}`}>{req}</p>
+                  )}
+                  {req.length > 160 && (
+                    <button onClick={() => setMore(expanded ? null : j.id)} className="mt-1 self-start text-xs font-semibold text-[#0B57D0]">{expanded ? 'Хураах' : 'Бүгдийг унших'}</button>
+                  )}
+                  {st.hint && tab === 'mine' && <p className="mt-2 rounded-xl bg-[var(--surface2)] px-3 py-2 text-xs text-[var(--text2)]">{st.hint}</p>}
+
+                  <div className="mt-4 flex items-center gap-3 border-t border-[var(--border)] pt-3">
+                    <div>
+                      <div className="text-[11px] text-[var(--text3)]">Хөлс</div>
+                      <div className="text-sm font-bold">{money(j.design_fee)}</div>
+                    </div>
+                    {j.deadline && <div className="text-xs text-[var(--text3)]">Хугацаа: {day(j.deadline)}</div>}
+                    <div className="ml-auto">
+                      {tab === 'open' ? (
+                        <button onClick={() => claim(j)} disabled={busy === j.id}
+                          className="rounded-full bg-[#0B57D0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0842A0] disabled:opacity-60">
+                          {busy === j.id ? '…' : 'Авах'}
+                        </button>
+                      ) : (
+                        <button onClick={() => router.push(`/designer/approval?id=${j.id}`)}
+                          className={`rounded-full px-5 py-2.5 text-sm font-semibold ${NEEDS_ME.includes(j.status) ? 'bg-[#0B57D0] text-white hover:bg-[#0842A0]' : 'border border-[var(--border)] hover:bg-[var(--surface2)]'}`}>
+                          {NEEDS_ME.includes(j.status) ? (j.current_version ? 'Шинэ хувилбар' : 'Ажиллах') : 'Нээх'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </DashboardLayout>
   )
 }

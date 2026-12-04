@@ -13,6 +13,7 @@ import {
   UploadedFile,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -25,6 +26,7 @@ import { FilesService } from '../files/files.service';
 import { PdfInspectorService } from '../ai/pdf-inspector/pdf-inspector.service';
 import { UploadService } from '../upload/upload.service';
 import { MailService } from '../mail/mail.service';
+import { DesignJobsService } from '../design-requests/design-jobs.service';
 import { sanitizeArtwork, uploadPath } from './artwork';
 
 @Controller('orders')
@@ -36,6 +38,7 @@ export class OrdersController {
     private pdfInspector: PdfInspectorService,
     private uploadService: UploadService,
     private mailService: MailService,
+    @Optional() private designJobs?: DesignJobsService,
   ) {}
 
   /** Хэвлэх эх хүлээн авах төлөвүүд (төлбөрийн дараа — үйлдвэрт орохоос өмнө) */
@@ -378,6 +381,11 @@ export class OrdersController {
       }
     } catch (e) {
       console.log('Status transition warning:', e.message);
+    }
+
+    // Захиалга аль хэдийн баталгаажсан бол дизайнерын ажлыг одоо үүсгэнэ (үгүй бол баталгаажих үед үүснэ)
+    if (!['draft', 'quotation_sent'].includes(order.status)) {
+      void this.designJobs?.createForOrder(orderId).catch((e) => console.log('Design job create failed:', e.message));
     }
 
     const code = orderId.slice(-8).toUpperCase();

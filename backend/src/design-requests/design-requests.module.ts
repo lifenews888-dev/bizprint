@@ -5,6 +5,8 @@ import { DesignVersion } from './entities/design-version.entity'
 import { DesignComment } from './entities/design-comment.entity'
 import { DesignZoomSession } from './entities/design-zoom-session.entity'
 import { DesignRequestsService } from './design-requests.service'
+import { DesignJobsService } from './design-jobs.service'
+import { OrderItem } from '../orders/entities/order-item.entity'
 import { DesignRequestsController } from './design-requests.controller'
 import { ZoomWebhookController } from './zoom-webhook.controller'
 import { MailModule } from '../mail/mail.module'
@@ -19,7 +21,7 @@ import { NotificationModule } from '../notifications/notification.module'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([DesignRequest, DesignVersion, DesignComment, DesignZoomSession, Order, User]),
+    TypeOrmModule.forFeature([DesignRequest, DesignVersion, DesignComment, DesignZoomSession, Order, OrderItem, User]),
     MailModule,
     WalletModule,
     SettingsModule,
@@ -27,7 +29,7 @@ import { NotificationModule } from '../notifications/notification.module'
     NotificationModule,
   ],
   controllers: [DesignRequestsController, ZoomWebhookController],
-  providers: [DesignRequestsService, ZoomService, GoogleCalendarService],
-  exports: [DesignRequestsService, GoogleCalendarService, ZoomService],
+  providers: [DesignRequestsService, DesignJobsService, ZoomService, GoogleCalendarService],
+  exports: [DesignRequestsService, DesignJobsService, GoogleCalendarService, ZoomService],
 })
 export class DesignRequestsModule {}

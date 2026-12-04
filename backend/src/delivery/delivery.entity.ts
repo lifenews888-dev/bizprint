@@ -24,7 +24,7 @@ export class Delivery {
   order: Order
 
   @Column({ nullable: true })
-  courier_id: number
+  courier_id: string // хэрэглэгчийн UUID
 
   @Column({ nullable: true })
   courier_name: string

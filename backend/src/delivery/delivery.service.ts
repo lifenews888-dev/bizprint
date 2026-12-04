@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, Logger, Inject, forwardRef, OnModuleInit } from '@nestjs/common'
+import { Injectable, NotFoundException, Logger, Inject, forwardRef, OnModuleInit, ForbiddenException, BadRequestException } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { Repository } from 'typeorm'
+import { In, Repository } from 'typeorm'
 import { Delivery, DeliveryStatus } from './delivery.entity'
 import { Order } from '../orders/entities/order.entity'
 import { User } from '../users/user.entity'
@@ -15,6 +15,15 @@ import { BizEvent } from '../events/event-types'
 
 const DEFAULT_COURIER_FEE = 5000
 const DEFAULT_TAX_PERCENT = 10
+
+const ACTIVE = [DeliveryStatus.ASSIGNED, DeliveryStatus.PICKED_UP, DeliveryStatus.ON_THE_WAY, DeliveryStatus.IN_TRANSIT]
+/** Хүргэгчийн алхам: авсан → замд → хүргэсэн (эсвэл хүргэж чадсангүй) */
+const COURIER_NEXT: Partial<Record<DeliveryStatus, DeliveryStatus[]>> = {
+  [DeliveryStatus.ASSIGNED]: [DeliveryStatus.PICKED_UP],
+  [DeliveryStatus.PICKED_UP]: [DeliveryStatus.ON_THE_WAY, DeliveryStatus.FAILED],
+  [DeliveryStatus.ON_THE_WAY]: [DeliveryStatus.DELIVERED, DeliveryStatus.FAILED],
+  [DeliveryStatus.IN_TRANSIT]: [DeliveryStatus.DELIVERED, DeliveryStatus.FAILED],
+}
 
 @Injectable()
 export class DeliveryService implements OnModuleInit {
@@ -80,7 +89,7 @@ export class DeliveryService implements OnModuleInit {
       address: (order as any).shipping_address || (order as any).delivery_address || '',
       recipient_name: (order as any).customer_name,
       recipient_phone: (order as any).customer_phone,
-      courier_id: courier ? Number((courier.id as any)) || undefined : undefined,
+      courier_id: courier ? courier.id : undefined,
       courier_name: courier?.full_name,
       courier_phone: courier?.phone,
     }
@@ -134,7 +143,7 @@ export class DeliveryService implements OnModuleInit {
     const loadByCourier = new Map<string, number>()
     for (const c of couriers) {
       const count = await this.repo.count({
-        where: { courier_id: Number(c.id as any) || 0, status: activeStatuses[0] }, // simple proxy
+        where: { courier_id: c.id, status: In(activeStatuses) },
       }).catch(() => 0)
       loadByCourier.set(c.id, count)
     }
@@ -231,6 +240,14 @@ export class DeliveryService implements OnModuleInit {
       // Courier wallet credit
       if (delivery.courier_id) {
         await this.processCourierPayment(delivery)
+      }
+
+      // Захиалга «Хүргэгдсэн» (төлөвийн машин: dispatched → delivered)
+      if (order.status === 'dispatched') {
+        await this.orderRepo.update(order.id, { status: 'delivered', delivered_at: new Date() } as any).catch(() => {})
+        this.eventBus.emit(BizEvent.ORDER_STATUS_UPDATED, {
+          orderId: order.id, status: 'delivered', previousStatus: 'dispatched', userId: order.customer_id,
+        })
       }
     }
 
@@ -365,7 +382,7 @@ export class DeliveryService implements OnModuleInit {
 
   async findDriverActive(courierId: string) {
     return this.repo.find({
-      where: { courier_id: courierId as any, status: DeliveryStatus.IN_TRANSIT },
+      where: { courier_id: courierId, status: In(ACTIVE) },
       relations: ['order'],
       order: { created_at: 'DESC' },
     })
@@ -373,11 +390,73 @@ export class DeliveryService implements OnModuleInit {
 
   async findDriverHistory(courierId: string, limit = 50) {
     return this.repo.find({
-      where: { courier_id: courierId as any, status: DeliveryStatus.DELIVERED },
+      where: { courier_id: courierId, status: DeliveryStatus.DELIVERED },
       relations: ['order'],
       order: { created_at: 'DESC' },
       take: limit,
     })
+  }
+
+  /**
+   * Хүргэгчийн самбар: идэвхтэй + сүүлд хүргэсэн. Хүргэгчид хаяг, хүлээн авагчийн нэр, утас
+   * хэрэгтэй (залгах); үнэ, төлбөрийн мэдээлэл өгөхгүй.
+   */
+  async driverBoard(courierId: string) {
+    const [active, done] = await Promise.all([this.findDriverActive(courierId), this.findDriverHistory(courierId, 30)])
+    const fee = await this.courierFee()
+    const safe = (d: Delivery) => {
+      const o: any = d.order || {}
+      return {
+        id: d.id,
+        code: o.id ? String(o.id).slice(0, 8).toUpperCase() : String(d.id),
+        status: d.status,
+        address: d.address || o.shipping_address || o.delivery_address || '',
+        district: o.delivery_district || null,
+        recipient_name: d.recipient_name || o.customer_name || null,
+        recipient_phone: d.recipient_phone || o.customer_phone || null,
+        note: d.note || null,
+        product_name: o.product_name || null,
+        quantity: o.quantity || null,
+        lat: o.delivery_lat || null,
+        lng: o.delivery_lng || null,
+        proof: !!(d.provider_data as any)?.proof_photo,
+        fee,
+        created_at: d.created_at,
+        updated_at: d.updated_at,
+      }
+    }
+    return { active: active.map(safe), done: done.map(safe) }
+  }
+
+  /** Хүргэгч зөвхөн өөрийн хүргэлтийг, зөвхөн дарааллаар шилжүүлнэ. Админ дурын төлөвт. */
+  async updateStatusAs(id: number, status: DeliveryStatus, user: { id: string; role?: string }, note?: string) {
+    const isAdmin = ['admin', 'superadmin'].includes(String(user?.role))
+    if (!isAdmin) {
+      const d = await this.repo.findOne({ where: { id } })
+      if (!d) throw new NotFoundException('Delivery not found')
+      if (d.courier_id !== user?.id) throw new ForbiddenException('Энэ хүргэлт танд оноогдоогүй')
+      const allowed = COURIER_NEXT[d.status] || []
+      if (!allowed.includes(status)) throw new BadRequestException('Дарааллаар нь шилжүүлнэ үү')
+      if (note) { d.note = String(note).slice(0, 500); await this.repo.save(d) }
+    }
+    return this.updateStatus(id, status)
+  }
+
+  async assertCourierOwns(id: number, user: { id: string; role?: string }) {
+    if (['admin', 'superadmin'].includes(String(user?.role))) return
+    const d = await this.repo.findOne({ where: { id } })
+    if (!d) throw new NotFoundException('Delivery not found')
+    if (d.courier_id !== user?.id) throw new ForbiddenException('Энэ хүргэлт танд оноогдоогүй')
+  }
+
+  /** Хүргэгчид орох цэвэр хөлс (ХАОАТ суутгасны дараа) — processCourierPayment-тэй ижил тооцоо */
+  private async courierFee() {
+    const v = await this.settingsService.get('courier_fee_per_delivery').catch(() => null)
+    const t = await this.settingsService.get('tax_haoat_percent').catch(() => null)
+    const n = v ? parseFloat(v) : NaN
+    const gross = Number.isFinite(n) && n > 0 ? n : DEFAULT_COURIER_FEE
+    const tax = t ? parseFloat(t) : DEFAULT_TAX_PERCENT
+    return gross - Math.round((gross * tax) / 100)
   }
 
   async saveProofPhoto(id: number, photoUrl: string) {
@@ -394,7 +473,7 @@ export class DeliveryService implements OnModuleInit {
 
   private async processCourierPayment(delivery: Delivery) {
     try {
-      const courierId = String(delivery.courier_id)
+      const courierId = delivery.courier_id
       const feeSetting = await this.settingsService.get('courier_fee_per_delivery')
       const taxSetting = await this.settingsService.get('tax_haoat_percent')
       const grossFee = feeSetting ? parseFloat(feeSetting) : DEFAULT_COURIER_FEE
