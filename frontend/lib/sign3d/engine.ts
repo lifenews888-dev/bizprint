@@ -12,13 +12,25 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import opentype, { type Font, type Path } from 'opentype.js'
 
-export type LitMode = 'face' | 'halo' | 'none'
+/** Гэрэлтэх хэсэг: нүүр, ар (хананд тусах туяа), хажуу, хүрээ */
+export type LitPart = 'face' | 'halo' | 'side' | 'frame'
+/** Гэрлийн эффект: тогтмол, RGB солигдох, анивчих, үсэг ээлжлэн асах */
+export type LightEffect = 'static' | 'rgb' | 'pulse' | 'chase'
 export type SignFont = 'roboto' | 'montserrat' | 'oswald'
+export type SignWeight = 'bold' | 'thin'
 export type SignState = {
   rows: Array<{ text: string; h: number }>
-  lit: LitMode
-  face: string
+  lit: LitPart[]
+  /** Гэрлийн өнгө */
+  light: string
+  /** Их биеийн (хажуу, гэрэлгүй нүүр, хүрээ) өнгө */
   side: string
+  effect: LightEffect
+  /** Хүрээтэй эсэх */
+  frame: boolean
+  /** Үсгийн хайрцгийн гүн, см (0 = өндрөөс автоматаар) */
+  depth: number
+  weight: SignWeight
   font: SignFont
   night: boolean
   logoSvg: string | null
@@ -26,15 +38,17 @@ export type SignState = {
   logoH: number
 }
 
-const FONT_FILES: Record<SignFont, string[]> = {
-  roboto: ['roboto-cyrillic-900-normal', 'roboto-cyrillic-ext-900-normal', 'roboto-latin-900-normal'],
-  montserrat: ['montserrat-cyrillic-800-normal', 'montserrat-cyrillic-ext-800-normal', 'montserrat-latin-800-normal'],
-  oswald: ['oswald-cyrillic-700-normal', 'oswald-cyrillic-ext-700-normal', 'oswald-latin-700-normal'],
+const WEIGHT: Record<SignFont, Record<SignWeight, number>> = {
+  roboto: { bold: 900, thin: 400 },
+  montserrat: { bold: 800, thin: 400 },
+  oswald: { bold: 700, thin: 400 },
 }
-const fontCache: Partial<Record<SignFont, Promise<Font[]>>> = {}
-function loadFont(name: SignFont) {
-  fontCache[name] ??= Promise.all(FONT_FILES[name].map(async (f) => opentype.parse(await (await fetch(`/sign-fonts/${f}.woff`)).arrayBuffer())))
-  return fontCache[name]!
+const fontFiles = (f: SignFont, w: SignWeight) => ['cyrillic', 'cyrillic-ext', 'latin'].map((sub) => `${f}-${sub}-${WEIGHT[f][w]}-normal`)
+const fontCache: Record<string, Promise<Font[]>> = {}
+function loadFont(name: SignFont, weight: SignWeight) {
+  const key = `${name}-${weight}`
+  fontCache[key] ??= Promise.all(fontFiles(name, weight).map(async (f) => opentype.parse(await (await fetch(`/sign-fonts/${f}.woff`)).arrayBuffer())))
+  return fontCache[key]
 }
 /** Тухайн үсэгтэй фонтыг сонгоно (Ү, Ө нь cyrillic-ext файлд). Аль ч фонтод байхгүй бол null — дөрвөлжин зурахгүй */
 const pick = (fonts: Font[], ch: string) => fonts.find((f) => f.charToGlyphIndex(ch) > 0) || null
@@ -120,8 +134,9 @@ export class SignScene {
   private sun = new THREE.DirectionalLight(0xffffff, 2.2)
   private wallMat: THREE.MeshStandardMaterial
   private signGroup = new THREE.Group()
-  private faceMat = new THREE.MeshStandardMaterial({ roughness: 0.35 })
-  private sideMat = new THREE.MeshStandardMaterial({ metalness: 0.75, roughness: 0.32 })
+  /** Үсэг бүрийн материал (эффект үсэг тус бүрээр өөр өнгө/гэрэлтэй байж болно) */
+  private parts: Array<{ face: THREE.MeshStandardMaterial; side: THREE.MeshStandardMaterial; frame?: boolean }> = []
+  private tmp = new THREE.Color()
   private haloMat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
   private glowLight = new THREE.PointLight(0xffffff, 0, 0, 1.6)
   private bbox = new THREE.Box3()
@@ -179,8 +194,8 @@ export class SignScene {
   async update(next: SignState) {
     const prev = this.st
     this.st = next
-    const geo = !prev || prev.font !== next.font || prev.logoSvg !== next.logoSvg || prev.logoH !== next.logoH
-      || JSON.stringify(prev.rows) !== JSON.stringify(next.rows)
+    const geo = !prev || prev.font !== next.font || prev.weight !== next.weight || prev.depth !== next.depth || prev.frame !== next.frame
+      || prev.logoSvg !== next.logoSvg || prev.logoH !== next.logoH || JSON.stringify(prev.rows) !== JSON.stringify(next.rows)
     if (geo) await this.build()
     else this.applyLook()
   }
@@ -206,6 +221,7 @@ export class SignScene {
   private loop = () => {
     if (!this.running) return
     this.controls.update()
+    if (this.st && this.st.effect !== 'static') this.applyLights(performance.now() / 1000)
     this.composer.render()
     this.raf = requestAnimationFrame(this.loop)
   }
@@ -239,23 +255,67 @@ export class SignScene {
     this.hemi.intensity = night ? 0.3 : 1.2
     this.sun.intensity = night ? 0 : 2.2
     this.wallMat.color.set(night ? 0x6a655f : 0xffffff)
-    this.sideMat.color.set(s.side)
-    if (s.lit === 'halo') {
-      // Ар гэрэлтэй үсэг: нүүр нь металл (хажуутай ижил), гэрэл нь ард хана руу тусна
-      this.faceMat.color.set(s.side); this.faceMat.metalness = 0.75
-      this.faceMat.emissiveIntensity = 0
-    } else {
-      this.faceMat.color.set(s.face); this.faceMat.metalness = 0
-      this.faceMat.emissive.set(s.face)
-      this.faceMat.emissiveIntensity = s.lit === 'face' ? (night ? 1.05 : 0.15) : 0
-    }
-    this.haloMat.color.set(s.face)
-    this.signGroup.traverse((o) => { if (o.userData.halo) o.visible = night && s.lit === 'halo' })
-    this.glowLight.color.set(s.face)
-    const wide = Math.max(1, this.bbox.getSize(new THREE.Vector3()).x / 300)
-    this.glowLight.intensity = night && s.lit !== 'none' ? (s.lit === 'halo' ? 1100 : 450) * wide : 0
-    this.bloom.strength = night ? (s.lit === 'none' ? 0 : s.lit === 'halo' ? 1.1 : 0.45) : 0
     this.renderer.toneMappingExposure = night ? 1.0 : 1.05
+    this.applyLights(performance.now() / 1000)
+  }
+
+  /** Эффектийн өнгө: RGB бол үсэг бүр солонгын давалгаагаар, бусад нь сонгосон өнгө */
+  private colorAt(i: number, t: number, out: THREE.Color) {
+    const s = this.st!
+    if (s.effect === 'rgb') return out.setHSL((t * 0.12 + i * 0.045) % 1, 1, 0.55)
+    return out.set(s.light)
+  }
+
+  /** Эффектийн гэрлийн хүч 0..1 */
+  private gainAt(i: number, n: number, t: number) {
+    const e = this.st!.effect
+    if (e === 'pulse') return 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 3.2))
+    if (e === 'chase') {
+      // Үсгүүд ээлжлэн асаж дүүрээд, хэсэг бүгд асаалттай байгаад дахин эхэлнэ
+      const step = Math.floor(t * 7) % (n + 8)
+      return i < step ? 1 : 0.06
+    }
+    return 1
+  }
+
+  private applyLights(t: number) {
+    const s = this.st
+    if (!s) return
+    const night = s.night
+    const on = (p: LitPart) => s.lit.includes(p)
+    const letters = this.parts.filter((p) => !p.frame).length
+    let li = 0
+    for (const p of this.parts) {
+      const i = p.frame ? 0 : li++
+      const c = this.colorAt(i, t, this.tmp)
+      const k = p.frame ? (s.effect === 'chase' ? 1 : this.gainAt(0, letters, t)) : this.gainAt(i, letters, t)
+      const faceOn = p.frame ? on('frame') : on('face')
+      const sideOn = p.frame ? on('frame') : on('side')
+      // Нүүр
+      if (faceOn) {
+        p.face.color.copy(c).lerp(new THREE.Color(0xffffff), 0.35); p.face.metalness = 0
+        p.face.emissive.copy(c); p.face.emissiveIntensity = (night ? 1.05 : 0.18) * k
+      } else {
+        p.face.color.set(s.side); p.face.metalness = 0.6; p.face.emissiveIntensity = 0
+      }
+      // Хажуу (акрил хажуутай үсэг)
+      if (sideOn) {
+        p.side.color.copy(c); p.side.metalness = 0
+        p.side.emissive.copy(c); p.side.emissiveIntensity = (night ? 0.9 : 0.15) * k
+      } else {
+        p.side.color.set(s.side); p.side.metalness = 0.75; p.side.emissiveIntensity = 0
+      }
+    }
+    const c0 = this.colorAt(0, t, this.tmp)
+    const g0 = s.effect === 'chase' ? 1 : this.gainAt(0, letters, t)
+    this.haloMat.color.copy(c0).multiplyScalar(g0)
+    const halo = night && on('halo')
+    this.signGroup.traverse((o) => { if (o.userData.halo) o.visible = halo })
+    const any = s.lit.length > 0
+    this.glowLight.color.copy(c0)
+    const wide = Math.max(1, this.bbox.getSize(new THREE.Vector3()).x / 300)
+    this.glowLight.intensity = night && any ? (halo ? 1100 : 450) * wide * g0 : 0
+    this.bloom.strength = night && any ? (halo ? 1.1 : on('side') || on('frame') ? 0.6 : 0.45) : 0
   }
 
   private clearSign() {
@@ -263,12 +323,14 @@ export class SignScene {
       this.signGroup.remove(c)
       c.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
     }
+    for (const p of this.parts) { p.face.dispose(); p.side.dispose() }
+    this.parts = []
   }
 
   private async build() {
     const id = ++this.buildId
     const s = this.st!
-    const fonts = await loadFont(s.font)
+    const fonts = await loadFont(s.font, s.weight)
     if (id !== this.buildId) return
     this.clearSign()
 
@@ -294,12 +356,14 @@ export class SignScene {
     const fullW = pad + maxW
 
     const haloTris: Float32Array[] = []
-    const addExtrude = (shapes: THREE.Shape[], depth: number, transform: (g: THREE.BufferGeometry) => void) => {
+    const addExtrude = (shapes: THREE.Shape[], depth: number, transform: (g: THREE.BufferGeometry) => void, frame = false) => {
       if (!shapes.length) return
       const geo = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: false, curveSegments: 10 })
       transform(geo)
       geo.computeVertexNormals()
-      const mesh = new THREE.Mesh(geo, [this.faceMat, this.sideMat])
+      const part = { face: new THREE.MeshStandardMaterial({ roughness: 0.35 }), side: new THREE.MeshStandardMaterial({ metalness: 0.75, roughness: 0.32 }), frame }
+      this.parts.push(part)
+      const mesh = new THREE.Mesh(geo, [part.face, part.side])
       mesh.castShadow = true
       this.signGroup.add(mesh)
       const flat = new THREE.ShapeGeometry(shapes, 6)
@@ -315,7 +379,7 @@ export class SignScene {
     let y = textH / 2
     for (const r of built) {
       y -= r.h
-      const depth = Math.min(15, Math.max(6, r.h * 0.22))
+      const depth = s.depth > 0 ? s.depth : Math.min(15, Math.max(6, r.h * 0.22))
       const x0 = -fullW / 2 + pad + (maxW - r.width) / 2
       for (const g of r.glyphs) addExtrude(g, depth, (geo) => geo.translate(x0, y, 4))
       y -= gap * r.h
@@ -323,11 +387,27 @@ export class SignScene {
     if (logo) {
       const { shapes, k, b, h } = logo
       // SVG-ийн y доош тул эргүүлнэ
-      addExtrude(shapes, 8, (geo) => { geo.translate(-b.min.x, -b.max.y, 0); geo.scale(k, -k, 1); geo.translate(-fullW / 2, h / 2, 4) })
+      addExtrude(shapes, s.depth > 0 ? s.depth : 8, (geo) => { geo.translate(-b.min.x, -b.max.y, 0); geo.scale(k, -k, 1); geo.translate(-fullW / 2, h / 2, 4) })
     }
 
     this.bbox = new THREE.Box3()
     for (const o of this.signGroup.children) this.bbox.expandByObject(o)
+    // Хүрээ: үсгийн эргэн тойронд дугуйрсан өнцөгтэй тууз (LED эсвэл энгийн)
+    if (s.frame && !this.bbox.isEmpty()) {
+      const h0 = built[0]?.h || logo?.h || 40
+      const mg = Math.max(8, h0 * 0.4), tw = Math.max(2.5, h0 * 0.07), r = Math.max(4, h0 * 0.25)
+      const x0 = this.bbox.min.x - mg, y0 = this.bbox.min.y - mg, x1 = this.bbox.max.x + mg, y1 = this.bbox.max.y + mg
+      const rr = (sh: THREE.Shape | THREE.Path, a: number, b: number, c: number, d: number, rad: number) => {
+        sh.moveTo(a + rad, b); sh.lineTo(c - rad, b); sh.quadraticCurveTo(c, b, c, b + rad); sh.lineTo(c, d - rad)
+        sh.quadraticCurveTo(c, d, c - rad, d); sh.lineTo(a + rad, d); sh.quadraticCurveTo(a, d, a, d - rad); sh.lineTo(a, b + rad); sh.quadraticCurveTo(a, b, a + rad, b)
+      }
+      const outer = new THREE.Shape(); rr(outer, x0, y0, x1, y1, r)
+      const hole = new THREE.Path(); rr(hole, x0 + tw, y0 + tw, x1 - tw, y1 - tw, Math.max(1, r - tw))
+      outer.holes.push(hole)
+      addExtrude([outer], Math.max(3, Math.min(8, tw * 1.5)), (geo) => geo.translate(0, 0, 4), true)
+      this.bbox = new THREE.Box3()
+      for (const o of this.signGroup.children) this.bbox.expandByObject(o)
+    }
     if (haloTris.length && !this.bbox.isEmpty()) {
       const size0 = this.bbox.getSize(new THREE.Vector3())
       const m = Math.max(25, Math.min(90, (built[0]?.h || 40) * 1.1))

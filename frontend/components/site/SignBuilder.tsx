@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
 import { Plus, Trash2 } from 'lucide-react'
-import type { LitMode, SignFont, SignState } from '@/lib/sign3d/engine'
+import type { LightEffect, LitPart, SignFont, SignState, SignWeight } from '@/lib/sign3d/engine'
 import { getToken } from '@/lib/api'
 import { uploadPrintFile, type PrintFile } from '@/lib/print-upload'
 import type { Sign3DApi } from './Sign3DPreview'
@@ -27,7 +27,10 @@ const heightOf = (it: Item) => Number((it.option || '').match(/(\d+)\s*см/)?.[
 // 3D харагдац — three.js зөвхөн хэрэгтэй үед ачаална
 const Sign3DPreview = dynamic(() => import('./Sign3DPreview'), { ssr: false, loading: () => <div className="aspect-[16/10] w-full rounded-xl bg-[#05070d]" /> })
 
-const LIT: Array<[LitMode, string]> = [['face', 'Нүүр гэрэлтэй'], ['halo', 'Ар гэрэлтэй (туяа)'], ['none', 'Гэрэлгүй']]
+const LIT: Array<[LitPart, string]> = [['face', 'Нүүр'], ['halo', 'Ар (хананд туяа)'], ['side', 'Хажуу'], ['frame', 'Хүрээ']]
+const EFFECTS: Array<[LightEffect, string]> = [['static', 'Тогтмол'], ['rgb', 'RGB солигдох'], ['pulse', 'Анивчих'], ['chase', 'Ээлжлэн асах']]
+const DEPTHS: Array<[number, string]> = [[0, 'Авто'], [3, '3 см'], [5, '5 см'], [8, '8 см'], [10, '10 см'], [15, '15 см']]
+const WEIGHTS: Array<[SignWeight, string]> = [['bold', 'Бүдүүн'], ['thin', 'Нимгэн']]
 const FACES: Array<[string, string]> = [['#ffffff', 'Цагаан'], ['#fff1cf', 'Дулаан цагаан'], ['#e31e24', 'Улаан'], ['#1d6fe0', 'Цэнхэр'], ['#ffc400', 'Шар'], ['#1db954', 'Ногоон']]
 const SIDES: Array<[string, string]> = [['#1b1b1b', 'Хар'], ['#c9ccd1', 'Мөнгөлөг'], ['#c8a24a', 'Алтлаг'], ['#f4f4f4', 'Цагаан']]
 const FONTS: Array<[SignFont, string]> = [['roboto', 'Roboto — энгийн, тод'], ['montserrat', 'Montserrat — орчин үеийн'], ['oswald', 'Oswald — нарийн, өндөр']]
@@ -47,7 +50,13 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
   const [logo, setLogo] = useState({ on: false, code: areaItems[0]?.code || '', w: 60, h: 60 })
   const [addons, setAddons] = useState<Record<string, number>>({})
   const [measure, setMeasure] = useState(true)
-  const [look, setLook] = useState<{ lit: LitMode; face: string; side: string; font: SignFont; night: boolean }>({ lit: 'face', face: FACES[0][0], side: SIDES[0][0], font: 'roboto', night: true })
+  const [look, setLook] = useState<{ lit: LitPart[]; light: string; side: string; effect: LightEffect; frame: boolean; depth: number; weight: SignWeight; font: SignFont; night: boolean }>(
+    { lit: ['face'], light: FACES[0][0], side: SIDES[0][0], effect: 'static', frame: false, depth: 0, weight: 'bold', font: 'roboto', night: true },
+  )
+  const toggleLit = (p: LitPart) => setLook((x) => {
+    const lit = x.lit.includes(p) ? x.lit.filter((q) => q !== p) : [...x.lit, p]
+    return { ...x, lit, frame: p === 'frame' && lit.includes('frame') ? true : x.frame }
+  })
   const snap = useRef<Sign3DApi | null>(null)
   const [saving, setSaving] = useState(false)
   const [logoSvg, setLogoSvg] = useState<{ name: string; svg: string } | null>(null)
@@ -62,7 +71,17 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
       logoH: logo.on ? logo.h : 0,
     }
   }, [lines, look, logo.on, logo.h, logoSvg])
-  const lookNote = `3D загвар: ${FONTS.find(([k]) => k === look.font)?.[1].split(' —')[0]} фонт · ${nameOf(LIT, look.lit)} · нүүр ${nameOf(FACES, look.face)} · хажуу ${nameOf(SIDES, look.side)}${logo.on && logoSvg ? ` · лого файл: ${logoSvg.name}` : ''}`
+  const lookNote = [
+    `3D загвар: ${FONTS.find(([k]) => k === look.font)?.[1].split(' —')[0]} фонт (${nameOf(WEIGHTS, look.weight).toLowerCase()})`,
+    `гүн ${look.depth ? `${look.depth} см` : 'авто'}`,
+    look.lit.length ? `гэрэлтэх: ${look.lit.map((p) => nameOf(LIT, p).toLowerCase()).join(', ')}` : 'гэрэлгүй',
+    look.lit.length ? `гэрэл ${look.effect === 'rgb' ? 'RGB' : nameOf(FACES, look.light)}` : '',
+    look.effect !== 'static' ? `эффект: ${nameOf(EFFECTS, look.effect)}` : '',
+    `их бие ${nameOf(SIDES, look.side)}`,
+    look.frame ? (look.lit.includes('frame') ? 'гэрэлтэй хүрээтэй' : 'хүрээтэй') : '',
+    logo.on && logoSvg ? `лого файл: ${logoSvg.name}` : '',
+  ].filter(Boolean).join(' · ')
+  const extras = look.lit.includes('side') || look.lit.includes('frame') || look.frame || look.effect !== 'static'
 
   // Ижил өндрийн мөрүүдийг нэг сагсны мөр болгоно (үнэ ижил, сагс цэгцтэй)
   const groups = useMemo(() => {
@@ -127,25 +146,35 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
         <Sign3DPreview state={view} onNight={(night) => setLook((x) => ({ ...x, night }))} onApi={(a) => { snap.current = a }} />
         <div className="mt-3 grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <span className={label}>Гэрэлтүүлэг</span>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Гэрэлтүүлэг">
+            <span className={label}>Гэрэлтэх хэсэг (хэд хэдийг сонгож болно)</span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Гэрэлтэх хэсэг">
               {LIT.map(([v, t]) => (
-                <button key={v} type="button" role="radio" aria-checked={look.lit === v} onClick={() => setLook((x) => ({ ...x, lit: v }))}
-                  className={`rounded-full border px-3 py-1.5 text-[14px] ${look.lit === v ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'}`}>{t}</button>
+                <button key={v} type="button" aria-pressed={look.lit.includes(v)} onClick={() => toggleLit(v)} className={`rounded-full border px-3 py-1.5 text-[14px] ${look.lit.includes(v) ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'}`}>{t}</button>
+              ))}
+            </div>
+          </div>
+          <div className="sm:col-span-2">
+            <span className={label}>Эффект</span>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Гэрлийн эффект">
+              {EFFECTS.map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={look.effect === v} disabled={!look.lit.length} onClick={() => setLook((x) => ({ ...x, effect: v }))} className={`rounded-full border px-3 py-1.5 text-[14px] ${look.effect === v ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'}` + ' disabled:opacity-40'}>{t}</button>
               ))}
             </div>
           </div>
           <div>
-            <span className={label}>{look.lit === 'halo' ? 'Гэрлийн өнгө' : 'Нүүрний өнгө'}</span>
-            <div className="flex flex-wrap gap-2">
+            <span className={label}>Гэрлийн өнгө</span>
+            <div className="flex flex-wrap items-center gap-2">
               {FACES.map(([v, t]) => (
-                <button key={v} type="button" title={t} aria-label={t} aria-pressed={look.face === v} onClick={() => setLook((x) => ({ ...x, face: v }))}
-                  className={`h-7 w-7 rounded-full border-2 border-white ${look.face === v ? 'ring-2 ring-gray-900' : 'ring-1 ring-gray-300'}`} style={{ background: v }} />
+                <button key={v} type="button" title={t} aria-label={t} aria-pressed={look.light === v} onClick={() => setLook((x) => ({ ...x, light: v, effect: x.effect === 'rgb' ? 'static' : x.effect }))}
+                  className={`h-7 w-7 rounded-full border-2 border-white ${look.light === v && look.effect !== 'rgb' ? 'ring-2 ring-gray-900' : 'ring-1 ring-gray-300'}`} style={{ background: v }} />
               ))}
+              <label title="Дурын өнгө (RGB)" className="relative h-7 w-7 cursor-pointer overflow-hidden rounded-full ring-1 ring-gray-300" style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}>
+                <input type="color" aria-label="Дурын гэрлийн өнгө" value={look.light} onChange={(e) => setLook((x) => ({ ...x, light: e.target.value, effect: x.effect === 'rgb' ? 'static' : x.effect }))} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+              </label>
             </div>
           </div>
           <div>
-            <span className={label}>Хажуугийн өнгө</span>
+            <span className={label}>Их биеийн өнгө</span>
             <div className="flex flex-wrap gap-2">
               {SIDES.map(([v, t]) => (
                 <button key={v} type="button" title={t} aria-label={t} aria-pressed={look.side === v} onClick={() => setLook((x) => ({ ...x, side: v }))}
@@ -154,12 +183,36 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
             </div>
           </div>
           <div className="sm:col-span-2">
+            <span className={label}>Үсгийн зузаан (хайрцгийн гүн)</span>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Үсгийн зузаан">
+              {DEPTHS.map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={look.depth === v} onClick={() => setLook((x) => ({ ...x, depth: v }))} className={`rounded-full border px-3 py-1.5 text-[14px] ${look.depth === v ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'}`}>{t}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className={label}>Үсгийн зураас</span>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Үсгийн зураас">
+              {WEIGHTS.map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={look.weight === v} onClick={() => setLook((x) => ({ ...x, weight: v }))} className={`rounded-full border px-3 py-1.5 text-[14px] ${look.weight === v ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'}`}>{t}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className={label}>Хүрээ</span>
+            <label className="flex items-center gap-2 text-[14.5px] text-gray-800">
+              <input type="checkbox" className="h-4 w-4" checked={look.frame} onChange={(e) => setLook((x) => ({ ...x, frame: e.target.checked, lit: e.target.checked ? x.lit : x.lit.filter((q) => q !== 'frame') }))} />
+              Хаягийг хүрээлсэн тууз
+            </label>
+          </div>
+          <div className="sm:col-span-2">
             <label className={label} htmlFor="sign-font">Фонт</label>
             <select id="sign-font" className={input} value={look.font} onChange={(e) => setLook((x) => ({ ...x, font: e.target.value as SignFont }))}>
               {FONTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
           </div>
         </div>
+        {extras && <p className="mt-2 rounded-lg bg-[#FFF2EC] p-2.5 text-[13px] text-[#B8431A]">Хажуу/хүрээний гэрэл, RGB болон эффектийн нэмэлт (RGB LED, удирдлагын блок) үнийг хэмжилтийн дараа тооцож баталгаажуулна.</p>}
         <p className="mt-2 text-[13px] text-gray-500">3D зураг нь ойролцоо харагдац — өнгө, гэрэлтүүлгийг хэмжилтийн үеэр бодитоор тохирно. Үнэ доорх албан жагсаалтаар бодогдоно.</p>
       </div>
 
