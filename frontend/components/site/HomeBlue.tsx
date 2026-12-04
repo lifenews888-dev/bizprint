@@ -169,6 +169,28 @@ function Categories() {
   )
 }
 
+/* ---------- Хаягаа 3D-ээр ---------- */
+
+function Sign3D() {
+  return (
+    <section className="bg-white px-5 pb-16">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-6 overflow-hidden rounded-[28px] bg-[#0b0d12] p-5 sm:p-8 md:grid-cols-[1fr_1.3fr]">
+        <div className="text-white">
+          <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-semibold" style={{ background: BLUE }}>Шинэ</span>
+          <h2 className="mt-3 text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.02em]">Хаягаа 3D-ээр хараарай</h2>
+          <p className="mt-2 text-[16px] leading-[1.6] text-white/75">Хаягийнхаа текстийг бичээд гэрэлтэй үсэг шөнө, өдөр яаж харагдахыг шууд үзнэ. Өнгө, фонт, гэрэлтүүлгээ сонгоод үнээ тэр дор нь мэдээрэй.</p>
+          <div className="mt-5">
+            <BlueButton href="/product/letters#order">Хаягаа үүсгэх <ArrowRight size={14} /></BlueButton>
+          </div>
+        </div>
+        <Link href="/product/letters#order" className="relative block aspect-[108/51] overflow-hidden rounded-2xl" aria-label="Хаягаа 3D-ээр үүсгэх">
+          <Image src="/sign3d-home.webp" alt="Гэрэлтэй биет үсгийн хаягийн 3D жишээ" fill sizes="(min-width: 768px) 640px, 100vw" className="object-cover" />
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 /* ---------- Давуу тал ---------- */
 
 function Features() {
@@ -231,6 +253,7 @@ export default function HomeBlue() {
         <ServicesBand />
         <Steps />
         <Categories />
+        <Sign3D />
         <Features />
         <Faq />
       </main>

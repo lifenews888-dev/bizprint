@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { Plus, Trash2 } from 'lucide-react'
+import type { LitMode, SignFont, SignState } from '@/lib/sign3d/engine'
 import { fmt, getItem, priceLine, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
 import { countLetters } from '@/lib/pricing/sign'
 import { Stepper, input, label } from './ItemBuilder'
@@ -19,6 +21,15 @@ type Group = { line: Line; priced: Priced }
 
 const heightOf = (it: Item) => Number((it.option || '').match(/(\d+)\s*см/)?.[1] || 0)
 
+// 3D харагдац — three.js зөвхөн хэрэгтэй үед ачаална
+const Sign3DPreview = dynamic(() => import('./Sign3DPreview'), { ssr: false, loading: () => <div className="aspect-[16/10] w-full rounded-xl bg-[#05070d]" /> })
+
+const LIT: Array<[LitMode, string]> = [['face', 'Нүүр гэрэлтэй'], ['halo', 'Ар гэрэлтэй (туяа)'], ['none', 'Гэрэлгүй']]
+const FACES: Array<[string, string]> = [['#ffffff', 'Цагаан'], ['#fff1cf', 'Дулаан цагаан'], ['#e31e24', 'Улаан'], ['#1d6fe0', 'Цэнхэр'], ['#ffc400', 'Шар'], ['#1db954', 'Ногоон']]
+const SIDES: Array<[string, string]> = [['#1b1b1b', 'Хар'], ['#c9ccd1', 'Мөнгөлөг'], ['#c8a24a', 'Алтлаг'], ['#f4f4f4', 'Цагаан']]
+const FONTS: Array<[SignFont, string]> = [['roboto', 'Roboto — энгийн, тод'], ['montserrat', 'Montserrat — орчин үеийн'], ['oswald', 'Oswald — нарийн, өндөр']]
+const nameOf = (list: Array<[string, string]>, v: string) => list.find(([k]) => k === v)?.[1] || v
+
 export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd: (groups: Group[], note: string) => void }) {
   // Нэг үсгийн үнэтэй (ш) хувилбарууд — өндрөөр эрэмбэлсэн
   const sizes = useMemo(
@@ -33,6 +44,20 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
   const [logo, setLogo] = useState({ on: false, code: areaItems[0]?.code || '', w: 60, h: 60 })
   const [addons, setAddons] = useState<Record<string, number>>({})
   const [measure, setMeasure] = useState(true)
+  const [look, setLook] = useState<{ lit: LitMode; face: string; side: string; font: SignFont; night: boolean }>({ lit: 'face', face: FACES[0][0], side: SIDES[0][0], font: 'roboto', night: true })
+  const [logoSvg, setLogoSvg] = useState<{ name: string; svg: string } | null>(null)
+
+  const view: SignState = useMemo(() => {
+    const rows = lines.map((l) => ({ text: l.text, h: heightOf(getItem(l.code) || ({} as Item)) }))
+    const empty = !rows.some((r) => r.text.trim())
+    return {
+      rows: empty ? [{ text: 'ТАНЫ ХАЯГ', h: rows[0]?.h || 40 }] : rows,
+      ...look,
+      logoSvg: logo.on && logoSvg ? logoSvg.svg : null,
+      logoH: logo.on ? logo.h : 0,
+    }
+  }, [lines, look, logo.on, logo.h, logoSvg])
+  const lookNote = `3D загвар: ${FONTS.find(([k]) => k === look.font)?.[1].split(' —')[0]} фонт · ${nameOf(LIT, look.lit)} · нүүр ${nameOf(FACES, look.face)} · хажуу ${nameOf(SIDES, look.side)}${logo.on && logoSvg ? ` · лого файл: ${logoSvg.name}` : ''}`
 
   // Ижил өндрийн мөрүүдийг нэг сагсны мөр болгоно (үнэ ижил, сагс цэгцтэй)
   const groups = useMemo(() => {
@@ -75,6 +100,46 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
     <div className="rounded-2xl border border-gray-200 p-4 sm:p-5">
       <p className="text-[19px] font-medium text-gray-900">Хаягийнхаа текстийг бичээд үнээ шууд харах</p>
       <p className="mt-1 text-[14.5px] text-gray-600">Мөр бүрийн үсгийг автоматаар тоолно — зай, цэг, таслал тооцогдохгүй. Нэг үсгийн үнэ өндрөөрөө, албан жагсаалтаар.</p>
+
+      <div className="mt-4">
+        <Sign3DPreview state={view} onNight={(night) => setLook((x) => ({ ...x, night }))} />
+        <div className="mt-3 grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <span className={label}>Гэрэлтүүлэг</span>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Гэрэлтүүлэг">
+              {LIT.map(([v, t]) => (
+                <button key={v} type="button" role="radio" aria-checked={look.lit === v} onClick={() => setLook((x) => ({ ...x, lit: v }))}
+                  className={`rounded-full border px-3 py-1.5 text-[14px] ${look.lit === v ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'}`}>{t}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className={label}>{look.lit === 'halo' ? 'Гэрлийн өнгө' : 'Нүүрний өнгө'}</span>
+            <div className="flex flex-wrap gap-2">
+              {FACES.map(([v, t]) => (
+                <button key={v} type="button" title={t} aria-label={t} aria-pressed={look.face === v} onClick={() => setLook((x) => ({ ...x, face: v }))}
+                  className={`h-7 w-7 rounded-full border-2 border-white ${look.face === v ? 'ring-2 ring-gray-900' : 'ring-1 ring-gray-300'}`} style={{ background: v }} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className={label}>Хажуугийн өнгө</span>
+            <div className="flex flex-wrap gap-2">
+              {SIDES.map(([v, t]) => (
+                <button key={v} type="button" title={t} aria-label={t} aria-pressed={look.side === v} onClick={() => setLook((x) => ({ ...x, side: v }))}
+                  className={`h-7 w-7 rounded-full border-2 border-white ${look.side === v ? 'ring-2 ring-gray-900' : 'ring-1 ring-gray-300'}`} style={{ background: v }} />
+              ))}
+            </div>
+          </div>
+          <div className="sm:col-span-2">
+            <label className={label} htmlFor="sign-font">Фонт</label>
+            <select id="sign-font" className={input} value={look.font} onChange={(e) => setLook((x) => ({ ...x, font: e.target.value as SignFont }))}>
+              {FONTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+            </select>
+          </div>
+        </div>
+        <p className="mt-2 text-[13px] text-gray-500">3D зураг нь ойролцоо харагдац — өнгө, гэрэлтүүлгийг хэмжилтийн үеэр бодитоор тохирно. Үнэ доорх албан жагсаалтаар бодогдоно.</p>
+      </div>
 
       <div className="mt-4 space-y-3">
         {lines.map((l, i) => {
@@ -124,6 +189,11 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
               <input className={input} type="number" inputMode="numeric" min={5} value={logo.w} onChange={(e) => setLogo({ ...logo, w: Number(e.target.value) })} aria-label="Логоны өргөн, см" placeholder="Өргөн" />
               <input className={input} type="number" inputMode="numeric" min={5} value={logo.h} onChange={(e) => setLogo({ ...logo, h: Number(e.target.value) })} aria-label="Логоны өндөр, см" placeholder="Өндөр" />
               <p className="text-[13px] text-gray-500 sm:col-span-3">Өргөн × өндөр, сантиметрээр</p>
+              <label className="text-[14px] text-gray-700 sm:col-span-3">
+                <span className="block">Логоны SVG файл (заавал биш) — 3D дээр товойж харагдана</span>
+                <input type="file" accept=".svg,image/svg+xml" className="mt-1 block text-[14px]"
+                  onChange={async (e) => { const f = e.target.files?.[0]; setLogoSvg(f && f.size < 2_000_000 ? { name: f.name, svg: await f.text() } : null) }} />
+              </label>
             </div>
           )}
         </div>
@@ -161,7 +231,7 @@ export default function SignBuilder({ type, onAdd }: { type: ProductType; onAdd:
           <span className="text-[26px] font-semibold text-gray-900">{fmt(total)}</span>
         </div>
         <p className="mt-1 text-[13px] text-gray-500">НӨАТ орсон. Суурилуулалтын нөхцөлийг захиалгын дараа тохирно. Гэрэлтэй эсэх, үсгийн материалаас үнэ хэлбэлзэж болох тул хэмжилтээр баталгаажуулна.</p>
-        <button type="button" disabled={!ready} onClick={() => onAdd(groups, measure ? 'Фасадыг хэмжүүлэх, гэрэлтүүлэг/материалыг газар дээр нь тохирох' : '')}
+        <button type="button" disabled={!ready} onClick={() => onAdd(groups, [lookNote, measure ? 'Фасадыг хэмжүүлэх, гэрэлтүүлэг/материалыг газар дээр нь тохирох' : ''].filter(Boolean).join(' · '))}
           className="mt-4 w-full rounded-full py-3.5 text-[16px] font-medium text-white transition-colors hover:bg-[#B8431A] disabled:opacity-40" style={{ background: BLUE }}>
           Сагсанд нэмэх
         </button>
