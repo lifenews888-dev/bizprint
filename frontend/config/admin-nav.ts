@@ -42,7 +42,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Эх бэлтгэлийн захиалга', href: '/admin/design-briefs', icon: Edit3 },
       { label: 'Дизайны хүсэлт', href: '/admin/design-requests', icon: Pencil },
       { label: 'Ажлын урсгал', href: '/admin/workflow', icon: RefreshCw },
-      { label: 'Хариу өгөх хугацаа', href: '/admin/inquiries/sla', icon: Timer, hint: 'SLA' },
     ],
   },
   {
@@ -50,10 +49,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: 'Үйлдвэр, түнш', href: '/admin/vendors', icon: Building2 },
       { label: 'Үйлдвэрийн хуваарилалт', href: '/admin/vendor-routing', icon: Link },
-      { label: 'Тоног төхөөрөмж', href: '/admin/machines', icon: Cog },
-      { label: 'Хүчин чадал', href: '/admin/capacity', icon: Gauge },
-      { label: 'Материал', href: '/admin/materials', icon: Layers },
-      { label: 'Цаасны төрөл', href: '/admin/paper-types', icon: FileText },
     ],
   },
   {
@@ -66,37 +61,14 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
-    // Сайтын дэлгүүр, үнэд нөлөөлөхгүй хуучин/тусгай хэрэгслүүд — төөрөгдөхгүйн тулд тусад нь
-    section: 'Хуучин, тусгай тооцоолуур',
-    items: [
-      { label: 'Бараа (өгөгдлийн сан)', href: '/admin/products', icon: Package, hint: 'Каталогоос автоматаар шинэчлэгдэнэ' },
-      { label: 'Ангилал (өгөгдлийн сан)', href: '/admin/categories', icon: LayoutGrid },
-      { label: 'Үсэг, материал, машины үнэ', href: '/admin/pricing-catalog', icon: Calculator, hint: 'Хаяг реклам тооцоолуур' },
-      { label: 'Дижитал үйлчилгээний үнэ', href: '/admin/product-pricing', icon: DollarSign },
-      { label: 'Үнийн дүрэм', href: '/admin/pricing-rules', icon: Calculator },
-      { label: 'Тооцоолуурын тохиргоо', href: '/admin/quote-config', icon: SlidersHorizontal },
-    ],
-  },
-  {
-    section: 'Харилцагч',
+    section: 'Харилцагч, маркетинг',
     items: [
       { label: 'Хэрэглэгчид', href: '/admin/users', icon: Users },
       { label: 'Харилцагчийн удирдлага', href: '/admin/customers', icon: UserSearch, hint: 'CRM' },
       { label: 'Байгууллага (B2B)', href: '/admin/b2b', icon: Briefcase },
-      { label: 'Бүтээгчид', href: '/admin/creators', icon: Sparkles },
       { label: 'Сэтгэгдэл', href: '/admin/reviews', icon: Star },
       { label: 'Тусламжийн хүсэлт', href: '/admin/support', icon: LifeBuoy },
-    ],
-  },
-  {
-    section: 'Борлуулалт, маркетинг',
-    items: [
       { label: 'Маркетинг', href: '/admin/marketing', icon: Megaphone },
-      { label: 'Имэйл маркетинг', href: '/admin/email-marketing', icon: Mail },
-      { label: 'Кампанит ажил', href: '/admin/campaigns', icon: Target },
-      { label: 'Урилга', href: '/admin/invitations', icon: Mail },
-      { label: 'Эрх, багц', href: '/admin/subscriptions', icon: Ticket },
-      { label: 'Багцын төрөл', href: '/admin/subscription-plans', icon: Archive },
     ],
   },
   {
@@ -104,7 +76,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: 'Ашиг', href: '/admin/profit', icon: DollarSign },
       { label: 'Тайлан', href: '/admin/reports', icon: BarChart3 },
-      { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
       { label: 'Шимтгэл', href: '/admin/commission', icon: Wallet },
       { label: 'Шимтгэлийн тооцоо', href: '/admin/commission/payouts', icon: Receipt },
       { label: 'Хэтэвчний хүсэлт', href: '/admin/wallet-requests', icon: CreditCard },
@@ -119,8 +90,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Хуудсууд', href: '/admin/pages', icon: FileText },
       { label: 'Мэдээ, нийтлэл', href: '/admin/posts', icon: Newspaper },
       { label: 'Цэс', href: '/admin/cms', icon: Edit3 },
-      { label: 'Том цэс (mega menu)', href: '/admin/mega-menu', icon: PanelTop },
-      { label: 'Галерей', href: '/admin/gallery', icon: GalleryHorizontalEnd },
     ],
   },
   {
@@ -129,6 +98,39 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Чат', href: '/admin/chat', icon: MessageCircle },
       { label: 'Чатбот холболт', href: '/admin/chatbot', icon: Bot },
       { label: 'SMS мэдэгдэл', href: '/admin/sms', icon: MessageCircle },
+    ],
+  },
+  {
+    // Үндсэн урсгалд (захиалга → төлбөр → дизайн → үйлдвэр → хүргэлт) оролцдоггүй модулиуд.
+    // Хуудас, API нь ажилласаар — цэсийг цэгцлэхийн тулд энд бөөгнүүлсэн. Хэрэг болвол буцааж зөөнө.
+    section: 'Бусад модуль',
+    items: [
+      { label: 'Хариу өгөх хугацаа', href: '/admin/inquiries/sla', icon: Timer, hint: 'SLA' },
+      { label: 'Тоног төхөөрөмж', href: '/admin/machines', icon: Cog },
+      { label: 'Хүчин чадал', href: '/admin/capacity', icon: Gauge },
+      { label: 'Материал', href: '/admin/materials', icon: Layers },
+      { label: 'Цаасны төрөл', href: '/admin/paper-types', icon: FileText },
+      { label: 'Бүтээгчид', href: '/admin/creators', icon: Sparkles },
+      { label: 'Имэйл маркетинг', href: '/admin/email-marketing', icon: Mail },
+      { label: 'Кампанит ажил', href: '/admin/campaigns', icon: Target },
+      { label: 'Урилга', href: '/admin/invitations', icon: Mail },
+      { label: 'Эрх, багц', href: '/admin/subscriptions', icon: Ticket },
+      { label: 'Багцын төрөл', href: '/admin/subscription-plans', icon: Archive },
+      { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
+      { label: 'Том цэс (mega menu)', href: '/admin/mega-menu', icon: PanelTop },
+      { label: 'Галерей', href: '/admin/gallery', icon: GalleryHorizontalEnd },
+    ],
+  },
+  {
+    // Сайтын дэлгүүр, үнэд нөлөөлөхгүй хуучин/тусгай хэрэгслүүд — төөрөгдөхгүйн тулд тусад нь
+    section: 'Хуучин, тусгай тооцоолуур',
+    items: [
+      { label: 'Бараа (өгөгдлийн сан)', href: '/admin/products', icon: Package, hint: 'Каталогоос автоматаар шинэчлэгдэнэ' },
+      { label: 'Ангилал (өгөгдлийн сан)', href: '/admin/categories', icon: LayoutGrid },
+      { label: 'Үсэг, материал, машины үнэ', href: '/admin/pricing-catalog', icon: Calculator, hint: 'Хаяг реклам тооцоолуур' },
+      { label: 'Дижитал үйлчилгээний үнэ', href: '/admin/product-pricing', icon: DollarSign },
+      { label: 'Үнийн дүрэм', href: '/admin/pricing-rules', icon: Calculator },
+      { label: 'Тооцоолуурын тохиргоо', href: '/admin/quote-config', icon: SlidersHorizontal },
     ],
   },
   {
