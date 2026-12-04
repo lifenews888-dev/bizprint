@@ -20,6 +20,8 @@ import { EventsLogService } from '../events/events.service'
 import { PrinityOrderClient } from '../prinity/prinity-order.client'
 import { ProductPriceCalculatorService } from '../products/product-price-calculator.service'
 import { verifyPriceSeal } from '../common/price-seal'
+import { ModuleRef } from '@nestjs/core'
+import { B2BAccountService, B2B_METHOD } from '../b2b/b2b-account.service'
 
 @Injectable()
 export class CartService {
@@ -56,6 +58,7 @@ export class CartService {
     private quoteService: QuoteService,
     private eventsLog: EventsLogService,
     @Optional() private prinity?: PrinityOrderClient,
+    @Optional() private moduleRef?: ModuleRef,
   ) {}
 
   // ── Get or create active cart ──────────────────────────────────────────────
@@ -314,6 +317,11 @@ export class CartService {
 
     const quotePricingValidation = this.validateQuotationTotals(quotation)
 
+    // Байгууллагын данс: эрх, зээлийн үлдэгдэл, сарын төсөв шалгаж хөнгөлөлтийг тооцно (захиалга үүсэхээс өмнө)
+    const b2bSvc = paymentMethod === B2B_METHOD ? this.moduleRef?.get(B2BAccountService, { strict: false }) : null
+    if (paymentMethod === B2B_METHOD && !b2bSvc) throw new BadRequestException('Байгууллагын данс түр ажиллахгүй байна')
+    const b2b = b2bSvc ? await b2bSvc.prepareCheckout(customerId, Number(quotePricingValidation.total_price) || 0) : null
+
     // Create Order
     const order = await this.orderRepo.save(
       this.orderRepo.create({
@@ -321,9 +329,10 @@ export class CartService {
         quote_id: quotation.id,
         quote_number: quotation.quote_number,
         quantity: quotePricingValidation.quantity,
-        total_price: quotePricingValidation.total_price,
+        total_price: b2b ? b2b.net : quotePricingValidation.total_price,
         unit_price: quotePricingValidation.unit_price,
         payment_method: paymentMethod || 'pending',
+        b2b_company_id: b2b ? b2b.company.id : null,
         payment_status: 'pending',
         status: OrderStatus.DRAFT,
         sales_agent_id: salesAgentId || undefined,
@@ -335,11 +344,20 @@ export class CartService {
           quote_pricing_validation: quotePricingValidation.validation,
           ...(contact.address?.trim() ? { shipping_address: contact.address.trim().slice(0, 500) } : {}),
           // И-баримт: хувь хүн эсвэл байгууллага (7 оронтой регистр) — төлбөр орох үед баримт гарна
-          ebarimt: contact.ebarimt?.type === 'company' && /^\d{7}$/.test(String(contact.ebarimt.reg_no || '').trim())
+          ...(b2b ? {
+            b2b: {
+              company_id: b2b.company.id, company_name: b2b.company.name, discount_rate: b2b.rate,
+              discount_amount: b2b.discount, gross_total: quotePricingValidation.total_price,
+              approval: b2b.needsApproval ? 'pending' : 'auto',
+            },
+          } : {}),
+          ebarimt: b2b && /^\d{7}$/.test(String(b2b.company.registrationNo || ''))
+            ? { type: 'company', reg_no: String(b2b.company.registrationNo), name: String(b2b.company.name || '').slice(0, 200) }
+            : contact.ebarimt?.type === 'company' && /^\d{7}$/.test(String(contact.ebarimt.reg_no || '').trim())
             ? { type: 'company', reg_no: String(contact.ebarimt.reg_no).trim(), name: String(contact.ebarimt.name || '').slice(0, 200) }
             : { type: 'person' },
           // Бэлэн/дансаар/нэхэмжлэхээр — хэрэглэгч өөрөө баталгаажуулахгүй; ажилтан холбогдож баталгаажуулна
-          ...(paymentMethod && paymentMethod !== 'bonum' ? { staff_confirm: true } : {}),
+          ...(paymentMethod && paymentMethod !== 'bonum' && paymentMethod !== B2B_METHOD ? { staff_confirm: true } : {}),
         },
         notes: `Quote ${quotation.quote_number}-аас үүсгэгдсэн`,
       }),
@@ -428,6 +446,12 @@ export class CartService {
       actor_id: customerId,
       actor_type: 'user',
     })
+
+    // Байгууллагын данс: менежерийн батлалт хүлээх эсвэл шууд баталгаажуулах (үйлдвэр, дизайнер ажиллаж эхэлнэ)
+    if (b2b && b2bSvc) {
+      await b2bSvc.onOrderCreated({ id: order.id, total_price: order.total_price, customer_id: customerId, customer_name: order.customer_name }, b2b)
+        .catch((e: any) => console.warn(`B2B order ${order.id} follow-up failed:`, e?.message))
+    }
 
     const saved = await this.orderRepo.findOne({
       where: { id: order.id },

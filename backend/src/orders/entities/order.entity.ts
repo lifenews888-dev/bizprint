@@ -94,6 +94,10 @@ export class Order {
   @Column({ nullable: true })
   sales_agent_id: string;
 
+  /** Байгууллагын (B2B) данснаас захиалсан бол тэр байгууллагын id — сарын эцэст нэгдсэн нэхэмжлэх */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  b2b_company_id: string | null;
+
   @Column({ type: 'decimal', precision: 14, scale: 2, nullable: true })
   unit_price: number;
 

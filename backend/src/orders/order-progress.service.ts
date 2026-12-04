@@ -143,7 +143,14 @@ export class OrderProgressService {
 
     const steps: ProgressStep[] = []
     steps.push({ key: 'placed', label: 'Захиалсан', state: 'done' })
-    steps.push({ key: 'payment', label: 'Төлбөр', state: paid ? 'done' : cancelled ? 'waiting' : 'active', detail: paid ? 'Төлөгдсөн' : 'Төлбөр хүлээгдэж байна' })
+    // Байгууллагын данс: батлагдсан бол төлбөр сарын эцсийн нэхэмжлэхээр — ажил хүлээлгүй үргэлжилнэ
+    const onAccount = String(o.payment_method || '') === 'b2b_account'
+    const awaitingCompany = onAccount && status === 'draft' && !cancelled
+    steps.push(
+      onAccount && !paid && !awaitingCompany
+        ? { key: 'payment', label: 'Төлбөр', state: cancelled ? 'waiting' : 'done', detail: 'Байгууллагын данс — сарын тооцоогоор' }
+        : { key: 'payment', label: 'Төлбөр', state: paid ? 'done' : cancelled ? 'waiting' : 'active', detail: paid ? 'Төлөгдсөн' : awaitingCompany ? 'Байгууллагын менежер батлахыг хүлээж байна' : 'Төлбөр хүлээгдэж байна' },
+    )
     if (design) {
       steps.push({ key: 'design', label: 'Загвар', state: designDone ? 'done' : 'active', detail: DESIGN_LABEL[design.status] || design.status })
     } else if (needsFile) {
@@ -179,7 +186,7 @@ export class OrderProgressService {
         action = { kind: 'approve_design', label: 'Загвараа харж батлах', href: `/dashboard/customer/design/${design.id}` }
       } else if (needsFile) {
         action = { kind: 'upload_file', label: 'Файл оруулах', href: `/dashboard/customer/orders/${o.id}/upload` }
-      } else if (!paid && ['draft', 'quotation_sent', 'confirmed'].includes(status) && !['cash', 'bank', 'invoice'].includes(String(o.payment_method || ''))) {
+      } else if (!paid && ['draft', 'quotation_sent', 'confirmed'].includes(status) && !['cash', 'bank', 'invoice', 'b2b_account'].includes(String(o.payment_method || ''))) {
         action = { kind: 'pay', label: 'Төлбөр төлөх', href: `/checkout/pay?orderId=${o.id}&amount=${Math.round(total)}` }
       } else if (dispatched && !delivered) {
         action = { kind: 'track', label: 'Хүргэлт хянах', href: `/track?order=${o.id}` }

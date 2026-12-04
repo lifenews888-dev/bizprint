@@ -56,6 +56,10 @@ export class B2BCompany {
   @Column({ type: 'jsonb', nullable: true })
   customPricing: Record<string, number>; // productType → customPrice
 
+  /** Өргөдөл гаргагч: холбоо барих хүн, албан тушаал, салбар, хэрэглэгчийн id */
+  @Column({ type: 'jsonb', nullable: true })
+  applicant: Record<string, any> | null;
+
   @Column({ default: 'active' })
   status: string; // active, suspended, pending
 

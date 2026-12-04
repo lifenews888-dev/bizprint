@@ -20,6 +20,13 @@ const inp: React.CSSProperties = {
   fontSize: 16, boxSizing: 'border-box', fontFamily: FONT, outline: 'none',
 }
 
+type B2BAccount = {
+  member: { role: string; requires_approval: boolean } | null
+  company?: { name: string; discount_rate: number; available: number; net_days: number; registration_no?: string }
+  can_order_on_account?: boolean
+  blocked_reason?: string | null
+}
+
 const PAYMENT_METHODS = [
   { value: 'bonum', label: 'Онлайн төлбөр', desc: 'QPay, банкны апп, Visa/Mastercard — шууд баталгаажна' },
   { value: 'bank', label: 'Банк шилжүүлэг', desc: 'ХХБ дансаар шилжүүлэх' },
@@ -138,6 +145,8 @@ function CheckoutInner() {
   })
   const [payMethod, setPayMethod] = useState('bonum')
   const [ebarimt, setEbarimt] = useState<EbarimtValue>({ type: 'person', reg_no: '', name: '' })
+  // Байгууллагын данс (B2B): гишүүн бол «Байгууллагын данс»-аар урьдчилж төлөхгүй захиална
+  const [b2b, setB2b] = useState<B2BAccount | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [order, setOrder] = useState<any>(null)
@@ -151,6 +160,26 @@ function CheckoutInner() {
   const [cartSyncError, setCartSyncError] = useState('')
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const cartSyncAttemptedRef = useRef(false)
+
+  useEffect(() => {
+    if (isDigitalPurchase || !getToken()) return
+    apiFetch<B2BAccount>('/b2b/me/account').then((a) => {
+      if (!a?.company) return
+      setB2b(a)
+      if (a.can_order_on_account) setPayMethod('b2b_account')
+    }).catch(() => {})
+  }, [isDigitalPurchase])
+  const onAccount = payMethod === 'b2b_account'
+  const payMethods: Array<{ value: string; label: string; desc: string; disabled?: boolean }> = b2b?.company
+    ? [{
+        value: 'b2b_account',
+        label: `Байгууллагын данс — ${b2b.company.name}`,
+        desc: b2b.can_order_on_account
+          ? `Урьдчилж төлөхгүй, сарын эцэст нэг нэхэмжлэх (${b2b.company.net_days} хоногт)${b2b.company.discount_rate > 0 ? ` · ${b2b.company.discount_rate}% хөнгөлөлт` : ''}${b2b.member?.requires_approval ? ' · менежер батална' : ''}`
+          : (b2b.blocked_reason || 'Одоогоор ашиглах боломжгүй'),
+        disabled: !b2b.can_order_on_account,
+      }, ...PAYMENT_METHODS]
+    : PAYMENT_METHODS
 
   const serverCartItems = (serverCart?.items || []).map(item => ({
     ...item,
@@ -415,8 +444,8 @@ function CheckoutInner() {
         return
       }
 
-      // Create payment
-      if (orderData?.id && orderData?.total_price) {
+      // Create payment (байгууллагын дансаар бол төлбөр сарын нэхэмжлэхээр — энд үүсгэхгүй)
+      if (orderData?.id && orderData?.total_price && payMethod !== 'b2b_account') {
         try {
           const payRes = await apiFetch<any>('/payment/create', {
             method: 'POST',
@@ -448,7 +477,7 @@ function CheckoutInner() {
   // Clear cart on successful order
   // Бэлэн төлбөрийн захиалга үүссэн даруйд сагсыг хоосолно (төлбөр хүлээх шаардлагагүй)
   useEffect(() => {
-    if (step === 3 && order && payMethod === 'cash') store.clearCart()
+    if (step === 3 && order && (payMethod === 'cash' || payMethod === 'b2b_account')) store.clearCart()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, order, payMethod])
 
@@ -572,8 +601,25 @@ function CheckoutInner() {
             </div>
           )}
 
+          {/* Байгууллагын данс */}
+          {payMethod === 'b2b_account' && (
+            <div style={{ background: '#EEF4FF', border: '1px solid #C7D7FB', borderRadius: 14, padding: 20, marginBottom: 20 }}>
+              <p style={{ fontWeight: 700, fontSize: 15, margin: '0 0 8px', color: '#0842A0' }}>
+                {order.options?.b2b?.approval === 'pending' ? 'Менежерийн батлалт хүлээгдэж байна' : 'Байгууллагын дансанд бүртгэгдлээ'}
+              </p>
+              <ul style={{ fontSize: 13, color: '#0842A0', margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+                {order.options?.b2b?.approval === 'pending'
+                  ? <li>Байгууллагын менежер батлангуут ажил эхэлнэ — танд мэдэгдэл ирнэ.</li>
+                  : <li>Ажил шууд эхэлсэн. Явцыг «Миний захиалга»-аас харна.</li>}
+                <li>Төлбөрийг {order.options?.b2b?.company_name || 'байгууллага'} сарын эцсийн нэхэмжлэхээр нэг дор төлнө.</li>
+                {Number(order.options?.b2b?.discount_amount) > 0 && <li>Хөнгөлөлт: −{fmt(order.options.b2b.discount_amount)} ({order.options.b2b.discount_rate}%)</li>}
+                <li>И-баримт байгууллагын регистрээр гарна.</li>
+              </ul>
+            </div>
+          )}
+
           {/* Payment status */}
-          {payMethod !== 'cash' && (
+          {payMethod !== 'cash' && payMethod !== 'b2b_account' && (
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               padding: '12px', borderRadius: 10,
@@ -592,7 +638,7 @@ function CheckoutInner() {
           )}
 
           <div style={{ display: 'flex', gap: 12 }}>
-            <button onClick={() => router.push('/dashboard/orders')} style={{
+            <button onClick={() => router.push(payMethod === 'b2b_account' ? '/dashboard/customer/orders' : '/dashboard/orders')} style={{
               flex: 1, padding: '14px', background: '#0B57D0', color: '#fff', border: 'none',
               borderRadius: 999, fontWeight: 700, fontSize: 14, cursor: 'pointer',
             }}>Захиалга харах</button>
@@ -645,7 +691,9 @@ function CheckoutInner() {
                 <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Хүргэлтийн хаяг</label>
                 <input style={inp} placeholder="Дүүрэг, Хороо, Байр, Орц..." value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} />
               </div>
-              <EbarimtChoice value={ebarimt} onChange={setEbarimt} />
+              {onAccount && b2b?.company
+                ? <div style={{ gridColumn: '1/-1', fontSize: 13, color: 'var(--text2)', background: 'var(--surface2)', borderRadius: 12, padding: '12px 14px' }}>И-баримт: <b>{b2b.company.name}</b>{b2b.company.registration_no ? ` (${b2b.company.registration_no})` : ''} — байгууллагын нэр дээр</div>
+                : <EbarimtChoice value={ebarimt} onChange={setEbarimt} />}
             </div>
           </div>
           )}
@@ -873,10 +921,10 @@ function CheckoutInner() {
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24 }}>
             <h3 style={{ margin: '0 0 20px', fontSize: 16, fontWeight: 700 }}>Төлбөрийн арга</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {PAYMENT_METHODS.map(m => (
-                <div key={m.value} onClick={() => setPayMethod(m.value)} style={{
+              {payMethods.map(m => (
+                <div key={m.value} onClick={() => { if (!m.disabled) setPayMethod(m.value) }} aria-disabled={m.disabled || undefined} style={{
                   border: `2px solid ${payMethod === m.value ? '#0B57D0' : 'var(--border)'}`,
-                  borderRadius: 12, padding: '16px 20px', cursor: 'pointer',
+                  borderRadius: 12, padding: '16px 20px', cursor: m.disabled ? 'not-allowed' : 'pointer', opacity: m.disabled ? 0.55 : 1,
                   background: payMethod === m.value ? '#EEF4FF' : 'var(--surface2)',
                   display: 'flex', alignItems: 'center', gap: 16,
                 }}>
@@ -935,9 +983,15 @@ function CheckoutInner() {
                         <span style={{ color: 'var(--text2)' }}>НӨАТ (10%):</span>
                         <span style={{ fontWeight: 600 }}>{fmt(cartVat)}</span>
                       </div>
+                      {onAccount && (b2b?.company?.discount_rate || 0) > 0 && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#047857' }}>
+                          <span>Байгууллагын хөнгөлөлт ({b2b!.company!.discount_rate}%):</span>
+                          <span style={{ fontWeight: 700 }}>−{fmt(Math.round(cartTotal * b2b!.company!.discount_rate / 100))}</span>
+                        </div>
+                      )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
                         <span style={{ fontWeight: 700 }}>Нийт:</span>
-                        <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 18 }}>{fmt(cartTotal)}</span>
+                        <span style={{ fontWeight: 800, color: '#0B57D0', fontSize: 18 }}>{fmt(onAccount && b2b?.company ? cartTotal - Math.round(cartTotal * b2b.company.discount_rate / 100) : cartTotal)}</span>
                       </div>
                     </>
                   ) : form.product_name ? (
@@ -950,7 +1004,7 @@ function CheckoutInner() {
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: 'var(--text2)' }}>Төлбөр:</span>
-                <span style={{ fontWeight: 600 }}>{isDigitalPurchase ? 'Дижитал' : PAYMENT_METHODS.find(m => m.value === payMethod)?.label}</span>
+                <span style={{ fontWeight: 600 }}>{isDigitalPurchase ? 'Дижитал' : payMethods.find(m => m.value === payMethod)?.label}</span>
               </div>
             </div>
           </div>

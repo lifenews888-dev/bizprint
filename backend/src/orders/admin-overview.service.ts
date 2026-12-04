@@ -91,6 +91,16 @@ const CHECKS: Array<{ key: string; label: string; hint: string; tone: OverviewCh
           WHERE e.status = 'failed'
           ORDER BY e.updated_at`,
   },
+  {
+    key: 'b2b_overdue', tone: 'red', label: 'Байгууллагын нэхэмжлэх хугацаа хэтэрсэн', href: '/admin/b2b',
+    hint: 'Байгууллагатай холбогдож төлбөрийг авна — орсон бол «Төлбөр авсан» дарна',
+    sql: `SELECT o.id, c.name AS title, o.customer_name AS who, o.created_at AS since, 'Дансаар' AS note
+          FROM orders o JOIN b2b_companies c ON c.id::text = o.b2b_company_id
+          WHERE o.payment_method = 'b2b_account' AND COALESCE(o.payment_status,'') <> 'paid' AND o.status NOT IN ('cancelled','draft')
+            AND date_trunc('month', o.created_at + interval '8 hours') + interval '1 month' - interval '8 hours'
+                + (CASE c."paymentTerms"::text WHEN 'net_15' THEN 15 WHEN 'net_30' THEN 30 WHEN 'net_60' THEN 60 ELSE 0 END) * interval '1 day' < now()
+          ORDER BY o.created_at`,
+  },
 ]
 
 @Injectable()
