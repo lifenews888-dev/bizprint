@@ -27,16 +27,17 @@ export type SignState = {
 }
 
 const FONT_FILES: Record<SignFont, string[]> = {
-  roboto: ['roboto-cyrillic-900-normal', 'roboto-latin-900-normal'],
-  montserrat: ['montserrat-cyrillic-800-normal', 'montserrat-latin-800-normal'],
-  oswald: ['oswald-cyrillic-700-normal', 'oswald-latin-700-normal'],
+  roboto: ['roboto-cyrillic-900-normal', 'roboto-cyrillic-ext-900-normal', 'roboto-latin-900-normal'],
+  montserrat: ['montserrat-cyrillic-800-normal', 'montserrat-cyrillic-ext-800-normal', 'montserrat-latin-800-normal'],
+  oswald: ['oswald-cyrillic-700-normal', 'oswald-cyrillic-ext-700-normal', 'oswald-latin-700-normal'],
 }
 const fontCache: Partial<Record<SignFont, Promise<Font[]>>> = {}
 function loadFont(name: SignFont) {
   fontCache[name] ??= Promise.all(FONT_FILES[name].map(async (f) => opentype.parse(await (await fetch(`/sign-fonts/${f}.woff`)).arrayBuffer())))
   return fontCache[name]!
 }
-const pick = (fonts: Font[], ch: string) => fonts.find((f) => f.charToGlyphIndex(ch) > 0) || fonts[0]
+/** Тухайн үсэгтэй фонтыг сонгоно (Ү, Ө нь cyrillic-ext файлд). Аль ч фонтод байхгүй бол null — дөрвөлжин зурахгүй */
+const pick = (fonts: Font[], ch: string) => fonts.find((f) => f.charToGlyphIndex(ch) > 0) || null
 
 /** opentype зам → THREE.Shape[] (y-ийг дээш эргүүлнэ) */
 function pathToShapes(path: Path) {
@@ -60,6 +61,7 @@ function lineShapes(fonts: Font[], text: string, heightCm: number) {
   let x = 0
   for (const ch of text) {
     const f = pick(fonts, ch)
+    if (!f) { x += size * 0.5; continue }
     if (ch.trim()) glyphs.push(pathToShapes(f.getPath(ch, x, 0, size)))
     x += f.getAdvanceWidth(ch, size) + size * 0.02
   }
