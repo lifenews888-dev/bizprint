@@ -3,8 +3,6 @@ import { Throttle } from '@nestjs/throttler'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository, LessThan } from 'typeorm'
 import { Cron } from '@nestjs/schedule'
-import { ModuleRef } from '@nestjs/core'
-import { OrdersService } from '../orders/order.service'
 import { createHmac, timingSafeEqual } from 'crypto'
 import { PaymentService } from './payment.service'
 import { QPayService } from './qpay.service'
@@ -32,7 +30,6 @@ export class PaymentController {
     private readonly bonum: BonumService,
     @InjectRepository(Order) private readonly orderRepo: Repository<Order>,
     @InjectRepository(PaymentLog) private readonly logRepo: Repository<PaymentLog>,
-    private readonly moduleRef: ModuleRef,
     @Optional() private readonly prinity?: PrinityOrderClient,
   ) {}
 
@@ -417,12 +414,8 @@ export class PaymentController {
           await this.orderRepo.update(order.id, { payment_status: 'amount_mismatch' }).catch(() => {})
           return { ok: true, flagged: 'amount_mismatch' }
         }
-        // NOTE: Only updating payment_status — order status transitions go through
-        // the FROZEN state machine via OrdersService.updateOrder() elsewhere.
-        await this.orderRepo.update(order.id, { payment_status: 'paid', payment_method: 'bonum', invoice_no: invoiceId })
-        void this.prinity?.markPaid(order.id, { amount: Number(body?.body?.amount || order.total_price), method: 'bonum', ref: String(invoiceId) })
-        await this.confirmPaidOrder(order.id)
-        this.logger.log(`Order ${order.id} PAID via Bonum. Invoice: ${invoiceId}, Amount: ${body?.body?.amount}`)
+        // Нэгдсэн зам: төлөв, комисс (ORDER_PAID), имэйл, мэдэгдэл, Prinity, нэхэмжлэх
+        await this.paymentService.markOrderPaid(order.id, { method: 'bonum', amount: paid, ref: String(invoiceId) })
       } else {
         this.logger.warn(`Order not found for invoiceId: ${invoiceId}`)
       }
@@ -490,24 +483,6 @@ export class PaymentController {
     }
   }
 
-  /**
-   * Онлайнаар бүрэн төлөгдсөн захиалгыг «Ноорог»-оос «Баталгаажсан» болгоно.
-   * Төлөвийн машиныг (FROZEN) зөрчихгүйн тулд OrdersService.updateStatus-аар зөвшөөрөгдсөн
-   * алхмуудаар явна: draft → quotation_sent → confirmed (мэдэгдэл, үйлдвэр оноох зэрэг нь ажиллана).
-   */
-  private async confirmPaidOrder(orderId: string) {
-    try {
-      const orders = this.moduleRef.get(OrdersService, { strict: false })
-      const o = await this.orderRepo.findOne({ where: { id: orderId } })
-      if (!o) return
-      if (o.status === 'draft') await orders.updateStatus(orderId, 'quotation_sent')
-      const again = await this.orderRepo.findOne({ where: { id: orderId } })
-      if (again?.status === 'quotation_sent') await orders.updateStatus(orderId, 'confirmed')
-    } catch (e: any) {
-      this.logger.warn(`Paid order ${orderId} auto-confirm skipped: ${String(e?.message || e).slice(0, 200)}`)
-    }
-  }
-
   // Webhook ирээгүй үед Bonum-аас нэхэмжлэхийн төлөвийг шууд асууж баталгаажуулна.
   // Нийтэд нээлттэй (төлбөрийн хуудасны «Төлбөр шалгах»), гэхдээ ЗӨВХӨН Bonum-ын хариугаар PAID болгоно.
   @Post('bonum/reconcile/:invoiceId')
@@ -538,13 +513,30 @@ export class PaymentController {
         await this.orderRepo.update(order.id, { payment_status: 'amount_mismatch' }).catch(() => {})
         return { paid: false, status: 'amount_mismatch', orderId: order.id }
       }
-      await this.orderRepo.update(order.id, { payment_status: 'paid', payment_method: 'bonum', invoice_no: invoiceId })
-      void this.prinity?.markPaid(order.id, { amount: r.amount ?? Number(order.total_price), method: 'bonum', ref: invoiceId })
-      await this.confirmPaidOrder(order.id)
-      this.logger.log(`Order ${order.id} PAID via Bonum reconcile. Invoice: ${invoiceId}`)
+      await this.paymentService.markOrderPaid(order.id, { method: 'bonum', amount: r.amount ?? undefined, ref: invoiceId, note: 'reconcile' })
       return { paid: true, status: 'paid', orderId: order.id }
     }
     return { paid: false, status: order.payment_status, bonum: { httpStatus: r.httpStatus, state: r.state } }
+  }
+
+  /**
+   * Админ / ажилтан: бэлэн, дансаар, нэхэмжлэхээр төлбөр авснаа бүртгэнэ.
+   * Bonum-тай ижил нэгдсэн замаар явна → захиалга «Баталгаажсан», комисс, имэйл, Prinity.
+   */
+  @Post('orders/:orderId/mark-paid')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  async adminMarkPaid(
+    @Param('orderId') orderId: string,
+    @Body() body: { method?: string; amount?: number; note?: string },
+    @Req() req: any,
+  ) {
+    const method = ['cash', 'bank', 'invoice', 'bonum', 'other'].includes(String(body?.method)) ? String(body.method) : 'cash'
+    const amount = body?.amount === undefined || body?.amount === null || (body.amount as any) === '' ? undefined : Number(body.amount)
+    if (amount !== undefined && !(amount > 0)) throw new BadRequestException('Дүн буруу байна')
+    return this.paymentService.markOrderPaid(orderId, {
+      method, amount, note: body?.note ? String(body.note).slice(0, 200) : undefined,
+      actorId: req?.user?.id || req?.user?.sub,
+    })
   }
 
   @Get('bonum/providers')

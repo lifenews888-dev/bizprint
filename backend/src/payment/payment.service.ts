@@ -14,6 +14,8 @@ import { WalletService } from '../wallet/wallet.service'
 
 import { loadTdbConfig, missingTdbOAuthEnv, missingTdbQrEnv, TdbConfig } from './tdb-config'
 import { PrinityOrderClient } from '../prinity/prinity-order.client'
+import { ModuleRef } from '@nestjs/core'
+import { OrdersService } from '../orders/order.service'
 
 @Injectable()
 export class PaymentService implements OnModuleInit {
@@ -35,6 +37,7 @@ export class PaymentService implements OnModuleInit {
     private readonly eventBus: EventBusService,
     private readonly walletService: WalletService,
     @Optional() private readonly prinity?: PrinityOrderClient,
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   onModuleInit() {
@@ -359,6 +362,118 @@ export class PaymentService implements OnModuleInit {
     } catch (e: any) {
       this.logger.warn(`TDB callback status re-check failed for ${invoiceNo}: ${e?.message}`)
       return { success: false, msg: 'status_check_failed' }
+    }
+  }
+
+  // ─── НЭГДСЭН «ТӨЛБӨР АВСАН» ─────────────────────────────
+  /**
+   * Захиалгын төлбөр орсныг бүртгэх ЦОРЫН ГАНЦ зам — Bonum webhook, Bonum reconcile,
+   * админы «Төлбөр авсан» (бэлэн / данс / нэхэмжлэх) бүгд үүгээр дамжина.
+   *
+   * Хийдэг зүйл (давтан дуудахад нэг л удаа):
+   *  1. Дүн шалгах — захиалгын дүнгээс бага бол «amount_mismatch», цааш явахгүй
+   *  2. orders.payment_status = paid, Payment мөр + нэхэмжлэх (санхүүгийн бүртгэл)
+   *  3. «Ноорог» → «Баталгаажсан» (OrdersService.updateStatus — мэдэгдэл, үйлдвэр оноолт ажиллана)
+   *  4. ORDER_PAID event → үйлдвэр, борлуулагч, дизайнерын комисс (CommissionService) + realtime
+   *  5. Хэрэглэгч, админд мэдэгдэл, хэрэглэгчид баталгаажуулах имэйл, Prinity-д бүртгэл
+   */
+  async markOrderPaid(orderId: string, opts: { method: string; amount?: number; ref?: string; note?: string; actorId?: string }) {
+    const order = await this.orderRepo.findOne({ where: { id: orderId } })
+    if (!order) throw new NotFoundException('Захиалга олдсонгүй')
+    if (order.payment_status === 'paid') return { ok: true, alreadyPaid: true, orderId: order.id }
+
+    const due = Math.round(Number(order.total_price) || 0)
+    const paid = opts.amount === undefined || opts.amount === null ? due : Math.round(Number(opts.amount))
+    if (!Number.isFinite(paid) || paid + 1 < due) {
+      await this.orderRepo.update(order.id, { payment_status: 'amount_mismatch' }).catch(() => {})
+      this.logger.error(`markOrderPaid: amount mismatch for ${order.id}: paid=${opts.amount} due=${due} via ${opts.method}`)
+      return { ok: false, flagged: 'amount_mismatch', orderId: order.id }
+    }
+
+    const method = String(opts.method || 'manual').toLowerCase()
+    const ref = (opts.ref || `${method.toUpperCase()}-${order.id.slice(0, 8)}-${Date.now()}`).slice(0, 120)
+
+    await this.orderRepo.update(order.id, {
+      payment_status: 'paid',
+      payment_method: method,
+      ...(method === 'bonum' && opts.ref ? { invoice_no: opts.ref } : {}),
+    })
+
+    // Санхүүгийн бүртгэл: Payment мөр (тайлан, нэхэмжлэх үүнээс уншина)
+    let payment: Payment | null = await this.paymentRepo.findOne({ where: { invoice_code: ref } }).catch(() => null)
+    if (!payment) {
+      payment = await this.paymentRepo.save(this.paymentRepo.create({
+        order_id: order.id,
+        customer_id: (order as any).customer_id || 'guest',
+        amount: paid,
+        provider: method,
+        invoice_code: ref,
+        status: 'paid',
+        paid_at: new Date(),
+        transaction_id: opts.note ? String(opts.note).slice(0, 200) : undefined,
+      })).catch(e => { this.logger.warn(`Payment row failed for ${order.id}: ${e.message}`); return null })
+    }
+
+    // «Ноорог» → «Баталгаажсан»: төлөвийн машиныг (FROZEN) зөрчихгүйн тулд зөвшөөрөгдсөн алхмуудаар
+    await this.confirmPaidOrderStatus(order.id)
+
+    void this.prinity?.markPaid(order.id, { amount: paid, method, ref })
+
+    const fresh = await this.orderRepo.findOne({ where: { id: order.id } }) || order
+    if (fresh.customer_id) {
+      await this.notificationService.create({
+        user_id: fresh.customer_id,
+        type: 'order',
+        title: 'Төлбөр баталгаажлаа',
+        message: `Захиалга #${fresh.id.slice(0, 8).toUpperCase()} — ${paid.toLocaleString('en-US')}₮ төлбөр бүртгэгдлээ.`,
+        data: { order_id: fresh.id, action: 'paid' },
+      }).catch(e => this.logger.warn(`Paid notification failed for ${fresh.id}: ${e.message}`))
+    }
+    if (fresh.customer_email) {
+      this.mailService.sendOrderConfirmation({
+        to: fresh.customer_email,
+        name: fresh.customer_name || 'Хэрэглэгч',
+        orderId: fresh.id,
+        productName: fresh.product_name || 'Захиалга',
+        quantity: fresh.quantity,
+        total: due,
+        invoiceCode: ref,
+      }).catch(e => this.logger.warn(`Order confirmation email failed for ${fresh.id}: ${e.message}`))
+    }
+    await this.notificationService.create({
+      user_id: 'admin',
+      type: 'payment',
+      title: `Төлбөр орлоо: #${fresh.id.slice(0, 8).toUpperCase()}`,
+      message: `${paid.toLocaleString('en-US')}₮ · ${method}${opts.actorId ? ' · ажилтан бүртгэв' : ''}`,
+      data: { order_id: fresh.id, payment_id: payment?.id },
+    }).catch(() => {})
+
+    // Комисс (үйлдвэр, борлуулагч, дизайнер) + realtime — CommissionService энэ event-ийг сонсдог
+    this.eventBus.emit(BizEvent.ORDER_PAID, {
+      orderId: fresh.id,
+      userId: (fresh as any).customer_id || (fresh as any).user_id,
+      amount: paid,
+      status: 'paid',
+      method,
+    })
+
+    if (payment) await this.generateInvoice(fresh, payment).catch(e => this.logger.warn(`Invoice failed for ${fresh.id}: ${e.message}`))
+    this.logger.log(`Order ${fresh.id} PAID via ${method} (${paid}₮, ref ${ref})`)
+    return { ok: true, orderId: fresh.id, paymentId: payment?.id }
+  }
+
+  /** draft → quotation_sent → confirmed (OrdersService.updateStatus-аар). Алдаа гарвал төлбөрийг саатуулахгүй. */
+  private async confirmPaidOrderStatus(orderId: string) {
+    try {
+      const orders = this.moduleRef?.get(OrdersService, { strict: false })
+      if (!orders) return
+      const o = await this.orderRepo.findOne({ where: { id: orderId } })
+      if (!o) return
+      if (o.status === OrderStatus.DRAFT) await orders.updateStatus(orderId, OrderStatus.QUOTATION_SENT)
+      const again = await this.orderRepo.findOne({ where: { id: orderId } })
+      if (again?.status === OrderStatus.QUOTATION_SENT) await orders.updateStatus(orderId, OrderStatus.CONFIRMED)
+    } catch (e: any) {
+      this.logger.warn(`Paid order ${orderId} auto-confirm skipped: ${String(e?.message || e).slice(0, 200)}`)
     }
   }
 

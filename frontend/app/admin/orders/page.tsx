@@ -126,6 +126,10 @@ export default function AdminOrdersPage() {
   const [bulkAction, setBulkAction] = useState('')
   const [gateResult, setGateResult] = useState<ProductionGateResult | null>(null)
   const [gateLoading, setGateLoading] = useState(false)
+  // «Төлбөр авсан» — бэлэн / данс / нэхэмжлэхийн төлбөрийг бүртгэх (2 дарж баталгаажуулна)
+  const [payMethod, setPayMethod] = useState('cash')
+  const [payArm, setPayArm] = useState(false)
+  const [payBusy, setPayBusy] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -167,7 +171,29 @@ export default function AdminOrdersPage() {
     if (detail?.id === id) setDetail(p => p ? { ...p, status } : null)
   }
 
+  const markPaid = async (order: AdminOrder) => {
+    if (!payArm) { setPayArm(true); return }
+    setPayBusy(true)
+    try {
+      const res = await apiFetch<{ ok?: boolean; alreadyPaid?: boolean; flagged?: string }>(`/payment/orders/${order.id}/mark-paid`, {
+        method: 'POST', body: JSON.stringify({ method: payMethod }),
+      })
+      if (res?.flagged) toast.error('Дүн таарахгүй байна — захиалгыг шалгана уу')
+      else {
+        toast.success(res?.alreadyPaid ? 'Аль хэдийн төлөгдсөн байна' : 'Төлбөр бүртгэгдлээ — захиалга баталгаажлаа')
+        setDetail((d) => (d && d.id === order.id ? { ...d, payment_status: 'paid', payment_method: payMethod, status: d.status === 'draft' ? 'confirmed' : d.status } : d))
+        load()
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Төлбөр бүртгэхэд алдаа гарлаа')
+    } finally {
+      setPayBusy(false); setPayArm(false)
+    }
+  }
+
   const openDetail = async (order: AdminOrder) => {
+    setPayArm(false)
+    setPayMethod(['cash', 'bank', 'invoice'].includes(order.payment_method || '') ? (order.payment_method as string) : 'cash')
     setDetail(order)
     setGateResult(null)
     // барааны мөр (хэвлэлийн эх файлын сонголт) — жагсаалтад ирдэггүй тул тусад нь
@@ -482,6 +508,27 @@ export default function AdminOrdersPage() {
                       {it.specs!.artwork!.files?.map((f) => <div key={f.url}><a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#0B57D0' }}>⬇ {f.name}</a></div>)}
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* Төлбөр бүртгэх — бэлэн / данс / нэхэмжлэх (онлайн төлбөр автоматаар бүртгэгдэнэ) */}
+              {detail.payment_status !== 'paid' && detail.status !== 'cancelled' && (
+                <div style={{ marginBottom: 20, padding: 14, borderRadius: 12, border: '1px solid #BFD3F7', background: '#EEF4FF' }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Төлбөр бүртгэх</div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <select value={payMethod} onChange={(e) => { setPayMethod(e.target.value); setPayArm(false) }}
+                      style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}>
+                      <option value="cash">Бэлэн мөнгө</option>
+                      <option value="bank">Банк шилжүүлэг</option>
+                      <option value="invoice">Нэхэмжлэх</option>
+                    </select>
+                    <button onClick={() => markPaid(detail)} disabled={payBusy}
+                      style={{ padding: '8px 16px', borderRadius: 999, border: 'none', fontSize: 13, fontWeight: 600, cursor: 'pointer', color: '#fff', background: payArm ? '#059669' : '#0B57D0', opacity: payBusy ? 0.6 : 1 }}>
+                      {payBusy ? 'Бүртгэж байна...' : payArm ? `Тийм, ₮${fmt(Number(detail.total_price || 0))} авсан` : 'Төлбөр авсан'}
+                    </button>
+                    {payArm && !payBusy && <button onClick={() => setPayArm(false)} style={{ fontSize: 12, background: 'none', border: 'none', color: 'var(--text2)', cursor: 'pointer' }}>Болих</button>}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>Захиалга «Баталгаажсан» болж, хэрэглэгчид имэйл, Prinity-д бүртгэл, комисс автоматаар үүснэ.</div>
                 </div>
               )}
 
