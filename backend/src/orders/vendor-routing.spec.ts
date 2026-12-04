@@ -16,7 +16,7 @@ function setup(opts: { lines: any[]; routing: any; vendors: any[]; groups?: numb
     manager,
   }
   const mail = { sendVendorOrderAssigned: jest.fn().mockResolvedValue(undefined) }
-  const bus = { on: jest.fn() }
+  const bus = { on: jest.fn(), emit: jest.fn() }
   const svc = new VendorRoutingService(orders as any, items as any, groups as any, mail as any, bus as any, {} as any, { create: jest.fn().mockResolvedValue(undefined) } as any)
   return { svc, saved, orders, items, mail }
 }

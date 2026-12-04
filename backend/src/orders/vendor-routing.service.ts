@@ -217,7 +217,10 @@ export class VendorRoutingService implements OnModuleInit {
       await this.orders.update(orderId, { factory_id: created[0].vendor.id } as any)
     }
 
-    for (const c of created) await this.notifyVendor(order, c.vendor, c.lines)
+    for (const c of created) {
+      await this.notifyVendor(order, c.vendor, c.lines)
+      this.eventBus.emit(BizEvent.JOB_ASSIGNED, { orderId, vendorId: c.vendor.id, groupId: c.group.id })
+    }
 
     this.logger.log(`Order ${orderId} routed → ${created.map((c) => c.vendor.company_name).join(', ')}${plan.unrouted.length ? ` · гараар: ${plan.unrouted.length}` : ''}`)
     return { routed: created.reduce((s, c) => s + c.lines.length, 0), unrouted: plan.unrouted.length, vendors: created.map((c) => c.vendor.company_name) }

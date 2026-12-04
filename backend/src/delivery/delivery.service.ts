@@ -105,6 +105,9 @@ export class DeliveryService implements OnModuleInit {
         data: { delivery_id: saved.id, order_id: orderId },
       }).catch(e => this.logger.warn(`Courier notification failed: ${e.message}`))
 
+      // SMS (SmsNotifierService)
+      this.eventBus.emit(BizEvent.DELIVERY_PICKUP_READY, { orderId, courierId: courier.id, deliveryId: saved.id })
+
       // Realtime push to courier device
       this.deliveryGateway.notifyStatusChange(saved.id, DeliveryStatus.ASSIGNED, {
         order_id: orderId,

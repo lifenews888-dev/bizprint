@@ -128,6 +128,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: 'Чат', href: '/admin/chat', icon: MessageCircle },
       { label: 'Чатбот холболт', href: '/admin/chatbot', icon: Bot },
+      { label: 'SMS мэдэгдэл', href: '/admin/sms', icon: MessageCircle },
     ],
   },
   {
