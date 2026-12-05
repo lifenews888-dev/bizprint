@@ -13,8 +13,9 @@ import { toast } from 'sonner'
 
 /** Хэрэглэгчийн 3D хаягийн загварыг biz3dsign-д бэлэн бөглөсөн байдлаар нээх линк (?bp=base64url JSON) */
 const BIZ3D_URL = (process.env.NEXT_PUBLIC_BIZ3D_URL || 'http://localhost:3005').replace(/\/$/, '')
-function biz3dUrl(spec: unknown) {
-  const bytes = new TextEncoder().encode(JSON.stringify(spec))
+function biz3dUrl(spec: Record<string, unknown>, product?: string, order?: string) {
+  // Бүтээгдэхүүн (нерж, ПВХ…) — biz3dsign хийцийг сонгоно; захиалгын дугаар — файлын нэр
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...spec, ...(product ? { product } : {}), ...(order ? { order: `BP-${order}` } : {}) }))
   let bin = ''
   bytes.forEach((b) => { bin += String.fromCharCode(b) })
   return `${BIZ3D_URL}/?bp=${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
@@ -68,7 +69,7 @@ type AdminOrder = {
   notes?: string
   options?: { artwork?: ArtSummary; staff_confirm?: boolean; shipping_address?: string }
   payment_method?: string
-  items?: Array<{ id: string; specs?: { product_name?: string; sign3d?: unknown; artwork?: { mode: string; note?: string; files?: Array<{ name: string; url: string }> } } }>
+  items?: Array<{ id: string; specs?: { product_name?: string; sign3d?: Record<string, unknown>; catalog?: { type?: string }; artwork?: { mode: string; note?: string; files?: Array<{ name: string; url: string }> } } }>
 }
 type ArtSummary = { ready?: number; later?: number; chat?: number; design?: number; files?: number; needs_contact?: boolean }
 const ART: Record<string, [string, string]> = { ready: ['Файл ирсэн', '#16A34A'], later: ['Файл хүлээгдэж буй', '#D97706'], chat: ['Чатаар зөвлөх', '#DC2626'], design: ['Загвар гаргах', '#7C3AED'] }
@@ -520,7 +521,7 @@ export default function AdminOrdersPage() {
                       {it.specs!.artwork!.note && <div style={{ color: 'var(--text2)', whiteSpace: 'pre-wrap' }}>«{it.specs!.artwork!.note}»</div>}
                       {!!it.specs?.sign3d && (
                         <div style={{ margin: '6px 0' }}>
-                          <a href={biz3dUrl(it.specs.sign3d)} target="_blank" rel="noreferrer"
+                          <a href={biz3dUrl(it.specs.sign3d!, it.specs.catalog?.type, detail.id?.slice(0, 8))} target="_blank" rel="noreferrer"
                             style={{ display: 'inline-block', padding: '6px 12px', borderRadius: 999, background: '#D9531F', color: '#fff', fontWeight: 600, textDecoration: 'none' }}>
                             biz3dsign-д нээх (STL/DXF)
                           </a>
