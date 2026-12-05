@@ -37,9 +37,11 @@ const FONTS: Array<[SignFont, string]> = [['roboto', 'Roboto — энгийн, �
 const nameOf = (list: Array<[string, string]>, v: string) => list.find(([k]) => k === v)?.[1] || v
 
 /** design: зөвхөн 3D загвар (үнэ, сагсгүй) — м²-аар бодогддог хаягийн хуудсанд ItemBuilder-ийн дээр харуулна */
-export type SignDesignLink = { onNote: (note: string) => void; onApi: (api: Sign3DApi | null) => void }
+/** Захиалгын specs.sign3d — үйлдвэрлэгч biz3dsign-д шууд нээнэ */
+export type Sign3DSpec = { rows: Array<{ text: string; h: number }>; font: SignFont; weight: SignWeight; lit: LitPart[]; effect: LightEffect; depth: number; light: string; side: string; frame: boolean }
+export type SignDesignLink = { onNote: (note: string, spec: Sign3DSpec | null) => void; onApi: (api: Sign3DApi | null) => void }
 
-export default function SignBuilder({ type, onAdd, initialCode, design }: { type: ProductType; initialCode?: string; onAdd: (groups: Group[], note: string, files?: PrintFile[]) => void; design?: SignDesignLink }) {
+export default function SignBuilder({ type, onAdd, initialCode, design }: { type: ProductType; initialCode?: string; onAdd: (groups: Group[], note: string, files?: PrintFile[], spec?: Sign3DSpec | null) => void; design?: SignDesignLink }) {
   // Нэг үсгийн үнэтэй (ш) хувилбарууд — өндрөөр эрэмбэлсэн
   const sizes = useMemo(
     () => type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.unit === 'pcs' && !i.addon && heightOf(i) > 0).sort((a, b) => heightOf(a) - heightOf(b)),
@@ -121,6 +123,10 @@ export default function SignBuilder({ type, onAdd, initialCode, design }: { type
 
   const loggedIn = useSyncExternalStore(() => () => {}, () => !!getToken(), () => true)
 
+  const spec: Sign3DSpec | null = useMemo(() => {
+    const rows = lines.filter((l) => l.text.trim()).map((l) => ({ text: l.text.trim(), h: heightOf(getItem(l.code) || ({} as Item)) }))
+    return rows.length ? { rows, font: look.font, weight: look.weight, lit: look.lit, effect: look.effect, depth: look.depth, light: look.light, side: look.side, frame: look.frame } : null
+  }, [lines, look])
   /** Сагсанд нэмэх: нэвтэрсэн бол 3D харагдацын зургийг (PNG) захиалгын файлд хавсаргана */
   const submit = async () => {
     const note = [lookNote, measure ? 'Фасадыг хэмжүүлэх, гэрэлтүүлэг/материалыг газар дээр нь тохирох' : ''].filter(Boolean).join(' · ')
@@ -129,11 +135,11 @@ export default function SignBuilder({ type, onAdd, initialCode, design }: { type
       setSaving(true)
       try {
         const blob = await snap.current.snapshot()
-        files.push(await uploadPrintFile(new File([blob], `3d-hayag-${Date.now()}.png`, { type: 'image/png' })))
+        files.push(await uploadPrintFile(new File([blob], "3d-hayag.png", { type: 'image/png' })))
       } catch { /* зураггүйгээр үргэлжилнэ — загварын тайлбар тэмдэглэлд байгаа */ }
       setSaving(false)
     }
-    onAdd(groups, note, files)
+    onAdd(groups, note, files, spec)
   }
 
   const setLine = (i: number, patch: Partial<SignLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)))
@@ -143,7 +149,7 @@ export default function SignBuilder({ type, onAdd, initialCode, design }: { type
     return texts.length ? `Хаягийн текст: ${texts.join(', ')} · ${lookNote}` : ''
   }, [lines, lookNote])
   const onNote = design?.onNote
-  useEffect(() => { onNote?.(designNote) }, [onNote, designNote])
+  useEffect(() => { onNote?.(designNote, designNote ? spec : null) }, [onNote, designNote, spec])
 
   if (!sizes.length) return null
 

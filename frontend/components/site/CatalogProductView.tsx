@@ -8,7 +8,7 @@ import ItemBuilder from './ItemBuilder'
 import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
-import SignBuilder, { type SignDesignLink } from './SignBuilder'
+import SignBuilder, { type Sign3DSpec, type SignDesignLink } from './SignBuilder'
 import type { Sign3DApi } from './Sign3DPreview'
 import { apiFetch, getToken } from '@/lib/api'
 import { uploadPrintFile } from '@/lib/print-upload'
@@ -54,8 +54,8 @@ const PATHS = (t: ProductType, hasTemplates: boolean) => [
 export default function CatalogProductView({ type, productId }: { type: CatalogProduct | ProductType; productId?: string }) {
   // м²-аар бодогддог хаягийн хуудсанд 3D загвар (SignBuilder design горим)
   const lettersType = getType('letters')
-  const signDesign = useRef<{ note: string; api: Sign3DApi | null }>({ note: '', api: null })
-  const designLink = useMemo<SignDesignLink>(() => ({ onNote: (n) => { signDesign.current.note = n }, onApi: (a) => { signDesign.current.api = a } }), [])
+  const signDesign = useRef<{ note: string; spec: Sign3DSpec | null; api: Sign3DApi | null }>({ note: '', spec: null, api: null })
+  const designLink = useMemo<SignDesignLink>(() => ({ onNote: (n, spec) => { signDesign.current.note = n; signDesign.current.spec = spec }, onApi: (a) => { signDesign.current.api = a } }), [])
   const [img, setImg] = useState(0)
   // ?code=BP-005 — тухайн сонголтыг урьдчилан сонгоно (Facebook каталог, тооцоолуураас ирэх холбоос)
   const code = useSyncExternalStore(
@@ -95,11 +95,11 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
       if (getToken() && signDesign.current.api) {
         try { extra.push(await uploadPrintFile(new File([await signDesign.current.api.snapshot()], "3d-hayag.png", { type: 'image/png' }))) } catch { /* зураггүй үргэлжилнэ */ }
       }
-      return addWithArt(line, p, extra, signDesign.current.note)
+      return addWithArt(line, p, extra, signDesign.current.note, signDesign.current.spec)
     }
-    return addWithArt(line, p, [], '')
+    return addWithArt(line, p, [], '', null)
   }
-  const addWithArt = async (line: Line, p: Priced, extra: Array<{ url: string; name: string; size: number }>, designNote: string) => {
+  const addWithArt = async (line: Line, p: Priced, extra: Array<{ url: string; name: string; size: number }>, designNote: string, sign3d: Sign3DSpec | null) => {
     const e = artworkError(artwork, uploading)
     if (e) {
       setArtErr(e)
@@ -119,7 +119,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
         ...base.item,
         id: `${base.item.id}:a${(h >>> 0).toString(36)}`,
         name: `${base.item.name} · ${artworkLabel(artwork)}`,
-        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), designNote].filter(Boolean).join(' · ') } },
+        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), designNote].filter(Boolean).join(' · ') }, ...(sign3d ? { sign3d } : {}) },
       },
     }
     addToCart(c.item, c.qty)
@@ -134,7 +134,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   }
 
   /** Хаягийн тооцоолуур: олон мөрийг нэг дор сагсанд (эх файлын сонголт бүгдэд ижил) */
-  const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string, extra: Array<{ url: string; name: string; size: number }> = []) => {
+  const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string, extra: Array<{ url: string; name: string; size: number }> = [], sign3d: Sign3DSpec | null = null) => {
     const e = artworkError(artwork, uploading)
     if (e) {
       setArtErr(e)
@@ -147,7 +147,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     try { loggedIn = !!JSON.parse(localStorage.getItem('user') || '{}')?.id } catch {}
     for (const g of groups) {
       const base = cartItemFor(type, g.line, g.priced, productId)
-      const item = { ...base.item, name: `${base.item.name} · ${artworkLabel(artwork)}`, specs: { ...base.item.specs, product_name: type.name, artwork: art } }
+      const item = { ...base.item, name: `${base.item.name} · ${artworkLabel(artwork)}`, specs: { ...base.item.specs, product_name: type.name, artwork: art, ...(sign3d ? { sign3d } : {}) } }
       addToCart(item, base.qty)
       if (loggedIn && productId) void apiFetch<void>('/cart/items', { method: 'POST', body: { product_id: productId, quantity: g.priced.cartQty, unit_price: item.price, specs: item.specs } }).catch(() => {})
     }
