@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import dynamic from 'next/dynamic'
 import { Plus, Trash2 } from 'lucide-react'
 import type { LightEffect, LitPart, SignFont, SignState, SignWeight } from '@/lib/sign3d/engine'
@@ -36,7 +36,10 @@ const SIDES: Array<[string, string]> = [['#1b1b1b', 'Хар'], ['#c9ccd1', 'Мө
 const FONTS: Array<[SignFont, string]> = [['roboto', 'Roboto — энгийн, тод'], ['montserrat', 'Montserrat — орчин үеийн'], ['oswald', 'Oswald — нарийн, өндөр']]
 const nameOf = (list: Array<[string, string]>, v: string) => list.find(([k]) => k === v)?.[1] || v
 
-export default function SignBuilder({ type, onAdd, initialCode }: { type: ProductType; initialCode?: string; onAdd: (groups: Group[], note: string, files?: PrintFile[]) => void }) {
+/** design: зөвхөн 3D загвар (үнэ, сагсгүй) — м²-аар бодогддог хаягийн хуудсанд ItemBuilder-ийн дээр харуулна */
+export type SignDesignLink = { onNote: (note: string) => void; onApi: (api: Sign3DApi | null) => void }
+
+export default function SignBuilder({ type, onAdd, initialCode, design }: { type: ProductType; initialCode?: string; onAdd: (groups: Group[], note: string, files?: PrintFile[]) => void; design?: SignDesignLink }) {
   // Нэг үсгийн үнэтэй (ш) хувилбарууд — өндрөөр эрэмбэлсэн
   const sizes = useMemo(
     () => type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.unit === 'pcs' && !i.addon && heightOf(i) > 0).sort((a, b) => heightOf(a) - heightOf(b)),
@@ -135,15 +138,31 @@ export default function SignBuilder({ type, onAdd, initialCode }: { type: Produc
 
   const setLine = (i: number, patch: Partial<SignLine>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
+  const designNote = useMemo(() => {
+    const texts = lines.filter((l) => l.text.trim()).map((l) => `«${l.text.trim()}» ${heightOf(getItem(l.code) || ({} as Item))}см`)
+    return texts.length ? `Хаягийн текст: ${texts.join(', ')} · ${lookNote}` : ''
+  }, [lines, lookNote])
+  const onNote = design?.onNote
+  useEffect(() => { onNote?.(designNote) }, [onNote, designNote])
+
   if (!sizes.length) return null
 
   return (
     <div className="rounded-2xl border border-gray-200 p-4 sm:p-5">
-      <p className="text-[19px] font-medium text-gray-900">Хаягийнхаа текстийг бичээд үнээ шууд харах</p>
-      <p className="mt-1 text-[14.5px] text-gray-600">Мөр бүрийн үсгийг автоматаар тоолно — зай, цэг, таслал тооцогдохгүй. Нэг үсгийн үнэ өндрөөрөө, албан жагсаалтаар.</p>
+      {design ? (
+        <>
+          <p className="text-[19px] font-medium text-gray-900">Хаягаа 3D-ээр харах</p>
+          <p className="mt-1 text-[14.5px] text-gray-600">Текстээ бичээд гэрэл, өнгө, эффектээ сонгоно. Сонгосон загвар захиалгад хавсарна, үнэ доорх хэмжээгээр бодогдоно.</p>
+        </>
+      ) : (
+        <>
+          <p className="text-[19px] font-medium text-gray-900">Хаягийнхаа текстийг бичээд үнээ шууд харах</p>
+          <p className="mt-1 text-[14.5px] text-gray-600">Мөр бүрийн үсгийг автоматаар тоолно — зай, цэг, таслал тооцогдохгүй. Нэг үсгийн үнэ өндрөөрөө, албан жагсаалтаар.</p>
+        </>
+      )}
 
       <div className="mt-4">
-        <Sign3DPreview state={view} onNight={(night) => setLook((x) => ({ ...x, night }))} onApi={(a) => { snap.current = a }} />
+        <Sign3DPreview state={view} onNight={(night) => setLook((x) => ({ ...x, night }))} onApi={(a) => { snap.current = a; design?.onApi(a) }} />
         <div className="mt-3 grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <span className={label}>Гэрэлтэх хэсэг (хэд хэдийг сонгож болно)</span>
@@ -212,7 +231,7 @@ export default function SignBuilder({ type, onAdd, initialCode }: { type: Produc
             </select>
           </div>
         </div>
-        {extras && <p className="mt-2 rounded-lg bg-[#FFF2EC] p-2.5 text-[13px] text-[#B8431A]">Хажуу/хүрээний гэрэл, RGB болон эффектийн нэмэлт (RGB LED, удирдлагын блок) үнийг хэмжилтийн дараа тооцож баталгаажуулна.</p>}
+        {extras && !design && <p className="mt-2 rounded-lg bg-[#FFF2EC] p-2.5 text-[13px] text-[#B8431A]">Хажуу/хүрээний гэрэл, RGB болон эффектийн нэмэлт (RGB LED, удирдлагын блок) үнийг хэмжилтийн дараа тооцож баталгаажуулна.</p>}
         <p className="mt-2 text-[13px] text-gray-500">3D зураг нь ойролцоо харагдац — өнгө, гэрэлтүүлгийг хэмжилтийн үеэр бодитоор тохирно. Үнэ доорх албан жагсаалтаар бодогдоно.</p>
       </div>
 
@@ -238,7 +257,7 @@ export default function SignBuilder({ type, onAdd, initialCode }: { type: Produc
                   </button>
                 ))}
               </div>
-              {n > 0 && (() => { const it = getItem(l.code); return it ? <p className="mt-2 text-[14px] text-gray-600">{n} үсэг × {fmt(it.inc)} = <b className="text-gray-900">{fmt(n * it.inc)}</b></p> : null })()}
+              {!design && n > 0 && (() => { const it = getItem(l.code); return it ? <p className="mt-2 text-[14px] text-gray-600">{n} үсэг × {fmt(it.inc)} = <b className="text-gray-900">{fmt(n * it.inc)}</b></p> : null })()}
             </div>
           )
         })}
@@ -250,7 +269,15 @@ export default function SignBuilder({ type, onAdd, initialCode }: { type: Produc
         )}
       </div>
 
-      {areaItems.length > 0 && (
+      {design && (
+        <label className="mt-4 block rounded-xl bg-gray-50 p-3 text-[14px] text-gray-700">
+          <span className="block">Логоны SVG файл (заавал биш) — 3D дээр товойж харагдана</span>
+          <input type="file" accept=".svg,image/svg+xml" className="mt-1 block text-[14px]"
+            onChange={async (e) => { const f = e.target.files?.[0]; const v = f && f.size < 2_000_000 ? { name: f.name, svg: await f.text() } : null; setLogoSvg(v); setLogo((x) => ({ ...x, on: !!v, h: 0 })) }} />
+        </label>
+      )}
+
+      {!design && areaItems.length > 0 && (
         <div className="mt-4 rounded-xl bg-gray-50 p-3">
           <label className="flex items-center gap-2 text-[15.5px] text-gray-900">
             <input type="checkbox" checked={logo.on} onChange={(e) => setLogo({ ...logo, on: e.target.checked })} className="h-4 w-4" />
@@ -274,6 +301,7 @@ export default function SignBuilder({ type, onAdd, initialCode }: { type: Produc
         </div>
       )}
 
+      {!design && (<>
       {addonItems.length > 0 && (
         <div className="mt-4">
           <span className={label}>Нэмэлт</span>
@@ -312,6 +340,7 @@ export default function SignBuilder({ type, onAdd, initialCode }: { type: Produc
         </button>
         {!loggedIn && <p className="mt-2 text-center text-[13px] text-gray-500">Нэвтэрсэн бол таны 3D загварын зураг захиалгад автоматаар хавсарна.</p>}
       </div>
+      </>)}
     </div>
   )
 }

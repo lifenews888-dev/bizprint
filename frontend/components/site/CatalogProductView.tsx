@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'lucide-react'
@@ -8,10 +8,12 @@ import ItemBuilder from './ItemBuilder'
 import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
-import SignBuilder from './SignBuilder'
-import { apiFetch } from '@/lib/api'
+import SignBuilder, { type SignDesignLink } from './SignBuilder'
+import type { Sign3DApi } from './Sign3DPreview'
+import { apiFetch, getToken } from '@/lib/api'
+import { uploadPrintFile } from '@/lib/print-upload'
 import { useStore } from '@/lib/store'
-import { catalog, familiesOfType, fmt, fromPrice, getItem, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
+import { catalog, familiesOfType, fmt, fromPrice, getItem, getType, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
 import { productsOfCat, productsOfSub, type CatalogProduct } from '@/lib/pricing/taxonomy'
 import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
 
@@ -50,6 +52,10 @@ const PATHS = (t: ProductType, hasTemplates: boolean) => [
 ]
 
 export default function CatalogProductView({ type, productId }: { type: CatalogProduct | ProductType; productId?: string }) {
+  // м²-аар бодогддог хаягийн хуудсанд 3D загвар (SignBuilder design горим)
+  const lettersType = getType('letters')
+  const signDesign = useRef<{ note: string; api: Sign3DApi | null }>({ note: '', api: null })
+  const designLink = useMemo<SignDesignLink>(() => ({ onNote: (n) => { signDesign.current.note = n }, onApi: (a) => { signDesign.current.api = a } }), [])
   const [img, setImg] = useState(0)
   // ?code=BP-005 — тухайн сонголтыг урьдчилан сонгоно (Facebook каталог, тооцоолуураас ирэх холбоос)
   const code = useSyncExternalStore(
@@ -83,6 +89,18 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
 
   const add = async (line: Line, p: Priced) => {
     const e = artworkError(artwork, uploading)
+    if (!e && signDesign.current.note) {
+      // 3D загвар: тэмдэглэл + (нэвтэрсэн бол) харагдацын зураг
+      const extra: Array<{ url: string; name: string; size: number }> = []
+      if (getToken() && signDesign.current.api) {
+        try { extra.push(await uploadPrintFile(new File([await signDesign.current.api.snapshot()], "3d-hayag.png", { type: 'image/png' }))) } catch { /* зураггүй үргэлжилнэ */ }
+      }
+      return addWithArt(line, p, extra, signDesign.current.note)
+    }
+    return addWithArt(line, p, [], '')
+  }
+  const addWithArt = async (line: Line, p: Priced, extra: Array<{ url: string; name: string; size: number }>, designNote: string) => {
+    const e = artworkError(artwork, uploading)
     if (e) {
       setArtErr(e)
       // Алдааны бичиг эх файлын хэсгийн доор гардаг — утсан дээр харагдахаар тэр бичиг рүү гүйлгэнэ
@@ -101,7 +119,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
         ...base.item,
         id: `${base.item.id}:a${(h >>> 0).toString(36)}`,
         name: `${base.item.name} · ${artworkLabel(artwork)}`,
-        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: artwork.files, note: artwork.note.trim() } },
+        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), designNote].filter(Boolean).join(' · ') } },
       },
     }
     addToCart(c.item, c.qty)
@@ -229,7 +247,9 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
-              {type.slug === 'letters' ? (
+              {'family' in type && type.family === 'Биет үсэг' ? (
+                <SignBuilder key={code} type={type} onAdd={addMany} initialCode={code || undefined} />
+              ) : type.slug === 'letters' ? (
                 <>
                   <SignBuilder key={code} type={type} onAdd={addMany} initialCode={code || undefined} />
                   <details className="mt-4 rounded-2xl border border-gray-200 p-4" open={!!code && getItem(code)?.unit === 'm2'}>
@@ -238,7 +258,12 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                   </details>
                 </>
               ) : (
-                <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
+                <>
+                  {'sub' in type && type.sub === 'letters' && lettersType && (
+                    <div className="mb-5"><SignBuilder type={lettersType} onAdd={() => {}} design={designLink} /></div>
+                  )}
+                  <ItemBuilder key={code} types={[type]} initialCode={code || undefined} actionLabel="Сагсанд нэмэх" onAction={add} layout="product" />
+                </>
               )}
             </div>
             <p className="mt-4 text-[13.5px] text-gray-500">
