@@ -9,7 +9,7 @@ import SiteHeader from '@/components/site/SiteHeader'
 import { BlueFooter as SiteFooter } from '@/components/site/blue'
 
 /** login, register зэрэг full-page хуудсуудад Nav/Footer нуугдана */
-const BARE_ROUTES = ['/login', '/register', '/design/editor', '/dashboard', '/admin', '/creator', '/designer', '/courier', '/supplier', '/sales', '/invite', '/loyalty', '/mobile', '/start', '/c']
+const BARE_ROUTES = ['/login', '/register', '/design/editor', '/dashboard', '/admin', '/creator', '/designer', '/courier', '/supplier', '/sales', '/invite', '/loyalty', '/mobile', '/start', '/c', '/catalog-submit']
 /** Шинэ загвартай хуудсууд: өөрийн цэс, footer-той — зөвхөн чат widget-ууд үлдэнэ */
 const OWN_CHROME_ROUTES = ['/', '/print']
 /** Өөрийн тусгай дизайнтай bare хуудсууд — .site-app хэв маягийг хэрэглэхгүй */

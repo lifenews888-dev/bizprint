@@ -1,6 +1,7 @@
 'use client'
 /** Каталогийн зураг оруулах: том/WebP/HEIC-ээс бусад зургийг JPEG/PNG болгож, 2400px хүртэл жижигрүүлээд хуулна */
 import { uploadPrintFile, type PrintFile } from '@/lib/print-upload'
+import { API_URL } from '@/lib/api'
 
 const MAX_PX = 2400
 
@@ -37,6 +38,17 @@ export async function uploadCatalogImage(file: File): Promise<PrintFile> {
   return uploadPrintFile(await prepareImage(file))
 }
 
+/** Оролцогчийн нууц холбоосоор зураг хуулах (нэвтрэхгүй) */
+export async function uploadContribImage(token: string, file: File): Promise<string> {
+  const f = await prepareImage(file)
+  const fd = new FormData()
+  fd.append('file', f, f.name)
+  const r = await fetch(`${API_URL}/api/catalogs/contrib/${encodeURIComponent(token)}/files`, { method: 'POST', body: fd })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok || !j.file_url) throw new Error(j.message || 'Зураг хуулахад алдаа гарлаа')
+  return String(j.file_url).startsWith('http') ? j.file_url : `${API_URL}${j.file_url}`
+}
+
 /** Гадны холбоостой зургийг татаж манай сервер рүү хуулна (CORS зөвшөөрсөн бол) — PDF-д зураг гарахын тулд */
 export async function localizeImage(url: string): Promise<string | null> {
   try {
@@ -50,5 +62,4 @@ export async function localizeImage(url: string): Promise<string | null> {
   } catch { return null }
 }
 
-/** Файлын нэрээс SKU / нэр таарах түлхүүр */
-export const fileKey = (name: string) => name.replace(/\.[^.]+$/, '').trim().toLowerCase().replace(/[\s_]+/g, ' ')
+export { fileKey } from './importer'

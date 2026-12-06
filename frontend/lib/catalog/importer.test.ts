@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapHeaders, mergeProducts, parseCsv, parseNum, rowsToProducts } from './importer'
+import { mapHeaders, matchImages, mergeProducts, variantKey, parseCsv, parseNum, rowsToProducts } from './importer'
 import type { CatalogProduct } from './types'
 
 describe('importer', () => {
@@ -28,5 +28,14 @@ describe('importer', () => {
     const r = mergeProducts(cur, [P({ sku: 'a', name: 'Цай', price: 120 }), P({ name: 'талх', price: 50 }), P({ id: 'n', sku: 'C', name: 'Сүү', price: 300 })])
     expect(r.products.map((p) => [p.id, p.price, p.image])).toEqual([['1', 120, 'img-a'], ['2', 200, ''], ['3', 50, ''], ['n', 300, '']])
     expect([r.updated, r.added, r.untouched]).toEqual([2, 1, 1])
+  })
+  it('зургийг код/нэрээр тааруулж, хувилбаруудыг бүлэглэнэ', () => {
+    expect(variantKey('p01_v2.png')).toBe('p01')
+    expect(variantKey('Цай (3).jpg')).toBe('цай')
+    expect(variantKey('SKU-001.jpg')).toBe('sku-001')
+    const files = ['p01_v2.png', 'p01_v1.png', 'p02_v1.png', 'SKU-001.jpg', 'Ногоон цай.jpg', 'x.jpg'].map((name) => ({ name }))
+    const r = matchImages(files, [{ id: 'a', sku: 'p01', name: 'Цамц' }, { id: 'b', sku: 'SKU-001', name: 'Б' }, { id: 'c', sku: '', name: 'Ногоон цай' }])
+    expect(r.matched.map((m) => [m.id, m.file.name]).sort()).toEqual([['a', 'p01_v1.png'], ['b', 'SKU-001.jpg'], ['c', 'Ногоон цай.jpg']])
+    expect(r.orphans.map((o) => [o.label, o.files.length])).toEqual([['p02', 1], ['x', 1]])
   })
 })

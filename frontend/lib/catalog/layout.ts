@@ -496,17 +496,31 @@ function productPages(data: CatalogData, g: Geo, opt: LayoutOptions, groups: { t
     c.text(W - m - 60, m - 6.5, 60, brand.name, 6.5 * k, { color: SOFT, align: 'right', max: 1, bold: true })
     y = top
   }
+  const secInfo = new Map((settings.sections || []).map((x) => [x.title, x]))
+  const infoSize = 8 * k, infoLh = infoSize * PT * 1.35
   for (const gr of groups) {
     let rest = gr.items
     let first = true
+    // Оролцогчийн (хэсгийн) танилцуулга: утас, хаяг + товч тайлбар — зөвхөн эхний хуудсанд
+    const info = secInfo.get(gr.title)
+    const contact = info ? [info.phone, info.address].filter(Boolean).join(' · ') : ''
+    const aboutLines = info?.about ? Math.min(2, wrap(info.about, W - 2 * m, infoSize, false, 2, opt.measure).length) : 0
+    const infoH = (contact ? infoLh : 0) + aboutLines * infoLh + (contact || aboutLines ? 3 * k : 0)
     while (rest.length) {
-      if (!c || y + secH + ch > bottom + 0.01) newPage()
+      const extra = first ? infoH : 0
+      if (!c || y + secH + extra + ch > bottom + 0.01) newPage()
       const cc = c as unknown as Ctx
       if (first) toc.push({ title: gr.title, page: 3 + pages.length })
       titles.push(gr.title)
       const th = cc.text(m, y, W - 2 * m, gr.title + (first ? '' : ' (үргэлжлэл)'), 15 * k, { bold: true, color: INK, max: 1 })
       cc.rect(m, y + th + 1.4, 12 * k, 1.1, brand.primary)
       y += secH
+      if (first && extra) {
+        let iy = y - 3 * k
+        if (contact) iy += cc.text(m, iy, W - 2 * m, contact, infoSize, { bold: true, color: accent, max: 1 }) + infoLh - infoSize * PT * 1.05
+        if (aboutLines) cc.text(m, iy, W - 2 * m, info!.about, infoSize, { color: MUTED, max: 2, lh: 1.35 })
+        y += extra
+      }
       const fitRows = Math.max(1, Math.floor((bottom - y + gap + 0.01) / (ch + gap)))
       const take = rest.slice(0, fitRows * cols)
       take.forEach((p, i) => {

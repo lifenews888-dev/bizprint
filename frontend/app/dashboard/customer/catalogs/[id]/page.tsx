@@ -9,11 +9,13 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogProduct, type CatalogRecord, type CatalogCover, type CatalogTemplate } from '@/lib/catalog/types'
-import { COVER_STYLES, fmtPrice, gridOf, layoutCover } from '@/lib/catalog/layout'
+import { COVER_LABEL, normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
-import { fileKey, localizeImage, uploadCatalogImage } from '@/lib/catalog/images'
+import { uploadCatalogImage } from '@/lib/catalog/images'
+import ProductsEditor from '@/components/catalog/ProductsEditor'
+import ContributorsTab from '@/components/catalog/ContributorsTab'
 import { PRINT_MIN_QTY, catalogPrintCartItem, printEstimate } from '@/lib/catalog/print'
 import { uploadPrintFile } from '@/lib/print-upload'
 import { useStore } from '@/lib/store'
@@ -26,12 +28,13 @@ const LBL: React.CSSProperties = { fontSize: 12.5, fontWeight: 600, color: '#4B5
 const BTN: React.CSSProperties = { border: '1px solid #E5E7EB', background: '#fff', color: '#111827', borderRadius: 10, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }
 const PRIMARY: React.CSSProperties = { ...BTN, background: ORANGE, border: `1px solid ${ORANGE}`, color: '#fff' }
 
-type Tab = 'brand' | 'products' | 'design' | 'publish'
-const TABS: { id: Tab; label: string }[] = [
+type Tab = 'brand' | 'products' | 'design' | 'contributors' | 'publish'
+const tabsFor = (multi: boolean): { id: Tab; label: string }[] => [
   { id: 'brand', label: '1. Брэнд' },
   { id: 'products', label: '2. Бүтээгдэхүүн' },
   { id: 'design', label: '3. Загвар' },
-  { id: 'publish', label: '4. Нийтлэх, хэвлүүлэх' },
+  ...(multi ? [{ id: 'contributors' as Tab, label: '4. Оролцогчид' }] : []),
+  { id: 'publish', label: `${multi ? 5 : 4}. Нийтлэх, хэвлүүлэх` },
 ]
 const PALETTES: [string, string][] = [
   ['#d9531f', '#1f2937'], ['#0f766e', '#134e4a'], ['#1d4ed8', '#0f172a'], ['#be123c', '#1c1917'],
@@ -83,6 +86,17 @@ export default function CatalogEditor() {
     return () => window.removeEventListener('beforeunload', h)
   }, [])
 
+  /** Хүлээгдэж буй өөрчлөлтийг одоо хадгална (холбоос үүсгэх, нийтлэхээс өмнө) */
+  const flush = async () => {
+    if (!data || !rec) return ''
+    if (dirtyRef.current) {
+      dirtyRef.current = false
+      const r = await catalogsApi.update(id, data)
+      setRec((o) => (o ? { ...o, slug: r.slug } : r)); setSave('saved')
+      return r.slug
+    }
+    return rec.slug
+  }
   const preview = useDeferredValue(data)
   const url = rec ? publicUrl(rec.slug) : undefined
 
@@ -116,7 +130,7 @@ export default function CatalogEditor() {
       <div className="cat-grid">
         <div style={{ display: mobilePreview ? 'none' : 'block' }} className="cat-panel">
           <div role="tablist" style={{ display: 'flex', gap: 4, background: '#F3F4F6', padding: 4, borderRadius: 12, marginBottom: 12, overflowX: 'auto' }}>
-            {TABS.map((t) => (
+            {tabsFor(data.settings.multi).map((t) => (
               <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
                 style={{ flex: '1 0 auto', border: 0, borderRadius: 9, padding: '8px 10px', fontSize: 13, fontWeight: 700, cursor: 'pointer', background: tab === t.id ? '#fff' : 'transparent', color: tab === t.id ? '#111827' : '#6B7280', boxShadow: tab === t.id ? '0 1px 3px rgba(0,0,0,.08)' : 'none' }}>
                 {t.label}{t.id === 'products' ? ` (${data.products.length})` : ''}
@@ -126,8 +140,10 @@ export default function CatalogEditor() {
           <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
             {tab === 'brand' && <BrandTab data={data} update={update} onError={setErr} />}
             {tab === 'products' && <ProductsTab catalogId={id} data={data} update={update} onError={setErr} />}
-            {tab === 'design' && <DesignTab data={data} update={update} />}
-            {tab === 'publish' && <PublishTab rec={rec} setRec={setRec} data={data} onError={setErr} flush={async () => { if (dirtyRef.current) { dirtyRef.current = false; const r = await catalogsApi.update(id, data); setRec((o) => (o ? { ...o, slug: r.slug } : r)); setSave('saved'); return r.slug } return rec.slug }} />}
+            {tab === 'design' && <DesignTab data={data} update={update} goContributors={() => setTab('contributors')} />}
+            {tab === 'contributors' && <ContributorsTab catalogId={id} data={data} onError={setErr} flush={flush} goDesign={() => setTab('design')}
+              onCatalog={(r) => { setData((d) => (d ? { ...d, products: normalizeCatalog(r).products, settings: { ...d.settings, sections: normalizeCatalog(r).settings.sections } } : d)) }} />}
+            {tab === 'publish' && <PublishTab rec={rec} setRec={setRec} data={data} onError={setErr} flush={flush} />}
           </div>
         </div>
         <div className={`cat-side${mobilePreview ? '' : ' hide-m'}`}>
@@ -144,6 +160,10 @@ function SaveBadge({ state }: { state: 'saved' | 'dirty' | 'saving' | 'error' })
 }
 
 type Upd = (fn: (d: CatalogData) => CatalogData) => void
+const LOCKED: React.CSSProperties = { pointerEvents: 'none', opacity: 0.55 }
+function Locked() {
+  return <div style={{ fontSize: 12.5, background: '#F0FDF4', color: '#166534', border: '1px solid #BBF7D0', borderRadius: 10, padding: '8px 10px' }}>🔒 Загвар батлагдсан тул лого, өнгө, нүүр, загвар түгжигдсэн. Өөрчлөх бол «Загвар» хэсгээс түгжээг тайлна.</div>
+}
 
 /* ───────────── Зураг оруулах талбар ───────────── */
 function ImageField({ label, value, onChange, onError, hint, aspect = '16/10' }: { label: string; value: string; onChange: (v: string) => void; onError: (e: string) => void; hint?: string; aspect?: string }) {
@@ -181,6 +201,8 @@ function BrandTab({ data, update, onError }: { data: CatalogData; update: Upd; o
     <div style={{ display: 'grid', gap: 14 }}>
       {field('name', 'Брэнд / байгууллагын нэр', 'ж: Номин Трейд')}
       {field('tagline', 'Уриа үг', 'ж: Чанартай бараа, найдвартай үйлчилгээ')}
+      {data.settings.design_approved && <Locked />}
+      <div style={{ display: 'grid', gap: 14, ...(data.settings.design_approved ? LOCKED : {}) }}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <ImageField label="Лого" value={b.logo} onChange={(v) => set('logo', v)} onError={onError} aspect="3/2" hint="PNG (тунгалаг дэвсгэртэй) хамгийн гоё" />
         <ImageField label="Нүүрний зураг" value={b.cover} onChange={(v) => set('cover', v)} onError={onError} aspect="3/2" hint="Заавал биш" />
@@ -198,6 +220,7 @@ function BrandTab({ data, update, onError }: { data: CatalogData; update: Upd; o
           ))}
         </div>
       </div>
+      </div>
       <label style={{ display: 'block' }}>
         <span style={LBL}>Бидний тухай (танилцуулга)</span>
         <textarea value={b.about} onChange={(e) => set('about', e.target.value)} rows={5} placeholder="Хэзээ байгуулагдсан, юу хийдэг, давуу тал…" style={{ ...INP, resize: 'vertical' }} />
@@ -214,210 +237,49 @@ function BrandTab({ data, update, onError }: { data: CatalogData; update: Upd; o
 }
 
 /* ───────────── 2. Бүтээгдэхүүн ───────────── */
-const PAGE = 40
 function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
-  const [q, setQ] = useState('')
-  const [page, setPage] = useState(0)
-  const [open, setOpen] = useState<string | null>(null)
-  const [imp, setImp] = useState<{ products: CatalogProduct[]; name: string } | null>(null)
-  const [busy, setBusy] = useState('')
-  const fileRef = useRef<HTMLInputElement>(null)
-  const imgsRef = useRef<HTMLInputElement>(null)
-  const products = data.products
-  const cats = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))], [products])
-  const filtered = useMemo(() => {
-    const s = q.trim().toLowerCase()
-    return s ? products.filter((p) => [p.name, p.sku, p.category].some((v) => v.toLowerCase().includes(s))) : products
-  }, [products, q])
-  const shown = filtered.slice(page * PAGE, page * PAGE + PAGE)
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE))
-
-  const setP = (pid: string, patch: Partial<CatalogProduct>) => update((d) => ({ ...d, products: d.products.map((p) => (p.id === pid ? { ...p, ...patch } : p)) }))
-  const add = () => {
-    if (products.length >= 1000) return onError('Нэг каталогт 1000 хүртэл бүтээгдэхүүн')
-    const p: CatalogProduct = { id: `n${Date.now().toString(36)}`, sku: '', name: 'Шинэ бүтээгдэхүүн', price: null, old_price: null, unit: '', category: cats[cats.length - 1] || '', description: '', image: '' }
-    update((d) => ({ ...d, products: [...d.products, p] }))
-    setOpen(p.id); setQ(''); setPage(Math.floor(products.length / PAGE))
-  }
-  const del = (pid: string) => update((d) => ({ ...d, products: d.products.filter((p) => p.id !== pid) }))
-  const move = (pid: string, dir: -1 | 1) => update((d) => {
-    const a = [...d.products]; const i = a.findIndex((p) => p.id === pid); const j = i + dir
-    if (i < 0 || j < 0 || j >= a.length) return d
-    ;[a[i], a[j]] = [a[j], a[i]]
-    return { ...d, products: a }
-  })
-
-  const readFile = async (f?: File) => {
-    if (!f) return
-    setBusy('Файл уншиж байна…')
-    try {
-      const { readProductFile } = await import('@/lib/catalog/importer')
-      const r = await readProductFile(f)
-      if (r.missingName) onError('«Нэр» багана олдсонгүй. Эхний мөрөнд баганын нэрс (Нэр, Код, Ангилал, Үнэ, Тайлбар, Зураг) байх ёстой — жишээ файлыг татаж үзээрэй.')
-      else if (!r.products.length) onError('Файлд бүтээгдэхүүн олдсонгүй')
-      else setImp({ products: r.products, name: f.name })
-    } catch (e) { onError((e as Error).message) } finally { setBusy(''); if (fileRef.current) fileRef.current.value = '' }
-  }
-  const applyImport = async (mode: 'append' | 'replace') => {
-    if (!imp) return
-    const list = (mode === 'replace' ? imp.products : [...products, ...imp.products]).slice(0, 1000)
-    update((d) => ({ ...d, products: list }))
-    setImp(null); setPage(0)
-    // гадны холбоостой зургийг манай сервер рүү хуулах (PDF-д гарахын тулд)
-    const ext = imp.products.filter((p) => p.image && !p.image.includes('/uploads/') && !p.image.includes('cloudinary'))
-    if (ext.length) {
-      let ok = 0, fail = 0
-      for (let i = 0; i < ext.length; i++) {
-        setBusy(`Зургуудыг хуулж байна ${i + 1}/${ext.length}…`)
-        const u = await localizeImage(ext[i].image)
-        if (u) { ok++; setP(ext[i].id, { image: u }) } else fail++
-      }
-      setBusy('')
-      if (fail) onError(`${ok} зураг хуулагдлаа, ${fail} зургийг сайт нь зөвшөөрөөгүй тул татаж чадсангүй — тэдгээрийг «Зураг бөөнөөр оруулах»-аар нэмнэ үү (вэб дээр харагдах ч PDF/хэвлэлд гарахгүй байж болно).`)
-    }
-  }
-  const bulkImages = async (files: FileList | null) => {
-    if (!files?.length) return
-    const bySku = new Map<string, string>(), byName = new Map<string, string>()
-    products.forEach((p) => { if (p.sku) bySku.set(p.sku.trim().toLowerCase(), p.id); byName.set(p.name.trim().toLowerCase(), p.id) })
-    let ok = 0
-    const miss: string[] = []
-    const arr = [...files]
-    for (let i = 0; i < arr.length; i++) {
-      const f = arr[i]
-      const k = fileKey(f.name)
-      const pid = bySku.get(k) || byName.get(k) || bySku.get(k.replace(/ /g, '-')) || bySku.get(k.replace(/ /g, '_'))
-      if (!pid) { miss.push(f.name); continue }
-      setBusy(`Зураг хуулж байна ${i + 1}/${arr.length}…`)
-      try { setP(pid, { image: (await uploadCatalogImage(f)).url }); ok++ } catch { miss.push(f.name) }
-    }
-    setBusy('')
-    if (imgsRef.current) imgsRef.current.value = ''
-    if (miss.length) onError(`${ok} зураг тохирлоо. Тохирох бүтээгдэхүүн олдоогүй: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? ` … (+${miss.length - 8})` : ''}. Файлын нэр бүтээгдэхүүний код (SKU) эсвэл нэртэй яг ижил байх ёстой.`)
-  }
   const [sheet, setSheet] = useState(data.settings.sheet_url)
   const [sheetMsg, setSheetMsg] = useState('')
+  const [busy, setBusy] = useState(false)
   const syncSheet = async () => {
-    setSheetMsg(''); setBusy('Google Sheet-ээс уншиж байна…')
+    setSheetMsg(''); setBusy(true)
     try {
       const { csv } = await catalogsApi.sheet(catalogId, sheet.trim())
       const { parseCsv, rowsToProducts, mergeProducts } = await import('@/lib/catalog/importer')
       const r = rowsToProducts(parseCsv(csv))
       if (r.missingName) throw new Error('Sheet-ийн эхний мөрөнд «Нэр» багана олдсонгүй')
-      const m = mergeProducts(products, r.products)
+      const m = mergeProducts(data.products, r.products)
       update((d) => ({ ...d, products: m.products, settings: { ...d.settings, sheet_url: sheet.trim() } }))
       setSheetMsg(`✓ ${m.updated} шинэчлэгдэж, ${m.added} нэмэгдлээ${m.untouched ? ` · Sheet-д байхгүй ${m.untouched} бараа хэвээр үлдсэн` : ''}`)
-    } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+    } catch (e) { onError((e as Error).message) } finally { setBusy(false) }
   }
-  const downloadTemplate = async () => {
-    const { templateXlsx } = await import('@/lib/catalog/importer')
-    const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx()); a.download = 'katalog-zagvar.xlsx'; a.click()
-  }
-
+  const fromContrib = data.products.filter((p) => p.id.startsWith('k:')).length
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button style={PRIMARY} onClick={add}>+ Нэмэх</button>
-        <button style={BTN} onClick={() => fileRef.current?.click()}>Excel / CSV оруулах</button>
-        <button style={BTN} onClick={() => imgsRef.current?.click()} title="Файлын нэр = бүтээгдэхүүний код эсвэл нэр">Зураг бөөнөөр</button>
-        <button style={{ ...BTN, border: 0, color: ORANGE }} onClick={downloadTemplate}>Жишээ Excel татах</button>
-        <input ref={fileRef} type="file" hidden accept=".xlsx,.csv,.txt" onChange={(e) => readFile(e.target.files?.[0])} />
-        <input ref={imgsRef} type="file" hidden multiple accept="image/*" onChange={(e) => bulkImages(e.target.files)} />
-      </div>
-      <details open={!!data.settings.sheet_url} style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: '8px 12px' }}>
-        <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 700 }}>Google Sheet-тэй холбох</summary>
-        <p style={{ fontSize: 12.5, color: '#6B7280', margin: '6px 0' }}>Үнэ, үлдэгдлээ Sheet дээрээ засаад «Шинэчлэх» дарахад каталог тэр даруй шинэчлэгдэнэ (кодоор нь таарна, зураг хэвээр үлдэнэ). Sheet-ийн Share → «Anyone with the link: Viewer» болгоно уу.</p>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <input value={sheet} onChange={(e) => setSheet(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" style={INP} aria-label="Google Sheet холбоос" />
-          <button style={PRIMARY} onClick={syncSheet} disabled={!!busy || !sheet.trim()}>Шинэчлэх</button>
-        </div>
-        {sheetMsg && <div style={{ fontSize: 12.5, color: '#15803D', marginTop: 6 }}>{sheetMsg}</div>}
-      </details>
-      {busy && <div style={{ fontSize: 13, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{busy}</div>}
-      {imp && (
-        <div style={{ border: `1px solid ${ORANGE}`, borderRadius: 12, padding: 12, background: '#FFF7ED' }}>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>«{imp.name}» — {imp.products.length} бүтээгдэхүүн олдлоо</div>
-          <div style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 8px' }}>
-            Эхнийх: {imp.products.slice(0, 3).map((p) => p.name).join(', ')}{imp.products.length > 3 ? '…' : ''}
-            {products.length + imp.products.length > 1000 && ' · 1000-аас хэтэрсэн хэсэг орохгүй.'}
+    <ProductsEditor products={data.products} setProducts={(fn) => update((d) => ({ ...d, products: fn(d.products) }))}
+      upload={async (f) => (await uploadCatalogImage(f)).url} onError={onError} currency={data.settings.currency} max={1000}
+      extra={<>
+        {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} бараа оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
+        <details open={!!data.settings.sheet_url} style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: '8px 12px' }}>
+          <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 700 }}>Google Sheet-тэй холбох</summary>
+          <p style={{ fontSize: 12.5, color: '#6B7280', margin: '6px 0' }}>Үнэ, үлдэгдлээ Sheet дээрээ засаад «Шинэчлэх» дарахад каталог тэр даруй шинэчлэгдэнэ (кодоор нь таарна, зураг хэвээр үлдэнэ). Sheet-ийн Share → «Anyone with the link: Viewer» болгоно уу.</p>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input value={sheet} onChange={(e) => setSheet(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" style={INP} aria-label="Google Sheet холбоос" />
+            <button style={PRIMARY} onClick={syncSheet} disabled={busy || !sheet.trim()}>{busy ? '…' : 'Шинэчлэх'}</button>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button style={PRIMARY} onClick={() => applyImport('append')}>Одоогийнх дээр нэмэх</button>
-            {products.length > 0 && <button style={BTN} onClick={() => { if (confirm(`Одоо байгаа ${products.length} бүтээгдэхүүнийг устгаад солих уу?`)) applyImport('replace') }}>Бүгдийг солих</button>}
-            <button style={{ ...BTN, border: 0 }} onClick={() => setImp(null)}>Болих</button>
-          </div>
-        </div>
-      )}
-      {products.length > 0 && <input value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder={`${products.length} бүтээгдэхүүнээс хайх…`} style={INP} aria-label="Бүтээгдэхүүн хайх" />}
-      {products.length === 0 && !imp && (
-        <div style={{ textAlign: 'center', padding: '28px 12px', color: '#6B7280', fontSize: 14, border: '1.5px dashed #E5E7EB', borderRadius: 12 }}>
-          Бүтээгдэхүүнээ нэг нэгээр нь нэмэх, эсвэл Excel жагсаалтаа оруулаарай.<br />Зургуудаа код (SKU)-оор нь нэрлээд «Зураг бөөнөөр» товчоор нэг дор оруулна.
-        </div>
-      )}
-      <datalist id="cat-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
-      <div style={{ display: 'grid', gap: 8 }}>
-        {shown.map((p) => (
-          <ProductRow key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} set={(patch) => setP(p.id, patch)} del={() => del(p.id)} move={(d) => move(p.id, d)} onError={onError} currency={data.settings.currency} />
-        ))}
-      </div>
-      {pages > 1 && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>
-          <button style={BTN} disabled={page === 0} onClick={() => setPage(page - 1)}>‹</button>
-          <span>{page + 1} / {pages}</span>
-          <button style={BTN} disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>›</button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ProductRow({ p, open, onToggle, set, del, move, onError, currency }: { p: CatalogProduct; open: boolean; onToggle: () => void; set: (x: Partial<CatalogProduct>) => void; del: () => void; move: (d: -1 | 1) => void; onError: (e: string) => void; currency: string }) {
-  const [busy, setBusy] = useState(false)
-  const ref = useRef<HTMLInputElement>(null)
-  const pick = async (f?: File) => {
-    if (!f) return
-    setBusy(true)
-    try { set({ image: (await uploadCatalogImage(f)).url }) } catch (e) { onError((e as Error).message) } finally { setBusy(false); if (ref.current) ref.current.value = '' }
-  }
-  const num = (v: string) => { const n = Number(v.replace(/[\s,₮]/g, '')); return v.trim() === '' || !Number.isFinite(n) ? null : n }
-  return (
-    <div style={{ border: '1px solid #E5E7EB', borderRadius: 12, background: '#fff' }}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
-        <button type="button" onClick={() => ref.current?.click()} title="Зураг солих" aria-label="Зураг солих"
-          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}
-          style={{ width: 48, height: 48, flex: '0 0 48px', borderRadius: 8, border: '1px dashed #D1D5DB', background: p.image ? `#F4F5F7 url("${p.image}") center/contain no-repeat` : '#F9FAFB', cursor: 'pointer', fontSize: 10, color: '#9CA3AF' }}>
-          {busy ? '…' : p.image ? '' : '+ зураг'}
-        </button>
-        <input ref={ref} type="file" hidden accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
-        <button type="button" onClick={onToggle} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || '(нэргүй)'}</div>
-          <div style={{ fontSize: 12, color: '#6B7280' }}>{[p.sku, p.category, fmtPrice(p.price, currency)].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
-        </button>
-        <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(-1)} aria-label="Дээш">↑</button>
-        <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(1)} aria-label="Доош">↓</button>
-        <button type="button" style={{ ...BTN, padding: '4px 7px', color: '#B91C1C' }} onClick={() => { if (confirm(`«${p.name}» устгах уу?`)) del() }} aria-label="Устгах">✕</button>
-      </div>
-      {open && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '4px 10px 12px' }}>
-          <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Нэр</span><input value={p.name} onChange={(e) => set({ name: e.target.value })} style={INP} /></label>
-          <label><span style={LBL}>Код (SKU)</span><input value={p.sku} onChange={(e) => set({ sku: e.target.value })} style={INP} /></label>
-          <label><span style={LBL}>Ангилал</span><input value={p.category} list="cat-cats" onChange={(e) => set({ category: e.target.value })} style={INP} placeholder="ж: Цай" /></label>
-          <label><span style={LBL}>Үнэ ({currency})</span><input inputMode="decimal" defaultValue={p.price ?? ''} onBlur={(e) => set({ price: num(e.target.value) })} style={INP} /></label>
-          <label><span style={LBL}>Хуучин үнэ (хямдрал)</span><input inputMode="decimal" defaultValue={p.old_price ?? ''} onBlur={(e) => set({ old_price: num(e.target.value) })} style={INP} /></label>
-          <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>
-          <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Тайлбар</span><textarea value={p.description} rows={3} onChange={(e) => set({ description: e.target.value })} style={{ ...INP, resize: 'vertical' }} /></label>
-        </div>
-      )}
-    </div>
+          {sheetMsg && <div style={{ fontSize: 12.5, color: '#15803D', marginTop: 6 }}>{sheetMsg}</div>}
+        </details>
+      </>} />
   )
 }
 
 /* ───────────── 3. Загвар ───────────── */
-function DesignTab({ data, update }: { data: CatalogData; update: Upd }) {
+function DesignTab({ data, update, goContributors }: { data: CatalogData; update: Upd; goContributors: () => void }) {
   const s = data.settings
   const set = <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }))
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      <MultiCard data={data} set={set} goContributors={goContributors} />
+      <div style={{ display: 'grid', gap: 16, ...(s.design_approved ? LOCKED : {}) }}>
       <CoverPicker data={data} value={s.cover} onChange={(v) => set('cover', v)} />
       <div>
         <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>
@@ -448,6 +310,7 @@ function DesignTab({ data, update }: { data: CatalogData; update: Upd }) {
           ))}
         </div>
       </div>
+      </div>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
         <input type="checkbox" checked={s.show_prices} onChange={(e) => set('show_prices', e.target.checked)} /> Үнэ харуулах
       </label>
@@ -460,6 +323,41 @@ function DesignTab({ data, update }: { data: CatalogData; update: Upd }) {
         <label><span style={LBL}>Хуудасны доод бичиг</span><input value={s.footer} maxLength={160} onChange={(e) => set('footer', e.target.value)} placeholder="ж: Үнэ 2026 оны 12-р сарын байдлаар" style={INP} /></label>
       </div>
     </div>
+  )
+}
+
+/** Олон газраас бүрдэх каталог: горим асаах → загвар батлах → оролцогчдод холбоос */
+function MultiCard({ data, set, goContributors }: { data: CatalogData; set: <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => void; goContributors: () => void }) {
+  const s = data.settings
+  return (
+    <section style={{ border: `1px solid ${s.multi ? ORANGE : '#E5E7EB'}`, background: s.multi ? '#FFF7ED' : '#fff', borderRadius: 12, padding: 12 }}>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, fontWeight: 700 }}>
+        <input type="checkbox" checked={s.multi} disabled={s.design_approved} onChange={(e) => set('multi', e.target.checked)} style={{ marginTop: 3 }} />
+        <span>Олон газраас бүрдэх каталог<br /><span style={{ fontSize: 12.5, color: '#6B7280', fontWeight: 400 }}>Дүүрэг, салбар, үйлдвэрлэгч бүр өөрийн хэсгийг нэг стандарт маягтаар оруулж, нэгдсэн каталог болно.</span></span>
+      </label>
+      {s.multi && (
+        <div style={{ marginTop: 10, display: 'grid', gap: 8, fontSize: 13 }}>
+          <ol style={{ margin: 0, paddingLeft: 18, color: '#374151', lineHeight: 1.6 }}>
+            <li style={{ fontWeight: s.design_approved ? 400 : 700 }}>Брэнд, нүүр, хуудасны загвараа тохируулаад <b>батална</b></li>
+            <li>Оролцогч бүрт нууц холбоос илгээнэ</li>
+            <li>Тэд стандарт маягтаар (мэдээлэл, Excel, зураг) оруулж илгээнэ</li>
+            <li>Та хянаж баталсан хэсэг каталогт автоматаар нэмэгдэнэ</li>
+          </ol>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={s.require_images} onChange={(e) => set('require_images', e.target.checked)} /> Оролцогч бараа бүрдээ зураг заавал оруулна
+          </label>
+          {s.design_approved ? (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ color: '#15803D', fontWeight: 700 }}>✓ Загвар батлагдсан</span>
+              <button style={PRIMARY} onClick={goContributors}>Оролцогчид руу →</button>
+              <button style={{ ...BTN, color: '#B91C1C' }} onClick={() => { if (confirm('Загварын түгжээг тайлах уу? Оролцогчдын харж буй загвар өөрчлөгдөж болно.')) set('design_approved', false) }}>Түгжээ тайлах</button>
+            </div>
+          ) : (
+            <button style={{ ...PRIMARY, justifySelf: 'start' }} onClick={() => { if (confirm('Одоогийн брэнд, нүүр, хуудасны загварыг батлах уу? Батласны дараа оролцогчид энэ загварын дагуу оруулна.')) set('design_approved', true) }}>Загварыг батлах</button>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 

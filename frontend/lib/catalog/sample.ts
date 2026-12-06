@@ -36,6 +36,6 @@ export function sampleCatalog(): CatalogData {
       P('Бэлгийн багц «Говь»', 'Бэлэг', 69000, 79000, 'GO-301', 'Зөгийн бал, шүүс, цайтай бэлгийн хайрцаг.', art('#ccfbf1', '#0f766e', 'box')),
       P('Бэлгийн багц «Тал»', 'Бэлэг', 49000, null, 'GO-302', 'Аарц, жигнэмэг, цайтай бэлгийн уут.', art('#e0f2fe', '#0369a1', 'bag')),
     ],
-    settings: { template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: 'Үнэ 2026 оны байдлаар', ordering: true, sheet_url: '' },
+    settings: { template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: 'Үнэ 2026 оны байдлаар', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [] },
   })
 }

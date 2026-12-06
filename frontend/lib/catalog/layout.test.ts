@@ -72,6 +72,14 @@ describe('layoutCatalog', () => {
       expect(ids.sort()).toEqual(d.products.map((p) => p.id).sort())
     }
   })
+  it('хэсгийн танилцуулга гарчгийн доор', () => {
+    const d = data(4, {}, ['Бат ХХК'])
+    d.settings.sections = [{ title: 'Бат ХХК', name: 'Бат ХХК', phone: '9911-2233', address: 'СХД 5-р хороо', about: 'Оёдлын үйлдвэр', logo: '' }]
+    const r = layoutCatalog(d, { measure })
+    const texts = r.pages[2].els.filter((e) => e.t === 'text').flatMap((e) => (e as { lines: string[] }).lines)
+    expect(texts).toContain('9911-2233 · СХД 5-р хороо')
+    expect(texts).toContain('Оёдлын үйлдвэр')
+  })
   it('ангилалгүй бол «Бүтээгдэхүүн» гэсэн нэг бүлэг', () => {
     const r = layoutCatalog(data(3, {}, ['']), { measure })
     expect(r.toc).toEqual([{ title: 'Бүтээгдэхүүн', page: 3 }])

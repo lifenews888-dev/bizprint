@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
+import { randomBytes } from 'crypto'
 import { DataSource } from 'typeorm'
 import { NotificationService } from '../notifications/notification.service'
 
@@ -76,8 +77,38 @@ export function cleanSettings(s: any) {
     ordering: s.ordering !== false,
     /** Google Sheet-ийн холбоос — бүтээгдэхүүнийг тэндээс шинэчилнэ */
     sheet_url: sheetUrl(s.sheet_url) ? str(s.sheet_url, 600) : '',
+    /** Олон газраас бүрдэх горим */
+    multi: s.multi === true,
+    /** Загвар баталсан эсэх — баталсны дараа оролцогчдод холбоос өгнө, загвар түгжигдэнэ */
+    design_approved: s.design_approved === true,
+    /** Оролцогч илгээхдээ бараа бүрт зураг заавал байх эсэх */
+    require_images: s.require_images !== false,
+    /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
+    sections: cleanSections(s.sections),
   }
 }
+
+export function cleanProfile(p: any) {
+  p = p && typeof p === 'object' ? p : {}
+  return { name: str(p.name, 160), about: str(p.about, 800), phone: str(p.phone, 60), address: str(p.address, 300), logo: url(p.logo) }
+}
+function cleanSections(v: any) {
+  if (!Array.isArray(v)) return []
+  return v.slice(0, 300).map((x) => ({ title: str(x?.title, 160), ...cleanProfile(x) })).filter((x) => x.title)
+}
+
+/** Батлагдсан оролцогчдын өгөгдлийг каталогт нэгтгэнэ (эзний өөрийн бараа хэвээр, k: угтвартай нь солигдоно) */
+export function mergeContributors(products: any[], approved: Array<{ id: string; name: string; data: any }>) {
+  const own = (Array.isArray(products) ? products : []).filter((p) => !String(p?.id || '').startsWith('k:'))
+  const fromContrib = approved.flatMap((c) => {
+    const title = str(c.data?.profile?.name, 160) || c.name
+    return (Array.isArray(c.data?.products) ? c.data.products : []).map((p: any) => ({ ...p, id: `k:${c.id.slice(0, 8)}:${p.id}`, category: title }))
+  })
+  const sections = approved.map((c) => ({ ...cleanProfile(c.data?.profile), title: str(c.data?.profile?.name, 160) || c.name }))
+  return { products: [...own, ...fromContrib], sections }
+}
+
+export const CONTRIB_MAX_PRODUCTS = 300
 
 /** Зөвхөн Google Sheets-ийн холбоос → CSV татах хаяг (бусад хост руу сервер хүсэлт явуулахгүй) */
 export function sheetUrl(v: unknown): string | null {
@@ -257,6 +288,104 @@ export class CatalogsService {
     if (text.length > 3_000_000) throw new BadRequestException('Sheet хэт том байна')
     return { csv: text }
   }
+
+  /* ───── Олон газраас бүрдэх каталог ───── */
+  async contributors(userId: string, id: string) {
+    await this.own(userId, id)
+    return this.ds.query(
+      `SELECT id, token, name, contact, status, review_note, sort, submitted_at, updated_at, data,
+              jsonb_array_length(COALESCE(data->'products','[]'::jsonb)) AS products_count
+         FROM catalog_contributors WHERE catalog_id = $1 ORDER BY sort, created_at`, [id])
+  }
+
+  async addContributors(userId: string, id: string, dto: any) {
+    const c = await this.own(userId, id)
+    if (!c.settings?.design_approved) throw new BadRequestException('Эхлээд загвараа батална уу — оролцогчид батлагдсан загварын дагуу оруулна')
+    const list = (Array.isArray(dto?.items) ? dto.items : [dto]).slice(0, 200)
+      .map((x: any) => ({ name: str(x?.name, 160), contact: str(x?.contact, 160) })).filter((x: any) => x.name)
+    if (!list.length) throw new BadRequestException('Оролцогчийн нэр бичнэ үү')
+    const n = (await this.ds.query(`SELECT count(*)::int AS n FROM catalog_contributors WHERE catalog_id = $1`, [id]))[0].n
+    if (n + list.length > 300) throw new BadRequestException('Нэг каталогт 300 хүртэл оролцогч')
+    const out = []
+    for (let i = 0; i < list.length; i++) {
+      out.push((await this.ds.query(
+        `INSERT INTO catalog_contributors (catalog_id, token, name, contact, sort, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, token, name, contact, status, sort`,
+        [id, randomBytes(18).toString('base64url'), list[i].name, list[i].contact, n + i, JSON.stringify({ profile: { name: list[i].name }, products: [] })]))[0])
+    }
+    return out
+  }
+
+  async reviewContributor(userId: string, id: string, cid: string, dto: any) {
+    await this.own(userId, id)
+    if (!/^[0-9a-f-]{36}$/i.test(cid)) throw new NotFoundException()
+    const action = String(dto?.action || '')
+    if (action === 'remove') {
+      await this.ds.query(`DELETE FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, id])
+    } else if (action === 'approve' || action === 'return' || action === 'reopen') {
+      const status = action === 'approve' ? 'approved' : 'returned'
+      const r = await this.ds.query(`UPDATE catalog_contributors SET status = $3, review_note = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`,
+        [cid, id, status, str(dto?.note, 2000)])
+      if (!r.length) throw new NotFoundException()
+    } else if (action === 'rename') {
+      await this.ds.query(`UPDATE catalog_contributors SET name = $3, contact = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, str(dto?.name, 160), str(dto?.contact, 160)])
+    } else throw new BadRequestException()
+    return this.syncContributors(id)
+  }
+
+  /** Батлагдсан оролцогчдыг каталогийн бараа, хэсэгт нэгтгэнэ */
+  private async syncContributors(id: string) {
+    const c = (await this.ds.query(`SELECT products, settings FROM catalogs WHERE id = $1`, [id]))[0]
+    const approved = await this.ds.query(`SELECT id, name, data FROM catalog_contributors WHERE catalog_id = $1 AND status = 'approved' ORDER BY sort, created_at`, [id])
+    const m = mergeContributors(c.products, approved)
+    if (m.products.length > MAX_PRODUCTS) throw new BadRequestException(`Нийт бараа ${MAX_PRODUCTS}-аас хэтэрч байна`)
+    const settings = { ...cleanSettings(c.settings), sections: m.sections }
+    const r = await this.ds.query(`UPDATE catalogs SET products = $2, settings = $3, updated_at = now() WHERE id = $1 RETURNING *`, [id, JSON.stringify(m.products), settings])
+    return this.row(r[0])
+  }
+
+  /* ───── Оролцогчийн нууц холбоос (нэвтрэхгүй) ───── */
+  private async byToken(token: string) {
+    if (!/^[\w-]{20,48}$/.test(token || '')) throw new NotFoundException('Холбоос буруу байна')
+    const r = (await this.ds.query(
+      `SELECT k.*, c.title AS catalog_title, c.brand AS catalog_brand, c.settings AS catalog_settings, c.user_id AS owner_id
+         FROM catalog_contributors k JOIN catalogs c ON c.id = k.catalog_id WHERE k.token = $1`, [token]))[0]
+    if (!r) throw new NotFoundException('Холбоос хүчингүй болсон байна')
+    return r
+  }
+
+  async contribGet(token: string) {
+    const k = await this.byToken(token)
+    const settings = cleanSettings(k.catalog_settings)
+    return {
+      catalog: { title: k.catalog_title, brand: cleanBrand(k.catalog_brand), settings: { ...settings, sections: [], sheet_url: '' } },
+      contributor: { name: k.name, status: k.status, review_note: k.review_note, submitted_at: k.submitted_at, data: { profile: cleanProfile(k.data?.profile), products: cleanProducts(k.data?.products) } },
+    }
+  }
+
+  async contribSave(token: string, dto: any, submit = false) {
+    const k = await this.byToken(token)
+    if (k.status === 'approved' || (k.status === 'submitted' && !submit)) throw new BadRequestException('Илгээсэн мэдээллийг эзэн хянаж байна — засах шаардлагатай бол эзэнд хандана уу')
+    const products = cleanProducts(dto?.products)
+    if (products.length > CONTRIB_MAX_PRODUCTS) throw new BadRequestException(`Нэг оролцогч ${CONTRIB_MAX_PRODUCTS} хүртэл бараа оруулна`)
+    const profile = cleanProfile(dto?.profile)
+    if (!profile.name) profile.name = k.name
+    if (submit) {
+      if (!products.length) throw new BadRequestException('Дор хаяж нэг бараа оруулна уу')
+      const missing = products.filter((p) => !p.image).length
+      if (k.catalog_settings?.require_images !== false && missing) throw new BadRequestException(`${missing} бараанд зураг дутуу байна`)
+    }
+    await this.ds.query(
+      `UPDATE catalog_contributors SET data = $2, status = $3, submitted_at = CASE WHEN $4 THEN now() ELSE submitted_at END, updated_at = now() WHERE id = $1`,
+      [k.id, JSON.stringify({ profile, products }), submit ? 'submitted' : k.status === 'submitted' ? 'submitted' : k.status, submit])
+    if (submit) {
+      try {
+        await this.notify.create({ user_id: k.owner_id, type: 'system', title: 'Каталогт оролцогч мэдээллээ илгээлээ', message: `${profile.name} — «${k.catalog_title}», ${products.length} бараа`, data: { catalog_id: k.catalog_id, link: `/dashboard/customer/catalogs/${k.catalog_id}` } })
+      } catch { /* */ }
+    }
+    return this.contribGet(token)
+  }
+
+  async contribTokenOk(token: string) { await this.byToken(token); return true }
 
   async adminList() {
     return this.ds.query(

@@ -42,6 +42,23 @@ export interface CatalogSettings {
   ordering: boolean
   /** Google Sheet-ийн холбоос */
   sheet_url: string
+  /** Олон газраас (оролцогчдоос) бүрдэх каталог */
+  multi: boolean
+  /** Загвар батлагдсан — оролцогчдод холбоос өгнө, загвар түгжигдэнэ */
+  design_approved: boolean
+  /** Оролцогч илгээхдээ бараа бүрт зураг заавал */
+  require_images: boolean
+  /** Хэсгийн (оролцогчийн) танилцуулга */
+  sections: CatalogSection[]
+}
+
+export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string }
+export interface ContributorProfile { name: string; about: string; phone: string; address: string; logo: string }
+export interface CatalogContributor {
+  id: string; token: string; name: string; contact: string
+  status: 'invited' | 'submitted' | 'approved' | 'returned'
+  review_note: string; sort: number; submitted_at: string | null; updated_at: string
+  products_count: number; data: { profile?: ContributorProfile; products?: CatalogProduct[] }
 }
 
 export interface CatalogData {
@@ -68,7 +85,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '',
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [],
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {

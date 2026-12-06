@@ -102,6 +102,36 @@ export function mergeProducts(cur: CatalogProduct[], inc: CatalogProduct[]) {
   return { products: out.slice(0, 1000), updated, added, untouched: cur.filter((p) => !seen.has(key(p))).length }
 }
 
+/** Зургийн файлын нэрнээс түлхүүр: өргөтгөлгүй, жижиг үсэг */
+export const fileKey = (name: string) => name.replace(/\.[^.]+$/, '').trim().toLowerCase().replace(/[\s_]+/g, ' ')
+/** Хувилбарын дагавар хасна: «p01_v2», «Цай (3)», «sku-1 v1» → нэг бараа */
+export const variantKey = (name: string) => fileKey(name).replace(/[\s_-]*v(ar)?\d{1,2}$/i, '').replace(/\s*\(\d+\)$/, '').trim() || fileKey(name)
+
+/**
+ * Зургийн файлуудыг бараатай тааруулна (код эсвэл нэр). Таараагүйг хувилбараар нь бүлэглэнэ —
+ * тэдгээрээс шинэ бараа үүсгэж болно (бүлгийн эхний зураг нүүр зураг болно).
+ */
+export function matchImages<F extends { name: string }>(files: F[], products: Pick<CatalogProduct, 'id' | 'sku' | 'name'>[]) {
+  const idx = new Map<string, string>()
+  for (const p of products) {
+    if (p.name.trim()) idx.set(fileKey(p.name), p.id)
+    if (p.sku.trim()) { const k = fileKey(p.sku); idx.set(k, p.id); idx.set(k.replace(/ /g, '-'), p.id) }
+  }
+  const matched: { file: F; id: string }[] = []
+  const groups = new Map<string, F[]>()
+  const used = new Set<string>()
+  const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  for (const f of sorted) {
+    const k = fileKey(f.name), v = variantKey(f.name)
+    const id = idx.get(k) || idx.get(k.replace(/ /g, '-')) || idx.get(v) || idx.get(v.replace(/ /g, '-'))
+    // нэг бараанд эхний (v1) зураг л нүүр зураг болно
+    if (id) { if (!used.has(id)) { matched.push({ file: f, id }); used.add(id) } continue }
+    if (!groups.has(v)) groups.set(v, [])
+    groups.get(v)!.push(f)
+  }
+  return { matched, orphans: [...groups.entries()].map(([key, fs]) => ({ key, label: fs[0].name.replace(/\.[^.]+$/, '').replace(/[\s_-]*v(ar)?\d{1,2}$/i, '').replace(/\s*\(\d+\)$/, '').trim(), files: fs })) }
+}
+
 /** CSV (таслал, цэг таслал, tab) — хашилт доторх таслалыг зөв уншина */
 export function parseCsv(text: string): string[][] {
   text = text.replace(/^﻿/, '')

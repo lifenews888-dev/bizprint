@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common'
-import { CatalogsService, cleanBrand, cleanProducts, cleanSettings, sheetUrl, slugify } from './catalogs.service'
+import { CatalogsService, mergeContributors, cleanBrand, cleanProducts, cleanSettings, sheetUrl, slugify } from './catalogs.service'
 
 describe('catalogs cleaners', () => {
   it('slugify transliterates Mongolian', () => {
@@ -58,5 +58,18 @@ describe('publicInquiry', () => {
     await expect(make().svc.publicInquiry('t', { name: 'Бат', phone: '12', items: [{ id: 'a' }] })).rejects.toBeInstanceOf(BadRequestException)
     await expect(make().svc.publicInquiry('t', { name: 'Бат', phone: '99112233', items: [{ id: 'x' }] })).rejects.toBeInstanceOf(BadRequestException)
     await expect(make({ ...cat, settings: { ordering: false } }).svc.publicInquiry('t', { name: 'Бат', phone: '99112233', items: [{ id: 'a' }] })).rejects.toBeInstanceOf(BadRequestException)
+  })
+})
+
+describe('mergeContributors', () => {
+  it('эзний бараа хэвээр, оролцогчийнх хэсэг болж нэмэгдэнэ, дахин нэгтгэхэд давхардахгүй', () => {
+    const own = [{ id: 'a', name: 'Эзний бараа' }]
+    const approved = [{ id: '11111111-aaaa', name: 'СХД', data: { profile: { name: 'Бат ХХК', phone: '9911', about: 'Оёдол' }, products: [{ id: 'p1', name: 'Цамц' }, { id: 'p2', name: 'Малгай' }] } }]
+    const m1 = mergeContributors(own, approved)
+    expect(m1.products.map((p) => [p.id, p.category])).toEqual([['a', undefined], ['k:11111111:p1', 'Бат ХХК'], ['k:11111111:p2', 'Бат ХХК']])
+    expect(m1.sections[0]).toMatchObject({ title: 'Бат ХХК', phone: '9911', about: 'Оёдол' })
+    const m2 = mergeContributors(m1.products, approved)
+    expect(m2.products).toHaveLength(3)
+    expect(mergeContributors(m1.products, []).products).toHaveLength(1)
   })
 })

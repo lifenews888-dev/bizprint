@@ -1,6 +1,6 @@
 'use client'
 import { apiFetch } from '@/lib/api'
-import type { CatalogData, CatalogInquiry, CatalogRecord } from './types'
+import type { CatalogContributor, CatalogData, CatalogInquiry, CatalogProduct, CatalogRecord, ContributorProfile } from './types'
 
 export const catalogsApi = {
   mine: () => apiFetch<CatalogRecord[]>('/catalogs'),
@@ -14,8 +14,22 @@ export const catalogsApi = {
   inquiries: (catalogId?: string) => apiFetch<CatalogInquiry[]>(`/catalogs/inquiries${catalogId ? `?catalog=${catalogId}` : ''}`),
   setInquiryStatus: (id: string, status: CatalogInquiry['status']) => apiFetch(`/catalogs/inquiries/${id}`, { method: 'PATCH', body: { status } }),
   sheet: (id: string, url: string) => apiFetch<{ csv: string }>(`/catalogs/${id}/sheet`, { method: 'POST', body: { url } }),
+  contributors: (id: string) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`),
+  addContributors: (id: string, items: { name: string; contact?: string }[]) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`, { method: 'POST', body: { items } }),
+  review: (id: string, cid: string, action: 'approve' | 'return' | 'remove' | 'rename', extra: { note?: string; name?: string; contact?: string } = {}) =>
+    apiFetch<CatalogRecord>(`/catalogs/${id}/contributors/${cid}`, { method: 'PATCH', body: { action, ...extra } }),
+  contribGet: (token: string) => apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}`, { auth: false }),
+  contribSave: (token: string, d: ContribData, submit = false) =>
+    apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}${submit ? '/submit' : ''}`, { method: submit ? 'POST' : 'PUT', auth: false, body: d as unknown as Record<string, unknown> }),
   public: (slug: string) => apiFetch<CatalogData & { slug: string; updated_at?: string }>(`/catalogs/public/${encodeURIComponent(slug)}`, { auth: false }),
+}
+
+export type ContribData = { profile: ContributorProfile; products: CatalogProduct[] }
+export type ContribView = {
+  catalog: Pick<CatalogData, 'title' | 'brand' | 'settings'>
+  contributor: { name: string; status: CatalogContributor['status']; review_note: string; submitted_at: string | null; data: ContribData }
 }
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bizprint.mn').replace(/\/$/, '')
 export const publicUrl = (slug: string) => `${SITE_URL}/c/${slug}`
+export const contribUrl = (token: string) => `${SITE_URL}/catalog-submit/${token}`
