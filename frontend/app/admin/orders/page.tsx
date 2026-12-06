@@ -1,5 +1,6 @@
 'use client'
 import OrderProgressPanel from '@/components/admin/OrderProgressPanel'
+import ProductionFiles from '@/components/admin/ProductionFiles'
 import { apiFetch } from '@/lib/api'
 import { useState, useEffect, useCallback } from 'react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
@@ -507,6 +508,7 @@ export default function AdminOrdersPage() {
 
               {/* Явц: хэн юу хийж байгаа (дизайнер, үйлдвэр, хүргэгч) */}
               <OrderProgressPanel key={`${detail.id}-${detail.status}-${detail.payment_status}`} orderId={detail.id} />
+              <ProductionFiles key={`pf-${detail.id}`} orderId={detail.id} />
 
               {/* Хэвлэлийн эх файл */}
               {(detail.options?.artwork || detail.items?.some((it) => it.specs?.artwork)) && (

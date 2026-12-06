@@ -450,6 +450,27 @@ export class OrdersController {
     return this.ordersService.cancelOrder(id, undefined, { id: req.user?.id, role: req.user?.role });
   }
 
+  /**
+   * Үйлдвэрлэлийн багц (biz3dsign-ийн ZIP, DXF, техник PDF г.м.) — BizPrint-ийн ажилтан
+   * захиалгад хавсаргана, оноогдсон үйлдвэр «Ажлууд» самбартаа татна. Үйлчлүүлэгчийн эх файлаас
+   * тусдаа (uploaded_by_role = 'production'), захиалгын төлөвийг өөрчлөхгүй.
+   */
+  @Post(':id/production-files')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  async attachProductionFiles(@Param('id') orderId: string, @Body() body: { files?: unknown[]; note?: string }, @Request() req: any) {
+    const order = await this.ordersService.getOrderById(orderId);
+    if (['cancelled', 'refunded'].includes(order.status)) throw new BadRequestException('Цуцлагдсан захиалга')
+    const a = sanitizeArtwork({ mode: 'ready', files: body?.files, note: body?.note });
+    if (!a?.files.length) throw new BadRequestException('Файл алга');
+    for (const f of a.files) {
+      await this.filesService.create({
+        order_id: orderId, filename: f.name, path: uploadPath(f.url), size: f.size,
+        uploaded_by: req.user?.id, uploaded_by_role: 'production',
+      } as any);
+    }
+    return { success: true, count: a.files.length };
+  }
+
   @Post(':id/reassign-vendor')
   @UseGuards(JwtAuthGuard, AdminGuard)
   reassignVendor(@Param('id') id: string, @Body() body: { vendor_id: string }) {

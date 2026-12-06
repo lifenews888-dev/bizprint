@@ -31,6 +31,8 @@ type Job = {
     description: string | null
     artwork: { mode: string | null; note: string | null; files: Array<{ url: string; name: string | null }> } | null
   }>
+  /** BizPrint-ийн бэлтгэсэн үйлдвэрлэлийн багц (biz3dsign ZIP, DXF, техник PDF) */
+  production_files?: Array<{ url: string; name: string; created_at?: string }>
 }
 
 const STEPS: Record<Job['status'], { label: string; tone: string; next?: { to: Job['status']; label: string } }> = {
@@ -193,6 +195,21 @@ export default function VendorJobsPage() {
                   </ul>
 
                   {expanded && j.notes && <p className="mt-2 rounded-xl bg-[var(--surface2)] px-3 py-2 text-xs text-[var(--text2)]">{j.notes}</p>}
+
+                  {!!j.production_files?.length && (
+                    <div className="mt-3 rounded-xl border border-[#FBD3C1] bg-[#FFF2EC] p-3">
+                      <div className="text-xs font-semibold text-[#B8431A]">Үйлдвэрлэлийн багц — эндээс хийнэ</div>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {j.production_files.map((f, k) => (
+                          <a key={k} href={fileHref(f.url)} target="_blank" rel="noopener noreferrer" download
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#D9531F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#B8431A]">
+                            <svg className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" /></svg>
+                            <span className="truncate">{f.name}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {(files.length > 0 || j.file_url) && (
                     <div className="mt-3 flex flex-wrap gap-2">

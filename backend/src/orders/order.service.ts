@@ -497,6 +497,24 @@ export class OrdersService {
       relations: ['items'],
       order: { created_at: 'DESC' },
     });
+    // BizPrint-ийн бэлтгэсэн үйлдвэрлэлийн багц (biz3dsign ZIP, DXF, техник PDF)
+    const prodRows: Array<{ order_id: string; filename: string; path: string; created_at: Date }> = orders.length
+      ? await this.ordersRepo.manager
+          .createQueryBuilder()
+          .select(['f.order_id AS order_id', 'f.filename AS filename', 'f.path AS path', 'f.created_at AS created_at'])
+          .from('files', 'f')
+          .where('f.order_id IN (:...ids)', { ids: orders.map((o) => o.id) })
+          .andWhere("f.uploaded_by_role = 'production'")
+          .orderBy('f.created_at', 'DESC')
+          .getRawMany()
+          .catch(() => [])
+      : [];
+    const prodByOrder = new Map<string, Array<{ url: string; name: string; created_at: Date }>>();
+    for (const r of prodRows) {
+      const list = prodByOrder.get(r.order_id) || [];
+      list.push({ url: r.path, name: r.filename, created_at: r.created_at });
+      prodByOrder.set(r.order_id, list);
+    }
     // Үйлдвэрт зөвхөн ажилд хэрэгтэйг өгнө: үйлчлүүлэгчийн холбоо барих мэдээлэл, төлбөр,
     // үйлчлүүлэгчийн төлсөн үнэ гарахгүй. Үйлдвэрийн орлого = хэсгийн дүн − BizPrint-ийн шимтгэл.
     return orders.map((o: any) => {
@@ -519,6 +537,7 @@ export class OrdersService {
         assigned_at: g?.assigned_at || null,
         // Үйлдвэрийн үнэ тогтсон бол яг тэр дүн, үгүй бол шимтгэлийн хувиар
         earnings: g && (g as any).cost_amount != null ? Math.round(Number((g as any).cost_amount)) : Math.round(gross * (1 - rate / 100)),
+        production_files: prodByOrder.get(o.id) || [],
         items: items.map((i: any) => ({
           id: i.id,
           quantity: i.quantity,
