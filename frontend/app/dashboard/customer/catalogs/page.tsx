@@ -39,6 +39,9 @@ export default function CatalogsPage() {
             Брэнд, бүтээгдэхүүнээ оруулахад каталог автоматаар бүтнэ — вэб холбоосоор хуваалцаж, PDF татаж, BizPrint-ээр хэвлүүлнэ.
           </p>
         </div>
+        <Link href="/dashboard/customer/catalogs/inquiries" style={{ border: '1px solid #E5E7EB', background: '#fff', color: '#111827', borderRadius: 12, padding: '12px 16px', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>
+          Ирсэн захиалга
+        </Link>
         <button onClick={create} disabled={busy} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 12, padding: '12px 18px', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
           {busy ? 'Үүсгэж байна…' : '+ Шинэ каталог'}
         </button>

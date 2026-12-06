@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common'
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
+import { Throttle } from '@nestjs/throttler'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { AdminGuard } from '../admin/admin.guard'
 import { CatalogsService } from './catalogs.service'
@@ -13,7 +14,16 @@ export class CatalogsController {
 
   @Get('public/:slug') pub(@Param('slug') slug: string) { return this.svc.public(slug) }
 
+  @Post('public/:slug/inquiries') @Throttle({ default: { limit: 5, ttl: 10 * 60 * 1000 } })
+  inquire(@Param('slug') slug: string, @Body() dto: any) { return this.svc.publicInquiry(slug, dto) }
+
   @Get('admin/all') @UseGuards(JwtAuthGuard, AdminGuard) all() { return this.svc.adminList() }
+
+  @Get('inquiries') @UseGuards(JwtAuthGuard) inquiries(@Req() req: any, @Query('catalog') catalog?: string) { return this.svc.inquiries(req.user.id, catalog) }
+  @Patch('inquiries/:id') @UseGuards(JwtAuthGuard) inquiryStatus(@Req() req: any, @Param('id') id: string, @Body() b: { status?: string }) {
+    return this.svc.setInquiryStatus(req.user.id, id, String(b?.status || ''))
+  }
+  @Post(':id/sheet') @UseGuards(JwtAuthGuard) sheet(@Req() req: any, @Param('id') id: string, @Body() b: { url?: string }) { return this.svc.sheetCsv(req.user.id, id, b?.url) }
 
   @Get() @UseGuards(JwtAuthGuard) mine(@Req() req: any) { return this.svc.mine(req.user.id) }
   @Post() @UseGuards(JwtAuthGuard) create(@Req() req: any, @Body() dto: any) { return this.svc.create(req.user.id, dto) }

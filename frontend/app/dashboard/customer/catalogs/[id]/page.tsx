@@ -123,7 +123,7 @@ export default function CatalogEditor() {
           </div>
           <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
             {tab === 'brand' && <BrandTab data={data} update={update} onError={setErr} />}
-            {tab === 'products' && <ProductsTab data={data} update={update} onError={setErr} />}
+            {tab === 'products' && <ProductsTab catalogId={id} data={data} update={update} onError={setErr} />}
             {tab === 'design' && <DesignTab data={data} update={update} />}
             {tab === 'publish' && <PublishTab rec={rec} setRec={setRec} data={data} onError={setErr} flush={async () => { if (dirtyRef.current) { dirtyRef.current = false; const r = await catalogsApi.update(id, data); setRec((o) => (o ? { ...o, slug: r.slug } : r)); setSave('saved'); return r.slug } return rec.slug }} />}
           </div>
@@ -213,7 +213,7 @@ function BrandTab({ data, update, onError }: { data: CatalogData; update: Upd; o
 
 /* ───────────── 2. Бүтээгдэхүүн ───────────── */
 const PAGE = 40
-function ProductsTab({ data, update, onError }: { data: CatalogData; update: Upd; onError: (e: string) => void }) {
+function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
@@ -293,6 +293,20 @@ function ProductsTab({ data, update, onError }: { data: CatalogData; update: Upd
     if (imgsRef.current) imgsRef.current.value = ''
     if (miss.length) onError(`${ok} зураг тохирлоо. Тохирох бүтээгдэхүүн олдоогүй: ${miss.slice(0, 8).join(', ')}${miss.length > 8 ? ` … (+${miss.length - 8})` : ''}. Файлын нэр бүтээгдэхүүний код (SKU) эсвэл нэртэй яг ижил байх ёстой.`)
   }
+  const [sheet, setSheet] = useState(data.settings.sheet_url)
+  const [sheetMsg, setSheetMsg] = useState('')
+  const syncSheet = async () => {
+    setSheetMsg(''); setBusy('Google Sheet-ээс уншиж байна…')
+    try {
+      const { csv } = await catalogsApi.sheet(catalogId, sheet.trim())
+      const { parseCsv, rowsToProducts, mergeProducts } = await import('@/lib/catalog/importer')
+      const r = rowsToProducts(parseCsv(csv))
+      if (r.missingName) throw new Error('Sheet-ийн эхний мөрөнд «Нэр» багана олдсонгүй')
+      const m = mergeProducts(products, r.products)
+      update((d) => ({ ...d, products: m.products, settings: { ...d.settings, sheet_url: sheet.trim() } }))
+      setSheetMsg(`✓ ${m.updated} шинэчлэгдэж, ${m.added} нэмэгдлээ${m.untouched ? ` · Sheet-д байхгүй ${m.untouched} бараа хэвээр үлдсэн` : ''}`)
+    } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+  }
   const downloadTemplate = async () => {
     const { templateXlsx } = await import('@/lib/catalog/importer')
     const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx()); a.download = 'katalog-zagvar.xlsx'; a.click()
@@ -308,6 +322,15 @@ function ProductsTab({ data, update, onError }: { data: CatalogData; update: Upd
         <input ref={fileRef} type="file" hidden accept=".xlsx,.csv,.txt" onChange={(e) => readFile(e.target.files?.[0])} />
         <input ref={imgsRef} type="file" hidden multiple accept="image/*" onChange={(e) => bulkImages(e.target.files)} />
       </div>
+      <details open={!!data.settings.sheet_url} style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: '8px 12px' }}>
+        <summary style={{ cursor: 'pointer', fontSize: 13.5, fontWeight: 700 }}>Google Sheet-тэй холбох</summary>
+        <p style={{ fontSize: 12.5, color: '#6B7280', margin: '6px 0' }}>Үнэ, үлдэгдлээ Sheet дээрээ засаад «Шинэчлэх» дарахад каталог тэр даруй шинэчлэгдэнэ (кодоор нь таарна, зураг хэвээр үлдэнэ). Sheet-ийн Share → «Anyone with the link: Viewer» болгоно уу.</p>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input value={sheet} onChange={(e) => setSheet(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" style={INP} aria-label="Google Sheet холбоос" />
+          <button style={PRIMARY} onClick={syncSheet} disabled={!!busy || !sheet.trim()}>Шинэчлэх</button>
+        </div>
+        {sheetMsg && <div style={{ fontSize: 12.5, color: '#15803D', marginTop: 6 }}>{sheetMsg}</div>}
+      </details>
       {busy && <div style={{ fontSize: 13, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{busy}</div>}
       {imp && (
         <div style={{ border: `1px solid ${ORANGE}`, borderRadius: 12, padding: 12, background: '#FFF7ED' }}>
@@ -424,6 +447,10 @@ function DesignTab({ data, update }: { data: CatalogData; update: Upd }) {
       </div>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
         <input type="checkbox" checked={s.show_prices} onChange={(e) => set('show_prices', e.target.checked)} /> Үнэ харуулах
+      </label>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+        <input type="checkbox" checked={s.ordering} onChange={(e) => set('ordering', e.target.checked)} style={{ marginTop: 3 }} />
+        <span>Вэб каталогоос захиалга, үнийн санал авах<br /><span style={{ fontSize: 12.5, color: '#6B7280' }}>Худалдан авагч бараа дээр дарж жагсаалтдаа нэмээд нэр, утсаа үлдээнэ — «Ирсэн захиалга» хэсэгт ирж, мэдэгдэл очно.</span></span>
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: 12 }}>
         <label><span style={LBL}>Мөнгөн тэмдэгт</span><input value={s.currency} maxLength={6} onChange={(e) => set('currency', e.target.value)} style={INP} /></label>

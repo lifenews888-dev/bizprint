@@ -79,6 +79,29 @@ export function rowsToProducts(rows: unknown[][]): { products: CatalogProduct[];
   return { products, missingName: false }
 }
 
+/**
+ * Sheet-ээс ирсэн жагсаалтыг одоогийнхтой нэгтгэнэ: код (SKU), эсвэл код байхгүй бол нэрээр таарвал шинэчилнэ
+ * (Sheet-д зураг байхгүй бол одоогийн зургийг үлдээнэ), шинэ нь нэмэгдэнэ. Sheet-д байхгүй бараа хэвээр үлдэнэ.
+ */
+export function mergeProducts(cur: CatalogProduct[], inc: CatalogProduct[]) {
+  const key = (p: CatalogProduct) => (p.sku.trim() ? 's:' + p.sku.trim().toLowerCase() : 'n:' + p.name.trim().toLowerCase())
+  const idx = new Map(cur.map((p, i) => [key(p), i]))
+  const out = [...cur]
+  let updated = 0, added = 0
+  const seen = new Set<string>()
+  for (const p of inc) {
+    const k = key(p)
+    if (seen.has(k)) continue
+    seen.add(k)
+    const i = idx.get(k)
+    if (i == null) { out.push(p); added++; continue }
+    const o = out[i]
+    const n = { ...p, id: o.id, image: p.image || o.image }
+    if (JSON.stringify(n) !== JSON.stringify(o)) { out[i] = n; updated++ }
+  }
+  return { products: out.slice(0, 1000), updated, added, untouched: cur.filter((p) => !seen.has(key(p))).length }
+}
+
 /** CSV (таслал, цэг таслал, tab) — хашилт доторх таслалыг зөв уншина */
 export function parseCsv(text: string): string[][] {
   text = text.replace(/^﻿/, '')

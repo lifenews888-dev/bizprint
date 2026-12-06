@@ -1,4 +1,5 @@
-import { cleanBrand, cleanProducts, cleanSettings, slugify } from './catalogs.service'
+import { BadRequestException } from '@nestjs/common'
+import { CatalogsService, cleanBrand, cleanProducts, cleanSettings, sheetUrl, slugify } from './catalogs.service'
 
 describe('catalogs cleaners', () => {
   it('slugify transliterates Mongolian', () => {
@@ -24,5 +25,36 @@ describe('catalogs cleaners', () => {
   it('settings defaults', () => {
     expect(cleanSettings({ template: 'x', size: 'B9' })).toMatchObject({ template: 'classic', size: 'A4', show_prices: true })
     expect(cleanSettings({ template: 'list', size: 'A5', show_prices: false })).toMatchObject({ template: 'list', size: 'A5', show_prices: false })
+  })
+  it('sheetUrl: зөвхөн Google Sheets, CSV хаяг руу', () => {
+    expect(sheetUrl('https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWx/edit#gid=123')).toBe('https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWx/export?format=csv&gid=123')
+    expect(sheetUrl('https://docs.google.com/spreadsheets/d/e/2PACX-1vAbCdEfGhIjKlMnOpQrStUvWx/pubhtml')).toMatch(/\/pub\?output=csv$/)
+    expect(sheetUrl('http://169.254.169.254/latest')).toBeNull()
+    expect(sheetUrl('https://evil.com/docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWx')).toBeNull()
+    expect(cleanSettings({ sheet_url: 'https://evil.com/x' }).sheet_url).toBe('')
+    expect(cleanSettings({}).ordering).toBe(true)
+  })
+})
+
+describe('publicInquiry', () => {
+  const cat = { id: 'c1', user_id: 'u1', title: 'T', settings: {}, products: [{ id: 'a', name: 'Сүү', price: 3000, unit: 'ш' }, { id: 'b', name: 'Талх', price: 2000 }] }
+  const make = (row: any = cat) => {
+    const calls: any[] = []
+    const ds = { query: jest.fn(async (sql: string, params: any[]) => { calls.push([sql, params]); return sql.startsWith('SELECT') ? (row ? [row] : []) : [{ id: 'q1', created_at: 'now' }] }) }
+    const notify = { create: jest.fn(async () => ({})) }
+    return { svc: new CatalogsService(ds as any, notify as any), calls, notify }
+  }
+  it('үнийг каталогоос авч, эзэнд мэдэгдэнэ', async () => {
+    const { svc, calls, notify } = make()
+    const r = await svc.publicInquiry('t', { name: 'Бат', phone: '9911-2233', items: [{ id: 'a', qty: 2, price: 1 }, { id: 'zzz', qty: 5 }, { id: 'b', qty: 1 }] })
+    expect(r.total).toBe(8000)
+    const items = JSON.parse(calls[1][1][6])
+    expect(items.map((i: any) => [i.id, i.qty, i.price])).toEqual([['a', 2, 3000], ['b', 1, 2000]])
+    expect(notify.create).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'u1', type: 'order' }))
+  })
+  it('утасгүй, бараагүй, захиалга хаасан бол татгалзана', async () => {
+    await expect(make().svc.publicInquiry('t', { name: 'Бат', phone: '12', items: [{ id: 'a' }] })).rejects.toBeInstanceOf(BadRequestException)
+    await expect(make().svc.publicInquiry('t', { name: 'Бат', phone: '99112233', items: [{ id: 'x' }] })).rejects.toBeInstanceOf(BadRequestException)
+    await expect(make({ ...cat, settings: { ordering: false } }).svc.publicInquiry('t', { name: 'Бат', phone: '99112233', items: [{ id: 'a' }] })).rejects.toBeInstanceOf(BadRequestException)
   })
 })

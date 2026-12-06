@@ -18,11 +18,13 @@ type Props = {
   actions?: React.ReactNode
   height?: string
   fileName?: string
+  /** Бүтээгдэхүүн дээр дарахад (нийтийн каталогт — дэлгэрэнгүй, сагсанд нэмэх) */
+  onProduct?: (id: string) => void
 }
 
 const BTN: React.CSSProperties = { border: '1px solid #e5e7eb', background: '#fff', color: '#111827', borderRadius: 10, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }
 
-export default function CatalogViewer({ data, url, allowDownload = true, actions, height = 'calc(100vh - 140px)', fileName }: Props) {
+export default function CatalogViewer({ data, url, allowDownload = true, actions, height = 'calc(100vh - 140px)', fileName, onProduct }: Props) {
   const layout = useCatalogLayout(data, { url })
   const wrapRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 800, h: 600 })
@@ -121,7 +123,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
             <div style={{ position: 'absolute', top: '110%', left: 0, right: 0, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, boxShadow: '0 12px 30px rgba(0,0,0,.12)', zIndex: 20, maxHeight: 360, overflow: 'auto' }}>
               {results.length === 0 && <div style={{ padding: 12, fontSize: 13, color: '#6b7280' }}>Олдсонгүй</div>}
               {results.map(({ p, page }) => (
-                <button key={p.id} onClick={() => { setIdx(page); setQ(''); setGrid(false) }}
+                <button key={p.id} onClick={() => { setIdx(page); setQ(''); setGrid(false); onProduct?.(p.id) }}
                   style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', padding: '8px 10px', border: 0, borderBottom: '1px solid #f3f4f6', background: '#fff', cursor: 'pointer', textAlign: 'left' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.image ? <img src={p.image} alt="" style={{ width: 36, height: 36, objectFit: 'contain', borderRadius: 6, background: '#f4f5f7' }} /> : <span style={{ width: 36, height: 36, borderRadius: 6, background: '#f4f5f7' }} />}
@@ -158,7 +160,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
           <>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div key={cur.join('-')} style={{ display: 'flex', boxShadow: '0 18px 50px rgba(15,23,42,.22)', animation: 'catFade .28s ease' }}>
-                {cur.map((pi) => <CatalogPageView key={pi} page={pages[pi]} w={W} h={H} style={{ width: pw, height: ph }} />)}
+                {cur.map((pi) => <CatalogPageView key={pi} page={pages[pi]} w={W} h={H} style={{ width: pw, height: ph }} onProduct={onProduct} />)}
               </div>
             </div>
             <NavBtn side="left" onClick={() => go(-1)} disabled={viewIdx === 0} />

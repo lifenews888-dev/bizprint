@@ -35,6 +35,10 @@ export interface CatalogSettings {
   show_prices: boolean
   currency: string
   footer: string
+  /** Нийтийн каталог дээр сагс, захиалга/үнийн санал авах */
+  ordering: boolean
+  /** Google Sheet-ийн холбоос */
+  sheet_url: string
 }
 
 export interface CatalogData {
@@ -61,7 +65,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', size: 'A4', show_prices: true, currency: '₮', footer: '',
+  template: 'classic', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '',
 }
 
 export const TEMPLATE_LABEL: Record<CatalogTemplate, { name: string; hint: string }> = {
@@ -83,4 +87,12 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
     })) : [],
     settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings,
   }
+}
+
+export interface CatalogInquiryItem { id: string; sku: string; name: string; qty: number; price: number | null; unit: string }
+export interface CatalogInquiry {
+  id: string; catalog_id: string; catalog_title: string; catalog_slug: string
+  kind: 'order' | 'quote'; name: string; phone: string; email: string; note: string
+  items: CatalogInquiryItem[]; total: number | string | null
+  status: 'new' | 'contacted' | 'done' | 'cancelled'; created_at: string
 }

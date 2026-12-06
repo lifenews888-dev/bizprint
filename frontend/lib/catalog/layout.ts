@@ -25,6 +25,8 @@ export type El =
   | { t: 'text'; x: number; y: number; w: number; lines: string[]; size: number; lh: number; bold: boolean; color: string; align: 'left' | 'center' | 'right' }
   | { t: 'image'; x: number; y: number; w: number; h: number; src: string; fit: 'cover' | 'contain'; bg?: string; r?: number; bleed?: boolean }
   | { t: 'qr'; x: number; y: number; size: number; value: string; color: string; bg: string }
+  /** Дарж болох талбай (вэб дээр бүтээгдэхүүнийг нээнэ, PDF-д зурахгүй) */
+  | { t: 'hot'; x: number; y: number; w: number; h: number; id: string }
 
 export type PageKind = 'cover' | 'intro' | 'products' | 'notes' | 'back'
 export interface CatalogPage { n: number; kind: PageKind; title: string; els: El[]; items?: string[] }
@@ -343,6 +345,7 @@ function productPages(data: CatalogData, g: Geo, opt: LayoutOptions, groups: { t
         if (list) listRow(cc, data, p, x, py, cw, ch, k, i, accent)
         else if (settings.template === 'modern') modernCard(cc, data, p, x, py, cw, ch, k, accent)
         else classicCard(cc, data, p, x, py, cw, ch, k, accent)
+        cc.els.push({ t: 'hot', x, y: py, w: cw, h: ch, id: p.id })
         items.push(p.id)
       })
       y += Math.ceil(take.length / cols) * (ch + gap) - gap + secGap

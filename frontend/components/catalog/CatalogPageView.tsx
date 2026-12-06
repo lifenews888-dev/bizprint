@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { ASCENT, PT, type CatalogPage } from '@/lib/catalog/layout'
 import { CATALOG_FONT } from '@/lib/catalog/fonts'
 
-function CatalogPageViewInner({ page, w, h, className, style }: { page: CatalogPage; w: number; h: number; className?: string; style?: React.CSSProperties }) {
+function CatalogPageViewInner({ page, w, h, className, style, onProduct }: { page: CatalogPage; w: number; h: number; className?: string; style?: React.CSSProperties; onProduct?: (id: string) => void }) {
   const uid = useId().replace(/:/g, '')
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={className} style={{ display: 'block', background: '#fff', ...style }} fontFamily={`${CATALOG_FONT}, 'Montserrat', sans-serif`} role="img" aria-label={page.title}>
@@ -41,6 +41,11 @@ function CatalogPageViewInner({ page, w, h, className, style }: { page: CatalogP
                 </text>
               )
             }
+            case 'hot':
+              return onProduct ? (
+                <rect key={i} x={e.x} y={e.y} width={e.w} height={e.h} fill="transparent" style={{ cursor: 'pointer' }} role="button" tabIndex={0} aria-label="Бүтээгдэхүүн дэлгэрэнгүй"
+                  onClick={(ev) => { ev.stopPropagation(); onProduct(e.id) }} onKeyDown={(ev) => { if (ev.key === 'Enter') onProduct(e.id) }} />
+              ) : null
             case 'qr':
               return <QRCodeSVG key={i} value={e.value} x={e.x} y={e.y} width={e.size} height={e.size} size={e.size} fgColor={e.color} bgColor={e.bg} level="M" marginSize={0} />
           }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mapHeaders, parseCsv, parseNum, rowsToProducts } from './importer'
+import { mapHeaders, mergeProducts, parseCsv, parseNum, rowsToProducts } from './importer'
+import type { CatalogProduct } from './types'
 
 describe('importer', () => {
   it('толгойг монгол/англиар таньна', () => {
@@ -21,4 +22,11 @@ describe('importer', () => {
     expect(r.products.map((p) => [p.name, p.price, p.image])).toEqual([['Цай', 1000, 'https://x.mn/a.jpg'], ['Кофе', null, '']])
   })
   it('нэрийн багана байхгүй', () => expect(rowsToProducts([['a', 'b'], ['1', '2']]).missingName).toBe(true))
+  it('Sheet-ийн өгөгдлийг SKU-ээр нэгтгэнэ, зургийг хадгална', () => {
+    const P = (o: Partial<CatalogProduct>): CatalogProduct => ({ id: 'x', sku: '', name: '', price: null, old_price: null, unit: '', category: '', description: '', image: '', ...o })
+    const cur = [P({ id: '1', sku: 'A', name: 'Цай', price: 100, image: 'img-a' }), P({ id: '2', sku: 'B', name: 'Кофе', price: 200 }), P({ id: '3', name: 'Талх', price: 50 })]
+    const r = mergeProducts(cur, [P({ sku: 'a', name: 'Цай', price: 120 }), P({ name: 'талх', price: 50 }), P({ id: 'n', sku: 'C', name: 'Сүү', price: 300 })])
+    expect(r.products.map((p) => [p.id, p.price, p.image])).toEqual([['1', 120, 'img-a'], ['2', 200, ''], ['3', 50, ''], ['n', 300, '']])
+    expect([r.updated, r.added, r.untouched]).toEqual([2, 1, 1])
+  })
 })

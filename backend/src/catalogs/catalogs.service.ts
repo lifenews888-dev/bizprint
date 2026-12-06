@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
+import { NotificationService } from '../notifications/notification.service'
 
 /**
  * КАТАЛОГ ҮҮСГЭГЧ.
@@ -69,8 +70,24 @@ export function cleanSettings(s: any) {
     show_prices: s.show_prices !== false,
     currency: str(s.currency, 6) || '₮',
     footer: str(s.footer, 160),
+    /** Нийтийн каталог дээр сагс, захиалга/үнийн санал авах */
+    ordering: s.ordering !== false,
+    /** Google Sheet-ийн холбоос — бүтээгдэхүүнийг тэндээс шинэчилнэ */
+    sheet_url: sheetUrl(s.sheet_url) ? str(s.sheet_url, 600) : '',
   }
 }
+
+/** Зөвхөн Google Sheets-ийн холбоос → CSV татах хаяг (бусад хост руу сервер хүсэлт явуулахгүй) */
+export function sheetUrl(v: unknown): string | null {
+  const s = str(v, 600)
+  const m = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/(e\/)?([\w-]{20,})/.exec(s)
+  if (!m) return null
+  const gid = /[#&?]gid=(\d+)/.exec(s)?.[1]
+  if (m[1]) return `https://docs.google.com/spreadsheets/d/e/${m[2]}/pub?output=csv${gid ? `&gid=${gid}` : ''}`
+  return `https://docs.google.com/spreadsheets/d/${m[2]}/export?format=csv${gid ? `&gid=${gid}` : ''}`
+}
+
+const INQ_STATUS = ['new', 'contacted', 'done', 'cancelled']
 
 /** Латин slug — кирилл үсгийг галиглана */
 const TR: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'u', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' }
@@ -81,7 +98,7 @@ export function slugify(s: string) {
 
 @Injectable()
 export class CatalogsService {
-  constructor(private readonly ds: DataSource) {}
+  constructor(private readonly ds: DataSource, private readonly notify: NotificationService) {}
 
   private row(r: any) {
     if (!r) return null
@@ -163,6 +180,80 @@ export class CatalogsService {
        RETURNING slug, title, brand, products, settings, updated_at`, [s]))[0]
     if (!r) throw new NotFoundException('Каталог олдсонгүй эсвэл нийтлэгдээгүй')
     return r
+  }
+
+  /* ───── Худалдан авагчийн захиалга / үнийн санал ───── */
+  async publicInquiry(slug: string, dto: any) {
+    const c = (await this.ds.query(`SELECT id, user_id, title, products, settings FROM catalogs WHERE slug = $1 AND status = 'published'`, [slugify(slug)]))[0]
+    if (!c) throw new NotFoundException('Каталог олдсонгүй')
+    if (c.settings?.ordering === false) throw new BadRequestException('Энэ каталогоос захиалга авахгүй байна')
+    const name = str(dto?.name, 120)
+    const phone = str(dto?.phone, 40)
+    if (!name) throw new BadRequestException('Нэрээ бичнэ үү')
+    if ((phone.match(/\d/g) || []).length < 6) throw new BadRequestException('Утасны дугаараа зөв бичнэ үү')
+    const kind = dto?.kind === 'quote' ? 'quote' : 'order'
+    const byId = new Map<string, any>((Array.isArray(c.products) ? c.products : []).map((p: any) => [String(p.id), p]))
+    const raw = Array.isArray(dto?.items) ? dto.items.slice(0, 200) : []
+    const items = raw
+      .map((it: any) => {
+        const p = byId.get(String(it?.id))
+        const qty = Math.min(1_000_000, Math.max(1, Math.round(Number(it?.qty) || 1)))
+        // Үнийг каталогоос нь авна — хөтчөөс ирсэн үнэд итгэхгүй
+        return p ? { id: p.id, sku: p.sku || '', name: p.name, qty, price: p.price ?? null, unit: p.unit || '' } : null
+      })
+      .filter(Boolean)
+    if (!items.length) throw new BadRequestException('Бараа сонгоогүй байна')
+    const priced = items.every((i: any) => i.price != null)
+    const total = priced ? items.reduce((s: number, i: any) => s + i.price * i.qty, 0) : null
+    const r = (await this.ds.query(
+      `INSERT INTO catalog_inquiries (catalog_id, kind, name, phone, email, note, items, total)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, created_at`,
+      [c.id, kind, name, phone, str(dto?.email, 120), str(dto?.note, 2000), JSON.stringify(items), total]))[0]
+    try {
+      await this.notify.create({
+        user_id: c.user_id, type: 'order',
+        title: kind === 'quote' ? 'Каталогоос үнийн санал ирлээ' : 'Каталогоос захиалга ирлээ',
+        message: `${name} (${phone}) — «${c.title}», ${items.length} бараа`,
+        data: { catalog_id: c.id, inquiry_id: r.id, link: '/dashboard/customer/catalogs/inquiries' },
+      })
+    } catch { /* мэдэгдэл бүтэлгүйтсэн ч хүсэлт хадгалагдсан */ }
+    return { id: r.id, created_at: r.created_at, total }
+  }
+
+  async inquiries(userId: string, catalogId?: string) {
+    const params: any[] = [String(userId)]
+    let where = 'c.user_id = $1'
+    if (catalogId && /^[0-9a-f-]{36}$/i.test(catalogId)) { params.push(catalogId); where += ' AND c.id = $2' }
+    return this.ds.query(
+      `SELECT q.*, c.title AS catalog_title, c.slug AS catalog_slug
+         FROM catalog_inquiries q JOIN catalogs c ON c.id = q.catalog_id
+        WHERE ${where} ORDER BY q.created_at DESC LIMIT 500`, params)
+  }
+
+  async setInquiryStatus(userId: string, id: string, status: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !INQ_STATUS.includes(status)) throw new BadRequestException()
+    const r = await this.ds.query(
+      `UPDATE catalog_inquiries q SET status = $3, updated_at = now() FROM catalogs c
+        WHERE q.id = $2 AND c.id = q.catalog_id AND c.user_id = $1 RETURNING q.id, q.status`, [String(userId), id, status])
+    if (!r.length) throw new NotFoundException()
+    return r[0]
+  }
+
+  /* ───── Google Sheet ───── */
+  async sheetCsv(userId: string, id: string, url?: string) {
+    const c = await this.own(userId, id)
+    const src = sheetUrl(url ?? c.settings?.sheet_url)
+    if (!src) throw new BadRequestException('Google Sheets-ийн холбоос оруулна уу (docs.google.com/spreadsheets/...)')
+    let res: Response
+    try {
+      res = await fetch(src, { redirect: 'follow', signal: AbortSignal.timeout(15000) })
+    } catch { throw new BadRequestException('Google Sheet-ийг татаж чадсангүй') }
+    const text = await res.text()
+    if (!res.ok || /^\s*<(!doctype|html)/i.test(text)) {
+      throw new BadRequestException('Sheet нээгдсэнгүй. Sheet-ийн «Share» → «Anyone with the link: Viewer» болгоно уу.')
+    }
+    if (text.length > 3_000_000) throw new BadRequestException('Sheet хэт том байна')
+    return { csv: text }
   }
 
   async adminList() {
