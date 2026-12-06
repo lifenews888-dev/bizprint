@@ -1,0 +1,86 @@
+/** Каталог үүсгэгч — өгөгдлийн төрөл (backend/src/catalogs/catalogs.service.ts-тэй ижил) */
+export type CatalogTemplate = 'classic' | 'modern' | 'list'
+export type CatalogSize = 'A4' | 'A5'
+
+export interface CatalogBrand {
+  name: string
+  tagline: string
+  about: string
+  logo: string
+  cover: string
+  primary: string
+  secondary: string
+  phone: string
+  email: string
+  website: string
+  address: string
+  facebook: string
+}
+
+export interface CatalogProduct {
+  id: string
+  sku: string
+  name: string
+  price: number | null
+  old_price: number | null
+  unit: string
+  category: string
+  description: string
+  image: string
+}
+
+export interface CatalogSettings {
+  template: CatalogTemplate
+  size: CatalogSize
+  show_prices: boolean
+  currency: string
+  footer: string
+}
+
+export interface CatalogData {
+  title: string
+  brand: CatalogBrand
+  products: CatalogProduct[]
+  settings: CatalogSettings
+}
+
+export interface CatalogRecord extends CatalogData {
+  id: string
+  slug: string
+  status: 'draft' | 'published'
+  views: number
+  products_count?: number
+  updated_at?: string
+  created_at?: string
+}
+
+export const EMPTY_BRAND: CatalogBrand = {
+  name: '', tagline: '', about: '', logo: '', cover: '',
+  primary: '#d9531f', secondary: '#1f2937',
+  phone: '', email: '', website: '', address: '', facebook: '',
+}
+
+export const DEFAULT_SETTINGS: CatalogSettings = {
+  template: 'classic', size: 'A4', show_prices: true, currency: '₮', footer: '',
+}
+
+export const TEMPLATE_LABEL: Record<CatalogTemplate, { name: string; hint: string }> = {
+  classic: { name: 'Сонгодог', hint: 'Нэг хуудсанд олон бүтээгдэхүүн, тор хэлбэр' },
+  modern: { name: 'Орчин үеийн', hint: 'Том зураг, цөөн бүтээгдэхүүн — тансаг харагдана' },
+  list: { name: 'Жагсаалт', hint: 'Олон нэр төрөлтэй, үнийн жагсаалт маягийн' },
+}
+
+/** Хоосон/дутуу утгыг бүрэн бүтэц болгоно */
+export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): CatalogData {
+  const b = (c?.brand || {}) as Partial<CatalogBrand>
+  const s = (c?.settings || {}) as Partial<CatalogSettings>
+  return {
+    title: c?.title || '',
+    brand: { ...EMPTY_BRAND, ...Object.fromEntries(Object.entries(b).filter(([, v]) => v != null)) } as CatalogBrand,
+    products: Array.isArray(c?.products) ? c!.products.map((p, i) => ({
+      id: p.id || `p${i + 1}`, sku: p.sku || '', name: p.name || '', price: p.price ?? null, old_price: p.old_price ?? null,
+      unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
+    })) : [],
+    settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings,
+  }
+}

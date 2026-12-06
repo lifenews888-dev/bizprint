@@ -95,6 +95,7 @@ import { QaModule } from './qa/qa.module'
 import { WarehouseModule } from './warehouse/warehouse.module'
 import { B2BModule } from './b2b/b2b.module'
 import { SupplyModule } from './supply/supply.module'
+import { CatalogsModule } from './catalogs/catalogs.module'
 import { WhitelabelModule } from './whitelabel/whitelabel.module'
 import { ProofingModule } from './proofing/proofing.module'
 import { PrepressModule } from './ai/prepress/prepress.module'
@@ -222,6 +223,7 @@ import { PrintNetworkModule } from './print-network/print-network.module'
     WarehouseModule,
     B2BModule,
     SupplyModule,
+    CatalogsModule,
     WhitelabelModule,
     ProofingModule,
     PrepressModule,

@@ -1,0 +1,156 @@
+/**
+ * Excel / CSV-ээс бүтээгдэхүүний жагсаалт уншина.
+ *   Баганын нэрийг монгол/англи олон хувилбараар таньна (Нэр, Name, Бүтээгдэхүүн …).
+ */
+import type { CatalogProduct } from './types'
+
+type Key = keyof Omit<CatalogProduct, 'id'>
+const HEADERS: Record<Key, string[]> = {
+  name: ['нэр', 'бүтээгдэхүүн', 'бүтээгдэхүүний нэр', 'барааны нэр', 'бараа', 'name', 'product', 'product name', 'title'],
+  sku: ['код', 'sku', 'барааны код', 'бүтээгдэхүүний код', 'code', 'item code', 'артикул', 'дугаар'],
+  category: ['ангилал', 'төрөл', 'бүлэг', 'category', 'group', 'type'],
+  price: ['үнэ', 'зарах үнэ', 'нэгж үнэ', 'price', 'unit price', 'sale price'],
+  old_price: ['хуучин үнэ', 'хямдралгүй үнэ', 'жинхэнэ үнэ', 'old price', 'compare price', 'regular price'],
+  unit: ['нэгж', 'хэмжих нэгж', 'unit', 'uom'],
+  description: ['тайлбар', 'танилцуулга', 'дэлгэрэнгүй', 'description', 'details', 'desc'],
+  image: ['зураг', 'зургийн холбоос', 'image', 'image url', 'photo', 'picture', 'img'],
+}
+
+const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[_*:]/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** Толгой мөрнөөс багана → талбарын зураглал */
+export function mapHeaders(header: unknown[]): Partial<Record<Key, number>> {
+  const out: Partial<Record<Key, number>> = {}
+  header.forEach((h, i) => {
+    const n = norm(h)
+    if (!n) return
+    for (const [k, alts] of Object.entries(HEADERS) as [Key, string[]][]) {
+      if (out[k] != null) continue
+      if (alts.includes(n)) { out[k] = i; return }
+    }
+  })
+  // яг таарахгүй бол агуулсан үгээр
+  header.forEach((h, i) => {
+    const n = norm(h)
+    if (!n || Object.values(out).includes(i)) return
+    for (const [k, alts] of Object.entries(HEADERS) as [Key, string[]][]) {
+      if (out[k] == null && alts.some((a) => a.length > 2 && n.includes(a))) { out[k] = i; return }
+    }
+  })
+  return out
+}
+
+export function parseNum(v: unknown): number | null {
+  if (v == null || v === '') return null
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : null
+  const s = String(v).replace(/[\s₮$,]|төг(рөг)?/gi, '')
+  const n = Number(s)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+/** Хүснэгтийн мөрүүд (эхнийх нь толгой) → бүтээгдэхүүн */
+export function rowsToProducts(rows: unknown[][]): { products: CatalogProduct[]; missingName: boolean } {
+  // Толгой мөр нь эхний 5 мөрийн дундаас «нэр» багана олдсон эхнийх
+  let hi = 0, map: Partial<Record<Key, number>> = {}
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    const m = mapHeaders(rows[i] || [])
+    if (m.name != null) { hi = i; map = m; break }
+  }
+  if (map.name == null) return { products: [], missingName: true }
+  const cell = (r: unknown[], k: Key) => (map[k] == null ? '' : r[map[k]!])
+  const str = (v: unknown) => (v == null ? '' : typeof v === 'object' && v && 'text' in (v as object) ? String((v as { text: unknown }).text) : String(v)).trim()
+  const products: CatalogProduct[] = []
+  rows.slice(hi + 1).forEach((r, i) => {
+    if (!r) return
+    const name = str(cell(r, 'name'))
+    if (!name) return
+    products.push({
+      id: `i${Date.now().toString(36)}${i}`,
+      name,
+      sku: str(cell(r, 'sku')),
+      category: str(cell(r, 'category')),
+      price: parseNum(cell(r, 'price')),
+      old_price: parseNum(cell(r, 'old_price')),
+      unit: str(cell(r, 'unit')),
+      description: str(cell(r, 'description')),
+      image: /^https?:\/\//i.test(str(cell(r, 'image'))) ? str(cell(r, 'image')) : '',
+    })
+  })
+  return { products, missingName: false }
+}
+
+/** CSV (таслал, цэг таслал, tab) — хашилт доторх таслалыг зөв уншина */
+export function parseCsv(text: string): string[][] {
+  text = text.replace(/^﻿/, '')
+  const first = text.split(/\r?\n/, 1)[0] || ''
+  const counts = [',', ';', '\t'].map((d) => [d, first.split(d).length] as const)
+  const delim = counts.sort((a, b) => b[1] - a[1])[0][0]
+  const rows: string[][] = []
+  let row: string[] = [], cur = '', q = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++ } else q = false }
+      else cur += ch
+    } else if (ch === '"') q = true
+    else if (ch === delim) { row.push(cur); cur = '' }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++
+      row.push(cur); rows.push(row); row = []; cur = ''
+    } else cur += ch
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row) }
+  return rows.filter((r) => r.some((c) => c.trim()))
+}
+
+/** Файлыг уншина: .xlsx (exceljs), .csv/.txt */
+export async function readProductFile(file: File): Promise<{ products: CatalogProduct[]; missingName: boolean }> {
+  const ext = (file.name.split('.').pop() || '').toLowerCase()
+  if (ext === 'csv' || ext === 'txt' || ext === 'tsv') return rowsToProducts(parseCsv(await file.text()))
+  if (ext === 'xlsx') {
+    const ExcelJS = (await import('exceljs')).default
+    const wb = new ExcelJS.Workbook()
+    await wb.xlsx.load(await file.arrayBuffer())
+    const ws = wb.worksheets[0]
+    if (!ws) return { products: [], missingName: true }
+    const rows: unknown[][] = []
+    ws.eachRow({ includeEmpty: false }, (r) => {
+      const vals = (r.values as unknown[]).slice(1).map((v) => {
+        if (v && typeof v === 'object') {
+          const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[]; hyperlink?: string }
+          if (o.richText) return o.richText.map((t) => t.text).join('')
+          if (o.hyperlink && typeof o.text === 'string') return /^https?:/.test(o.hyperlink) ? o.hyperlink : o.text
+          if (o.result != null) return o.result
+          if (o.text != null) return o.text
+        }
+        return v
+      })
+      rows.push(vals)
+    })
+    return rowsToProducts(rows)
+  }
+  throw new Error('Зөвхөн .xlsx эсвэл .csv файл оруулна уу (.xls бол Excel-ээс «Save as .xlsx» хийнэ үү).')
+}
+
+/** Жишээ Excel файл */
+export async function templateXlsx(): Promise<Blob> {
+  const ExcelJS = (await import('exceljs')).default
+  const wb = new ExcelJS.Workbook()
+  const ws = wb.addWorksheet('Бүтээгдэхүүн')
+  ws.columns = [
+    { header: 'Нэр', key: 'name', width: 32 },
+    { header: 'Код', key: 'sku', width: 12 },
+    { header: 'Ангилал', key: 'category', width: 18 },
+    { header: 'Үнэ', key: 'price', width: 12 },
+    { header: 'Хуучин үнэ', key: 'old', width: 12 },
+    { header: 'Нэгж', key: 'unit', width: 8 },
+    { header: 'Тайлбар', key: 'desc', width: 50 },
+    { header: 'Зураг', key: 'img', width: 40 },
+  ]
+  ws.addRow({ name: 'Жишээ: Ногоон цай 100г', sku: 'TEA-001', category: 'Цай', price: 12500, old: 15000, unit: 'ш', desc: 'Байгалийн ногоон цай. Зургийн файлаа «TEA-001.jpg» гэж нэрлээд бөөнөөр оруулбал автоматаар таарна.', img: '' })
+  ws.addRow({ name: 'Жишээ: Эспрессо кофе 250г', sku: 'COF-002', category: 'Кофе', price: 28000, unit: 'ш', desc: 'Шарж бэлтгэсэн кофены үр.', img: '' })
+  ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9531F' } }
+  const buf = await wb.xlsx.writeBuffer()
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+}

@@ -1,0 +1,54 @@
+'use client'
+/** Каталогийн зураг оруулах: том/WebP/HEIC-ээс бусад зургийг JPEG/PNG болгож, 2400px хүртэл жижигрүүлээд хуулна */
+import { uploadPrintFile, type PrintFile } from '@/lib/print-upload'
+
+const MAX_PX = 2400
+
+function loadBitmap(file: Blob): Promise<HTMLImageElement> {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file)
+    const im = new Image()
+    im.onload = () => { res(im); setTimeout(() => URL.revokeObjectURL(url), 1000) }
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Зургийг уншиж чадсангүй')) }
+    im.src = url
+  })
+}
+
+export async function prepareImage(file: File): Promise<File> {
+  const okType = /^image\/(png|jpe?g)$/.test(file.type)
+  if (!file.type.startsWith('image/')) throw new Error(`«${file.name}» зураг биш байна`)
+  const im = await loadBitmap(file)
+  const big = Math.max(im.naturalWidth, im.naturalHeight) > MAX_PX
+  if (okType && !big && file.size < 4 * 1024 * 1024) return file
+  const s = Math.min(1, MAX_PX / Math.max(im.naturalWidth, im.naturalHeight))
+  const cv = document.createElement('canvas')
+  cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s)
+  const g = cv.getContext('2d')!
+  const png = file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/svg+xml'
+  if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height) }
+  g.drawImage(im, 0, 0, cv.width, cv.height)
+  const type = png ? 'image/png' : 'image/jpeg'
+  const blob: Blob = await new Promise((r, j) => cv.toBlob((b) => (b ? r(b) : j(new Error('Зураг хөрвүүлж чадсангүй'))), type, 0.9))
+  const base = file.name.replace(/\.[^.]+$/, '') || 'zurag'
+  return new File([blob], `${base}.${png ? 'png' : 'jpg'}`, { type })
+}
+
+export async function uploadCatalogImage(file: File): Promise<PrintFile> {
+  return uploadPrintFile(await prepareImage(file))
+}
+
+/** Гадны холбоостой зургийг татаж манай сервер рүү хуулна (CORS зөвшөөрсөн бол) — PDF-д зураг гарахын тулд */
+export async function localizeImage(url: string): Promise<string | null> {
+  try {
+    const r = await fetch(url, { mode: 'cors' })
+    if (!r.ok) return null
+    const b = await r.blob()
+    if (!b.type.startsWith('image/')) return null
+    const name = (url.split('/').pop() || 'zurag').split('?')[0].slice(0, 60) || 'zurag'
+    const f = await uploadCatalogImage(new File([b], /\.\w{3,4}$/.test(name) ? name : name + '.jpg', { type: b.type }))
+    return f.url
+  } catch { return null }
+}
+
+/** Файлын нэрээс SKU / нэр таарах түлхүүр */
+export const fileKey = (name: string) => name.replace(/\.[^.]+$/, '').trim().toLowerCase().replace(/[\s_]+/g, ' ')

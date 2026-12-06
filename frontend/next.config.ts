@@ -20,6 +20,8 @@ const CSP_SOURCES = {
     "https://*.fbcdn.net",
     "https://img.youtube.com",
     "https://i.ytimg.com",
+    // Каталог үүсгэгч: үйлчлүүлэгчийн Excel-д байгаа гадны зургийн холбоос
+    "https:",
   ],
   fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
   connectSrc: [

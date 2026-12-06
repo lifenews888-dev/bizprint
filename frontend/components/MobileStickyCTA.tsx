@@ -11,6 +11,8 @@ const HIDE_ON = [
   '/admin', '/dashboard', '/login', '/register', '/forgot-password',
   '/reset-password', '/checkout', '/design/editor', '/creator', '/designer',
   '/courier', '/supplier', '/sales', '/factory', '/mobile', '/print', '/brief',
+  // Үйлчлүүлэгчийн нийтэлсэн каталог — өөр брэндийн хуудас
+  '/c',
 ]
 /** Яг энэ замд л нуух (дэд замууд биш) */
 const HIDE_EXACT = ['/']

@@ -1,0 +1,89 @@
+'use client'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { catalogsApi, publicUrl } from '@/lib/catalog/api'
+import type { CatalogRecord } from '@/lib/catalog/types'
+
+const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
+const ORANGE = '#D9531F'
+
+export default function CatalogsPage() {
+  const router = useRouter()
+  const [list, setList] = useState<CatalogRecord[] | null>(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => { catalogsApi.mine().then(setList).catch((e) => { setErr(e.message); setList([]) }) }, [])
+
+  const create = async () => {
+    setBusy(true)
+    try {
+      let u: { full_name?: string; company_name?: string; phone?: string; email?: string } = {}
+      try { u = JSON.parse(localStorage.getItem('user') || '{}') } catch {}
+      const c = await catalogsApi.create({ title: '', brand: { name: u.company_name || '', phone: u.phone || '', email: u.email || '' } as CatalogRecord['brand'] })
+      router.push(`/dashboard/customer/catalogs/${c.id}`)
+    } catch (e) { setErr((e as Error).message); setBusy(false) }
+  }
+  const remove = async (c: CatalogRecord) => {
+    if (!confirm(`«${c.title}» каталогийг устгах уу? Нийтэлсэн холбоос ажиллахаа болино.`)) return
+    try { await catalogsApi.remove(c.id); setList((l) => (l || []).filter((x) => x.id !== c.id)) } catch (e) { setErr((e as Error).message) }
+  }
+
+  return (
+    <div style={{ fontFamily: FONT, maxWidth: 1100, margin: '0 auto', padding: '8px 0 40px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Миний каталог</h1>
+          <p style={{ margin: '6px 0 0', color: '#6B7280', fontSize: 14 }}>
+            Брэнд, бүтээгдэхүүнээ оруулахад каталог автоматаар бүтнэ — вэб холбоосоор хуваалцаж, PDF татаж, BizPrint-ээр хэвлүүлнэ.
+          </p>
+        </div>
+        <button onClick={create} disabled={busy} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 12, padding: '12px 18px', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+          {busy ? 'Үүсгэж байна…' : '+ Шинэ каталог'}
+        </button>
+      </div>
+      {err && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 12, borderRadius: 10, marginBottom: 16, fontSize: 14 }}>{err}</div>}
+      {list === null && <p style={{ color: '#6B7280' }}>Ачаалж байна…</p>}
+      {list && list.length === 0 && !err && (
+        <div style={{ border: '2px dashed #E5E7EB', borderRadius: 16, padding: '48px 24px', textAlign: 'center' }}>
+          <div style={{ fontSize: 40 }}>📘</div>
+          <h2 style={{ fontSize: 18, margin: '8px 0', color: 'inherit' }}>Анхны каталогоо 5 минутад бүтээгээрэй</h2>
+          <p style={{ color: '#6B7280', fontSize: 14, maxWidth: 480, margin: '0 auto 16px' }}>Лого, өнгө, бүтээгдэхүүний Excel жагсаалт, зургуудаа оруулахад л хангалттай. Хуудаслалт, загварыг систем хийнэ.</p>
+          <button onClick={create} disabled={busy} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 12, padding: '12px 20px', fontWeight: 700, cursor: 'pointer' }}>Каталог үүсгэх</button>
+        </div>
+      )}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 16 }}>
+        {list?.map((c) => {
+          const b = c.brand || ({} as CatalogRecord['brand'])
+          const pub = c.status === 'published'
+          return (
+            <div key={c.id} style={{ border: '1px solid #E5E7EB', borderRadius: 16, overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column' }}>
+              <Link href={`/dashboard/customer/catalogs/${c.id}`} style={{ textDecoration: 'none' }}>
+                <div style={{ height: 130, background: b.primary || ORANGE, position: 'relative', display: 'flex', alignItems: 'flex-end', padding: 14 }}>
+                  {b.logo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={b.logo} alt="" style={{ position: 'absolute', top: 12, left: 12, height: 34, maxWidth: 90, objectFit: 'contain', background: '#fff', borderRadius: 6, padding: 3 }} />
+                  )}
+                  <span style={{ color: '#fff', fontWeight: 800, fontSize: 18, textShadow: '0 1px 3px rgba(0,0,0,.25)', lineHeight: 1.2 }}>{b.name || c.title}</span>
+                </div>
+              </Link>
+              <div style={{ padding: 14, flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontWeight: 700, fontSize: 15, color: '#111827' }}>{c.title}</div>
+                <div style={{ fontSize: 13, color: '#6B7280' }}>
+                  {c.products_count ?? 0} бүтээгдэхүүн · {c.views || 0} үзэлт
+                </div>
+                <span style={{ alignSelf: 'flex-start', fontSize: 12, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: pub ? '#DCFCE7' : '#F3F4F6', color: pub ? '#15803D' : '#6B7280' }}>{pub ? 'Нийтэлсэн' : 'Ноорог'}</span>
+                <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 8 }}>
+                  <Link href={`/dashboard/customer/catalogs/${c.id}`} style={{ flex: 1, textAlign: 'center', background: '#111827', color: '#fff', borderRadius: 10, padding: '8px 10px', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>Засах</Link>
+                  {pub && <a href={publicUrl(c.slug)} target="_blank" rel="noopener noreferrer" style={{ flex: 1, textAlign: 'center', border: '1px solid #E5E7EB', color: '#111827', borderRadius: 10, padding: '8px 10px', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>Нээх</a>}
+                  <button onClick={() => remove(c)} aria-label="Устгах" title="Устгах" style={{ border: '1px solid #FECACA', background: '#fff', color: '#B91C1C', borderRadius: 10, padding: '8px 10px', cursor: 'pointer' }}>✕</button>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
