@@ -256,7 +256,7 @@ function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; 
   const fromContrib = data.products.filter((p) => p.id.startsWith('k:')).length
   return (
     <ProductsEditor products={data.products} setProducts={(fn) => update((d) => ({ ...d, products: fn(d.products) }))}
-      upload={async (f) => (await uploadCatalogImage(f)).url} onError={onError} currency={data.settings.currency} max={1000}
+      upload={async (f) => (await uploadCatalogImage(f, { trim: true })).url} onError={onError} currency={data.settings.currency} max={1000}
       extra={<>
         {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} бараа оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
         <details open={!!data.settings.sheet_url} style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: '8px 12px' }}>
@@ -299,6 +299,7 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
           })}
         </div>
       </div>
+      <ImageStandard data={data} set={set} />
       <div>
         <span style={LBL}>Хэмжээ</span>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -322,6 +323,37 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
         <label><span style={LBL}>Мөнгөн тэмдэгт</span><input value={s.currency} maxLength={6} onChange={(e) => set('currency', e.target.value)} style={INP} /></label>
         <label><span style={LBL}>Хуудасны доод бичиг</span><input value={s.footer} maxLength={160} onChange={(e) => set('footer', e.target.value)} placeholder="ж: Үнэ 2026 оны 12-р сарын байдлаар" style={INP} /></label>
       </div>
+    </div>
+  )
+}
+
+/** Зургийн стандарт: бүх барааны зураг ижил харьцаатай хүрээнд, тайрах эсэх */
+function ImageStandard({ data, set }: { data: CatalogData; set: <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => void }) {
+  const s = data.settings
+  const sample = data.products.find((p) => p.image)?.image
+  const opts: { v: CatalogData['settings']['image_ratio']; t: string; r: number }[] = [
+    { v: 'auto', t: 'Загварын', r: 0.82 }, { v: '1:1', t: '1:1 дөрвөлжин', r: 1 }, { v: '3:4', t: '3:4 босоо', r: 0.75 }, { v: '4:3', t: '4:3 хэвтээ', r: 4 / 3 },
+  ]
+  return (
+    <div>
+      <span style={LBL}>Зургийн стандарт</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+        {opts.map((o) => (
+          <button key={o.v} type="button" onClick={() => set('image_ratio', o.v)} aria-pressed={s.image_ratio === o.v}
+            style={{ border: s.image_ratio === o.v ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: s.image_ratio === o.v ? '#FFF7ED' : '#fff', borderRadius: 10, padding: 6, cursor: 'pointer', display: 'grid', justifyItems: 'center', gap: 4 }}>
+            <span style={{ width: o.r >= 1 ? 44 : 44 * o.r, height: o.r >= 1 ? 44 / o.r : 44, borderRadius: 4, border: '1px solid #E5E7EB',
+              background: sample ? `#F4F5F7 url("${sample}") center/${s.image_fit === 'cover' ? 'cover' : 'contain'} no-repeat` : '#E5E7EB' }} />
+            <span style={{ fontSize: 11, fontWeight: 600, color: '#374151' }}>{o.t}</span>
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+        {([['contain', 'Бүтэн харуулах (тайрахгүй)'], ['cover', 'Хүрээг дүүргэх (ирмэг тайрагдана)']] as const).map(([v, t]) => (
+          <button key={v} type="button" onClick={() => set('image_fit', v)} aria-pressed={s.image_fit === v}
+            style={{ ...BTN, flex: 1, fontSize: 12, border: `1px solid ${s.image_fit === v ? ORANGE : '#E5E7EB'}`, background: s.image_fit === v ? '#FFF7ED' : '#fff' }}>{t}</button>
+        ))}
+      </div>
+      <p style={{ fontSize: 12, color: '#6B7280', margin: '6px 0 0' }}>Бүх барааны зураг ижил хэлбэртэй хүрээнд орно. Шил, лонх мэт өндөр бараанд «3:4 босоо», хувцас, тавилгад «1:1» тохиромжтой. Шинээр оруулсан зургийн ирмэгийн хоосон зай автоматаар тайрагдаж, бүх бараа ижил томруулгатай харагдана.</p>
     </div>
   )
 }

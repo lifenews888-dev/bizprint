@@ -35,6 +35,8 @@ describe('catalogs cleaners', () => {
     expect(cleanSettings({}).ordering).toBe(true)
     expect(cleanSettings({ cover: 'side' }).cover).toBe('side')
     expect(cleanSettings({ cover: 'x' }).cover).toBe('split')
+    expect(cleanSettings({ image_ratio: '3:4', image_fit: 'cover' })).toMatchObject({ image_ratio: '3:4', image_fit: 'cover' })
+    expect(cleanSettings({ image_ratio: '9:1' })).toMatchObject({ image_ratio: 'auto', image_fit: 'contain' })
   })
 })
 

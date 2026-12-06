@@ -128,6 +128,24 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
     setOrphans(null)
     if (orphans.length > room) onError(`${max}-аас хэтэрсэн тул ${orphans.length - room} бараа үүссэнгүй`)
   }
+  /** Өмнө оруулсан зургуудыг дахин боловсруулж (ирмэгийн хоосон зайг тайрч) жигдлэнэ */
+  const normalizeAll = async () => {
+    const list = products.filter((p) => p.image)
+    if (!list.length || !confirm(`${list.length} зургийн ирмэгийн хоосон зайг тайрч, бүх барааг ижил томруулгатай болгох уу? (Фото дэвсгэртэй зураг өөрчлөгдөхгүй)`)) return
+    let ok = 0
+    for (let i = 0; i < list.length; i++) {
+      setBusy(`Зураг жигдэлж байна ${i + 1}/${list.length}…`)
+      try {
+        const r = await fetch(list[i].image, { mode: 'cors' })
+        const b = await r.blob()
+        if (!r.ok || !b.type.startsWith('image/')) continue
+        const name = (list[i].sku || list[i].name || 'zurag').replace(/[\\/:*?"<>|]+/g, '-') + (b.type === 'image/png' ? '.png' : '.jpg')
+        setP(list[i].id, { image: await upload(new File([b], name, { type: b.type })) }); ok++
+      } catch { /* алгасна */ }
+    }
+    setBusy('')
+    if (ok < list.length) onError(`${ok}/${list.length} зураг жигдлэгдлээ — үлдсэнийг татаж чадсангүй`)
+  }
   const downloadTemplate = async () => {
     const { templateXlsx } = await import('@/lib/catalog/importer')
     const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx()); a.download = 'katalog-standart.xlsx'; a.click()
@@ -140,6 +158,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
           <button style={PRIMARY} onClick={add}>+ Нэмэх</button>
           <button style={BTN} onClick={() => fileRef.current?.click()}>Excel / CSV оруулах</button>
           <button style={BTN} onClick={() => imgsRef.current?.click()} title="Файлын нэр = бүтээгдэхүүний код эсвэл нэр">Зураг бөөнөөр</button>
+          {products.some((p) => p.image) && <button style={BTN} onClick={normalizeAll} disabled={!!busy} title="Ирмэгийн хоосон зайг тайрч бүх барааг ижил томруулгатай болгоно">Зургийг жигдлэх</button>}
           <button style={{ ...BTN, border: 0, color: ORANGE }} onClick={downloadTemplate}>Стандарт Excel татах</button>
           <input ref={fileRef} type="file" hidden accept=".xlsx,.csv,.txt" onChange={(e) => readFile(e.target.files?.[0])} />
           <input ref={imgsRef} type="file" hidden multiple accept="image/*" onChange={(e) => bulkImages(e.target.files)} />

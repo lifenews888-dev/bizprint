@@ -83,6 +83,9 @@ export function cleanSettings(s: any) {
     design_approved: s.design_approved === true,
     /** Оролцогч илгээхдээ бараа бүрт зураг заавал байх эсэх */
     require_images: s.require_images !== false,
+    /** Зургийн стандарт харьцаа ба багтаах арга */
+    image_ratio: ['auto', '1:1', '3:4', '4:3'].includes(s.image_ratio) ? s.image_ratio : 'auto',
+    image_fit: s.image_fit === 'cover' ? 'cover' : 'contain',
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }

@@ -557,11 +557,27 @@ function priceBlock(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: 
   return size * PT * 1.1
 }
 
+/** Зургийн стандарт харьцаа (өргөн/өндөр) */
+export const IMAGE_RATIO: Record<string, number> = { '1:1': 1, '3:4': 3 / 4, '4:3': 4 / 3 }
+/**
+ * Картын зургийн хайрцаг: сонгосон харьцааг үргэлж барина. Өндөр хүрэхгүй бол өргөнийг багасгаж голлуулна —
+ * ингэснээр каталогийн бүх зураг яг ижил хэлбэртэй хүрээнд орно.
+ */
+function imgBox(data: CatalogData, x: number, _y: number, w: number, h: number, defRatio: number, maxFrac: number) {
+  const r = IMAGE_RATIO[data.settings.image_ratio] || defRatio
+  const ih = Math.min(w / r, h * maxFrac)
+  const iw = Math.min(w, ih * r)
+  return { x: x + (w - iw) / 2, w: iw, h: ih }
+}
+
 function classicCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: number, w: number, h: number, k: number, accent: string) {
-  const imgH = Math.min(w * 0.82, h * 0.56)
-  c.rect(x, y, w, imgH, CARD, { r: 2 })
-  if (p.image) c.image(x + 1.5, y + 1.5, w - 3, imgH - 3, p.image, 'contain', { r: 1.5 })
-  else c.text(x, y + imgH / 2 - 2, w, 'Зураггүй', 7 * k, { color: SOFT, align: 'center', max: 1 })
+  const b = imgBox(data, x, y, w, h, 1 / 0.82, 0.58)
+  const imgH = b.h
+  c.rect(b.x, y, b.w, imgH, CARD, { r: 2 })
+  if (p.image) {
+    const cover = data.settings.image_fit === 'cover'
+    c.image(b.x + (cover ? 0 : 1.5), y + (cover ? 0 : 1.5), b.w - (cover ? 0 : 3), imgH - (cover ? 0 : 3), p.image, cover ? 'cover' : 'contain', { r: cover ? 2 : 1.5 })
+  } else c.text(x, y + imgH / 2 - 2, w, 'Зураггүй', 7 * k, { color: SOFT, align: 'center', max: 1 })
   let ty = y + imgH + 3
   const priceH = data.settings.show_prices && p.price != null ? 10.5 * k * PT * 1.25 : 0
   const end = y + h - priceH - 1
@@ -578,10 +594,13 @@ function classicCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y:
 function modernCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: number, w: number, h: number, k: number, accent: string) {
   const { brand } = data
   c.rect(x, y, w, h, '#ffffff', { r: 3, stroke: RULE, sw: 0.3 })
-  const imgH = Math.min(w * 0.78, h * 0.6)
+  const b = imgBox(data, x, y, w, h, 1 / 0.78, 0.62)
+  const imgH = b.h
   c.rect(x, y, w, imgH, CARD, { r: 3 })
-  if (p.image) c.image(x, y, w, imgH, p.image, 'cover', { r: 3 })
-  else c.text(x, y + imgH / 2 - 2, w, 'Зураггүй', 8 * k, { color: SOFT, align: 'center', max: 1 })
+  if (p.image) {
+    if (data.settings.image_fit === 'cover') c.image(b.x, y, b.w, imgH, p.image, 'cover', { r: 3 })
+    else c.image(b.x + 3, y + 3, b.w - 6, imgH - 6, p.image, 'contain')
+  } else c.text(x, y + imgH / 2 - 2, w, 'Зураггүй', 8 * k, { color: SOFT, align: 'center', max: 1 })
   // үнийн шошго зураг дээр
   if (data.settings.show_prices && p.price != null) {
     const cur = data.settings.currency || '₮'

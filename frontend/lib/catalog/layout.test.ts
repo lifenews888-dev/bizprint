@@ -80,6 +80,15 @@ describe('layoutCatalog', () => {
     expect(texts).toContain('9911-2233 · СХД 5-р хороо')
     expect(texts).toContain('Оёдлын үйлдвэр')
   })
+  it('зургийн стандарт харьцаа бүх картанд ижил', () => {
+    for (const template of ['classic', 'modern'] as const) for (const ratio of ['1:1', '3:4', '4:3'] as const) {
+      const d = data(9, { template, image_ratio: ratio, image_fit: 'cover' })
+      d.products.forEach((p) => { p.image = 'https://x/i.jpg' })
+      const imgs = layoutCatalog(d, { measure }).pages.flatMap((p) => p.els).filter((e) => e.t === 'image' && e.src === 'https://x/i.jpg') as { w: number; h: number }[]
+      expect(imgs.length).toBe(9)
+      for (const im of imgs) expect(im.w / im.h, `${template} ${ratio}`).toBeCloseTo({ '1:1': 1, '3:4': 0.75, '4:3': 4 / 3 }[ratio], 2)
+    }
+  })
   it('ангилалгүй бол «Бүтээгдэхүүн» гэсэн нэг бүлэг', () => {
     const r = layoutCatalog(data(3, {}, ['']), { measure })
     expect(r.toc).toEqual([{ title: 'Бүтээгдэхүүн', page: 3 }])

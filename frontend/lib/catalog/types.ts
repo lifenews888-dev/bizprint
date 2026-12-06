@@ -50,6 +50,10 @@ export interface CatalogSettings {
   require_images: boolean
   /** Хэсгийн (оролцогчийн) танилцуулга */
   sections: CatalogSection[]
+  /** Зургийн стандарт харьцаа: auto — загварын анхдагч */
+  image_ratio: 'auto' | '1:1' | '3:4' | '4:3'
+  /** contain — бүтэн харуулна (тайрахгүй), cover — хүрээг дүүргэнэ (ирмэг тайрагдана) */
+  image_fit: 'contain' | 'cover'
 }
 
 export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string }
@@ -85,7 +89,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [],
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain',
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
