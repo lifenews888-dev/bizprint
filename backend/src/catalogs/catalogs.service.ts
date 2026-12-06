@@ -168,7 +168,9 @@ export class CatalogsService {
   async adminList() {
     return this.ds.query(
       `SELECT c.id, c.slug, c.title, c.status, c.views, jsonb_array_length(c.products) AS products_count, c.updated_at,
-              c.brand->>'name' AS brand_name, c.user_id
-         FROM catalogs c ORDER BY c.updated_at DESC LIMIT 300`)
+              c.brand->>'name' AS brand_name, c.brand->>'primary' AS primary_color, c.user_id,
+              u.full_name AS user_name, u.email AS user_email, u.phone AS user_phone
+         FROM catalogs c LEFT JOIN users u ON u.id::text = c.user_id
+        ORDER BY c.updated_at DESC LIMIT 300`)
   }
 }
