@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fmtPrice, gridOf, layoutCatalog, onColor, wrap, type Measure } from './layout'
+import { COVER_STYLES, coverTexts, fmtPrice, gridOf, layoutCatalog, layoutCover, onColor, wrap, type Measure } from './layout'
 import { normalizeCatalog, type CatalogData } from './types'
 
 const measure: Measure = (s, pt, bold) => s.length * pt * 0.3528 * (bold ? 0.6 : 0.55)
@@ -86,7 +86,7 @@ describe('layoutCatalog', () => {
           expect(e.y + e.h, `${template}/${size} p${pg.n} ${e.t}`).toBeLessThanOrEqual(r.h + 0.01)
           expect(e.x + e.w).toBeLessThanOrEqual(r.w + 0.01)
         }
-        if (e.t === 'text') {
+        if (e.t === 'text' && !e.rot) {
           expect(e.x + e.w).toBeLessThanOrEqual(r.w + 0.01)
           expect(e.y + (e.lines.length - 1) * e.lh, `${template}/${size} p${pg.n} "${e.lines[0]}"`).toBeLessThanOrEqual(r.h)
           for (const l of e.lines) expect(measure(l, e.size, e.bold)).toBeLessThanOrEqual(e.w + 0.02)
@@ -102,6 +102,32 @@ describe('layoutCatalog', () => {
   it('ар нүүрэнд QR', () => {
     const r = layoutCatalog(data(2), { measure, url: 'https://bizprint.mn/c/abc' })
     expect(r.pages.at(-1)!.els.some((e) => e.t === 'qr')).toBe(true)
+  })
+})
+
+describe('нүүр', () => {
+  it('гарчиг давхардахгүй', () => {
+    const d = data(1)
+    expect(coverTexts({ ...d, title: 'Каталог', brand: { ...d.brand, name: '' } })).toEqual({ headline: 'Каталог', kicker: 'Бүтээгдэхүүний каталог' })
+    expect(coverTexts({ ...d, title: 'Хүнсний дэлгүүр — каталог', brand: { ...d.brand, name: 'Хүнсний дэлгүүр' } })).toEqual({ headline: 'Хүнсний дэлгүүр', kicker: 'Бүтээгдэхүүний каталог' })
+    expect(coverTexts({ ...d, title: 'Өвлийн цуглуулга 2026', brand: { ...d.brand, name: 'MODU' } })).toEqual({ headline: 'Өвлийн цуглуулга 2026', kicker: 'MODU' })
+  })
+  it('5 загвар бүгд зурагтай/зураггүй, хуудсанд багтана', () => {
+    for (const cover of COVER_STYLES) for (const img of ['', 'https://x/c.jpg']) for (const size of ['A4', 'A5'] as const) {
+      const d = data(2, { cover, size })
+      d.brand.cover = img; d.brand.logo = img; d.brand.tagline = 'Урт уриа үг '.repeat(8)
+      const r = layoutCover(d, { measure })
+      expect(r.page.els.length).toBeGreaterThan(3)
+      for (const e of r.page.els) {
+        if (e.t === 'text' && !e.rot) expect(e.y + (e.lines.length - 1) * e.lh, `${cover} ${size} ${e.lines[0]}`).toBeLessThanOrEqual(r.h)
+        if (e.t === 'text' && e.rot) {
+          // эргүүлсний дараа: хэвтээ байрлал (баруун зах) нь туузанд, босоо нь хуудсанд
+          const right = e.rot.cx + (e.y + (e.lines.length - 1) * e.lh + e.size * 0.3528 - e.rot.cy)
+          expect(right, cover).toBeLessThanOrEqual(r.w * 0.3 + 0.5)
+          expect(e.rot.cy - e.w, cover).toBeGreaterThanOrEqual(0)
+        }
+      }
+    }
   })
 })
 

@@ -16,7 +16,7 @@ function CatalogPageViewInner({ page, w, h, className, style, onProduct }: { pag
         {page.els.map((e, i) => {
           switch (e.t) {
             case 'rect':
-              return <rect key={i} x={e.x} y={e.y} width={e.w} height={e.h} rx={e.r || 0} fill={e.fill} fillOpacity={e.opacity ?? 1} stroke={e.stroke} strokeWidth={e.stroke ? e.sw || 0.25 : 0} />
+              return <rect key={i} x={e.x} y={e.y} width={e.w} height={e.h} rx={e.r || 0} fill={e.fill} fillOpacity={e.opacity ?? 1} stroke={e.stroke} strokeWidth={e.stroke ? e.sw || 0.25 : 0} shapeRendering={e.opacity != null && e.opacity < 1 && !e.r ? 'crispEdges' : undefined} />
             case 'circle':
               return <circle key={i} cx={e.cx} cy={e.cy} r={e.r} fill={e.fill} fillOpacity={e.opacity ?? 1} />
             case 'line':
@@ -36,7 +36,7 @@ function CatalogPageViewInner({ page, w, h, className, style, onProduct }: { pag
               const ax = e.align === 'center' ? e.x + e.w / 2 : e.align === 'right' ? e.x + e.w : e.x
               const anchor = e.align === 'center' ? 'middle' : e.align === 'right' ? 'end' : 'start'
               return (
-                <text key={i} fontSize={fs} fontWeight={e.bold ? 700 : 400} fill={e.color} textAnchor={anchor}>
+                <text key={i} fontSize={fs} fontWeight={e.bold ? 700 : 400} fill={e.color} textAnchor={anchor} transform={e.rot ? `rotate(-90 ${e.rot.cx} ${e.rot.cy})` : undefined}>
                   {e.lines.map((l, j) => <tspan key={j} x={ax} y={e.y + fs * ASCENT + j * e.lh}>{l}</tspan>)}
                 </text>
               )

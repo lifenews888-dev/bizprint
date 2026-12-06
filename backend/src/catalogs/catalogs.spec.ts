@@ -33,6 +33,8 @@ describe('catalogs cleaners', () => {
     expect(sheetUrl('https://evil.com/docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWx')).toBeNull()
     expect(cleanSettings({ sheet_url: 'https://evil.com/x' }).sheet_url).toBe('')
     expect(cleanSettings({}).ordering).toBe(true)
+    expect(cleanSettings({ cover: 'side' }).cover).toBe('side')
+    expect(cleanSettings({ cover: 'x' }).cover).toBe('split')
   })
 })
 

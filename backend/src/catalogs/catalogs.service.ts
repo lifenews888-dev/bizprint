@@ -11,6 +11,7 @@ import { NotificationService } from '../notifications/notification.service'
 export const MAX_PRODUCTS = 1000
 export const TEMPLATES = ['classic', 'modern', 'list'] as const
 export const SIZES = ['A4', 'A5'] as const
+export const COVERS = ['split', 'full', 'frame', 'bold', 'side'] as const
 
 const str = (v: unknown, n: number) => (v == null ? '' : String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, n))
 const color = (v: unknown, d: string) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : d)
@@ -66,6 +67,7 @@ export function cleanSettings(s: any) {
   s = s && typeof s === 'object' ? s : {}
   return {
     template: (TEMPLATES as readonly string[]).includes(s.template) ? s.template : 'classic',
+    cover: (COVERS as readonly string[]).includes(s.cover) ? s.cover : 'split',
     size: (SIZES as readonly string[]).includes(s.size) ? s.size : 'A4',
     show_prices: s.show_prices !== false,
     currency: str(s.currency, 6) || '₮',

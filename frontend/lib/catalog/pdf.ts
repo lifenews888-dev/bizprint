@@ -169,7 +169,12 @@ export async function buildCatalogPdf(data: CatalogData, opt: PdfOptions = {}): 
             if (!l) return
             const lw = canvasMeasure(l, e.size, e.bold)
             const x = e.align === 'center' ? e.x + (e.w - lw) / 2 : e.align === 'right' ? e.x + e.w - lw : e.x
-            doc.text(l, x + off, e.y + fs * ASCENT + j * e.lh + off)
+            const y = e.y + fs * ASCENT + j * e.lh
+            if (e.rot) {
+              // (cx, cy)-г тойруулан −90°: (x, y) → (cx + (y − cy), cy − (x − cx)), бичиг доороос дээш
+              const { cx, cy } = e.rot
+              doc.text(l, cx + (y - cy) + off, cy - (x - cx) + off, { angle: 90 })
+            } else doc.text(l, x + off, y + off)
           })
           break
         }

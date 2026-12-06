@@ -9,8 +9,10 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogProduct, type CatalogRecord, type CatalogTemplate } from '@/lib/catalog/types'
-import { fmtPrice, gridOf } from '@/lib/catalog/layout'
+import { COVER_LABEL, normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogProduct, type CatalogRecord, type CatalogCover, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_STYLES, fmtPrice, gridOf, layoutCover } from '@/lib/catalog/layout'
+import { canvasMeasure, loadCatalogFonts } from '@/lib/catalog/fonts'
+import { CatalogPageView } from '@/components/catalog/CatalogPageView'
 import { fileKey, localizeImage, uploadCatalogImage } from '@/lib/catalog/images'
 import { PRINT_MIN_QTY, catalogPrintCartItem, printEstimate } from '@/lib/catalog/print'
 import { uploadPrintFile } from '@/lib/print-upload'
@@ -416,8 +418,9 @@ function DesignTab({ data, update }: { data: CatalogData; update: Upd }) {
   const set = <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }))
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      <CoverPicker data={data} value={s.cover} onChange={(v) => set('cover', v)} />
       <div>
-        <span style={LBL}>Загвар</span>
+        <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>
         <div style={{ display: 'grid', gap: 8 }}>
           {(Object.keys(TEMPLATE_LABEL) as CatalogTemplate[]).map((t) => {
             const g = gridOf(t, s.size)
@@ -456,6 +459,28 @@ function DesignTab({ data, update }: { data: CatalogData; update: Upd }) {
         <label><span style={LBL}>Мөнгөн тэмдэгт</span><input value={s.currency} maxLength={6} onChange={(e) => set('currency', e.target.value)} style={INP} /></label>
         <label><span style={LBL}>Хуудасны доод бичиг</span><input value={s.footer} maxLength={160} onChange={(e) => set('footer', e.target.value)} placeholder="ж: Үнэ 2026 оны 12-р сарын байдлаар" style={INP} /></label>
       </div>
+    </div>
+  )
+}
+
+/** Нүүрний 5 загвар — хэрэглэгчийн өөрийн лого, зураг, өнгөөр жинхэнэ жижиг зураг */
+function CoverPicker({ data, value, onChange }: { data: CatalogData; value: CatalogCover; onChange: (v: CatalogCover) => void }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => { loadCatalogFonts().catch(() => {}).finally(() => setReady(true)) }, [])
+  const covers = useMemo(() => (ready ? COVER_STYLES.map((cv) => ({ cv, ...layoutCover({ ...data, settings: { ...data.settings, cover: cv } }, { measure: canvasMeasure }) })) : []), [ready, data])
+  return (
+    <div>
+      <span style={LBL}>Нүүрний загвар</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+        {covers.map(({ cv, w, h, page }) => (
+          <button key={cv} type="button" onClick={() => onChange(cv)} aria-pressed={value === cv} title={COVER_LABEL[cv]}
+            style={{ padding: 3, borderRadius: 8, cursor: 'pointer', border: value === cv ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: '#fff' }}>
+            <CatalogPageView page={page} w={w} h={h} style={{ width: '100%', height: 'auto', borderRadius: 4 }} />
+            <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, marginTop: 3, color: '#374151', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{COVER_LABEL[cv]}</span>
+          </button>
+        ))}
+      </div>
+      {!data.brand.cover && <p style={{ fontSize: 12, color: '#6B7280', margin: '6px 0 0' }}>«Брэнд» хэсэгт нүүрний зураг оруулбал илүү гоё харагдана.</p>}
     </div>
   )
 }

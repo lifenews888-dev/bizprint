@@ -1,6 +1,7 @@
 /** Каталог үүсгэгч — өгөгдлийн төрөл (backend/src/catalogs/catalogs.service.ts-тэй ижил) */
 export type CatalogTemplate = 'classic' | 'modern' | 'list'
 export type CatalogSize = 'A4' | 'A5'
+export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
 
 export interface CatalogBrand {
   name: string
@@ -31,6 +32,8 @@ export interface CatalogProduct {
 
 export interface CatalogSettings {
   template: CatalogTemplate
+  /** Нүүрний загвар */
+  cover: CatalogCover
   size: CatalogSize
   show_prices: boolean
   currency: string
@@ -65,7 +68,11 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '',
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '',
+}
+
+export const COVER_LABEL: Record<CatalogCover, string> = {
+  split: 'Хуваасан', full: 'Бүтэн зураг', frame: 'Жаазтай', bold: 'Зоримог', side: 'Босоо гарчиг',
 }
 
 export const TEMPLATE_LABEL: Record<CatalogTemplate, { name: string; hint: string }> = {

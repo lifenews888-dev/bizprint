@@ -22,7 +22,8 @@ export type El =
   | { t: 'rect'; x: number; y: number; w: number; h: number; fill: string; r?: number; opacity?: number; stroke?: string; sw?: number; bleed?: boolean }
   | { t: 'circle'; cx: number; cy: number; r: number; fill: string; opacity?: number }
   | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; w: number; dash?: boolean }
-  | { t: 'text'; x: number; y: number; w: number; lines: string[]; size: number; lh: number; bold: boolean; color: string; align: 'left' | 'center' | 'right' }
+  /** rot — (cx, cy) цэгийг тойруулан −90° (доороос дээш уншигдах босоо бичиг); x, y, w нь эргүүлэхээс өмнөх координат */
+  | { t: 'text'; x: number; y: number; w: number; lines: string[]; size: number; lh: number; bold: boolean; color: string; align: 'left' | 'center' | 'right'; rot?: { cx: number; cy: number } }
   | { t: 'image'; x: number; y: number; w: number; h: number; src: string; fit: 'cover' | 'contain'; bg?: string; r?: number; bleed?: boolean }
   | { t: 'qr'; x: number; y: number; size: number; value: string; color: string; bg: string }
   /** Дарж болох талбай (вэб дээр бүтээгдэхүүнийг нээнэ, PDF-д зурахгүй) */
@@ -114,12 +115,12 @@ class Ctx {
     if (src) this.els.push({ t: 'image', x, y, w, h, src, fit, ...o })
   }
   /** Текст тавьж, эзэлсэн өндрийг (мм) буцаана. y — текстийн дээд зах. */
-  text(x: number, y: number, w: number, s: string, size: number, o: { bold?: boolean; color?: string; align?: 'left' | 'center' | 'right'; max?: number; lh?: number; strike?: boolean } = {}) {
+  text(x: number, y: number, w: number, s: string, size: number, o: { bold?: boolean; color?: string; align?: 'left' | 'center' | 'right'; max?: number; lh?: number; strike?: boolean; rot?: { cx: number; cy: number } } = {}) {
     const bold = !!o.bold
     const lines = wrap(s, w, size, bold, o.max ?? 99, this.m)
     const lh = size * PT * (o.lh ?? 1.32)
     const align = o.align || 'left'
-    if (lines.length) this.els.push({ t: 'text', x, y, w, lines, size, lh, bold, color: o.color || INK, align })
+    if (lines.length) this.els.push({ t: 'text', x, y, w, lines, size, lh, bold, color: o.color || INK, align, ...(o.rot ? { rot: o.rot } : {}) })
     if (o.strike) lines.forEach((l, i) => {
       const lw = this.m(l, size, bold)
       const x0 = align === 'right' ? x + w - lw : align === 'center' ? x + (w - lw) / 2 : x
@@ -190,12 +191,63 @@ function footer(c: Ctx, data: CatalogData, g: Geo, n: number) {
 }
 
 /* ── Нүүр ── */
+/** Нүүрний гарчиг: хэрэглэгч тусгай нэр өгсөн бол түүнийг томоор, үгүй бол брэндийн нэрийг */
+export function coverTexts(data: CatalogData) {
+  const name = data.brand.name.trim()
+  const t = data.title.trim()
+  const generic = !t || /^каталог$/i.test(t) || (!!name && t.toLowerCase().startsWith(name.toLowerCase()) && /каталог$/i.test(t))
+  const headline = generic ? name || t || 'Каталог' : t
+  const kicker = generic || !name || headline === name ? 'Бүтээгдэхүүний каталог' : name
+  return { headline, kicker }
+}
+
+/** Тухайн өргөнд текст хэдэн мм өндөр эзлэхийг (байрлуулахаас өмнө) */
+function textH(m: Measure, s: string, w: number, size: number, max: number, lh = 1.32, bold = true) {
+  const n = wrap(s, w, size, bold, max, m).length
+  return n ? (n - 1) * size * PT * lh + size * PT * 1.05 : 0
+}
+
+function logoBox(c: Ctx, src: string, x: number, y: number, w: number, h: number, bg = '#ffffff') {
+  if (!src) return
+  c.rect(x, y, w, h, bg, { r: 3 })
+  c.image(x + 2.5, y + 2.5, w - 5, h - 5, src, 'contain')
+}
+
+/** Доошоо харанхуйлах градиент (PDF-д ч ажиллахаар): давхарга бүр доод зах хүртэл сунаж, нийлэх зааг гарахгүй */
+function shade(c: Ctx, W: number, y0: number, y1: number, max = 0.78, color = '#000000') {
+  const steps = 48
+  const a = 1 - Math.pow(1 - max, 1 / steps)
+  const sh = (y1 - y0) / steps
+  for (let i = 0; i < steps; i++) c.rect(0, y0 + i * sh, W, y1 - (y0 + i * sh), color, { opacity: a, bleed: true })
+}
+
+export const COVER_STYLES = ['split', 'full', 'frame', 'bold', 'side'] as const
+/** Зөвхөн нүүрийг зурна — засварлагч дээр загвар сонгох жижиг зургуудад */
+export function layoutCover(data: CatalogData, opt: LayoutOptions) {
+  const size = data.settings.size === 'A5' ? 'A5' : 'A4'
+  const { w, h } = PAGE_SIZE[size]
+  return { w, h, page: coverPage(data, { W: w, H: h, m: size === 'A4' ? 14 : 11, k: size === 'A4' ? 1 : 0.86 }, opt) }
+}
+
+/* ── Нүүр — 5 загвар ── */
 function coverPage(data: CatalogData, g: Geo, opt: LayoutOptions): CatalogPage {
   const c = new Ctx(opt.measure)
+  const style = data.settings.cover || 'split'
+  const fn = { split: coverSplit, full: coverFull, frame: coverFrame, bold: coverBold, side: coverSide }[style] || coverSplit
+  fn(c, data, g, opt)
+  return { n: 1, kind: 'cover', title: 'Нүүр', els: c.els }
+}
+
+const yearOf = (opt: LayoutOptions) => String(opt.year ?? new Date().getFullYear())
+const infoOf = (data: CatalogData) => [data.brand.website, data.brand.phone].filter(Boolean).join('   •   ')
+
+/** 1. Зураг дээд хэсэгт, өнгөт доод хэсэг */
+function coverSplit(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
   const { W, H, m, k } = g
   const { brand } = data
   const p = brand.primary, s = brand.secondary
   const fg = onColor(p)
+  const { headline, kicker } = coverTexts(data)
   if (brand.cover) {
     const ih = H * 0.6
     c.rect(0, 0, W, H, p, { bleed: true })
@@ -204,33 +256,151 @@ function coverPage(data: CatalogData, g: Geo, opt: LayoutOptions): CatalogPage {
     c.rect(0, ih - 1.6, W, 1.6, s, { bleed: true })
   } else {
     c.rect(0, 0, W, H, p, { bleed: true })
-    // чимэглэлийн тойргууд
     c.circle(W * 0.92, H * 0.12, W * 0.42, mix(p, '#ffffff', 0.12), 1)
     c.circle(W * 1.02, H * 0.3, W * 0.22, mix(p, s, 0.35), 1)
     c.circle(-W * 0.08, H * 0.98, W * 0.34, mix(p, '#000000', 0.12), 1)
   }
-  // лого
-  if (brand.logo) {
-    const lw = 34 * k, lh = 22 * k
-    c.rect(m, m, lw, lh, '#ffffff', { r: 3 })
-    c.image(m + 2.5, m + 2.5, lw - 5, lh - 5, brand.logo, 'contain')
-  }
-  // гарчиг
-  const top = brand.cover ? H * 0.6 + 12 * k : H * 0.46
-  let y = top
-  // Гарчиг брэндийн нэрийг давтаж байвал ерөнхий шошго
-  const label = (data.title && !(brand.name && data.title.toLowerCase().includes(brand.name.toLowerCase())) ? data.title : 'Бүтээгдэхүүний каталог').toUpperCase()
-  y += c.text(m, y, W - 2 * m, label, 10 * k, { bold: true, color: fg === '#ffffff' ? mix(p, '#ffffff', 0.75) : mix(p, '#000000', 0.6), max: 2 }) + 4 * k
-  y += c.text(m, y, W - 2 * m, brand.name || data.title || 'Каталог', 42 * k, { bold: true, color: fg, max: 3, lh: 1.05 }) + 6 * k
+  logoBox(c, brand.logo, m, m, 34 * k, 22 * k)
+  let y = brand.cover ? H * 0.6 + 12 * k : H * 0.46
+  y += c.text(m, y, W - 2 * m, kicker.toUpperCase(), 10 * k, { bold: true, color: fg === '#ffffff' ? mix(p, '#ffffff', 0.75) : mix(p, '#000000', 0.6), max: 2 }) + 4 * k
+  y += c.text(m, y, W - 2 * m, headline, 42 * k, { bold: true, color: fg, max: 3, lh: 1.05 }) + 6 * k
   c.rect(m, y, 22 * k, 1.8, brand.cover ? s : fg === '#ffffff' ? '#ffffff' : s)
   y += 6 * k
   if (brand.tagline) c.text(m, y, W - 2 * m - 20, brand.tagline, 14 * k, { color: fg, max: 3, lh: 1.35 })
-  // доод мэдээлэл
-  const info = [brand.website, brand.phone].filter(Boolean).join('   •   ')
+  const info = infoOf(data)
   if (info) c.text(m, H - m - 4, W - 2 * m - 16, info, 9.5 * k, { color: fg, max: 1 })
-  const yr = String(opt.year ?? new Date().getFullYear())
-  c.text(W - m - 16, H - m - 4, 16, yr, 9.5 * k, { color: fg, bold: true, align: 'right', max: 1 })
-  return { n: 1, kind: 'cover', title: 'Нүүр', els: c.els }
+  c.text(W - m - 16, H - m - 4, 16, yearOf(opt), 9.5 * k, { color: fg, bold: true, align: 'right', max: 1 })
+}
+
+/** 2. Бүтэн зураг, доод талд харанхуй градиент, том цагаан гарчиг (сэтгүүл маягийн) */
+function coverFull(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
+  const { W, H, m, k } = g
+  const { brand } = data
+  const p = brand.primary
+  const { headline, kicker } = coverTexts(data)
+  c.rect(0, 0, W, H, brand.secondary, { bleed: true })
+  if (brand.cover) c.image(0, 0, W, H, brand.cover, 'cover', { bleed: true })
+  else {
+    c.rect(0, 0, W, H, p, { bleed: true })
+    c.circle(W * 0.75, H * 0.28, W * 0.55, mix(p, '#ffffff', 0.14), 1)
+    c.circle(W * 0.1, H * 0.2, W * 0.18, mix(p, '#ffffff', 0.25), 1)
+  }
+  shade(c, W, H * 0.42, H, 0.82, brand.cover ? '#000000' : mix(p, '#000000', 0.55))
+  logoBox(c, brand.logo, m, m, 32 * k, 20 * k)
+  c.text(W - m - 30, m + 2, 30, yearOf(opt), 10 * k, { color: '#ffffff', bold: true, align: 'right', max: 1 })
+  const tw = W - 2 * m
+  const info = infoOf(data)
+  let y = H - m - (info ? 10 * k : 0)
+  const tagH = brand.tagline ? textH(c.m, brand.tagline, tw * 0.85, 12 * k, 2, 1.35, false) + 6 * k : 0
+  const headH = textH(c.m, headline, tw, 50 * k, 3, 1.0)
+  y -= tagH + headH + 8 * k + 12 * k
+  c.text(m, y, tw, kicker.toUpperCase(), 10 * k, { bold: true, color: '#ffffff', max: 1 })
+  y += 8 * k
+  y += c.text(m, y, tw, headline, 50 * k, { bold: true, color: '#ffffff', max: 3, lh: 1.0 }) + 4 * k
+  c.rect(m, y, 26 * k, 2.2, p)
+  y += 8 * k
+  if (brand.tagline) c.text(m, y, tw * 0.85, brand.tagline, 12 * k, { color: '#e5e7eb', max: 2, lh: 1.35 })
+  if (info) c.text(m, H - m - 3, tw, info, 9 * k, { color: '#d1d5db', max: 1 })
+}
+
+/** 3. Цайвар дэвсгэр, том гарчиг дээр, жаазалсан зураг голд (тансаг, минимал) */
+function coverFrame(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
+  const { W, H, m, k } = g
+  const { brand } = data
+  const p = brand.primary, s = brand.secondary
+  const bg = mix(p, '#ffffff', 0.93)
+  const ink = luminance(s) < 0.35 ? s : INK
+  const { headline, kicker } = coverTexts(data)
+  c.rect(0, 0, W, H, bg, { bleed: true })
+  let y = m + 6 * k
+  c.text(m, y, W - 2 * m, kicker.toUpperCase(), 9 * k, { bold: true, color: inkOf(p), align: 'center', max: 1 })
+  y += 8 * k
+  y += c.text(m, y, W - 2 * m, headline, 40 * k, { bold: true, color: ink, align: 'center', max: 2, lh: 1.02 }) + 3 * k
+  if (brand.tagline) y += c.text(m + 12, y, W - 2 * m - 24, brand.tagline, 10.5 * k, { color: MUTED, align: 'center', max: 2 }) + 2 * k
+  y += 8 * k
+  const fx = m + 10 * k, fw = W - 2 * fx
+  const bottom = H - m - 26 * k
+  const fh = Math.max(40, bottom - y)
+  if (brand.cover) c.image(fx, y, fw, fh, brand.cover, 'cover')
+  else {
+    c.rect(fx, y, fw, fh, p)
+    c.circle(fx + fw * 0.7, y + fh * 0.35, fw * 0.45, mix(p, '#ffffff', 0.15), 1)
+  }
+  // доод хэсэг: лого, брэнд, он
+  const by = H - m - 16 * k
+  if (brand.logo) logoBox(c, brand.logo, W / 2 - 15 * k, by - 4 * k, 30 * k, 14 * k, bg)
+  else c.text(m, by, W - 2 * m, brand.name, 11 * k, { bold: true, color: ink, align: 'center', max: 1 })
+  c.text(m, H - m - 1, W - 2 * m, [infoOf(data), yearOf(opt)].filter(Boolean).join('   •   '), 8 * k, { color: MUTED, align: 'center', max: 1 })
+}
+
+/** 4. Өнгөт дэвсгэр, асар том гарчиг, дугуйрсан зураг (зоримог, худалдааны) */
+function coverBold(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
+  const { W, H, m, k } = g
+  const { brand } = data
+  const p = brand.primary, s = brand.secondary
+  const fg = onColor(p)
+  const { headline, kicker } = coverTexts(data)
+  c.rect(0, 0, W, H, p, { bleed: true })
+  let y = m + 2
+  c.text(m, y, W - 2 * m - 30, kicker.toUpperCase(), 10 * k, { bold: true, color: fg === '#ffffff' ? mix(p, '#ffffff', 0.7) : mix(p, '#000000', 0.6), max: 1 })
+  c.text(W - m - 30, y, 30, yearOf(opt), 10 * k, { bold: true, color: fg, align: 'right', max: 1 })
+  y += 9 * k
+  y += c.text(m, y, W - 2 * m, headline.toUpperCase(), 46 * k, { bold: true, color: fg, max: 3, lh: 0.98 }) + 4 * k
+  if (brand.tagline) y += c.text(m, y, W - 2 * m - 30, brand.tagline, 11 * k, { color: fg, max: 2, lh: 1.35 }) + 4 * k
+  const iy = Math.max(y + 6 * k, H * 0.42)
+  const ih = H - m - 22 * k - iy
+  if (brand.cover) {
+    c.rect(m, iy, W - 2 * m, ih, s, { r: 16 * k })
+    c.image(m, iy, W - 2 * m, ih, brand.cover, 'cover', { r: 16 * k })
+  } else {
+    c.rect(m, iy, W - 2 * m, ih, mix(p, '#000000', 0.15), { r: 16 * k })
+    c.circle(W * 0.68, iy + ih * 0.45, ih * 0.38, mix(p, '#ffffff', 0.2), 1)
+    c.circle(W * 0.32, iy + ih * 0.7, ih * 0.22, s, 1)
+  }
+  const by = H - m - 14 * k
+  if (brand.logo) logoBox(c, brand.logo, m, by, 26 * k, 14 * k)
+  else c.text(m, by + 3 * k, 80, brand.name, 11 * k, { bold: true, color: fg, max: 1 })
+  const info = infoOf(data)
+  if (info) c.text(m + 32 * k, by + 4.5 * k, W - 2 * m - 32 * k, info, 8.5 * k, { color: fg, align: 'right', max: 1 })
+}
+
+/** 5. Зүүн талд өнгөт тууз дээр босоо гарчиг, баруун талд зураг (моод, бүтээлч) */
+function coverSide(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
+  const { W, H, m, k } = g
+  const { brand } = data
+  const p = brand.primary, s = brand.secondary
+  const fg = onColor(p)
+  const { headline, kicker } = coverTexts(data)
+  const bw = W * 0.3
+  c.rect(0, 0, W, H, s, { bleed: true })
+  if (brand.cover) c.image(bw, 0, W - bw, H, brand.cover, 'cover', { bleed: true })
+  else {
+    c.circle(bw + (W - bw) * 0.55, H * 0.4, (W - bw) * 0.45, mix(s, '#ffffff', 0.12), 1)
+    c.circle(bw + (W - bw) * 0.2, H * 0.75, (W - bw) * 0.25, mix(s, p, 0.5), 1)
+  }
+  c.rect(0, 0, bw, H, p, { bleed: true })
+  // Босоо гарчиг: доороос дээш. Эргүүлэхээс өмнөх хүрээнд (cx, cy) = зүүн доод булан
+  const len = H - 2 * m - 30 * k
+  const cx = m + 2, cy = H - m
+  const size = Math.min(60 * k, (bw - 2 * m) / PT / 1.05)
+  const lines = Math.max(1, wrap(headline.toUpperCase(), len, size, true, 2, c.m).length)
+  const blockH = (lines - 1) * size * PT * 0.95 + size * PT * 1.05
+  // −90° эргэлтийн дараа «y» тэнхлэг нь баруун тийш болно → текстийг туузны баруун ирмэг рүү түлхэнэ
+  const yLocal = cy + (bw - m - 2 - cx) - blockH
+  c.text(cx, yLocal, len, headline.toUpperCase(), size, { bold: true, color: fg, max: 2, lh: 0.95, rot: { cx, cy } })
+  logoBox(c, brand.logo, m, m, bw - 2 * m, 18 * k)
+  if (!brand.logo) c.text(m, m + 2, bw - 2 * m, brand.name, 10 * k, { bold: true, color: fg, max: 2 })
+  // баруун доод картанд мэдээлэл
+  const cw = Math.min(W - bw - 2 * m, 82 * k)
+  const cxx = W - m - cw
+  const tag = brand.tagline
+  const ch = 10 * k + textH(c.m, kicker.toUpperCase(), cw - 10, 8 * k, 1) + (tag ? textH(c.m, tag, cw - 10, 9.5 * k, 3, 1.35, false) + 3 * k : 0) + 10 * k
+  const cy0 = H - m - ch
+  c.rect(cxx, cy0, cw, ch, '#ffffff', { r: 2 })
+  let y = cy0 + 5 * k
+  y += c.text(cxx + 5, y, cw - 10, kicker.toUpperCase(), 8 * k, { bold: true, color: inkOf(p), max: 1 }) + 3 * k
+  if (tag) c.text(cxx + 5, y, cw - 10, tag, 9.5 * k, { color: INK, max: 3, lh: 1.35 })
+  c.text(cxx + 5, cy0 + ch - 5 * k - 7 * k * PT, cw - 10, [brand.website || brand.phone, yearOf(opt)].filter(Boolean).join('  •  '), 7 * k, { color: MUTED, max: 1 })
 }
 
 /* ── Танилцуулга + агуулга ── */
