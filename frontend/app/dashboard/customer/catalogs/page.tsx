@@ -9,6 +9,13 @@ import { StylePicker, bookPresetSettings } from '@/components/catalog/BookSettin
 import { SAMPLE_COVER, sampleEntries } from '@/lib/catalog/bookSamples'
 import { BOOK_SIZES, type BookSize, type BookStyle } from '@/lib/catalog/types'
 
+/** Хэвлэл бүтээгчийн нэг цэгээс очих бусад эх бэлтгэлийн хэрэгслүүд */
+const OTHER = [
+  { icon: '🪪', name: 'Нэрийн хуудас', hint: 'Загвараас сонгож өөрөө засна', href: '/business-cards/design' },
+  { icon: '✏️', name: 'Эх бэлтгүүлэх хүсэлт', hint: 'Туг, баннер, постер — дизайнер бэлтгэнэ', href: '/brief' },
+  { icon: '🖼️', name: 'Бэлэн загварууд', hint: 'Бүх төрлийн хэвлэлийн загвар', href: '/templates' },
+]
+
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const ORANGE = '#D9531F'
 
@@ -79,6 +86,17 @@ export default function CatalogsPage() {
                 </button>
               ))}
             </div>
+            {!kind && <>
+              <b style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>Бусад хэвлэлийн эх бэлтгэл</b>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+                {OTHER.map((o) => (
+                  <Link key={o.href} href={o.href} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', border: '1px solid #E5E7EB', borderRadius: 14, padding: 12, background: '#fff', textDecoration: 'none', color: '#111827' }}>
+                    <span style={{ fontSize: 24 }}>{o.icon}</span>
+                    <span><b style={{ display: 'block', fontSize: 14 }}>{o.name}</b><span style={{ fontSize: 12, color: '#6B7280' }}>{o.hint}</span></span>
+                  </Link>
+                ))}
+              </div>
+            </>}
             {kind && (
               <div style={{ display: 'grid', gap: 10 }}>
                 <b>{BOOK_TYPES[kind].icon} {BOOK_TYPES[kind].name} — дизайны хэв маягаа сонгоно уу</b>

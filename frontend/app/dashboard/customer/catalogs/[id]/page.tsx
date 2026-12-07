@@ -559,8 +559,8 @@ function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <b>{region ? 'Аймаг, дүүргүүд' : 'Салбарууд'} {s.groups?.length ? `(${s.groups.length})` : ''}</b>
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => preset('region')}>ХХҮЕГ: 30 аймаг, дүүрэг (5 бүс)</button>
-            <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => preset('product')}>ХХҮЕГ: 11 салбар</button>
+            <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => preset('region')}>21 аймаг, 9 дүүрэг (5 бүс)</button>
+            <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => preset('product')}>11 салбар</button>
           </span>
         </div>
         <textarea value={txt} onChange={(e) => apply(e.target.value)} rows={Math.min(14, Math.max(3, (s.groups?.length || 0) + 1))} placeholder={region ? '01 Багануур | Улаанбаатар хот\n02 Багахангай | Улаанбаатар хот' : '01 Арьс ширний үйлдвэрлэл\n02 Оёмол бүтээгдэхүүн, хувцас'} style={{ ...INP, fontFamily: 'ui-monospace, monospace', fontSize: 12.5 }} aria-label="Бүлгүүд" />
