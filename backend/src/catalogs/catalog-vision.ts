@@ -47,13 +47,21 @@ export async function analyzePhoto(dto: any): Promise<VisionResult> {
     filename ? `Файлын нэр: ${filename}` : '',
     entries.length ? 'Номын хэсгүүд:\n' + entries.map((e) => `${e.id}: ${e.name}`).join('\n') : '',
   ].filter(Boolean).join('\n')
-  const r = await client.messages.create({
-    model: model(), max_tokens: 400,
-    messages: [{ role: 'user', content: [
-      { type: 'image', source: { type: 'base64', media_type: `image/${mm[1]}` as 'image/jpeg', data: mm[2] } },
-      { type: 'text', text: prompt },
-    ] }],
-  })
+  let r: Anthropic.Message
+  try {
+    r = await client.messages.create({
+      model: model(), max_tokens: 400,
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: `image/${mm[1]}` as 'image/jpeg', data: mm[2] } },
+        { type: 'text', text: prompt },
+      ] }],
+    })
+  } catch (e: any) {
+    // AI үйлчилгээний алдааг (түлхүүр, квот) хэрэглэгчид дотоод мэдээлэлгүйгээр
+    const st = e?.status
+    console.error('[catalog-vision]', st, e?.error?.error?.type || e?.message)
+    throw new ServiceUnavailableException(st === 401 || st === 403 ? 'Зураг таних AI-ийн түлхүүр буруу байна — админд хандана уу' : st === 429 ? 'Зураг таних AI түр ачаалалтай, хэсэг хүлээгээд дахин оролдоно уу' : 'Зураг таних AI түр ажиллахгүй байна')
+  }
   const text = r.content.map((c: any) => (c.type === 'text' ? c.text : '')).join('')
   return parseVision(text, entries.map((e) => e.id))
 }

@@ -32,12 +32,20 @@ function dupOf(meta: PhotoMeta, entries: CatalogProduct[]): string {
   return ''
 }
 /** Файлыг уншиж (мета), давхардлыг шалгаад хуулна */
+/** AI таних алдааг нэг л удаа харуулна (зураг бүрт давтахгүй) */
+let visionErrShown = 0
+let onVisionErr: (m: string) => void = () => {}
+function visionErr(e: unknown) {
+  if (Date.now() - visionErrShown < 60_000) return
+  visionErrShown = Date.now()
+  onVisionErr('🤖 ' + ((e as Error)?.message || 'Зураг таних амжилтгүй') + ' — зураг AI-гүйгээр орлоо')
+}
 async function intake(f: File, entries: CatalogProduct[], upload: (f: File) => Promise<string>, vision?: Vision): Promise<{ ph?: Photo; dup?: string; v?: VisionResult }> {
   let meta: PhotoMeta = { w: 0, h: 0 }
   try { meta = await photoMeta(f) } catch { /* */ }
   const dup = dupOf(meta, entries)
   if (dup) return { dup }
-  const [src, v] = await Promise.all([upload(f), vision ? downscale(f).then((im) => vision(im, f.name, entries)).catch(() => undefined) : Promise.resolve(undefined)])
+  const [src, v] = await Promise.all([upload(f), vision ? downscale(f).then((im) => vision(im, f.name, entries)).catch((e) => { visionErr(e); return undefined }) : Promise.resolve(undefined)])
   if (v) meta = { ...meta, ai: { kind: v.kind, people: v.people, era: v.era, text: v.text } }
   return { ph: { src, cap: captionFromName(f.name, meta.date) || (v ? suggestCaption(v) : ''), meta }, v }
 }
@@ -57,6 +65,7 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
   /** Зураг таних AI (асаалттай үед) */
   vision?: Vision
 }) {
+  onVisionErr = onError
   const [open, setOpen] = useState<string | null>(entries[0]?.id || null)
   const [filter, setFilter] = useState('')
   const [inbox, setInbox] = useState<Inbox[]>([])
