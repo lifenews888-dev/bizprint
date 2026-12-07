@@ -16,7 +16,7 @@ import { apiFetch, getToken } from '@/lib/api'
 import { uploadPrintFile } from '@/lib/print-upload'
 import { useStore } from '@/lib/store'
 import { catalog, familiesOfType, fmt, fromPrice, getItem, getType, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
-import { productsOfCat, productsOfSub, type CatalogProduct } from '@/lib/pricing/taxonomy'
+import { MATERIALS_CAT, productsOfCat, productsOfSub, type CatalogProduct } from '@/lib/pricing/taxonomy'
 import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
 
 export { TypeGrid }
@@ -67,6 +67,9 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   )
   const { addToCart } = useStore()
   const [artwork, setArtwork] = useState<Artwork>(EMPTY_ARTWORK)
+  // Хэвлэлгүй бараа материал (хөл, иш, суурь, бэхэлгээ) — эх файлын алхам шаардлагагүй
+  const noArt = type.cat === MATERIALS_CAT
+  const artLabel = noArt ? 'Бараа материал' : artworkLabel(artwork)
   // «Бэлэн загвараас» зөвхөн тухайн төрлийн идэвхтэй загвар байвал (жишээ/нуусан загвар үйлчлүүлэгчид харагдахгүй)
   const isBizcard = type.slug === 'bizcard' || type.catSlug === 'business-card'
   const [hasTemplates, setHasTemplates] = useState(isBizcard)
@@ -90,7 +93,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const needs = items.find((i) => i.needs)?.needs
 
   const add = async (line: Line, p: Priced) => {
-    const e = artworkError(artwork, uploading)
+    const e = (noArt ? null : artworkError(artwork, uploading))
     if (!e && signDesign.current.note) {
       // 3D загвар: тэмдэглэл + (нэвтэрсэн бол) харагдацын зураг
       const extra: Array<{ url: string; name: string; size: number }> = []
@@ -102,7 +105,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     return addWithArt(line, p, [], '', null)
   }
   const addWithArt = async (line: Line, p: Priced, extra: Array<{ url: string; name: string; size: number }>, designNote: string, sign3d: Sign3DSpec | null) => {
-    const e = artworkError(artwork, uploading)
+    const e = (noArt ? null : artworkError(artwork, uploading))
     if (e) {
       setArtErr(e)
       // Алдааны бичиг эх файлын хэсгийн доор гардаг — утсан дээр харагдахаар тэр бичиг рүү гүйлгэнэ
@@ -120,12 +123,12 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
       item: {
         ...base.item,
         id: `${base.item.id}:a${(h >>> 0).toString(36)}`,
-        name: `${base.item.name} · ${artworkLabel(artwork)}`,
+        name: `${base.item.name} · ${artLabel}`,
         specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), designNote].filter(Boolean).join(' · ') }, ...(sign3d ? { sign3d } : {}) },
       },
     }
     addToCart(c.item, c.qty)
-    notifyCartAdded({ ...c.added, detail: `${c.added.detail} · ${artworkLabel(artwork)}` })
+    notifyCartAdded({ ...c.added, detail: `${c.added.detail} · ${artLabel}` })
     setArtwork(EMPTY_ARTWORK)
     try {
       const u = JSON.parse(localStorage.getItem('user') || '{}')
@@ -137,7 +140,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
 
   /** Хаягийн тооцоолуур: олон мөрийг нэг дор сагсанд (эх файлын сонголт бүгдэд ижил) */
   const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string, extra: Array<{ url: string; name: string; size: number }> = [], sign3d: Sign3DSpec | null = null) => {
-    const e = artworkError(artwork, uploading)
+    const e = (noArt ? null : artworkError(artwork, uploading))
     if (e) {
       setArtErr(e)
       setTimeout(() => (document.getElementById('artwork-error') || document.getElementById('artwork'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
@@ -149,12 +152,12 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     try { loggedIn = !!JSON.parse(localStorage.getItem('user') || '{}')?.id } catch {}
     for (const g of groups) {
       const base = cartItemFor(type, g.line, g.priced, productId)
-      const item = { ...base.item, name: `${base.item.name} · ${artworkLabel(artwork)}`, specs: { ...base.item.specs, product_name: type.name, artwork: art, ...(sign3d ? { sign3d } : {}) } }
+      const item = { ...base.item, name: `${base.item.name} · ${artLabel}`, specs: { ...base.item.specs, product_name: type.name, artwork: art, ...(sign3d ? { sign3d } : {}) } }
       addToCart(item, base.qty)
       if (loggedIn && productId) void apiFetch<void>('/cart/items', { method: 'POST', body: { product_id: productId, quantity: g.priced.cartQty, unit_price: item.price, specs: item.specs } }).catch(() => {})
     }
     const sum = groups.reduce((s, g) => s + g.priced.inc, 0)
-    notifyCartAdded({ name: type.name, detail: `${groups.length} мөр · ${artworkLabel(artwork)}`, price: sum, image: type.img[0], qty: 1 })
+    notifyCartAdded({ name: type.name, detail: `${groups.length} мөр · ${artLabel}`, price: sum, image: type.img[0], qty: 1 })
     setArtwork(EMPTY_ARTWORK)
   }
 
@@ -223,8 +226,14 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               <span className="font-bold text-gray-900">{fmt(fp.inc)}/{fp.per}-аас</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
             </p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-[16px] leading-[1.55] text-gray-700">
-              <li>Файл бэлэн бол захиалахдаа шууд хуулна — хэвлэхийн өмнө манай эх бэлтгэлийн ажилтан шалгана.</li>
-              <li>Файлгүй бол чатаар зөвлөгөө авах эсвэл загвар гаргуулна — загварыг батлуулсны дараа хэвлэнэ.</li>
+              {noArt ? (
+                <li>Хэвлэлгүй бараа материал — эх файл шаардлагагүй, сонголтоо хийгээд шууд захиална.</li>
+              ) : (
+                <>
+                  <li>Файл бэлэн бол захиалахдаа шууд хуулна — хэвлэхийн өмнө манай эх бэлтгэлийн ажилтан шалгана.</li>
+                  <li>Файлгүй бол чатаар зөвлөгөө авах эсвэл загвар гаргуулна — загварыг батлуулсны дараа хэвлэнэ.</li>
+                </>
+              )}
               <li>Хүргэлт Улаанбаатар хотод, эсвэл Логос Төвөөс очиж авна.</li>
             </ul>
 
@@ -238,7 +247,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               </Link>
             )}
 
-            <div id="artwork" className="mt-5 scroll-mt-24">
+            <div id="artwork" className={`mt-5 scroll-mt-24 ${noArt ? 'hidden' : ''}`}>
               <ArtworkChoice
                 value={artwork}
                 onChange={(a) => { setArtwork(a); setArtErr('') }}
