@@ -9,8 +9,12 @@ import {
 import { toast } from 'sonner'
 import {
   type PricingConstants, type CalcInput, type CalcResult, type LineItem,
-  DEFAULT_CONSTANTS, calculate,
+  DEFAULT_CONSTANTS, calculate, mergeConstants,
 } from './pricing-engine'
+import { apiFetch } from '@/lib/api'
+
+const unwrap = <T,>(r: unknown): T => (r && typeof r === 'object' && 'success' in (r as object) && 'data' in (r as object) ? (r as { data: T }).data : (r as T))
+type SiteDoc = Record<string, unknown> & { printEngine?: Partial<PricingConstants> | null }
 
 const fmt = (n: number) => '₮' + Math.round(n).toLocaleString('mn-MN')
 type NumericConstantKey = {
@@ -23,6 +27,26 @@ const colorModeFrom = (value: string): CalcInput['colorMode'] => value === 'bw' 
 export default function PrintCalculatorPage() {
   const [constants, setConstants] = useState<PricingConstants>(DEFAULT_CONSTANTS)
   const [showSettings, setShowSettings] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  // Сайтын ном, сэтгүүлийн үнэ энэ тохиргоогоор бодогдоно (site-catalog.printEngine)
+  const loadDoc = async () => unwrap<{ data: SiteDoc | null }>(await apiFetch('/site-catalog', { auth: false, cache: 'no-store' })).data
+  useEffect(() => {
+    loadDoc().then((d) => { if (d?.printEngine) setConstants(mergeConstants(d.printEngine)) }).catch(() => {})
+  }, [])
+  const saveToSite = async () => {
+    setSaving(true)
+    try {
+      const doc = await loadDoc()
+      if (!doc) throw new Error('Сайтын каталог олдсонгүй')
+      await apiFetch('/site-catalog', { method: 'PUT', body: { data: { ...doc, printEngine: constants }, note: 'Ном, сэтгүүлийн үнийн томьёоны тохиргоо' } })
+      toast.success('Сайтын ном, сэтгүүлийн үнэ шинэчлэгдлээ (1 минутын дотор)')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Хадгалж чадсангүй')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const [input, setInput] = useState<CalcInput>({
     quantity: 500,
@@ -83,6 +107,10 @@ export default function PrintCalculatorPage() {
               <RotateCcw className="w-3.5 h-3.5" /> Засварууд арилгах
             </button>
           )}
+          <button onClick={saveToSite} disabled={saving}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-[#D9531F] rounded-lg hover:bg-[#B8431A] disabled:opacity-50 transition-colors">
+            {saving ? 'Хадгалж байна…' : 'Сайтад хадгалах'}
+          </button>
           <button onClick={() => setShowSettings(!showSettings)}
             className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[var(--text2)] bg-[var(--surface2)] border border-[var(--border)] rounded-lg hover:bg-[var(--surface)] transition-colors">
             <Settings className="w-3.5 h-3.5" strokeWidth={1.5} />

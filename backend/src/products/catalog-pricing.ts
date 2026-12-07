@@ -2,7 +2,9 @@
  * Албан үнийн жагсаалтын бараа (pricing_mode = 'catalog') — серверийн үнийн шалгалт.
  * Frontend-ийн lib/pricing/index.ts-ийн priceLine()-тэй ижил дүрэм; өгөгдөл нь
  * products.price_formula.variants (migration 2026-11-25-01-shop-catalog-v1.sql).
+ * Ном, сэтгүүл (kind 'print'): print-engine.ts-ийн томьёо (frontend-тэй ижил файл), тохиргоо нь price_formula.print.engine.
  */
+import { calculate, mergeConstants, printRound, sanitizePrintInput } from './print-engine';
 
 type Tier = { min: number; inc: number };
 type Variant = {
@@ -18,10 +20,11 @@ type Variant = {
   addon?: boolean;
 };
 type Book = { code: string; tiers: { min: number; ex: number }[] };
-export type CatalogFormula = { type: 'catalog'; variants: Variant[]; books?: Book[] };
+export type CatalogFormula = { type: 'catalog'; variants: Variant[]; books?: Book[]; print?: { engine?: Record<string, unknown> | null } };
 export type CatalogLine = {
-  kind: 'item' | 'book';
+  kind: 'item' | 'book' | 'print';
   code: string;
+  spec?: Record<string, unknown>;
   w?: number;
   h?: number;
   qty: number;
@@ -48,6 +51,15 @@ const tierTotal = <T extends { min: number }>(tiers: T[], qty: number, unit: (t:
 /** Мөрийн НӨАТ орсон нийт үнэ ба сагсны тоо. Таарахгүй бол null. */
 export function priceCatalogLine(formula: CatalogFormula, line: CatalogLine): { total: number; cartQty: number } | null {
   if (!formula || formula.type !== 'catalog' || !line?.code) return null;
+
+  if (line.kind === 'print') {
+    if (!formula.print || !formula.variants.some((x) => x.code === line.code)) return null;
+    const C = mergeConstants(formula.print.engine as any);
+    const input = sanitizePrintInput({ ...(line.spec || {}), quantity: line.qty } as any, C);
+    const r = calculate({ ...input, method: input.method || 'offset' }, C);
+    const total = printRound(r.total);
+    return total > 0 ? { total, cartQty: input.quantity } : null;
+  }
 
   if (line.kind === 'book') {
     const b = formula.books?.find((x) => x.code === line.code);

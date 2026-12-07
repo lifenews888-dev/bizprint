@@ -4,7 +4,7 @@
  *   bizprint.mn/feed/facebook.csv  — Facebook/Instagram Commerce Manager-ийн data feed (хуваарьтай татна)
  * Захиалга бүх сувгаас bizprint backend-ийн POST /api/flow/orders руу (product='catalog', productSlug=orderSlug, variantCode) орно.
  */
-import { catalog, fromPrice, getItem, priceLine, type Item } from './index'
+import { catalog, fromPrice, getItem, priceLine, printFromPrice, type Item } from './index'
 import { defaultLine } from './cart'
 import { USE_CASES, products, type CatalogProduct } from './taxonomy'
 
@@ -12,6 +12,8 @@ export const SITE = 'https://bizprint.mn'
 const abs = (p: string) => (p.startsWith('http') ? p : `${SITE}${p}`)
 
 export function productPrice(p: CatalogProduct) {
+  const pf = printFromPrice(p)
+  if (pf) return { value: pf.inc, from: true, detail: 'ш-ийн үнэ' }
   const d = defaultLine(p)
   // тиражаар бодогдох бараанд нийт дүн биш ширхгийн «-аас» үнэ
   if (d && getItem(d.line.code)?.unit !== 'tier') return { value: d.priced.inc, from: false, detail: d.priced.subtitle }
@@ -40,7 +42,7 @@ export function feedProducts() {
       .map((c) => getItem(c))
       .filter((i): i is Item => !!i)
       .map((i) => {
-        const f = fromPrice(i)
+        const f = p.print ? printFromPrice(p)! : fromPrice(i)
         return { code: i.code, option: i.option || i.family, family: i.family, unit: i.unit, price: f.inc, per: f.per, pack: i.pack, min: i.min, tiers: i.tiers, presets: i.presets, needs: i.needs }
       })
     return {

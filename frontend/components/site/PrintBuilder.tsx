@@ -1,0 +1,190 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { ShoppingCart } from 'lucide-react'
+import {
+  PRINT_SIZE_LABEL,
+  fmt,
+  priceLine,
+  printConstants,
+  printInputFrom,
+  type Line,
+  type Priced,
+  type ProductType,
+} from '@/lib/pricing'
+import { calculate, printRound, quoteBoth, sanitizePrintInput, type CalcInput } from '@/lib/pricing/print-engine'
+import { Stepper } from './ItemBuilder'
+
+/*
+ * Ном, сэтгүүл, каталог, олон нүүртэй хэвлэл: хэрэглэгч хэмжээ, нүүр, цаас, хавтсаа оруулахад
+ * дижитал болон офсет хэвлэлийн үнийг зэрэг бодож харуулна (lib/pricing/print-engine.ts — серверт ижил томьёо).
+ */
+
+const select = 'w-full max-w-[420px] cursor-pointer rounded-lg border border-gray-300 bg-white px-3.5 py-3 text-[16px] text-gray-900 outline-none focus:border-[#D9531F] focus:ring-2 focus:ring-[#D9531F]/20'
+const plabel = 'mb-2 block text-[16px] text-gray-800'
+const pill = (on: boolean) =>
+  `rounded-full border px-4 py-2 text-[15px] transition-colors ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-800 hover:border-gray-500'}`
+let seq = 0
+const uid = () => `p${Date.now().toString(36)}${(seq++).toString(36)}`
+
+type Props = {
+  type: ProductType
+  actionLabel: string
+  onAction: (line: Line, priced: Priced) => void
+}
+
+export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
+  const d = type.print!
+  const C = useMemo(() => printConstants(), [])
+  const sizes = d.sizes?.length ? d.sizes : ['A4', 'A5', 'B5']
+  const [inp, setInp] = useState<CalcInput>(() => ({ ...printInputFrom(d), coverColorMode: 'color' }))
+  const [method, setMethod] = useState<'digital' | 'offset' | null>(null)
+  const set = <K extends keyof CalcInput>(k: K, v: CalcInput[K]) => setInp((x) => ({ ...x, [k]: v }))
+
+  const clean = useMemo(() => sanitizePrintInput(inp, C), [inp, C])
+  const q = useMemo(() => quoteBoth(clean, C), [clean, C])
+  const chosen = method || q.recommended
+  const pagesPerSig = clean.paperSize === 'custom' ? 2 : C.pagesPerSignature[clean.paperSize] || 4
+  const line: Line = { id: 'draft', kind: 'print', code: type.codes[0], qty: clean.quantity, spec: { ...clean, method: chosen } }
+  const priced = priceLine(line)
+
+  const card = (m: 'digital' | 'offset') => {
+    const r = m === 'digital' ? q.digital : q.offset
+    const total = printRound(r.total)
+    const on = chosen === m
+    return (
+      <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={on}
+        className={`relative rounded-2xl border p-4 text-left transition-colors ${on ? 'border-[#D9531F] bg-[#D9531F]/[0.06] ring-2 ring-[#D9531F]/20' : 'border-gray-200 bg-white hover:border-gray-400'}`}>
+        {q.recommended === m && <span className="absolute right-3 top-3 rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-700">Хямд</span>}
+        <span className="block text-[14px] font-medium text-gray-600">{m === 'digital' ? 'Дижитал хэвлэл' : 'Офсет хэвлэл'}</span>
+        <span className="mt-1 block text-[22px] font-bold text-gray-900">{fmt(total).replace('₮', ' ₮')}</span>
+        <span className="block text-[13.5px] text-gray-500">{fmt(Math.round(total / clean.quantity))}/ш · НӨАТ орсон</span>
+        <span className="mt-1.5 block text-[12.5px] text-gray-500">{m === 'digital' ? 'Бага тиражид, хурдан' : `${C.digitalMaxQty + 1}+ ширхэгт ашигтай`}</span>
+      </button>
+    )
+  }
+
+  const act = () => {
+    if (!priced || priced.inc <= 0) return
+    onAction({ ...line, id: uid() }, priced)
+  }
+
+  // Офсетын нэмэлт ажилбарын (нугалаа, лак, тигел, эмбосс) үнэ — зөвхөн офсет хэвлэлд бодогдоно
+  const postpress = calculate({ ...clean, method: 'offset', folding: false, uvCoating: false, dieCutting: false, embossing: false }, C)
+
+  return (
+    <div>
+      <div className="grid gap-3 pb-4 sm:grid-cols-2">{card('digital')}{card('offset')}</div>
+      {priced?.warning && <p className="-mt-1 pb-3 text-[14px] text-amber-700">{priced.warning}</p>}
+
+      <div className="space-y-5 border-y border-gray-200 py-5">
+        <div>
+          <span className={plabel}>Хэмжээ</span>
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((s) => (
+              <button key={s} type="button" className={pill(inp.paperSize === s)} onClick={() => set('paperSize', s)} title={PRINT_SIZE_LABEL[s]}>{s}</button>
+            ))}
+            <button type="button" className={pill(inp.paperSize === 'custom')} onClick={() => setInp((x) => ({ ...x, paperSize: 'custom', customW: x.customW || 200, customH: x.customH || 280 }))}>Өөр хэмжээ</button>
+          </div>
+          {inp.paperSize === 'custom' ? (
+            <div className="mt-3 grid max-w-[340px] grid-cols-2 gap-3">
+              <label className="text-[15px] text-gray-600">Өргөн (мм)<input type="number" min={50} value={inp.customW || ''} onChange={(e) => set('customW', Number(e.target.value))} className={`${select} mt-1`} /></label>
+              <label className="text-[15px] text-gray-600">Өндөр (мм)<input type="number" min={50} value={inp.customH || ''} onChange={(e) => set('customH', Number(e.target.value))} className={`${select} mt-1`} /></label>
+            </div>
+          ) : (
+            <p className="mt-2 text-[13.5px] text-gray-500">{PRINT_SIZE_LABEL[inp.paperSize] || inp.paperSize}</p>
+          )}
+        </div>
+
+        <div className="grid max-w-[640px] gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={plabel}>Дотор нүүрний тоо</span>
+            <input type="number" min={1} step={pagesPerSig} value={inp.totalPages || ''} onChange={(e) => set('totalPages', Number(e.target.value))} className={select} />
+            <span className="mt-1 block text-[13px] text-gray-500">Хавтасгүй тоо. {pagesPerSig}-оор хуваагдах тоо хэмнэлттэй.</span>
+          </label>
+          <label className="block">
+            <span className={plabel}>Дотор цаас</span>
+            <select className={select} value={clean.paperGsm} onChange={(e) => set('paperGsm', Number(e.target.value))}>
+              {C.paperPrices.map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div>
+          <span className={plabel}>Дотор хэвлэл</span>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={pill(inp.colorMode === 'color')} onClick={() => set('colorMode', 'color')}>Өнгөт</button>
+            <button type="button" className={pill(inp.colorMode === 'bw')} onClick={() => set('colorMode', 'bw')}>Хар цагаан</button>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <label className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
+            <input type="checkbox" checked={inp.hasCover} onChange={(e) => set('hasCover', e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> Хавтастай
+          </label>
+          {inp.hasCover && (
+            <div className="grid max-w-[640px] gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className={plabel}>Хавтасны цаас</span>
+                <select className={select} value={clean.coverGsm} onChange={(e) => set('coverGsm', Number(e.target.value))}>
+                  {C.paperPrices.filter((p) => p.gsm >= 150).map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
+                </select>
+              </label>
+              <div>
+                <span className={plabel}>Хавтасны хэвлэл</span>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={pill(inp.coverColorMode === 'color')} onClick={() => set('coverColorMode', 'color')}>Өнгөт</button>
+                  <button type="button" className={pill(inp.coverColorMode === 'bw')} onClick={() => set('coverColorMode', 'bw')}>Хар цагаан</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <label className="block">
+          <span className={plabel}>Хавтаслалт</span>
+          <select className={select} value={clean.bindingType} onChange={(e) => set('bindingType', e.target.value)}>
+            <option value="">Хавтаслалтгүй</option>
+            {Object.entries(C.bindingPrices).map(([k, v]) => <option key={k} value={k}>{k} (+{fmt(v)}/ш)</option>)}
+          </select>
+        </label>
+
+        <div>
+          <span className={plabel}>Нэмэлт ажилбар <span className="text-[13.5px] text-gray-500">(офсет хэвлэлд)</span></span>
+          <div className="grid max-w-[640px] gap-2 sm:grid-cols-2">
+            {([
+              ['folding', 'Нугалаа'],
+              ['uvCoating', 'UV лак'],
+              ['dieCutting', 'Тигел (хэлбэрээр зүсэх)'],
+              ['embossing', 'Эмбосс (товойлгох)'],
+            ] as const).map(([k, l]) => (
+              <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
+                <input type="checkbox" checked={!!inp[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> {l}
+              </label>
+            ))}
+          </div>
+          {chosen === 'offset' && q.offset.total > postpress.total && (
+            <p className="mt-2 text-[13.5px] text-gray-500">Нэмэлт ажилбар: +{fmt(printRound(q.offset.total - postpress.total))}</p>
+          )}
+        </div>
+
+        <div>
+          <span className={plabel}>Тоо ширхэг</span>
+          <Stepper value={inp.quantity} onChange={(n) => set('quantity', n)} min={1} step={50} />
+        </div>
+
+        <p className="text-[14px] leading-[1.55] text-gray-600">
+          <span className="font-medium text-gray-900">Захиалахад хэрэгтэй: </span>хэвлэлийн PDF эх (хавтас, дотор тусдаа), эсвэл бичвэр, зураг. Эх бэлтгэлийг шалгаад баталгаажуулсны дараа хэвлэнэ.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 pt-5">
+        <button type="button" onClick={act} disabled={!priced || priced.inc <= 0}
+          className="inline-flex h-12 items-center gap-2 rounded-full px-7 text-[16px] font-medium text-white transition-colors hover:bg-[#B8431A] disabled:opacity-40" style={{ background: '#D9531F' }}>
+          <ShoppingCart className="h-4 w-4" /> {actionLabel} · {chosen === 'offset' ? 'офсет' : 'дижитал'}
+        </button>
+        {priced && <span className="text-[15px] text-gray-600">{fmt(priced.inc)}</span>}
+      </div>
+    </div>
+  )
+}

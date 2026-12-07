@@ -48,7 +48,7 @@ export function ProductCard({ t }: { t: ProductType }) {
           </Link>
         ) : (
           <Link href={`/product/${t.slug}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white hover:bg-[#B8431A]" style={{ background: BLUE }}>
-            Хэмжээ сонгох
+            {t.print ? 'Үнэ бодох' : 'Хэмжээ сонгох'}
           </Link>
         )}
         <button type="button" onClick={() => toggleWishlist(`type:${t.slug}`)} aria-pressed={wished} aria-label="Хадгалах"

@@ -17,6 +17,7 @@ import {
   type Priced,
   type ProductType,
 } from '@/lib/pricing'
+import PrintBuilder from './PrintBuilder'
 
 /* Тооцоолуур (/quote) ба барааны хуудас хоёулаа энэ нэг сонгогчийг ашиглана — нэг дүрэм, нэг үнэ. */
 
@@ -151,6 +152,8 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
   }
 
   if (!type) return null
+  const printBuilder = type.print ? <PrintBuilder key={type.slug} type={type} actionLabel={actionLabel} onAction={(l, p) => onAction(l, p, undefined)} /> : null
+  if (printBuilder && layout === 'product') return printBuilder
   const step = (n: number) => `${firstStep + n}. `
   let s = 0
   const presets = item?.unit === 'm2' ? item.presets || [] : []
@@ -267,9 +270,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
     )
   }
 
-  return (
-    <div className="space-y-6">
-      {types.length > 1 && (
+  const picker = types.length > 1 && (
         <div>
           <span className={label}>{step(s++)}Бүтээгдэхүүн</span>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -289,7 +290,12 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
             })}
           </div>
         </div>
-      )}
+      )
+  if (printBuilder) return <div className="space-y-6">{picker}{printBuilder}</div>
+
+  return (
+    <div className="space-y-6">
+      {picker}
 
       {(families.length > 1 || type.books) && (
         <div>

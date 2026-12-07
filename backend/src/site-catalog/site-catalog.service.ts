@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource } from 'typeorm'
+import { mergeConstants, printRound, quoteBoth, sanitizePrintInput } from '../products/print-engine'
 
 /**
  * Сайтын каталог (албан үнийн жагсаалт) — админ дээр засаж, нэг эх сурвалж болгоно.
@@ -18,6 +19,8 @@ export type CatalogDoc = {
   items: Array<Record<string, any>>
   books: Array<Record<string, any>>
   delivery: Record<string, any>
+  /** Ном, сэтгүүлийн томьёоны тохиргоо (print-engine.ts) */
+  printEngine?: Record<string, any> | null
 }
 
 const UNITS = new Set(['m2', 'pcs', 'pack', 'tier', 'lm'])
@@ -77,6 +80,14 @@ export function normalizeCatalog(input: any): CatalogDoc {
     t.sort = num(t.sort) ? t.sort : 999
     t.hidden = t.hidden === true || undefined
   }
+  if (doc.printEngine != null && (typeof doc.printEngine !== 'object' || Array.isArray(doc.printEngine))) err('printEngine тохиргоо буруу')
+  for (const t of doc.types) {
+    if (t.print == null) continue
+    if (typeof t.print !== 'object') err(`${t.name}: print тохиргоо буруу`)
+    const p = t.print
+    for (const k of ['pages', 'paperGsm', 'coverGsm', 'qty']) if (!num(p[k]) || p[k] <= 0) err(`${t.name}: print.${k} буруу`)
+    if (typeof p.size !== 'string') err(`${t.name}: print.size буруу`)
+  }
   doc.types.sort((a: any, b: any) => a.sort - b.sort)
   doc.vatRate = vat
   doc.version = String(doc.version || '').trim().slice(0, 80) || `Админ ${new Date().toISOString().slice(0, 10)}`
@@ -94,17 +105,31 @@ const variant = (i: Record<string, any>) => {
   return out
 }
 
+/** Ном, сэтгүүлийн «-аас» үнэ: анхдагч сонголтоор 1,000 ширхэгт хямд аргын ширхгийн үнэ (frontend printFromPrice-тэй ижил) */
+function printFrom(d: Record<string, any>, engine: Record<string, any> | null | undefined) {
+  const C = mergeConstants(engine as any)
+  const input = sanitizePrintInput({
+    quantity: 1000, totalPages: d.pages, paperSize: d.size, paperGsm: d.paperGsm, colorMode: d.colorMode,
+    folding: !!d.folding, uvCoating: false, dieCutting: false, embossing: false,
+    bindingType: d.bindingType, hasCover: d.hasCover, coverGsm: d.coverGsm, coverColorMode: 'color',
+  } as any, C)
+  const q = quoteBoth(input, C)
+  return printRound(q[q.recommended].total / 1000)
+}
+
 /** scripts/build-shop-catalog.py-ийн products/categories үүсгэлттэй ижил дүрэм */
 export function catalogRows(doc: CatalogDoc) {
   const byc = new Map(doc.items.map((i) => [i.code, i]))
   const products = doc.types.map((t) => {
     const main = (t.codes as string[]).map((c) => byc.get(c)!).filter(Boolean)
-    const start = Math.min(...main.map((x) => (x.unit === 'tier' ? x.tiers[0].inc : x.inc)))
+    const tierStart = Math.min(...main.map((x) => (x.unit === 'tier' ? x.tiers[0].inc : x.inc)))
+    const start = t.print ? printFrom(t.print, doc.printEngine) : tierStart
     const formula: Record<string, any> = {
       type: 'catalog', version: doc.version,
       variants: [...t.codes, ...(t.addons || [])].map((c: string) => variant(byc.get(c)!)),
     }
     if (t.books) formula.books = doc.books
+    if (t.print) formula.print = { engine: doc.printEngine || null }
     if (t.external) formula.external = t.external
     if (t.note) formula.note = t.note
     return {

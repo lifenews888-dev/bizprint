@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'lucide-react'
 import ItemBuilder from './ItemBuilder'
+import PrintBuilder from './PrintBuilder'
 import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
@@ -84,7 +85,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const related = [...siblings, ...productsOfCat(type.cat).filter((t) => t.slug !== type.slug && !siblings.includes(t))].slice(0, 8)
   const families = familiesOfType(type)
   const items = type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.family !== 'Тугны суурь, иш' && i.family !== 'Стендний хөл')
-  const rows = type.books || type.external ? [] : priceRows(items.length ? items : type.codes.map((c) => getItem(c)!).filter(Boolean))
+  const rows = type.books || type.external || type.print ? [] : priceRows(items.length ? items : type.codes.map((c) => getItem(c)!).filter(Boolean))
   const needs = items.find((i) => i.needs)?.needs
 
   const add = async (line: Line, p: Priced) => {
@@ -247,7 +248,9 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
-              {'family' in type && (type.family === 'Товгор үсэг' || type.family === 'Биет үсэг') ? (
+              {type.print ? (
+                <PrintBuilder key={type.slug} type={type} actionLabel="Сагсанд нэмэх" onAction={add} />
+              ) : 'family' in type && (type.family === 'Товгор үсэг' || type.family === 'Биет үсэг') ? (
                 <SignBuilder key={code} type={type} onAdd={addMany} initialCode={code || undefined} />
               ) : type.slug === 'letters' ? (
                 <>

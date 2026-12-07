@@ -4,6 +4,7 @@
  * Энд зөвхөн дүрэм байна. Backend-ийн хуулбар: backend/src/products/catalog-pricing.ts
  */
 import raw from './catalog.json'
+import { calculate, mergeConstants, printRound, quoteBoth, sanitizePrintInput, type CalcInput, type PricingConstants } from './print-engine'
 
 export type Unit = 'm2' | 'pcs' | 'pack' | 'tier' | 'lm'
 export type DeliveryClass = 'S' | 'M' | 'L' | 'XL' | 'INSTALL'
@@ -47,13 +48,32 @@ export type ProductType = {
   codes: string[]
   addons?: string[]
   books?: boolean
+  /** Ном, сэтгүүл, каталог — хуудас, хавтасны мэдээллээр томьёогоор (дижитал, офсет) бодно */
+  print?: PrintDefaults
   note?: string
   external?: { url: string; label: string; note: string }
   about: string
   sort: number
 }
 
+/** Томьёогоор бодох барааны анхдагч сонголт (хэрэглэгч бүгдийг нь өөрчилнө) */
+export type PrintDefaults = {
+  size: string
+  pages: number
+  paperGsm: number
+  colorMode: 'color' | 'bw'
+  hasCover: boolean
+  coverGsm: number
+  bindingType: string
+  qty: number
+  folding?: boolean
+  /** Санал болгох хэмжээнүүд (байхгүй бол A4, A5, B5) */
+  sizes?: string[]
+}
+
 type Catalog = {
+  /** Ном, сэтгүүлийн томьёоны тохиргоо (админ → Хэвлэлийн үнийн калькулятор). Байхгүй бол анхдагч */
+  printEngine?: Partial<PricingConstants> | null
   version: string
   vatRate: number
   categories: string[]
@@ -105,6 +125,7 @@ export type CatalogPatch = {
   categorySlugs?: Record<string, string>
   books?: Book[]
   delivery?: Catalog['delivery']
+  printEngine?: Partial<PricingConstants> | null
 }
 const BASE: Catalog = {
   ...catalog,
@@ -128,7 +149,7 @@ export function makeCatalogPatch(doc: CatalogDoc | null | undefined): CatalogPat
   const removed = BASE.items.filter((i) => !codes.has(i.code)).map((i) => i.code)
   if (removed.length) p.removed = removed
   if (!same(BASE.types, doc.types)) p.types = doc.types
-  for (const k of ['version', 'vatRate', 'categories', 'categorySlugs', 'books', 'delivery'] as const)
+  for (const k of ['version', 'vatRate', 'categories', 'categorySlugs', 'books', 'delivery', 'printEngine'] as const)
     if (doc[k] != null && !same(BASE[k], doc[k])) (p as Record<string, unknown>)[k] = doc[k]
   return Object.keys(p).length ? p : null
 }
@@ -158,6 +179,7 @@ export function applyCatalogPatch(patch: CatalogPatch | null | undefined): boole
   catalog.delivery = p.delivery || BASE.delivery
   catalog.version = p.version || BASE.version
   catalog.vatRate = p.vatRate ?? BASE.vatRate
+  catalog.printEngine = p.printEngine ?? BASE.printEngine
   reindex()
   return true
 }
@@ -230,6 +252,8 @@ export function fromPrice(it: Item): { inc: number; per: string } {
 }
 
 export function typeFromPrice(t: ProductType) {
+  const pf = printFromPrice(t)
+  if (pf) return pf
   const fps = t.codes.map((c) => getItem(c)).filter(Boolean).map((i) => fromPrice(i!))
   return fps.reduce((a, b) => (b.inc < a.inc ? b : a), fps[0] || { inc: 0, per: 'ш' })
 }
@@ -244,9 +268,39 @@ export function m2PiecePrice(it: Item, w: number, h: number) {
 
 /* ---------- Мөр ---------- */
 
+export type PrintSpec = Omit<CalcInput, 'quantity'>
 export type Line =
   | { id: string; kind: 'item'; code: string; w?: number; h?: number; qty: number; rope?: boolean; addons?: Record<string, number> }
   | { id: string; kind: 'book'; code: string; qty: number }
+  | { id: string; kind: 'print'; code: string; qty: number; spec: PrintSpec }
+
+/** Ном, сэтгүүлийн томьёоны идэвхтэй тохиргоо */
+export const printConstants = () => mergeConstants(catalog.printEngine)
+
+export const PRINT_SIZE_LABEL: Record<string, string> = {
+  A3: 'A3 (297×420 мм)', A4: 'A4 (210×297 мм)', B5: 'B5 (176×250 мм)', A5: 'A5 (148×210 мм)', B3: 'B3 (353×500 мм)',
+  A2: 'A2 (420×594 мм)', B2: 'B2 (500×707 мм)', A1: 'A1', B1: 'B1', A0: 'A0', B0: 'B0',
+}
+export const printSizeName = (s: { paperSize: string; customW?: number; customH?: number }) =>
+  s.paperSize === 'custom' ? `${s.customW}×${s.customH} мм` : s.paperSize
+
+/** Барааны анхдагч сонголтоос томьёоны оролт */
+export function printInputFrom(d: PrintDefaults, qty = d.qty): CalcInput {
+  return {
+    quantity: qty, totalPages: d.pages, paperSize: d.size, paperGsm: d.paperGsm, colorMode: d.colorMode,
+    folding: !!d.folding, uvCoating: false, dieCutting: false, embossing: false,
+    bindingType: d.bindingType, hasCover: d.hasCover, coverGsm: d.coverGsm, coverColorMode: 'color',
+  }
+}
+
+/** Томьёогоор бодох барааны «-аас» үнэ: анхдагч сонголтоор 1,000 ширхэгт хямд аргын ширхгийн үнэ */
+export function printFromPrice(t: ProductType) {
+  if (!t.print) return null
+  const C = printConstants()
+  const q = quoteBoth(sanitizePrintInput(printInputFrom(t.print, 1000), C), C)
+  const best = q[q.recommended]
+  return { inc: printRound(best.total / 1000), per: 'ш' }
+}
 
 export type Priced = {
   title: string
@@ -259,6 +313,28 @@ export type Priced = {
 }
 
 export function priceLine(line: Line): Priced | null {
+  if (line.kind === 'print') {
+    const it = getItem(line.code)
+    if (!it) return null
+    const C = printConstants()
+    const input = sanitizePrintInput({ ...line.spec, quantity: line.qty }, C)
+    const method = input.method || 'offset'
+    const r = calculate({ ...input, method }, C)
+    const inc = printRound(r.total)
+    const cover = input.hasCover ? `хавтас ${input.coverGsm} гр` : 'хавтасгүй'
+    return {
+      title: it.family || it.type,
+      subtitle: [
+        printSizeName(input), `${input.totalPages} нүүр`, `дотор ${input.paperGsm} гр, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
+        cover, input.bindingType || '', method === 'offset' ? 'офсет хэвлэл' : 'дижитал хэвлэл',
+      ].filter(Boolean).join(' · '),
+      inc,
+      steps: [`${qtyFmt(input.quantity)} ш × ${fmt(Math.round(inc / input.quantity))} (${method === 'offset' ? 'офсет' : 'дижитал'})`],
+      delivery: input.quantity >= 1000 ? 'L' : 'M',
+      cartQty: input.quantity,
+      warning: r.warnings[0],
+    }
+  }
   if (line.kind === 'book') {
     const b = getBook(line.code)
     if (!b) return null
