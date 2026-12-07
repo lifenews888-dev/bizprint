@@ -21,7 +21,7 @@ describe('site catalog', () => {
     const sql = fs.readFileSync(path.join(__dirname, '../../migrations/2026-11-25-04-shop-catalog-v3.sql'), 'utf8')
     const fromSql = [...sql.matchAll(/bp_upsert\('products', \$bp\$(.*?)\$bp\$/g)].map((m) => JSON.parse(m[1]))
     // 2026-12: нэрийн хуудас ширхгийн (материалаар) үнэд шилжиж, хуучин 200/500/1000 багц «bizcard-pack» болсон
-    expect(products).toHaveLength(fromSql.length + 1)
+    expect(products).toHaveLength(fromSql.length + 3) // + bizcard-pack, trophy, plaque (бэлэн загвар)
     const oldCard = fromSql.find((p) => p.slug === 'bizcard')
     expect(products.find((x) => x.slug === 'bizcard-pack')!.price_formula.variants).toEqual(oldCard.price_formula.variants)
     expect(products.find((x) => x.slug === 'bizcard')!.base_price).toBe(450)
