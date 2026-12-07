@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, ArrowLeft, Check, Eye, FileUp, ImagePlus, LayoutTemplate, Loader2, Minus, PaintBucket, Palette, Plus, QrCode, Redo2, RotateCcw, Shapes, ShoppingCart, Trash2, Type, Undo2, Upload, X } from 'lucide-react'
 import CardThumb from '@/components/bizcard/CardThumb'
+import { kindOf } from '@/lib/bizcard/kinds'
 import CardCanvas from '@/components/bizcard/CardCanvas'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import {
@@ -68,6 +69,7 @@ function Editor() {
   const { addToCart } = useStore()
   const code = sp.get('t') || (sp.get('own') ? 'OWN' : sp.get('full') ? 'FULL' : 'ST-01')
   const mode: Mode = code === 'OWN' ? 'own' : code === 'FULL' ? 'full' : 'template'
+  const kind = kindOf(code, sp.get('kind'))
 
   const [design, setDesign] = useState<Design | null>(null)
   const [name, setName] = useState('')
@@ -116,12 +118,14 @@ function Editor() {
       } catch { /* */ }
       if (mode === 'own') { setDesign(fromPreset('left')); setName('Өөрийн дэвсгэр'); return }
       if (mode === 'full') { setDesign({ front: { bg: null, bgColor: '#ffffff', els: [] }, back: { bg: null, bgColor: '#ffffff', els: [] } }); setName('Бэлэн дизайн'); return }
+      if (kind.id !== 'business') setData((x) => ({ ...kind.sample, ...x }))
       const r = await getDesign(code)
       if (!alive) return
       if (!r) { setNotFound(true); return }
       setDesign(clone(r.design)); setName(r.name)
     })()
     return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, mode])
 
   // ноорог хадгалах (нэвтрэх рүү шилжсэн ч алдахгүй)
@@ -212,7 +216,7 @@ function Editor() {
 
   /* ---------- Мэдээлэл ---------- */
   const keys = design ? usedKeys(design) : new Set<string>()
-  const missing = FIELDS.filter((f) => !keys.has(f.key) && !isSocial(f.key))
+  const missing = FIELDS.filter((f) => !keys.has(f.key) && !isSocial(f.key) && kind.fields.includes(f.key))
   const missingSocial = FIELDS.filter((f) => !keys.has(f.key) && isSocial(f.key))
   const addField = (k: FieldKey) => {
     if (!design) return
@@ -384,16 +388,16 @@ function Editor() {
         ...c.item.specs,
         // хэвлэлийн эх файл бэлэн (систем үүсгэсэн PDF) — бусад барааны «Файл бэлэн» сонголттой ижил бүртгэгдэнэ
         artwork: { mode: 'ready', note: '', files: [{ url: printUrl, name: `Нэрийн хуудас ${tag}.pdf`, size: 0 }, ...(backUrl ? [{ url: backUrl, name: `Нэрийн хуудас ${tag} — ар.pdf`, size: 0 }] : [])] },
-        product_name: 'Нэрийн хуудас',
+        product_name: kind.name,
         business_card: {
-          source: 'designer-v2', template: code, template_name: name, mode, paper: paper.name, pieces, qr_mode: qrMode,
+          source: 'designer-v2', kind: kind.id, template: code, template_name: name, mode, paper: paper.name, pieces, qr_mode: qrMode,
           spot_lacquer: [design.front, design.back].some((x) => x?.els.some((e) => e.spot)),
           data: cleanData, design: { ...done, front: { ...done.front }, back: done.back },
           print_file_url: printUrl, back_file_url: backUrl || null, thumb_url: thumbUrl || null, logo_url: logoUrl || null,
           size: `${TRIM.w}×${TRIM.h} мм, bleed 3 мм`,
         },
       }
-      const label = `Нэрийн хуудас (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш`
+      const label = `${kind.name} (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш`
       const item = { ...c.item, id: `${c.item.id}:${tag}`, name: label, image: thumbUrl || c.item.image, specs }
       addToCart(item, c.qty)
       notifyCartAdded({ ...c.added, name: label, image: thumbUrl || c.added.image })
@@ -418,6 +422,7 @@ function Editor() {
   if (!design || !side) return <div className="flex min-h-[60vh] items-center justify-center gap-2 text-gray-500"><Loader2 className="h-5 w-5 animate-spin" /> Ачаалж байна…</div>
 
   const dataKeys = FIELDS.filter((f) => keys.has(f.key))
+  const customs = (['front', 'back'] as const).flatMap((w) => (design[w]?.els || []).filter((e): e is TextEl => e.kind === 'text' && e.key === 'custom').map((el) => ({ el, w })))
   const textColor = (design.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'name') || design.front.els.find((e): e is TextEl => e.kind === 'text'))?.color || '#1f2937'
   const accent = design.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'title')?.color || '#0b5cff'
   const font = design.front.els.find((e): e is TextEl => e.kind === 'text')?.font || 'Montserrat'
@@ -431,7 +436,7 @@ function Editor() {
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 sm:px-4">
         <Link href="/business-cards" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[13px] text-gray-600 hover:bg-gray-100"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Загварууд</span></Link>
         <div className="min-w-0 border-l border-gray-200 pl-3">
-          <p className="truncate text-[14px] font-semibold">Нэрийн хуудас{name ? ` · ${name}` : ''}</p>
+          <p className="truncate text-[14px] font-semibold">{kind.emoji} {kind.name}{name ? ` · ${name}` : ''}</p>
           <p className="text-[11.5px] text-gray-500">{TRIM.w}×{TRIM.h} мм · харагдаж буй нь яг хэвлэгдэнэ</p>
         </div>
         <div className="ml-2 hidden items-center gap-0.5 md:flex">
@@ -484,6 +489,15 @@ function Editor() {
                     : <input className={input} type={f.type || 'text'} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />}
                 </label>
               ))}
+              {customs.length > 0 && (
+                <div className="space-y-2 border-t border-gray-100 pt-3">
+                  <p className="text-[12px] text-gray-500">Карт дээрх бичвэр</p>
+                  {customs.map(({ el, w }) => (
+                    <input key={el.id} className={input} value={el.text || ''} title={w === 'front' ? 'Нүүр тал' : 'Ар тал'}
+                      onChange={(e) => setDesign((d) => d && ({ ...d, [w]: { ...d[w]!, els: d[w]!.els.map((x) => (x.id === el.id ? { ...x, text: e.target.value } : x)) } }))} />
+                  ))}
+                </div>
+              )}
               {missing.length > 0 && (
                 <div className="pt-1">
                   <p className="mb-1 text-[12px] text-gray-500">Мөр нэмэх</p>
@@ -674,7 +688,7 @@ function Editor() {
             return (
               <button key={w} onClick={() => { setSideKey(w); setSelected(null) }} className="w-[88px] text-center text-[11.5px] text-gray-600">
                 <span className={`block overflow-hidden rounded-md ${sideKey === w ? 'ring-2 ring-blue-600 ring-offset-2' : 'ring-1 ring-gray-200'}`}>
-                  {s ? <CardThumb side={s} data={view} className="!rounded-none !shadow-none" /> : <span className="flex aspect-[90/55] items-center justify-center bg-gray-50 text-gray-400"><Plus className="h-4 w-4" /></span>}
+                  {s ? <CardThumb eager side={s} data={view} className="!rounded-none !shadow-none" /> : <span className="flex aspect-[90/55] items-center justify-center bg-gray-50 text-gray-400"><Plus className="h-4 w-4" /></span>}
                 </span>
                 <span className={`mt-1 block ${sideKey === w ? 'font-semibold text-blue-700' : ''}`}>{w === 'front' ? 'Нүүр' : 'Ар'}</span>
               </button>
@@ -690,7 +704,7 @@ function Editor() {
           <div className="w-full max-w-3xl rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between"><b>Урьдчилан харах</b><button onClick={() => setPreview(false)} className="rounded-lg p-1.5 hover:bg-gray-100"><X className="h-4 w-4" /></button></div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb side={s} data={view} /><p className="mt-1 text-center text-[12px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
+              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb eager side={s} data={view} /><p className="mt-1 text-center text-[12px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
             </div>
           </div>
         </div>
@@ -702,7 +716,7 @@ function Editor() {
           <div className="h-full w-full max-w-[460px] overflow-y-auto bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between"><b className="text-[16px]">Шалгаад захиалах</b><button onClick={() => setReview(false)} className="rounded-lg p-1.5 hover:bg-gray-100"><X className="h-4 w-4" /></button></div>
             <div className="grid grid-cols-2 gap-3">
-              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb side={s} data={view} /><p className="mt-1 text-center text-[11.5px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
+              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb eager side={s} data={view} /><p className="mt-1 text-center text-[11.5px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
             </div>
             <div className="mt-4">
               {issues.length === 0 ? (

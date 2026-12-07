@@ -72,7 +72,7 @@ export function loadFont(font: string, weight: number) {
   }
   const key = `${weight} ${font}`
   if (!fontCache.has(key)) {
-    const css = fontLink.sheet ? Promise.resolve() : new Promise((r) => { fontLink!.addEventListener('load', r, { once: true }); setTimeout(r, 4000) })
+    const css = fontLink.sheet ? Promise.resolve() : new Promise((r) => { fontLink!.addEventListener('load', r, { once: true }); setTimeout(r, 1500) })
     fontCache.set(key, css.then(() => document.fonts.load(`${weight} 20px "${font}"`, 'АӨҮаөүAa0')).catch(() => null))
   }
   return fontCache.get(key)!

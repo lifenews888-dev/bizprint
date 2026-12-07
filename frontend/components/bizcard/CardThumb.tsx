@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { SAMPLE, TRIM, type CardData, type Side } from '@/lib/bizcard/design'
 import { drawSide, prepare } from '@/lib/bizcard/render'
 
-export default function CardThumb({ side, data = SAMPLE, className = '' }: { side: Side; data?: CardData; className?: string }) {
+export default function CardThumb({ side, data = SAMPLE, className = '', eager = false }: { side: Side; data?: CardData; className?: string; /** харагдахыг хүлээлгүй шууд зурна */ eager?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [seen, setSeen] = useState(false)
+  const [seen, setSeen] = useState(eager)
   useEffect(() => {
     const c = ref.current
     if (!c) return

@@ -1,9 +1,9 @@
 'use client'
 import { API_URL, apiFetch, getToken } from '@/lib/api'
 import { STARTERS as BASE, clone, type Design, type DesignRow } from './design'
-import { DECO_STARTERS } from './starters'
+import { CARD_STARTERS, DECO_STARTERS } from './starters'
 
-const STARTERS = [...BASE, ...DECO_STARTERS]
+const STARTERS = [...BASE, ...DECO_STARTERS, ...CARD_STARTERS]
 
 const unwrap = <T,>(r: unknown): T => (r && typeof r === 'object' && 'success' in (r as object) && 'data' in (r as object) ? (r as { data: T }).data : (r as T))
 export const absUrl = (u: string) => (!u ? '' : /^(https?:|data:|blob:)/.test(u) ? u : `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`)
@@ -14,8 +14,8 @@ export async function listDesigns(): Promise<DesignRow[]> {
   return Array.isArray(rows) ? rows : []
 }
 
-export const starterRows = (): (DesignRow & { industry: string; style: string; colors: string[] })[] =>
-  STARTERS.map((s, i) => ({ id: s.code, code: s.code, name: s.name, category: s.category, industry: s.industry, style: s.style, colors: [] as string[], tags: [], design: s.design(), thumb_url: null, legacy_code: null, is_active: true, sort_order: 1000 + i }))
+export const starterRows = (): (DesignRow & { industry: string; style: string; colors: string[]; kind: string })[] =>
+  STARTERS.map((s, i) => ({ kind: s.kind || 'business', id: s.code, code: s.code, name: s.name, category: s.category, industry: s.industry, style: s.style, colors: [] as string[], tags: [], design: s.design(), thumb_url: null, legacy_code: null, is_active: true, sort_order: 1000 + i }))
 
 export async function getDesign(code: string): Promise<DesignRow | null> {
   const st = starterRows().find((s) => s.code === code)

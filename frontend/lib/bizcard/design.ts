@@ -16,7 +16,9 @@ export const MIN_DPI = 200 // үүнээс доош бол «бүдэг хэвл
 export const PT = 0.3528 // 1pt = 0.3528 мм
 
 export type SocialKey = 'facebook' | 'instagram' | 'tiktok' | 'telegram' | 'linkedin' | 'youtube' | 'whatsapp' | 'wechat'
-export type FieldKey = 'name' | 'title' | 'company' | 'slogan' | 'phone' | 'phone2' | 'email' | 'web' | 'address' | 'extra' | SocialKey
+export type FieldKey = 'name' | 'title' | 'company' | 'slogan' | 'phone' | 'phone2' | 'email' | 'web' | 'address' | 'extra' | CardKey | SocialKey
+/** Бусад төрлийн картын талбарууд (бэлгийн, хөнгөлөлтийн, цаг товлох, танилцуулга, талархлын) */
+export type CardKey = 'amount' | 'serial' | 'valid' | 'terms' | 'offer' | 'message' | 'services' | 'hours'
 export type IconName = 'phone' | 'mail' | 'web' | 'pin' | SocialKey
 export type Align = 'left' | 'center' | 'right'
 
@@ -77,7 +79,17 @@ export const FIELDS: { key: FieldKey; label: string; ph: string; icon?: IconName
   { key: 'web', label: 'Вэб сайт', ph: 'www.company.mn', icon: 'web' },
   { key: 'address', label: 'Хаяг', ph: 'Чингэлтэй дүүрэг, 6-р хороо, …', icon: 'pin' },
   { key: 'extra', label: 'Нэмэлт мөр', ph: 'Нэмэлт мэдээлэл' },
+  { key: 'amount', label: 'Үнийн дүн', ph: '100,000₮' },
+  { key: 'offer', label: 'Хөнгөлөлт, санал', ph: '15% хөнгөлөлт' },
+  { key: 'serial', label: 'Картын дугаар', ph: '№ 000123' },
+  { key: 'valid', label: 'Хүчинтэй хугацаа', ph: '2027.12.31 хүртэл' },
+  { key: 'terms', label: 'Нөхцөл', ph: 'Бэлэн мөнгөөр солигдохгүй' },
+  { key: 'services', label: 'Үйлчилгээ', ph: 'Үс засалт · Будаг · Маникюр' },
+  { key: 'hours', label: 'Цагийн хуваарь', ph: 'Даваа–Бямба 10:00–20:00' },
+  { key: 'message', label: 'Мэндчилгээ, үг', ph: 'Биднийг сонгосонд баярлалаа!' },
 ]
+/** Картын төрлүүдэд хамаарах талбарууд — нэрийн хуудсанд гаргахгүй */
+export const CARD_KEYS: FieldKey[] = ['amount', 'offer', 'serial', 'valid', 'terms', 'services', 'hours', 'message']
 /** Сошиал хаягууд — хэрэглэгч хүссэнээ нэмнэ (хуучин засварлагчаас) */
 export const SOCIALS: { key: SocialKey; label: string; ph: string; abbr: string; url: string }[] = [
   { key: 'facebook', label: 'Facebook', ph: 'bizprintpro', abbr: 'f', url: 'https://facebook.com/' },
@@ -145,6 +157,14 @@ export const SAMPLE: CardData = {
   web: 'www.company.mn',
   address: 'Чингэлтэй дүүрэг, 6-р хороо',
   qr: 'https://bizprint.mn',
+  amount: '100,000₮',
+  offer: '15%',
+  serial: '№ 000123',
+  valid: '2027.12.31 хүртэл',
+  terms: 'Бэлэн мөнгөөр солигдохгүй',
+  services: 'Үс засалт · Будаг · Маникюр · Арьс арчилгаа',
+  hours: 'Даваа–Бямба 10:00–20:00',
+  message: 'Биднийг сонгосонд баярлалаа!',
 }
 
 let seq = 0
@@ -312,7 +332,7 @@ export function restyle(d: Design, o: { ink?: string; accent?: string; font?: st
 }
 
 /* ---------------- Эхлэлийн загварууд (дэвсгэр зураггүй, өнгө + дүрс) ---------------- */
-export type Starter = { code: string; name: string; category: string; industry: string; style: string; design: () => Design }
+export type Starter = { code: string; name: string; category: string; industry: string; style: string; design: () => Design; /** картын төрөл (./kinds), анхдагч — нэрийн хуудас */ kind?: string }
 const withShapes = (d: Design, front: El[], back: El[] = []): Design => ({
   front: { ...d.front, els: [...front, ...d.front.els] },
   back: d.back ? { ...d.back, els: [...back, ...d.back.els] } : null,

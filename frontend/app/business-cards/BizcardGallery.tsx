@@ -14,6 +14,7 @@ import { listDesigns, starterRows } from '@/lib/bizcard/api'
 import { SAMPLE, type CardData } from '@/lib/bizcard/design'
 import { COLORS, EMPTY_FILTERS, FEATURES, INDUSTRIES, STYLES, applyFilters, colorName, facetCounts, industryName, rowColors, styleName, type Filters, type Row } from '@/lib/bizcard/taxonomy'
 import { BIZCARD_COUNT, bizcardCodes, bizcardImg } from '@/lib/bizcard-templates'
+import { CARD_KINDS, kindOf } from '@/lib/bizcard/kinds'
 import { fmt, getType, typeFromPrice } from '@/lib/pricing'
 
 const PAGE = 48
@@ -39,6 +40,7 @@ export default function BizcardGallery() {
   const [rows, setRows] = useState<Row[]>(() => starterRows())
   const [f, setF] = useState<Filters>(() => readFilters(new URLSearchParams(sp.toString())))
   const [panel, setPanel] = useState(false)
+  const [kind, setKind] = useState(() => kindOf(null, sp.get('kind')).id)
   const [mine, setMine] = useState<{ name: string; title: string; phone: string; logo?: string }>({ name: '', title: '', phone: '' })
 
   useEffect(() => {
@@ -55,30 +57,36 @@ export default function BizcardGallery() {
     if (f.colors.length) q.set('color', f.colors.join(','))
     if (f.features.length) q.set('feature', f.features.join(','))
     if (f.sort !== 'popular') q.set('sort', f.sort)
+    if (kind !== 'business') q.set('kind', kind)
     const next = q.toString()
     if (next !== sp.toString()) router.replace(`${pathname}${next ? `?${next}` : ''}${typeof window !== 'undefined' ? window.location.hash : ''}`, { scroll: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f])
+  }, [f, kind])
 
   useEffect(() => {
     try { localStorage.setItem(MINE, JSON.stringify({ name: mine.name, title: mine.title, phone: mine.phone })) } catch { /* */ }
   }, [mine.name, mine.title, mine.phone])
 
-  const shown = useMemo(() => applyFilters(rows, f), [rows, f])
-  const counts = useMemo(() => facetCounts(rows, f), [rows, f])
+  const K = kindOf(null, kind)
+  const kindRows = useMemo(() => rows.filter((r) => (r.kind || 'business') === kind), [rows, kind])
+  const kindCount = useMemo(() => Object.fromEntries(CARD_KINDS.map((k) => [k.id, rows.filter((r) => (r.kind || 'business') === k.id).length])), [rows])
+  const shown = useMemo(() => applyFilters(kindRows, f), [kindRows, f])
+  const counts = useMemo(() => facetCounts(kindRows, f), [kindRows, f])
   const preview: CardData = useMemo(() => {
-    if (!mine.name && !mine.phone && !mine.title && !mine.logo) return SAMPLE
-    return { ...SAMPLE, name: mine.name || SAMPLE.name, title: mine.title || SAMPLE.title, phone: mine.phone || SAMPLE.phone, logo: mine.logo }
-  }, [mine])
+    const base = { ...SAMPLE, ...kindOf(null, kind).sample }
+    if (!mine.name && !mine.phone && !mine.title && !mine.logo) return base
+    return { ...base, name: mine.name || base.name, title: mine.title || base.title, phone: mine.phone || base.phone, logo: mine.logo }
+  }, [mine, kind])
   const active = !!(f.q || f.industry || f.style || f.colors.length || f.features.length)
   const toggle = (k: 'colors' | 'features', v: string) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }))
 
-  const paths = [
+  const allPaths = [
     { href: '#templates', icon: LayoutTemplate, t: 'Загвараас эхлэх', d: 'Мэдээллээ бөглөөд шууд захиална' },
-    { href: '/business-cards/design?own=1', icon: ImagePlus, t: 'Өөрийн дэвсгэрээр', d: 'Зургаа оруулаад текстээ нэмнэ' },
-    { href: '/business-cards/design?full=1', icon: FileUp, t: 'Бэлэн дизайн оруулах', d: 'PDF, JPG файлаа шууд хэвлүүлнэ' },
+    { href: `/business-cards/design?own=1${kind !== 'business' ? `&kind=${kind}` : ''}`, icon: ImagePlus, t: 'Өөрийн дэвсгэрээр', d: 'Зургаа оруулаад текстээ нэмнэ' },
+    { href: `/business-cards/design?full=1${kind !== 'business' ? `&kind=${kind}` : ''}`, icon: FileUp, t: 'Бэлэн дизайн оруулах', d: 'PDF, JPG файлаа шууд хэвлүүлнэ' },
     { href: '#designer', icon: UserRound, t: 'Дизайнераар хийлгэх', d: `${BIZCARD_COUNT} загвараас сонгоно` },
   ]
+  const paths = kind === 'business' ? allPaths : [...allPaths.slice(0, 3), { href: '/dashboard/customer/catalogs?new=prepress&kind=card', icon: UserRound, t: 'Дизайнерт даатгах', d: 'Бичвэр, логогоо өгөөд хийлгэнэ' }]
 
   const filterPanel = (
     <div className="space-y-5 text-[13px]">
@@ -123,12 +131,27 @@ export default function BizcardGallery() {
   return (
     <main className="min-h-screen bg-[#F4F6FA]">
       <section className="mx-auto max-w-7xl px-5 pb-6 pt-10 md:pt-14">
-        <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-blue-700">Нэрийн хуудас · 90×55 мм</p>
-        <h1 className="mt-2 max-w-3xl text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-gray-900 md:text-[44px]">Нэрийн хуудсаа хэдхэн минутад бүтээ</h1>
+        <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-blue-700">Нэрийн хуудас ба бүх төрлийн карт · 90×55 мм</p>
+        <h1 className="mt-2 max-w-3xl text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-gray-900 md:text-[44px]">Нэрийн хуудас, бэлгийн карт, урамшууллын карт — хэдхэн минутад</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-[1.6] text-gray-600">
-          Загвараа сонгоод нэр, утас, логогоо оруулахад хэвлэлд бэлэн файл автоматаар гарна. Дэлгэц дээр харагдаж буй нь яг хэвлэгдэнэ.
+          Нэг дор {CARD_KINDS.length} төрлийн карт: нэрийн хуудас, бэлгийн карт, тамганы карт, хөнгөлөлт, гишүүнчлэл, цаг товлох, танилцуулга тараах, талархлын карт.
+          Загвараа сонгоод мэдээллээ оруулахад хэвлэлд бэлэн файл автоматаар гарна. Дэлгэц дээр харагдаж буй нь яг хэвлэгдэнэ.
           {from && <> Үнэ {fmt(from.inc)}-с (НӨАТ орсон).</>}
         </p>
+
+        {/* Картын төрөл */}
+        <div className="mt-6 flex gap-2.5 overflow-x-auto pb-1 md:grid md:grid-cols-7 md:overflow-visible">
+          {CARD_KINDS.map((k) => (
+            <button key={k.id} onClick={() => { setKind(k.id); setF({ ...EMPTY_FILTERS, sort: f.sort }) }}
+              className={`flex min-w-[140px] flex-col items-start gap-1 rounded-2xl border p-3 text-left transition md:min-w-0 ${kind === k.id ? 'border-blue-600 bg-white shadow-md ring-1 ring-blue-600' : 'border-transparent bg-white/70 hover:bg-white hover:shadow'}`}>
+              <span className="text-[22px] leading-none">{k.emoji}</span>
+              <span className="text-[13px] font-semibold leading-tight text-gray-900">{k.name}</span>
+              <span className="text-[11.5px] leading-4 text-gray-500">{k.hint}</span>
+              <span className="mt-auto text-[11px] font-medium text-blue-700">{kindCount[k.id] || 0} загвар</span>
+            </button>
+          ))}
+        </div>
+
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           {paths.map((p) => (
             <Link key={p.t} href={p.href} className="group flex flex-col gap-3 rounded-2xl bg-white p-4 transition hover:shadow-md">
@@ -145,8 +168,8 @@ export default function BizcardGallery() {
 
       <section id="templates" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-12">
         {/* Таны мэдээллээр харах */}
-        <div className="mb-5 rounded-2xl bg-white p-4">
-          <p className="text-[14px] font-medium text-gray-900">Бүх загварыг өөрийн мэдээллээр харах</p>
+        {kind === 'business' && <div className="mb-5 rounded-2xl bg-white p-4">
+          <p className="text-[14px] font-medium text-gray-900">Бүх загварыг өөрийн мэдээллээр харах <span className="font-normal text-gray-500">— нэр, утас, логогоо нэг удаа оруулна</span></p>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
             <input className="rounded-xl border border-gray-200 px-3 py-2 text-[14px] outline-none focus:border-blue-600" placeholder="Овог нэр" value={mine.name} onChange={(e) => setMine({ ...mine, name: e.target.value })} />
             <input className="rounded-xl border border-gray-200 px-3 py-2 text-[14px] outline-none focus:border-blue-600" placeholder="Албан тушаал" value={mine.title} onChange={(e) => setMine({ ...mine, title: e.target.value })} />
@@ -160,7 +183,7 @@ export default function BizcardGallery() {
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) setMine({ ...mine, logo: URL.createObjectURL(x) }) }} />
             </label>
           </div>
-        </div>
+        </div>}
 
         <div className="grid gap-6 lg:grid-cols-[250px_1fr]">
           <aside className="hidden lg:block">
@@ -170,8 +193,8 @@ export default function BizcardGallery() {
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-gray-900">Өөрөө засах загварууд</h2>
-                <p className="text-[13px] text-gray-500">{shown.length} загвар · текст, өнгө, фонт, байрлалыг нь сольж болно · хулганаа барихад ар тал харагдана</p>
+                <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-gray-900">{K.emoji} {K.name}</h2>
+                <p className="text-[13px] text-gray-500">{shown.length} загвар · {K.uses} · текст, өнгө, чимэглэлийг нь сольж болно · хулганаа барихад ар тал харагдана</p>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => setPanel(true)} className="flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-3.5 py-2 text-[13px] lg:hidden"><SlidersHorizontal className="h-4 w-4" /> Шүүлтүүр</button>
@@ -200,7 +223,7 @@ export default function BizcardGallery() {
               <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
                 {shown.map((r) => (
                   <li key={r.code}>
-                    <Link href={`/business-cards/design?t=${encodeURIComponent(r.code)}`} className="group block rounded-2xl bg-white p-3 transition hover:shadow-lg">
+                    <Link href={`/business-cards/design?t=${encodeURIComponent(r.code)}${kind !== 'business' ? `&kind=${kind}` : ''}`} className="group block rounded-2xl bg-white p-3 transition hover:shadow-lg">
                       <span className="relative block">
                         <CardThumb side={r.design.front} data={preview} />
                         {r.design.back && r.design.back.els.length > 0 && (
@@ -241,7 +264,7 @@ export default function BizcardGallery() {
         </div>
       )}
 
-      <LegacyGallery />
+      {kind === 'business' && <LegacyGallery />}
     </main>
   )
 }

@@ -76,6 +76,9 @@ export default function ElementPanel({ el, onChange, onDelete, admin = false, sp
               <option value="pin">📍 Хаяг</option>
             </select>
           </div>
+          {!admin && el.key === 'custom' && (
+            <input className="h-8 w-full rounded-lg border border-gray-200 px-2 text-[12.5px]" value={el.text || ''} onChange={(e) => set({ text: e.target.value })} placeholder="Бичвэр" />
+          )}
           {admin && (
             <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-gray-600">
               <select className="h-8 rounded-lg border border-gray-200 bg-white px-2" value={el.key} onChange={(e) => set({ key: e.target.value as FieldKey | 'custom' })}>

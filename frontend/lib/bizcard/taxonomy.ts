@@ -151,7 +151,7 @@ export function autoName(colors: string[], industry?: string | null, style?: str
 export type Filters = { q: string; industry: string; style: string; colors: string[]; features: string[]; sort: 'popular' | 'new' }
 export const EMPTY_FILTERS: Filters = { q: '', industry: '', style: '', colors: [], features: [], sort: 'popular' }
 
-export type Row = DesignRow & { industry?: string | null; style?: string | null; colors?: string[]; created_at?: string }
+export type Row = DesignRow & { industry?: string | null; style?: string | null; colors?: string[]; created_at?: string; /** картын төрөл (./kinds), анхдагч — нэрийн хуудас */ kind?: string }
 
 /** Өнгө хадгалагдаагүй (эхлэлийн загвар г.м.) бол загвараас бодно */
 export const rowColors = (r: Row) => (r.colors?.length ? r.colors : designColors(r.design))

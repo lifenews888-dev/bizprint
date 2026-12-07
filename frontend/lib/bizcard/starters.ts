@@ -6,7 +6,7 @@ import { uid, type El, type FieldKey, type Starter, type Side, type TextEl } fro
 import type { Deco } from './deco'
 
 type TOpt = Partial<Pick<TextEl, 'weight' | 'color' | 'font' | 'align' | 'upper' | 'spacing' | 'icon' | 'lh'>>
-const tx = (key: FieldKey, x: number, y: number, w: number, size: number, o: TOpt = {}): TextEl =>
+const tx = (key: FieldKey | 'custom', x: number, y: number, w: number, size: number, o: TOpt = {}): TextEl =>
   ({ id: uid(), kind: 'text', key, x, y, w, size, font: 'Montserrat', weight: 400, color: '#1f2937', align: 'left', ...o })
 const logo = (x: number, y: number, w: number, h: number, align: 'left' | 'center' | 'right' = 'left'): El => ({ id: uid(), kind: 'logo', x, y, w, h, align })
 const qr = (x: number, y: number, w: number): El => ({ id: uid(), kind: 'qr', x, y, w, color: '#000000', bg: '#ffffff' })
@@ -217,4 +217,305 @@ export const DECO_STARTERS: Starter[] = [
       back: backCenter('#f9a8d4', '#500724', '#831843', font, [dc('blob', '#f472b6', '#fbcfe8', 1, 3)]),
     }
   }),
+]
+
+/* ───────────── Бусад төрлийн карт (./kinds) ───────────── */
+const ct = (text: string, x: number, y: number, w: number, size: number, o: TOpt = {}): TextEl => ({ ...tx('custom', x, y, w, size, o), text })
+const stamps = (x: number, y: number, w: number, h: number, count: number, color: string): El => ({ id: uid(), kind: 'stamps', x, y, w, h, count, color })
+const K = (kind: string, code: string, name: string, category: string, industry: string, style: string, design: () => { front: Side; back: Side }): Starter => ({ ...S(code, name, category, industry, style, design), kind })
+
+export const CARD_STARTERS: Starter[] = [
+  /* — Бэлгийн карт — */
+  K('gift', 'GF-01', 'Алтан бэлэг', 'Тансаг', 'beauty', 'elegant', () => {
+    const gold = '#d4af37', font = 'Playfair Display'
+    return {
+      front: side('#111827', [
+        ct('БЭЛГИЙН КАРТ', 8, 8, 74, 6.5, { color: gold, align: 'center', spacing: 0.35, weight: 600 }),
+        tx('amount', 8, 15, 74, 26, { color: '#f8f5ee', font, weight: 700, align: 'center' }),
+        tx('company', 8, 29, 74, 8.5, { color: gold, font, align: 'center' }),
+        tx('serial', 8, 44, 36, 6, { color: '#94a3b8' }),
+        tx('valid', 46, 44, 36, 6, { color: '#94a3b8', align: 'right' }),
+      ], [dc('frame-double', gold, gold, 0.9)]),
+      back: side('#f8f5ee', [
+        logo(30, 7, 30, 11, 'center'),
+        tx('terms', 10, 21, 70, 6.4, { color: '#4b5563', align: 'center', lh: 1.35 }),
+        line(40, 29, 10, gold, 0.4),
+        ...contacts(8, 33, 74, '#374151', { align: 'center', size: 6.2, gap: 3.8, keys: ['phone', 'web', 'address'] }),
+      ], [dc('frame', gold, gold, 0.7)]),
+    }
+  }),
+  K('gift', 'GF-02', 'Ягаан бэлэг', 'Хөгжилтэй', 'beauty', 'fun', () => {
+    const pink = '#db2777', font = 'Comfortaa'
+    return {
+      front: side('#fdf2f8', [
+        logo(62, 7, 22, 10, 'right'),
+        ct('Бэлгийн карт', 8, 9, 50, 8, { color: pink, font, weight: 700 }),
+        tx('amount', 8, 16, 60, 24, { color: '#500724', font, weight: 700 }),
+        tx('company', 8, 30, 60, 8, { color: '#831843', font, weight: 600 }),
+        tx('serial', 8, 42, 40, 6, { color: '#9d174d', font }),
+        tx('valid', 8, 45.8, 40, 6, { color: '#9d174d', font }),
+      ], [dc('blob', '#f9a8d4', '#fbcfe8')]),
+      back: side(pink, [
+        tx('company', 6, 12, 78, 10, { color: '#ffffff', font, weight: 700, align: 'center' }),
+        tx('terms', 12, 19, 66, 6.3, { color: '#fce7f3', font, align: 'center', lh: 1.35 }),
+        ...contacts(8, 31, 74, '#ffffff', { align: 'center', size: 6.2, gap: 3.8, keys: ['phone', 'web', 'address'] }),
+      ], [dc('blob', '#be185d', '#f472b6', 1, 3)]),
+    }
+  }),
+  K('gift', 'GF-03', 'Ногоон тууз бэлэг', 'Минимал', 'retail', 'minimal', () => {
+    const g = '#0f766e'
+    return {
+      front: side('#ffffff', [
+        logo(16, 7, 24, 10),
+        ct('БЭЛГИЙН КАРТ', 16, 22, 60, 6.5, { color: g, spacing: 0.3, weight: 600 }),
+        tx('amount', 16, 26.5, 66, 22, { color: '#0f172a', weight: 700 }),
+        tx('serial', 16, 44, 32, 6, { color: '#64748b' }),
+        tx('valid', 48, 44, 36, 6, { color: '#64748b', align: 'right' }),
+      ], [dc('edge-left', g, '#99f6e4')]),
+      back: side(g, [
+        tx('company', 8, 12, 74, 10, { color: '#ffffff', weight: 700 }),
+        tx('terms', 8, 19, 60, 6.3, { color: '#ccfbf1', lh: 1.35 }),
+        ...contacts(8, 31, 54, '#ecfeff', { size: 6.2, gap: 3.8, keys: ['phone', 'web', 'address'] }),
+        qr(67, 31, 15),
+      ]),
+    }
+  }),
+  K('gift', 'GF-04', 'Баярын градиент', 'Орчин үеийн', 'entertainment', 'bold', () => ({
+    front: side('#312e81', [
+      ct('БЭЛГИЙН КАРТ', 8, 9, 74, 6.5, { color: '#c4b5fd', align: 'center', spacing: 0.35, weight: 600 }),
+      tx('amount', 8, 16, 74, 26, { color: '#ffffff', weight: 700, align: 'center' }),
+      tx('company', 8, 30.5, 74, 8, { color: '#e0e7ff', align: 'center', weight: 500 }),
+      tx('valid', 8, 44, 74, 6, { color: '#c7d2fe', align: 'center' }),
+    ], [dc('grad-diag', '#312e81', '#be185d'), dc('grad-glow', '#f472b6', '#312e81', 0.5)]),
+    back: side('#ffffff', [
+      logo(30, 7, 30, 11, 'center'),
+      tx('serial', 8, 21, 74, 7, { color: '#312e81', align: 'center', weight: 600 }),
+      tx('terms', 12, 27, 66, 6.2, { color: '#4b5563', align: 'center', lh: 1.35 }),
+      ...contacts(8, 37, 74, '#374151', { align: 'center', size: 6.2, gap: 3.8, keys: ['phone', 'web'] }),
+    ], [dc('band-bottom', '#be185d', '#312e81')]),
+  })),
+
+  /* — Урамшууллын (тамганы) карт — */
+  K('loyalty', 'LY-01', 'Кофе тамга', 'Хоол, кафе', 'food', 'elegant', () => {
+    const coffee = '#3b2416', cream = '#f5efe6', font = 'Lora'
+    return {
+      front: side(coffee, [
+        logo(30, 8, 30, 12, 'center'),
+        tx('company', 6, 23, 78, 13, { color: cream, font, weight: 700, align: 'center' }),
+        tx('slogan', 6, 30.5, 78, 7, { color: '#d6b98c', font, align: 'center' }),
+        ...contacts(6, 39, 78, '#e7dccb', { align: 'center', size: 6.2, gap: 3.8, keys: ['hours', 'phone'] }),
+      ], [dc('frame', '#d6b98c', '#d6b98c', 0.6)]),
+      back: side(cream, [
+        ct('Урамшууллын карт', 7, 6, 60, 10, { color: coffee, font, weight: 700 }),
+        tx('offer', 7, 12.5, 60, 7, { color: '#92400e', font }),
+        stamps(7, 20, 76, 25, 10, coffee),
+        ct('Худалдан авалт бүрт нэг тамга', 7, 47, 76, 5.8, { color: '#78716c', font }),
+      ]),
+    }
+  }),
+  K('loyalty', 'LY-02', 'Ногоон тамга', 'Орчин үеийн', 'food', 'modern', () => {
+    const g = '#15803d'
+    return {
+      front: side('#ffffff', [
+        logo(6, 7, 24, 10),
+        tx('company', 6, 22, 60, 13, { color: '#14532d', weight: 700 }),
+        tx('slogan', 6, 29.5, 60, 7, { color: g }),
+        ...contacts(6, 37, 60, '#374151', { size: 6.2, gap: 3.8, keys: ['phone', 'address'] }),
+      ], [dc('arc-corner', g, '#86efac')]),
+      back: side('#f0fdf4', [
+        ct('Тамга цуглуулаад', 7, 6, 60, 7, { color: '#166534' }),
+        tx('offer', 7, 11, 76, 10, { color: '#14532d', weight: 700 }),
+        stamps(7, 21, 58, 24, 8, g),
+        qr(69, 25, 14),
+        ct('QR уншуулж онлайнаар', 66, 41, 20, 5.2, { color: '#166534', align: 'center' }),
+      ]),
+    }
+  }),
+  K('loyalty', 'LY-03', 'Хар цагаан тамга', 'Минимал', 'beauty', 'minimal', () => ({
+    front: side('#111827', [
+      tx('company', 6, 20, 78, 14, { color: '#ffffff', weight: 700, align: 'center', upper: true, spacing: 0.08 }),
+      tx('slogan', 6, 28.5, 78, 7, { color: '#9ca3af', align: 'center' }),
+      tx('phone', 6, 41, 78, 6.5, { color: '#d1d5db', align: 'center', icon: 'phone' }),
+    ], [dc('dots', '#ffffff', '#ffffff', 0.15)]),
+    back: side('#ffffff', [
+      tx('offer', 7, 7, 76, 9, { color: '#111827', weight: 700, align: 'center' }),
+      stamps(7, 17, 76, 26, 10, '#111827'),
+      ct('Нэр: ____________________', 7, 46, 76, 6.2, { color: '#6b7280' }),
+    ]),
+  })),
+
+  /* — Хөнгөлөлтийн, гишүүнчлэлийн карт — */
+  K('discount', 'DC-01', 'VIP хар алт', 'Тансаг', 'beauty', 'elegant', () => {
+    const gold = '#d4af37'
+    return {
+      front: side('#0b0b0f', [
+        logo(6, 6, 24, 10),
+        ct('VIP', 62, 6, 22, 9, { color: gold, weight: 700, align: 'right', spacing: 0.2 }),
+        tx('offer', 6, 20, 50, 30, { color: gold, weight: 700 }),
+        ct('ХӨНГӨЛӨЛТ', 6, 33.5, 50, 7, { color: '#e5e7eb', spacing: 0.3 }),
+        tx('serial', 6, 45, 40, 6.5, { color: '#9ca3af', spacing: 0.1 }),
+        tx('valid', 46, 45, 38, 6, { color: '#9ca3af', align: 'right' }),
+      ], [dc('ribbon', gold, '#8a6d1f', 0.35)]),
+      back: side('#ffffff', [
+        tx('company', 7, 8, 76, 10, { color: '#0b0b0f', weight: 700 }),
+        tx('terms', 7, 15, 60, 6.3, { color: '#4b5563', lh: 1.35 }),
+        ...contacts(7, 31, 56, '#374151', { size: 6.2, gap: 3.8, keys: ['phone', 'web'] }),
+        ct('Эзэмшигч: ____________', 7, 44, 56, 6.2, { color: '#6b7280' }),
+        qr(68, 30, 15),
+      ], [dc('band-top', gold, '#0b0b0f')]),
+    }
+  }),
+  K('discount', 'DC-02', 'Цэнхэр гишүүнчлэл', 'Бизнес', 'health', 'modern', () => {
+    const b = '#1d4ed8'
+    return {
+      front: side(b, [
+        logo(6, 6, 24, 10),
+        ct('ГИШҮҮНЧЛЭЛИЙН КАРТ', 6, 20, 78, 7, { color: '#bfdbfe', spacing: 0.25, weight: 600 }),
+        tx('company', 6, 25.5, 78, 12, { color: '#ffffff', weight: 700 }),
+        tx('serial', 6, 42, 50, 7.5, { color: '#ffffff', spacing: 0.12, weight: 500 }),
+        tx('valid', 46, 46, 38, 6, { color: '#bfdbfe', align: 'right' }),
+      ], [dc('circles', '#3b82f6', '#1e40af', 0.8)]),
+      back: side('#ffffff', [
+        tx('offer', 7, 8, 40, 20, { color: b, weight: 700 }),
+        ct('хөнгөлөлт бүх үйлчилгээнд', 7, 18.5, 50, 6.5, { color: '#334155' }),
+        ...contacts(7, 30, 56, '#334155', { size: 6.2, gap: 3.8, keys: ['phone', 'web'] }),
+        qr(68, 30, 15),
+      ], [dc('wave-bottom', b, '#bfdbfe')]),
+    }
+  }),
+  K('discount', 'DC-03', 'Улбар шар хөнгөлөлт', 'Тод', 'retail', 'bold', () => {
+    const o = '#ea580c'
+    return {
+      front: side('#ffffff', [
+        tx('offer', 6, 10, 45, 34, { color: o, weight: 800 }),
+        ct('ХӨНГӨЛӨЛТ', 6, 27, 45, 8, { color: '#111827', weight: 700, spacing: 0.15 }),
+        tx('company', 6, 37, 50, 8, { color: '#374151', weight: 600 }),
+        tx('valid', 6, 44, 50, 6, { color: '#6b7280' }),
+      ], [dc('diag-split', o, '#fdba74', 1, 1)]),
+      back: side(o, [
+        logo(30, 8, 30, 11, 'center'),
+        tx('terms', 10, 22, 70, 6.3, { color: '#fff7ed', align: 'center', lh: 1.35 }),
+        ...contacts(8, 33, 74, '#ffffff', { align: 'center', size: 6.2, gap: 3.8, keys: ['phone', 'web', 'address'] }),
+      ]),
+    }
+  }),
+
+  /* — Цаг товлох карт — */
+  K('appointment', 'AP-01', 'Цэвэр цаг товлолт', 'Эрүүл мэнд', 'health', 'modern', () => {
+    const t = '#0e7490'
+    return {
+      front: side('#ffffff', [
+        logo(6, 6, 24, 10),
+        tx('company', 6, 18, 78, 10.5, { color: '#0f172a', weight: 700 }),
+        ...contacts(6, 26, 70, '#334155', { size: 6.2, gap: 3.8, keys: ['phone', 'hours', 'address'] }),
+      ], [dc('wave-bottom', t, '#a5f3fc')]),
+      back: side('#f0fdff', [
+        ct('Таны дараагийн цаг', 7, 6, 76, 10, { color: t, weight: 700 }),
+        ct('Огноо', 7, 17, 20, 6.5, { color: '#334155' }), line(25, 21, 58, '#94a3b8', 0.25),
+        ct('Гараг', 7, 24, 20, 6.5, { color: '#334155' }), line(25, 28, 58, '#94a3b8', 0.25),
+        ct('Цаг', 7, 31, 20, 6.5, { color: '#334155' }), line(25, 35, 58, '#94a3b8', 0.25),
+        ct('Эмч', 7, 38, 20, 6.5, { color: '#334155' }), line(25, 42, 58, '#94a3b8', 0.25),
+        tx('message', 7, 46, 76, 5.6, { color: '#64748b' }),
+      ]),
+    }
+  }),
+  K('appointment', 'AP-02', 'Гоо сайхны цаг', 'Гоо сайхан', 'beauty', 'elegant', () => {
+    const r = '#9d4b6b', font = 'Lora'
+    return {
+      front: side('#fbf5f7', [
+        logo(35, 7, 20, 9, 'center'),
+        tx('company', 6, 19, 78, 12, { color: '#3f1d2b', font, weight: 700, align: 'center' }),
+        tx('hours', 6, 26.5, 78, 6.6, { color: r, font, align: 'center' }),
+        ...contacts(6, 34, 78, '#57374a', { align: 'center', font, size: 6.2, gap: 3.8, keys: ['phone', 'address'] }),
+      ], [dc('frame', r, r, 0.6)]),
+      back: side('#ffffff', [
+        ct('Уулзалтын цаг', 6, 6, 78, 10, { color: r, font, weight: 700, align: 'center' }),
+        ct('Огноо ______________   Цаг ________', 6, 18, 78, 7, { color: '#3f1d2b', font, align: 'center' }),
+        ct('Огноо ______________   Цаг ________', 6, 26, 78, 7, { color: '#3f1d2b', font, align: 'center' }),
+        ct('Огноо ______________   Цаг ________', 6, 34, 78, 7, { color: '#3f1d2b', font, align: 'center' }),
+        tx('message', 8, 44, 74, 5.6, { color: '#8a6a79', font, align: 'center' }),
+      ], [dc('frame', r, r, 0.4)]),
+    }
+  }),
+
+  /* — Танилцуулга, тараах карт — */
+  K('promo', 'PR-01', 'Шинэ нээлт', 'Тод', 'beauty', 'bold', () => {
+    const p = '#be185d'
+    return {
+      front: side('#ffffff', [
+        tx('slogan', 6, 7, 56, 7, { color: p, weight: 700, upper: true, spacing: 0.15 }),
+        tx('company', 6, 12.5, 56, 14, { color: '#111827', weight: 800 }),
+        tx('offer', 6, 22, 56, 9, { color: p, weight: 700 }),
+        tx('services', 6, 30, 52, 6.4, { color: '#374151', lh: 1.4 }),
+        tx('hours', 6, 44, 52, 6.2, { color: '#6b7280' }),
+      ], [dc('chevron', p, '#fbcfe8')]),
+      back: side(p, [
+        logo(6, 8, 24, 10),
+        ...contacts(6, 24, 54, '#ffffff', { size: 6.4, gap: 4.2, keys: ['phone', 'web', 'address'] }),
+        qr(67, 28, 16),
+        ct('Цаг захиалах', 64, 46, 22, 5.6, { color: '#fce7f3', align: 'center' }),
+      ]),
+    }
+  }),
+  K('promo', 'PR-02', 'Үйлчилгээний жагсаалт', 'Бизнес', 'auto', 'modern', () => {
+    const n = '#0f172a', y = '#facc15'
+    return {
+      front: side(n, [
+        logo(6, 6, 24, 10),
+        tx('company', 6, 19, 78, 12, { color: '#ffffff', weight: 700 }),
+        tx('services', 6, 26, 70, 6.6, { color: '#cbd5e1', lh: 1.45 }),
+        tx('offer', 6, 40, 70, 8, { color: y, weight: 700 }),
+      ], [dc('band-bottom', y, '#334155')]),
+      back: side('#ffffff', [
+        tx('slogan', 6, 7, 60, 9, { color: n, weight: 700 }),
+        ...contacts(6, 17, 56, '#334155', { size: 6.4, gap: 4.2, keys: ['phone', 'web', 'hours', 'address'] }),
+        qr(68, 18, 16),
+      ], [dc('band-bottom', y, n)]),
+    }
+  }),
+  K('promo', 'PR-03', 'Ногоон санал', 'Байгаль', 'agriculture', 'nature', () => {
+    const g = '#166534', font = 'Montserrat'
+    return {
+      front: side('#f7fbf4', [
+        logo(62, 6, 22, 10, 'right'),
+        tx('company', 6, 8, 54, 12, { color: '#14532d', font, weight: 700 }),
+        tx('slogan', 6, 15, 54, 7, { color: g, font }),
+        tx('services', 6, 22, 56, 6.4, { color: '#365314', lh: 1.4 }),
+      ], [dc('mountains', g, '#86efac')]),
+      back: side(g, [
+        tx('offer', 6, 9, 78, 13, { color: '#ffffff', weight: 800, align: 'center' }),
+        ...contacts(8, 24, 74, '#dcfce7', { align: 'center', size: 6.3, gap: 4, keys: ['hours', 'phone', 'address'] }),
+      ], [dc('mountains', '#14532d', '#22c55e', 0.7)]),
+    }
+  }),
+
+  /* — Талархлын карт — */
+  K('thanks', 'TY-01', 'Баярлалаа — зөөлөн', 'Хөгжилтэй', 'arts', 'fun', () => {
+    const font = 'Playfair Display', r = '#9d4b6b'
+    return {
+      front: side('#fbf5ef', [
+        ct('Баярлалаа', 6, 14, 78, 24, { color: '#3f1d2b', font, weight: 700, align: 'center' }),
+        tx('message', 10, 29, 70, 7, { color: r, font, align: 'center' }),
+        tx('company', 6, 43, 78, 7, { color: '#57374a', align: 'center', weight: 600 }),
+      ], [dc('blob', '#f3d5c0', '#f9e3d3'), dc('frame', r, r, 0.35)]),
+      back: side('#ffffff', [
+        logo(30, 8, 30, 11, 'center'),
+        tx('offer', 10, 23, 70, 7.5, { color: r, weight: 700, align: 'center' }),
+        ...contacts(8, 34, 74, '#4b5563', { align: 'center', size: 6.2, gap: 3.8, keys: ['web', 'phone'] }),
+      ]),
+    }
+  }),
+  K('thanks', 'TY-02', 'Баярлалаа — хар', 'Минимал', 'retail', 'minimal', () => ({
+    front: side('#111827', [
+      ct('THANK YOU', 6, 13, 78, 8, { color: '#d4af37', align: 'center', spacing: 0.4, weight: 600 }),
+      ct('Баярлалаа', 6, 19, 78, 22, { color: '#ffffff', align: 'center', weight: 700, font: 'Playfair Display' }),
+      tx('message', 8, 33, 74, 6.8, { color: '#cbd5e1', align: 'center' }),
+      tx('company', 6, 44, 78, 6.5, { color: '#9ca3af', align: 'center', spacing: 0.1 }),
+    ], [dc('brackets', '#d4af37', '#d4af37', 0.8)]),
+    back: side('#ffffff', [
+      tx('offer', 8, 14, 74, 8, { color: '#111827', align: 'center', weight: 700 }),
+      qr(38, 23, 14),
+      tx('web', 6, 41, 78, 6.3, { color: '#4b5563', align: 'center', icon: 'web' }),
+    ]),
+  })),
 ]
