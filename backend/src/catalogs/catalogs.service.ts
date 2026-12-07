@@ -66,6 +66,8 @@ export function cleanProducts(list: any) {
       images: (Array.isArray(p.images) ? p.images : []).map(url).filter(Boolean).slice(0, 8),
       /** Шошго: new — шинэ, hit — эрэлттэй, sale — хямдрал, limited — цөөн үлдсэн */
       badge: BADGES.includes(p.badge) ? p.badge : '',
+      /** Бараа эсвэл үйлчилгээ */
+      kind: p.kind === 'service' ? 'service' : 'product',
       /** Салбар/бүлгийн код (settings.groups) — дэлгэрэнгүй маягтын горимд */
       group: str(p.group, 10),
       /** Стандарт маягтын нэмэлт мэдээлэл (материал, хэмжээ, бөөний үнэ …) */
@@ -75,7 +77,9 @@ export function cleanProducts(list: any) {
 }
 
 /** Стандарт маягтын нэмэлт талбарууд (frontend lib/catalog/types.ts ATTR_FIELDS-тэй ижил) */
-export const ATTR_KEYS = ['material', 'size', 'color', 'packaging', 'ingredients', 'shelf_life', 'allergens', 'wholesale', 'moq', 'capacity', 'lead_time', 'certs', 'maker', 'region', 'phone', 'sector'] as const
+export const ATTR_KEYS = ['material', 'size', 'color', 'packaging', 'ingredients', 'shelf_life', 'allergens', 'wholesale', 'moq', 'capacity', 'lead_time', 'certs', 'maker', 'region', 'phone', 'sector',
+  // үйлчилгээ
+  'includes', 'duration', 'price_model', 'service_area', 'schedule', 'experience', 'booking', 'payment'] as const
 export function cleanAttrs(a: any) {
   const out: Record<string, string> = {}
   if (!a || typeof a !== 'object') return out
@@ -292,9 +296,17 @@ export function productIssues(p: any, set: StdSettings, profile: { phone?: strin
   const d = str(p?.description, 800).length
   if (d < (set.desc_min || 0)) out.push(`тайлбар (${d}/${set.desc_min} тэмдэгт)`)
   else if (set.desc_max && d > set.desc_max) out.push(`тайлбар хэт урт (${d}/${set.desc_max})`)
-  if (p?.price == null) out.push('үнэ')
-  if (!a.material) out.push('материал')
-  if (!a.size) out.push('хэмжээ')
+  if (p?.kind === 'service') {
+    // Үйлчилгээ: үнэ эсвэл «тохиролцоно», багтах зүйл, хугацаа, үйлчлэх бүс
+    if (p?.price == null && !/тохиролц/i.test(a.price_model || '')) out.push('үнэ (эсвэл «тохиролцоно»)')
+    if (!a.includes) out.push('багтах зүйл')
+    if (!a.duration) out.push('гүйцэтгэх хугацаа')
+    if (!a.service_area) out.push('үйлчлэх бүс')
+  } else {
+    if (p?.price == null) out.push('үнэ')
+    if (!a.material) out.push('материал')
+    if (!a.size) out.push('хэмжээ')
+  }
   if (set.group_by === 'region') { if (!a.maker) out.push('үйлдвэрлэгч'); if (!a.sector) out.push('салбар') }
   if (!a.phone && !profile.phone) out.push('утас')
   return out

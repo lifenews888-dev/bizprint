@@ -4,7 +4,7 @@
  * Нэмэх, Excel/CSV оруулах, зургийг кодоор нь бөөнөөр тааруулах (хувилбаруудыг бүлэглэж, таараагүйгээс шинэ бараа үүсгэх).
  */
 import { useMemo, useRef, useState } from 'react'
-import { ATTR_FIELDS, BADGE_LABEL, HHUEG_GROUPS, type CatalogBadge, type CatalogGroup, type CatalogProduct } from '@/lib/catalog/types'
+import { ATTR_FIELDS, BADGE_LABEL, HHUEG_GROUPS, SERVICE_FIELDS, type CatalogBadge, type CatalogGroup, type CatalogProduct } from '@/lib/catalog/types'
 import { fmtPrice } from '@/lib/catalog/layout'
 import { localizeImage } from '@/lib/catalog/images'
 
@@ -301,7 +301,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
         </button>
         <input ref={ref} type="file" hidden accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" onClick={onToggle} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{slot && <span style={{ color: '#1D4ED8', fontWeight: 800, marginRight: 6 }}>{p.sku}</span>}{p.name || (slot ? 'бөглөөгүй' : '(нэргүй)')}</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{slot && <span style={{ color: '#1D4ED8', fontWeight: 800, marginRight: 6 }}>{p.sku}</span>}{p.kind === 'service' && <span style={{ fontSize: 10.5, fontWeight: 800, color: '#7C3AED', background: '#F3E8FF', borderRadius: 99, padding: '1px 6px', marginRight: 6 }}>ҮЙЛЧИЛГЭЭ</span>}{p.name || (slot ? 'бөглөөгүй' : '(нэргүй)')}</div>
           {issues && <div style={{ fontSize: 11.5, fontWeight: 600, color: issues.length ? '#B45309' : '#15803D' }}>{issues.length ? `Дутуу: ${issues.join(', ')}` : '✓ Бүрэн'}</div>}
           <div style={{ fontSize: 12, color: '#6B7280' }}>{[byRegion ? (p.attrs?.maker?.trim() ? p.attrs.maker : '⚠ үйлдвэрлэгч бичээгүй') : noGroup ? '⚠ салбар сонгоогүй' : groups.length ? `Салбар ${p.group}` : '', p.sku, showCategory && !groups.length ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
         </button>
@@ -313,7 +313,14 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
       </div>
       {open && (
         <fieldset disabled={readOnly} style={{ border: 0, margin: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '4px 10px 12px' }}>
-          <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Нэр</span><input value={p.name} onChange={(e) => set({ name: e.target.value })} style={INP} /></label>
+          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 6 }} role="radiogroup" aria-label="Төрөл">
+            {([['product', '📦 Бараа'], ['service', '🛠 Үйлчилгээ']] as const).map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={(p.kind || 'product') === k}
+                onClick={() => set(k === 'service' ? { kind: 'service', attrs: { ...(p.attrs || {}), sector: p.attrs?.sector || (byRegion ? 'Үйлчилгээ' : p.attrs?.sector || '') } } : { kind: 'product' })}
+                style={{ ...BTN, flex: 1, ...((p.kind || 'product') === k ? { background: '#111827', color: '#fff', borderColor: '#111827' } : {}) }}>{l}</button>
+            ))}
+          </div>
+          <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>{p.kind === 'service' ? 'Үйлчилгээний нэр' : 'Нэр'}</span><input value={p.name} onChange={(e) => set({ name: e.target.value })} style={INP} placeholder={p.kind === 'service' ? 'ж: Хувцасны оёдол, засвар' : ''} /></label>
           {byRegion && <>
             <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Үйлдвэрлэгч — овог нэр / брэнд *</span>
               <input value={p.attrs?.maker || ''} onChange={(e) => setAttr('maker', e.target.value)} style={{ ...INP, borderColor: p.attrs?.maker?.trim() ? '#E5E7EB' : '#F59E0B' }} placeholder="ж: Б.Сараа / «Сараа арьс»" maxLength={160} /></label>
@@ -338,7 +345,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
           {showCategory
             ? <label><span style={LBL}>Ангилал</span><input value={p.category} list="cat-cats" onChange={(e) => set({ category: e.target.value })} style={INP} placeholder="ж: Цай" /></label>
             : <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>}
-          <label><span style={LBL}>Үнэ ({currency})</span><input inputMode="decimal" defaultValue={p.price ?? ''} onBlur={(e) => set({ price: num(e.target.value) })} style={INP} /></label>
+          <label><span style={LBL}>{p.kind === 'service' ? `Үнэ (${currency}) — «-аас» эхлэх үнэ` : `Үнэ (${currency})`}</span><input inputMode="decimal" defaultValue={p.price ?? ''} onBlur={(e) => set({ price: num(e.target.value) })} style={INP} /></label>
           <label><span style={LBL}>Хуучин үнэ (хямдрал)</span><input inputMode="decimal" defaultValue={p.old_price ?? ''} onBlur={(e) => set({ old_price: num(e.target.value) })} style={INP} /></label>
           {showCategory && <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>}
           <label><span style={LBL}>Шошго</span>
@@ -348,12 +355,17 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
             </select>
           </label>
           <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>{detailed ? `Товч тайлбар — онцлог, давуу тал (150–300 тэмдэгт) · ${p.description.length}` : 'Тайлбар'}</span><textarea value={p.description} rows={3} maxLength={detailed ? 400 : 800} onChange={(e) => set({ description: e.target.value })} style={{ ...INP, resize: 'vertical' }} /></label>
-          {detailed && ATTR_FIELDS.map((f) => (
+          {detailed && p.kind === 'service' && SERVICE_FIELDS.map((f) => (
+            <label key={f.k} style={f.k === 'includes' || f.k === 'experience' ? { gridColumn: '1 / -1' } : undefined}><span style={LBL}>{f.label}</span>
+              <input value={p.attrs?.[f.k] || ''} placeholder={f.ph} maxLength={300} onChange={(e) => setAttr(f.k, e.target.value)} style={INP} /></label>
+          ))}
+          {detailed && p.kind === 'service' && <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Гэрчилгээ, тусгай зөвшөөрөл</span><input value={p.attrs?.certs || ''} maxLength={300} onChange={(e) => setAttr('certs', e.target.value)} style={INP} /></label>}
+          {detailed && p.kind !== 'service' && ATTR_FIELDS.map((f) => (
             <label key={f.k} style={f.k === 'certs' || f.k === 'ingredients' ? { gridColumn: '1 / -1' } : undefined}><span style={LBL}>{f.label}</span>
               <input value={p.attrs?.[f.k] || ''} placeholder={f.ph} maxLength={300} onChange={(e) => setAttr(f.k, e.target.value)} style={INP} /></label>
           ))}
           <div style={{ gridColumn: '1 / -1' }}>
-            <span style={LBL}>Нэмэлт зураг (хувилбар, өөр өнцөг) — вэб каталогт цомог болно</span>
+            <span style={LBL}>{p.kind === 'service' ? 'Нэмэлт зураг (гүйцэтгэсэн ажил, өмнө/дараа, ажлын байр) — вэб каталогт цомог болно' : 'Нэмэлт зураг (хувилбар, өөр өнцөг) — вэб каталогт цомог болно'}</span>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(p.images || []).map((u, i) => (
                 <span key={u + i} style={{ position: 'relative', width: 52, height: 52, borderRadius: 8, border: '1px solid #E5E7EB', background: `#fff url("${u}") center/contain no-repeat` }}>

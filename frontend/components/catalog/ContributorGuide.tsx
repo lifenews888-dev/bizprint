@@ -164,9 +164,35 @@ export default function ContributorGuide({ settings, codes, onClose, primary = '
           ))}
         </div>
 
+        <h3 style={H}>3. Үйлчилгээ оруулах (засвар, оёдол, үсчин, тээвэр, сургалт…)</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+          <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 12, padding: 12, fontSize: 13.5, lineHeight: 1.55 }}>
+            <b>Бараа шиг л оруулна</b> — мөрөө нээгээд дээд хэсгээс <b>«🛠 Үйлчилгээ»</b>-г сонгоно. Тэгэхэд үйлчилгээний талбарууд гарна:
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+              <li><b>Үйлчилгээнд багтах зүйл</b> — юу хийж өгөх, материал багтсан эсэх</li>
+              <li><b>Үнэ + үнийн нөхцөл</b> — «5,000₮-өөс / удаа», «цагаар», эсвэл «тохиролцоно»</li>
+              <li><b>Гүйцэтгэх хугацаа</b>, <b>үйлчлэх бүс</b> (гэрт очих эсэх), ажлын цаг</li>
+              <li>Туршлага, захиалах арга, төлбөрийн хэлбэр, тусгай зөвшөөрөл</li>
+            </ul>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            {[['Ажиллаж буй', 0], ['Гүйцэтгэсэн ажил (өмнө / дараа)', 1], ['Ажлын байр, баг', 2]].map(([t, k]) => (
+              <figure key={String(t)} style={{ margin: 0, background: '#fff', border: `2px solid ${OK}`, borderRadius: 10, padding: 6, textAlign: 'center' }}>
+                <svg viewBox="0 0 120 90" style={{ width: '100%' }} aria-hidden>
+                  {k === 0 && <g><circle cx="44" cy="26" r="9" fill="#94A3B8" /><rect x="34" y="36" width="20" height="34" rx="8" fill="#94A3B8" /><path d="M54 46 L72 56" stroke="#94A3B8" strokeWidth="5" strokeLinecap="round" /><rect x="66" y="54" width="34" height="18" rx="3" fill="#7C3AED" /></g>}
+                  {k === 1 && <g><rect x="10" y="20" width="44" height="50" rx="4" fill="#E5E7EB" /><path d="M18 60 L30 40 L40 52 L46 44" stroke="#9CA3AF" strokeWidth="3" fill="none" /><text x="32" y="80" fontSize="8" textAnchor="middle" fill={MUTED}>өмнө</text><rect x="66" y="20" width="44" height="50" rx="4" fill="#EDE9FE" /><path d="M76 50 L86 60 L102 36" stroke="#7C3AED" strokeWidth="4" fill="none" strokeLinecap="round" /><text x="88" y="80" fontSize="8" textAnchor="middle" fill={MUTED}>дараа</text></g>}
+                  {k === 2 && <g><rect x="16" y="30" width="88" height="44" rx="3" fill="#F3F4F6" stroke="#CBD5E1" /><rect x="24" y="40" width="24" height="16" fill="#C4B5FD" /><circle cx="70" cy="46" r="6" fill="#94A3B8" /><circle cx="88" cy="46" r="6" fill="#94A3B8" /><rect x="64" y="54" width="12" height="16" rx="4" fill="#94A3B8" /><rect x="82" y="54" width="12" height="16" rx="4" fill="#94A3B8" /><path d="M10 30 L60 10 L110 30 Z" fill="#7C3AED" /></g>}
+                </svg>
+                <figcaption style={{ fontSize: 11.5 }}><b>{t}</b></figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+        <div style={{ fontSize: 12.5, color: MUTED, marginTop: 6 }}>Үйлчилгээнд «stock» буюу интернэтээс авсан зураг хэрэглэхгүй — өөрийн бодит ажил, ажлын байрны зураг итгэл төрүүлнэ. Файлын нэрлэх журам бараатай адил ({code}_1.jpg, {code}_2.jpg).</div>
+
         {std.length > 0 && (
           <>
-            <h3 style={H}>3. Байгууллагын батлагдсан стандарт</h3>
+            <h3 style={H}>4. Байгууллагын батлагдсан стандарт</h3>
             <div style={{ fontSize: 13, color: MUTED, marginBottom: 6 }}>Доорх нь каталогийн захиалагч байгууллагын баталсан стандарт. Томоор харах бол дарна уу.{settings.org.standard_pdf && <> · <a href={settings.org.standard_pdf} target="_blank" rel="noopener noreferrer">PDF татах</a></>}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
               {std.map((p, i) => (

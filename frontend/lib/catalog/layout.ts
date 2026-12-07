@@ -794,7 +794,9 @@ export function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: numbe
 export function descOf(p: CatalogProduct): string {
   const a = p.attrs || {}
   const who = [a.maker, a.region].filter(Boolean).join(', ')
-  const spec = ([['material', 'Материал'], ['size', 'Хэмжээ'], ['wholesale', 'Бөөний үнэ'], ['moq', 'Доод захиалга']] as const)
-    .filter(([k]) => a[k]).map(([k, l]) => `${l}: ${a[k]}`)
+  const keys = p.kind === 'service'
+    ? ([['includes', 'Багтах'], ['duration', 'Хугацаа'], ['service_area', 'Бүс'], ['price_model', 'Үнэ']] as const)
+    : ([['material', 'Материал'], ['size', 'Хэмжээ'], ['wholesale', 'Бөөний үнэ'], ['moq', 'Доод захиалга']] as const)
+  const spec = keys.filter(([k]) => a[k]).map(([k, l]) => `${l}: ${a[k]}`)
   return [who, p.description, ...spec].filter(Boolean).join(' · ')
 }

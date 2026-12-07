@@ -242,7 +242,7 @@ export default function ContributorForm({ token }: { token: string }) {
 function Standards({ s, codes, byRegion, onGuide }: { s: ContribView['catalog']['settings']; codes: string[]; byRegion: boolean; onGuide: () => void }) {
   if (!s.detailed) return <div style={{ marginBottom: 12 }}><button onClick={onGuide} style={{ border: 0, background: 'none', color: '#1D4ED8', fontWeight: 700, cursor: 'pointer', padding: 0 }}>📘 Зурагтай заавар харах →</button></div>
   const code = codes[0] || '03-001'
-  const req = ['Бүтээгдэхүүний нэр', `Товч тайлбар ${s.desc_min}–${s.desc_max} тэмдэгт (онцлог, давуу тал)`, 'Үнэ', 'Материал / түүхий эд', 'Хэмжээ, жин, эзэлхүүн', ...(byRegion ? ['Үйлдвэрлэгчийн овог нэр / брэнд', 'Салбар'] : []), 'Утас (бараа эсвэл байгууллагын)']
+  const req = ['Нэр', `Товч тайлбар ${s.desc_min}–${s.desc_max} тэмдэгт (онцлог, давуу тал)`, 'Бараа: үнэ, материал, хэмжээ', 'Үйлчилгээ: үнэ эсвэл «тохиролцоно», багтах зүйл, гүйцэтгэх хугацаа, үйлчлэх бүс', ...(byRegion ? ['Үйлдвэрлэгч / үйлчилгээ үзүүлэгчийн овог нэр', 'Салбар'] : []), 'Утас (бараа эсвэл байгууллагын)']
   return (
     <details open style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 14, padding: '10px 14px', marginBottom: 12, fontSize: 13, lineHeight: 1.55 }}>
       <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 14 }}>Стандарт шаардлага — илгээхээс өмнө заавал уншина уу</summary>
@@ -258,7 +258,7 @@ function Standards({ s, codes, byRegion, onGuide }: { s: ContribView['catalog'][
           </ul>
         </div>
         <div>
-          <b>📝 Мэдээлэл (бүгд заавал)</b>
+          <b>📝 Мэдээлэл (бүгд заавал) — бараа ба 🛠 үйлчилгээ</b>
           <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{req.map((r) => <li key={r}>{r}</li>)}</ul>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '4px 0' }}>
             <button onClick={onGuide} style={{ border: 0, background: '#1D4ED8', color: '#fff', borderRadius: 8, padding: '6px 10px', fontWeight: 700, cursor: 'pointer' }}>📘 Зурагтай заавар (зөв / буруу жишээ)</button>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { layoutCatalog, type El, type Measure } from './layout'
-import { regionTitle } from './regions'
+import { priceText, regionTitle, specsOf } from './regions'
 import { normalizeCatalog } from './types'
 
 const measure: Measure = (s, pt, bold) => s.length * pt * 0.3528 * (bold ? 0.6 : 0.55)
@@ -63,6 +63,19 @@ describe('бүсчилсэн загвар (ХХҮЕГ v4)', () => {
     for (const t of r.toc) expect(t.page % 2).toBe(1)
     const prod = r.pages.find((p) => p.kind === 'products')!
     expect((prod.els[0] as Extract<El, { t: 'image' }>).src).toBe('https://x/p4.jpg')
+  })
+  it('үйлчилгээ: үнэ «-аас», үзүүлэлт, шошго', () => {
+    const svc = { id: 's', sku: '01-001', name: 'Оёдол', price: 5000, old_price: null, unit: 'удаа', category: '', description: '', image: '', kind: 'service' as const,
+      attrs: { includes: 'Засвар', duration: '1 хоног', service_area: 'Баянгол', price_model: '-аас эхэлнэ' } }
+    expect(priceText(svc, '₮')).toBe('Үнэ 5,000₮-аас / удаа')
+    expect(priceText({ ...svc, price: null, attrs: { price_model: 'Тохиролцоно' } }, '₮')).toBe('Үнэ: Тохиролцоно')
+    expect(specsOf(svc).map((x) => x[0])).toEqual(['Багтах', 'Хугацаа', 'Бүс'])
+    const d = data([['Баянгол', 'Улаанбаатар хот', 4]])
+    d.products[0] = { ...d.products[0], kind: 'service', attrs: { ...d.products[0].attrs, includes: 'Засвар', duration: '1 хоног' } }
+    const r = layoutCatalog(d, { measure })
+    const pg = r.pages.find((p) => p.kind === 'products')!
+    expect(pg.els.some((e) => e.t === 'text' && e.lines[0] === 'ҮЙЛЧИЛГЭЭ')).toBe(true)
+    expect(pg.els.some((e) => e.t === 'text' && e.lines[0] === 'Багтах:')).toBe(true)
   })
   it('regionTitle', () => {
     expect(regionTitle('Баянгол', 'Улаанбаатар хот')).toBe('Баянгол дүүрэг')

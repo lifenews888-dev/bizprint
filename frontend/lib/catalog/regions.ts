@@ -296,7 +296,8 @@ function regionIntro(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, g
   const bwid = c.width(big, 24 * k, true)
   c.text(rx, ry, bwid + 2, big, 24 * k, { bold: true, color: p, max: 1 })
   c.text(rx + bwid + 3, ry + 2, rw - bwid - 3, makers.length ? 'үйлдвэрлэгч' : 'бүтээгдэхүүн', 8 * k, { bold: true, color: INK, max: 1 })
-  c.text(rx + bwid + 3, ry + 2 + 8 * k * PT * 1.35, rw - bwid - 3, `${gr.items.length} бүтээгдэхүүн`, 7.5 * k, { color: MUTED, max: 1 })
+  const nSvc = gr.items.filter((x) => x.kind === 'service').length
+  c.text(rx + bwid + 3, ry + 2 + 8 * k * PT * 1.35, rw - bwid - 3, [gr.items.length - nSvc ? `${gr.items.length - nSvc} бүтээгдэхүүн` : '', nSvc ? `${nSvc} үйлчилгээ` : ''].filter(Boolean).join(', '), 7.5 * k, { color: MUTED, max: 1 })
   ry += 24 * k * PT * 1.1
   y = Math.max(y + th, ry) + 6
   // зураг: онцлох (1-р) том, 2-р жижиг + мэдээллийн хайрцаг
@@ -325,10 +326,11 @@ function regionIntro(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, g
     c.rect(bx, by, bw2, bh, '#ffffff', { stroke: RULE, sw: 0.3 })
     c.rect(bx, by, 1.4, bh, p)
     let iy = by + 3
-    iy += c.text(bx + 5, iy, bw2 - 8, 'ОНЦЛОХ БҮТЭЭГДЭХҮҮН', 6 * k, { bold: true, color: p, max: 1 }) + 1
+    iy += c.text(bx + 5, iy, bw2 - 8, a.kind === 'service' ? 'ОНЦЛОХ ҮЙЛЧИЛГЭЭ' : 'ОНЦЛОХ БҮТЭЭГДЭХҮҮН', 6 * k, { bold: true, color: p, max: 1 }) + 1
     iy += c.text(bx + 5, iy, bw2 - 8, up(a.name), 9 * k, { bold: true, color: INK, max: 2, lh: 1.15 }) + 1
     if (a.attrs?.maker) iy += c.text(bx + 5, iy, bw2 - 8, a.attrs.maker, 7 * k, { color: MUTED, max: 1 }) + 1
-    if (data.settings.show_prices && a.price != null && iy + 4 < by + bh) c.text(bx + 5, iy, bw2 - 8, 'Үнэ ' + fmtPrice(a.price, data.settings.currency || '₮'), 9 * k, { bold: true, color: p, max: 1 })
+    const at = data.settings.show_prices ? priceText(a, data.settings.currency || '₮') : ''
+    if (at && iy + 4 < by + bh) c.text(bx + 5, iy, bw2 - 8, at, 9 * k, { bold: true, color: p, max: 1 })
   }
   y += ih + 7
   if (sec?.about && y < H - m - 40) y += c.text(m, y, inner, sec.about, 8.5 * k, { color: '#374151', max: 4, lh: 1.45 }) + 5
@@ -381,6 +383,23 @@ function productPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, g
   return { n, kind: 'products', title: regionTitle(gr.title, gr.zone), els: c.els, items: items.map((x) => x.id) }
 }
 
+/** Үзүүлэлтийн мөрүүд: бараа — материал, хэмжээ, бөөний; үйлчилгээ — багтах, хугацаа, бүс */
+export function specsOf(p: CatalogProduct): [string, string][] {
+  const a = p.attrs || {}
+  const list: [string, string | undefined][] = p.kind === 'service'
+    ? [['Багтах', a.includes], ['Хугацаа', a.duration], ['Бүс', a.service_area], ['Цаг', a.schedule]]
+    : [['Материал', a.material], ['Хэмжээ', a.size], ['Бөөний', a.wholesale]]
+  return list.filter((v): v is [string, string] => !!v[1])
+}
+/** Үнийн бичиг: «Үнэ 25,000₮ / цаг»; үйлчилгээнд «-аас», «тохиролцоно» */
+export function priceText(p: CatalogProduct, cur: string) {
+  const pm = p.attrs?.price_model || ''
+  if (p.price == null) return p.kind === 'service' && pm ? `Үнэ: ${pm}` : ''
+  const from = p.kind === 'service' && /аас|ээс|оос|өөс|эхл/i.test(pm) ? '-аас' : ''
+  const unit = p.unit ? ` / ${p.unit}` : ''
+  return `Үнэ ${fmtPrice(p.price, cur)}${from}${unit}`
+}
+
 const qrOf = (opt: LayoutOptions, p: CatalogProduct) => (opt.url ? `${opt.url}?p=${encodeURIComponent(p.sku || p.id)}` : '')
 
 /** Барааны карт: зураг (кодын шошготой), НЭР, үйлдвэрлэгч · байршил, материал, хэмжээ, үнэ, утас, QR */
@@ -399,6 +418,7 @@ function card(c: Ctx, data: CatalogData, opt: LayoutOptions, p: CatalogProduct, 
     c.rect(x + w - cw, y + imgH - sz * PT - 2.6, cw, sz * PT + 2.6, col)
     c.text(x + w - cw, y + imgH - sz * PT - 1.4, cw, p.sku, sz, { bold: true, color: onColor(col), align: 'center', max: 1 })
   }
+  if (p.kind === 'service') serviceChip(c, x + 2, y + 2, k * Math.max(0.85, s))
   c.els.push({ t: 'hot', x, y, w, h: imgH, id: p.id })
   const qr = qrOf(opt, p)
   const qs = qr ? Math.min(15 * k, w * 0.22) : 0
@@ -408,9 +428,10 @@ function card(c: Ctx, data: CatalogData, opt: LayoutOptions, p: CatalogProduct, 
   ty += c.text(x, ty, tw, up(p.name), 8.8 * k * s, { bold: true, color: INK, max: 2, lh: 1.15 }) + 0.8
   const who = [p.attrs?.maker, p.attrs?.region].filter(Boolean).join(' · ')
   if (who) ty += c.text(x, ty, tw, who, 6.8 * k * s, { color: MUTED, max: 1 }) + 1
-  const specs = [['Материал', p.attrs?.material], ['Хэмжээ', p.attrs?.size], ['Бөөний', p.attrs?.wholesale]].filter((v) => v[1]) as [string, string][]
+  const specs = specsOf(p)
   const sz = 6.8 * k * s, lh = sz * PT * 1.3
-  const priceH = data.settings.show_prices && p.price != null ? 9.5 * k * s * PT * 1.25 : 0
+  const ptxt = data.settings.show_prices ? priceText(p, data.settings.currency || '₮') : ''
+  const priceH = ptxt ? 9.5 * k * s * PT * 1.25 : 0
   const phoneH = p.attrs?.phone ? lh : 0
   for (const [l, v] of specs) {
     if (ty + lh + priceH + phoneH > end) break
@@ -420,14 +441,18 @@ function card(c: Ctx, data: CatalogData, opt: LayoutOptions, p: CatalogProduct, 
   }
   if (!specs.length && p.description && ty + lh * 2 + priceH < end) ty += c.text(x, ty, tw, p.description, sz, { color: '#4b5563', max: 2 }) + 0.6
   ty += 0.8
-  if (priceH && ty + priceH <= end + 0.5) {
-    const cur = data.settings.currency || '₮'
-    ty += c.text(x, ty, tw, 'Үнэ ' + fmtPrice(p.price, cur) + (p.unit ? ` / ${p.unit}` : ''), 9.5 * k * s, { bold: true, color: accent, max: 1 }) + 0.6
-  }
+  if (priceH && ty + priceH <= end + 0.5) ty += c.text(x, ty, tw, ptxt, 9.5 * k * s, { bold: true, color: accent, max: 1 }) + 0.6
   if (phoneH && ty + lh <= end + 0.5) c.text(x, ty, tw, 'Утас: ' + p.attrs!.phone, sz, { color: INK, max: 1 })
   if (qs) {
     c.els.push({ t: 'qr', x: x + w - qs, y: y + imgH + 2.6, size: qs, value: qr, color: '#111827', bg: '#ffffff' })
   }
+}
+
+function serviceChip(c: Ctx, x: number, y: number, k: number) {
+  const sz = 6.2 * k, t = 'ҮЙЛЧИЛГЭЭ'
+  const w = c.width(t, sz, true) + 4.4, h = sz * PT + 2.6
+  c.rect(x, y, w, h, '#7c3aed', { r: h / 2 })
+  c.text(x, y + 1.25, w, t, sz, { bold: true, color: '#ffffff', align: 'center', max: 1 })
 }
 
 /** Онцлох бараа: том зураг + цагаан мэдээллийн хайрцаг */
@@ -449,16 +474,17 @@ function feature(c: Ctx, data: CatalogData, opt: LayoutOptions, p: CatalogProduc
   const qs = qr ? 15 * k : 0
   let ty = by + 5
   const tw = bw - 2 * pad
-  ty += c.text(bx + pad, ty, tw, ['ОНЦЛОХ', p.sku].filter(Boolean).join(' · '), 6.5 * k, { bold: true, color: col, max: 1 }) + 1.2
+  ty += c.text(bx + pad, ty, tw, [p.kind === 'service' ? 'ОНЦЛОХ ҮЙЛЧИЛГЭЭ' : 'ОНЦЛОХ', p.sku].filter(Boolean).join(' · '), 6.5 * k, { bold: true, color: col, max: 1 }) + 1.2
   ty += c.text(bx + pad, ty, tw, up(p.name), 12 * k, { bold: true, color: INK, max: 2, lh: 1.1 }) + 1.4
   const who = [p.attrs?.maker, p.attrs?.region].filter(Boolean).join(' · ')
   if (who) ty += c.text(bx + pad, ty, tw, who, 7.5 * k, { color: MUTED, max: 1 }) + 1.4
   const end = by + bh - pad - (qs ? 0 : 0)
-  const d = [p.attrs?.material && 'Материал: ' + p.attrs.material, p.attrs?.size && 'Хэмжээ: ' + p.attrs.size].filter(Boolean).join(' · ') || p.description
+  const d = specsOf(p).slice(0, 3).map(([l, v]) => `${l}: ${v}`).join(' · ') || p.description
   const lw = tw - (qs ? qs + 3 : 0)
   const priceY = by + bh - pad - 10 * k * PT * 1.1
   if (d && ty < priceY - 3) ty += c.text(bx + pad, ty, lw, d, 7.2 * k, { color: '#374151', max: Math.max(1, Math.floor((priceY - 2 - ty) / (7.2 * k * PT * 1.32))) })
-  if (data.settings.show_prices && p.price != null) c.text(bx + pad, priceY, lw, 'Үнэ ' + fmtPrice(p.price, data.settings.currency || '₮'), 10 * k, { bold: true, color: accent, max: 1 })
+  const ft = data.settings.show_prices ? priceText(p, data.settings.currency || '₮') : ''
+  if (ft) c.text(bx + pad, priceY, lw, ft, 10 * k, { bold: true, color: accent, max: 1 })
   if (p.attrs?.phone && !qs) c.text(bx + pad, end - 3, lw, 'Утас: ' + p.attrs.phone, 7 * k, { color: INK, max: 1 })
   if (qs) c.els.push({ t: 'qr', x: bx + bw - pad - qs, y: by + bh - pad - qs, size: qs, value: qr, color: '#111827', bg: '#ffffff' })
 }

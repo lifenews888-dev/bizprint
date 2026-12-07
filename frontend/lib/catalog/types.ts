@@ -33,6 +33,8 @@ export interface CatalogProduct {
   images?: string[]
   /** Шошго */
   badge?: CatalogBadge
+  /** Бараа эсвэл үйлчилгээ (анхдагч — бараа) */
+  kind?: 'product' | 'service'
   /** Салбарын код (settings.groups) */
   group?: string
   /** Стандарт маягтын нэмэлт мэдээлэл */
@@ -54,7 +56,18 @@ export const ATTR_FIELDS = [
   { k: 'lead_time', label: 'Нийлүүлэх хугацаа', ph: 'ж: 7 хоног' },
   { k: 'certs', label: 'Гэрчилгээ, шагнал', ph: 'MNS стандарт, тохирлын гэрчилгээ, эрүүл ахуйн дүгнэлт…' },
 ] as const
-export type AttrKey = (typeof ATTR_FIELDS)[number]['k'] | 'maker' | 'region' | 'phone' | 'sector'
+/** Үйлчилгээний стандарт талбарууд — юу багтах, хугацаа, үнийн нөхцөл, хаана, хэзээ, туршлага, захиалах арга */
+export const SERVICE_FIELDS = [
+  { k: 'includes', label: 'Үйлчилгээнд багтах зүйл', ph: 'ж: хэмжээ авах, оёх, индүүдэх; материал багтсан/багтаагүй' },
+  { k: 'price_model', label: 'Үнийн нөхцөл', ph: 'ж: удаагаар / цагаар / м²-ээр / -аас эхэлнэ / тохиролцоно' },
+  { k: 'duration', label: 'Гүйцэтгэх хугацаа', ph: 'ж: 1–3 хоног, 2 цаг' },
+  { k: 'service_area', label: 'Үйлчлэх бүс', ph: 'ж: Баянгол дүүрэг, гэрт очиж үйлчилнэ' },
+  { k: 'schedule', label: 'Ажлын цаг', ph: 'ж: Да–Ба 09–18, Бя 10–15' },
+  { k: 'experience', label: 'Туршлага, гүйцэтгэсэн ажил', ph: 'ж: 8 жил, 300 гаруй захиалга, байгууллагын гэрээт' },
+  { k: 'booking', label: 'Захиалах арга', ph: 'ж: утсаар, Facebook-ээр урьдчилан цаг авна' },
+  { k: 'payment', label: 'Төлбөрийн хэлбэр', ph: 'ж: бэлэн, QPay, данс; урьдчилгаа 30%' },
+] as const
+export type AttrKey = (typeof ATTR_FIELDS)[number]['k'] | (typeof SERVICE_FIELDS)[number]['k'] | 'maker' | 'region' | 'phone' | 'sector'
 
 export interface CatalogGroup { code: string; name: string; about?: string; zone?: string }
 
@@ -236,7 +249,7 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
     products: Array.isArray(c?.products) ? c!.products.map((p, i) => ({
       id: p.id || `p${i + 1}`, sku: p.sku || '', name: p.name || '', price: p.price ?? null, old_price: p.old_price ?? null,
       unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
-      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {},
+      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {}, kind: p.kind === 'service' ? 'service' : 'product',
     })) : [],
     settings: (() => { const st = { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings; st.org = { ...EMPTY_ORG, ...(st.org || {}) }; return st })(),
   }
@@ -268,9 +281,16 @@ export function productIssues(p: CatalogProduct, set: Partial<CatalogSettings>, 
   const d = (p.description || '').trim().length
   if (d < (set.desc_min || 0)) out.push(`тайлбар (${d}/${set.desc_min} тэмдэгт)`)
   else if (set.desc_max && d > set.desc_max) out.push(`тайлбар хэт урт (${d}/${set.desc_max})`)
-  if (p.price == null) out.push('үнэ')
-  if (!a.material) out.push('материал')
-  if (!a.size) out.push('хэмжээ')
+  if (p.kind === 'service') {
+    if (p.price == null && !/тохиролц/i.test(a.price_model || '')) out.push('үнэ (эсвэл «тохиролцоно»)')
+    if (!a.includes) out.push('багтах зүйл')
+    if (!a.duration) out.push('гүйцэтгэх хугацаа')
+    if (!a.service_area) out.push('үйлчлэх бүс')
+  } else {
+    if (p.price == null) out.push('үнэ')
+    if (!a.material) out.push('материал')
+    if (!a.size) out.push('хэмжээ')
+  }
   if (set.group_by === 'region') { if (!a.maker) out.push('үйлдвэрлэгч'); if (!a.sector) out.push('салбар') }
   if (!a.phone && !profile.phone) out.push('утас')
   return out

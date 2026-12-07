@@ -5,7 +5,7 @@
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
-import { ATTR_FIELDS, normalizeCatalog, type CatalogData, type CatalogProduct } from '@/lib/catalog/types'
+import { ATTR_FIELDS, SERVICE_FIELDS, normalizeCatalog, type CatalogData, type CatalogProduct } from '@/lib/catalog/types'
 import { catalogsApi } from '@/lib/catalog/api'
 import { badgeOf, fmtPrice } from '@/lib/catalog/layout'
 import { track } from '@/lib/catalog/track'
@@ -110,6 +110,7 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
             <div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {open.category && <span style={{ fontSize: 12, color: b.primary, fontWeight: 700, textTransform: 'uppercase' }}>{open.category}</span>}
+                {open.kind === 'service' && <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: '#7c3aed', borderRadius: 999, padding: '2px 8px' }}>ҮЙЛЧИЛГЭЭ</span>}
                 {badgeOf(open) && <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: badgeOf(open)!.color, borderRadius: 999, padding: '2px 8px' }}>{badgeOf(open)!.text}</span>}
               </div>
               <h2 style={{ margin: '2px 0 4px', fontSize: 20 }}>{open.name}</h2>
@@ -124,12 +125,12 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
             {open.description && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#374151', whiteSpace: 'pre-line' }}>{open.description}</p>}
             {open.attrs && Object.keys(open.attrs).length > 0 && (
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5 }}>
-                {([['maker', 'Үйлдвэрлэгч'], ['region', 'Байршил'], ['sector', 'Салбар'], ...ATTR_FIELDS.map((f) => [f.k, f.label] as const)] as const).filter(([k]) => open.attrs?.[k]).map(([k, l]) => (
+                {([['maker', open.kind === 'service' ? 'Үйлчилгээ үзүүлэгч' : 'Үйлдвэрлэгч'], ['region', 'Байршил'], ['sector', 'Салбар'], ...(open.kind === 'service' ? SERVICE_FIELDS : ATTR_FIELDS).map((f) => [f.k, f.label] as const), ...(open.kind === 'service' ? [['certs', 'Гэрчилгээ, тусгай зөвшөөрөл'] as const] : [])] as const).filter(([k]) => open.attrs?.[k]).map(([k, l]) => (
                   <Fragment key={k}><dt style={{ color: '#6b7280' }}>{l}</dt><dd style={{ margin: 0, color: '#111827' }}>{open.attrs![k]}</dd></Fragment>
                 ))}
               </dl>
             )}
-            {open.attrs?.phone && <a href={`tel:${open.attrs.phone.split(/[,;/]/)[0].replace(/[^\d+]/g, '')}`} onClick={() => track(initial.slug, 'call', open.id)} style={{ ...A, textAlign: 'center', textDecoration: 'none', background: '#fff', color: b.primary, border: `1.5px solid ${b.primary}`, padding: '10px 14px' }}>📞 Үйлдвэрлэгч рүү залгах · {open.attrs.phone}</a>}
+            {open.attrs?.phone && <a href={`tel:${open.attrs.phone.split(/[,;/]/)[0].replace(/[^\d+]/g, '')}`} onClick={() => track(initial.slug, 'call', open.id)} style={{ ...A, textAlign: 'center', textDecoration: 'none', background: '#fff', color: b.primary, border: `1.5px solid ${b.primary}`, padding: '10px 14px' }}>📞 {open.kind === 'service' ? 'Үйлчилгээ захиалах' : 'Үйлдвэрлэгч рүү залгах'} · {open.attrs.phone}</a>}
             {ordering && (
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <Qty value={qty} onChange={setQty} />

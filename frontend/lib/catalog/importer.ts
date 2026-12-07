@@ -2,7 +2,7 @@
  * Excel / CSV-ээс бүтээгдэхүүний жагсаалт уншина.
  *   Баганын нэрийг монгол/англи олон хувилбараар таньна (Нэр, Name, Бүтээгдэхүүн …).
  */
-import { ATTR_FIELDS, type AttrKey, type CatalogGroup, type CatalogProduct } from './types'
+import { ATTR_FIELDS, SERVICE_FIELDS, type AttrKey, type CatalogGroup, type CatalogProduct } from './types'
 
 type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge' | 'attrs'> | AttrKey
 const HEADERS: Record<Key, string[]> = {
@@ -27,6 +27,15 @@ const HEADERS: Record<Key, string[]> = {
   capacity: ['хүчин чадал', 'сарын хүчин чадал', 'сарын үйлдвэрлэх хүчин чадал', 'capacity'],
   lead_time: ['нийлүүлэх хугацаа', 'lead time'],
   certs: ['гэрчилгээ', 'гэрчилгээ, шагнал', 'certificates'],
+  includes: ['багтах зүйл', 'үйлчилгээнд багтах зүйл', 'багтсан'],
+  price_model: ['үнийн нөхцөл', 'үнийн хэлбэр'],
+  duration: ['гүйцэтгэх хугацаа', 'хугацаа'],
+  service_area: ['үйлчлэх бүс', 'үйлчлэх газар', 'хамрах бүс'],
+  schedule: ['ажлын цаг', 'цагийн хуваарь'],
+  experience: ['туршлага', 'туршлага, гүйцэтгэсэн ажил'],
+  booking: ['захиалах арга', 'захиалга'],
+  payment: ['төлбөрийн хэлбэр', 'төлбөр'],
+  kind: ['төрөл (бараа/үйлчилгээ)', 'бараа/үйлчилгээ'],
   maker: ['үйлдвэрлэгч', 'үйлдвэрлэгчийн нэр', 'овог нэр', 'брэнд'], region: ['сум', 'хороо', 'сум / хороо', 'сум, хороо'], phone: ['утас', 'утасны дугаар', 'phone'], sector: [],
 }
 
@@ -89,7 +98,8 @@ export function rowsToProducts(rows: unknown[][]): { products: CatalogProduct[];
       description: str(cell(r, 'description')),
       image: /^https?:\/\//i.test(str(cell(r, 'image'))) ? str(cell(r, 'image')) : '',
       group: str(cell(r, 'group')),
-      attrs: Object.fromEntries([...ATTR_FIELDS.map((f) => f.k), 'maker', 'region', 'phone'].map((k) => [k, str(cell(r, k as Key))]).filter(([, v]) => v)),
+      attrs: Object.fromEntries([...ATTR_FIELDS.map((f) => f.k), ...SERVICE_FIELDS.map((f) => f.k), 'maker', 'region', 'phone'].map((k) => [k, str(cell(r, k as Key))]).filter(([, v]) => v)),
+      kind: /үйлчилгээ|service/i.test(str(cell(r, 'kind'))) ? 'service' : 'product',
     })
   })
   return { products, missingName: false }
@@ -230,12 +240,15 @@ export async function templateXlsx(opts: { groups?: CatalogGroup[]; detailed?: b
     ...(std ? [] : [{ header: 'Хуучин үнэ', key: 'old', width: 12 }]),
     { header: 'Нэгж', key: 'unit', width: 8 },
     { header: 'Тайлбар', key: 'desc', width: 50 },
+    ...(std ? [{ header: 'Төрөл (Бараа/Үйлчилгээ)', key: 'kind', width: 14 }] : []),
     ...(opts.detailed ? ATTR_FIELDS.map((f) => ({ header: f.label.replace(/ \(.*\)$/, ''), key: f.k, width: 22 })) : []),
+    ...(opts.detailed ? SERVICE_FIELDS.map((f) => ({ header: f.label, key: f.k, width: 22 })) : []),
     ...(std ? [] : [{ header: 'Зураг', key: 'img', width: 40 }]),
   ]
   if (std) {
     const g = groups[0] ? `${groups[0].code} ${groups[0].name}` : ''
-    ws.addRow({ name: 'Жишээ: Арьсан цүнх', sku: '1', maker: 'Б.Сараа', region: '5-р хороо', phone: '9911-2233', group: g, price: 85000, unit: 'ш', desc: 'Гар хийцийн, бат бөх оёдолтой. Зургаа «1_1.jpg», «1_2.jpg» гэж нэрлээд бөөнөөр оруулбал энэ бараатай таарна.', material: 'Үхрийн жинхэнэ арьс', size: '30×20×8 см', wholesale: '75,000₮ (10-аас дээш)', moq: '5 ш', capacity: '100 ш', lead_time: '7 хоног' })
+    ws.addRow({ name: 'Жишээ: Арьсан цүнх', sku: '1', maker: 'Б.Сараа', region: '5-р хороо', phone: '9911-2233', group: g, price: 85000, unit: 'ш', desc: 'Гар хийцийн, бат бөх оёдолтой. Зургаа «1_1.jpg», «1_2.jpg» гэж нэрлээд бөөнөөр оруулбал энэ бараатай таарна.', material: 'Үхрийн жинхэнэ арьс', size: '30×20×8 см', wholesale: '75,000₮ (10-аас дээш)', moq: '5 ш', capacity: '100 ш', lead_time: '7 хоног', kind: 'Бараа' })
+    ws.addRow({ name: 'Жишээ: Хувцасны оёдол, засвар', sku: '2', maker: 'Д.Оюун', region: '3-р хороо', phone: '8811-2233', group: groups.find((x) => /үйлчилгээ/i.test(x.name)) ? `${groups.find((x) => /үйлчилгээ/i.test(x.name))!.code} ${groups.find((x) => /үйлчилгээ/i.test(x.name))!.name}` : g, price: 5000, unit: 'удаа', desc: 'Хувцасны хэмжээ тааруулах, засвар, захиалгат оёдол. Зургаа «2_1.jpg» (ажиллаж буй), «2_2.jpg» (гүйцэтгэсэн ажил) гэж нэрлэнэ.', kind: 'Үйлчилгээ', includes: 'Хэмжээ авах, засах, индүүдэх', price_model: '-аас эхэлнэ, удаагаар', duration: '1–3 хоног', service_area: 'Баянгол дүүрэг', schedule: 'Да–Ба 09–18', experience: '8 жил', booking: 'Утсаар', payment: 'Бэлэн, QPay' })
     if (groups.length) {
       const list = wb.addWorksheet('Салбарууд')
       list.columns = [{ header: 'Салбар', key: 'g', width: 40 }]

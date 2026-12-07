@@ -176,3 +176,15 @@ describe('жилийн дугаар', () => {
     expect(nextTitle('Каталог', 2027)).toBe('Каталог 2027')
   })
 })
+
+describe('үйлчилгээ', () => {
+  it('service fields and validation', () => {
+    const [p] = cleanProducts([{ name: 'Оёдлын засвар', kind: 'service', attrs: { includes: 'Хэмжээ тааруулах', duration: '1–3 хоног', service_area: 'Баянгол', price_model: 'удаагаар', material: 'x' } }])
+    expect(p.kind).toBe('service')
+    expect(p.attrs).toMatchObject({ includes: 'Хэмжээ тааруулах', duration: '1–3 хоног', service_area: 'Баянгол', price_model: 'удаагаар' })
+    const set = { detailed: true, group_by: 'region', min_images: 1, desc_min: 5, desc_max: 300 }
+    expect(productIssues({ ...p, image: '/u/a.jpg', description: 'Хувцас засна', price: 5000, attrs: { ...p.attrs, maker: 'М', sector: 'Үйлчилгээ' } }, set, { phone: '99' })).toEqual([])
+    expect(productIssues({ name: 'Засвар', kind: 'service', image: '/u/a.jpg', description: 'Хувцас засна', attrs: { price_model: 'Тохиролцоно', maker: 'М', sector: 'Ү' } }, set, { phone: '9' })).toEqual(['багтах зүйл', 'гүйцэтгэх хугацаа', 'үйлчлэх бүс'])
+    expect(cleanProducts([{ name: 'a' }])[0].kind).toBe('product')
+  })
+})
