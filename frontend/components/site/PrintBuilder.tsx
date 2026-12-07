@@ -12,7 +12,7 @@ import {
   type Priced,
   type ProductType,
 } from '@/lib/pricing'
-import { calculate, printRound, quoteBoth, sanitizePrintInput, type CalcInput } from '@/lib/pricing/print-engine'
+import { printRound, quoteBoth, sanitizePrintInput, type CalcInput } from '@/lib/pricing/print-engine'
 import { Stepper } from './ItemBuilder'
 
 /*
@@ -41,7 +41,8 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   const [method, setMethod] = useState<'digital' | 'offset' | null>(null)
   const set = <K extends keyof CalcInput>(k: K, v: CalcInput[K]) => setInp((x) => ({ ...x, [k]: v }))
 
-  const clean = useMemo(() => sanitizePrintInput(inp, C), [inp, C])
+  // Ном, сэтгүүлд нугалаа хавсралтын үнэд багтана — зөвхөн хуудсан бараанд (брошур, флаер) сонгоно
+  const clean = useMemo(() => { const c = sanitizePrintInput(inp, C); return d.sheet ? c : { ...c, folding: false } }, [inp, C, d.sheet])
   const q = useMemo(() => quoteBoth(clean, C), [clean, C])
   const chosen = method || q.recommended
   const pagesPerSig = clean.paperSize === 'custom' ? 2 : C.pagesPerSignature[clean.paperSize] || 4
@@ -68,9 +69,6 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
     if (!priced || priced.inc <= 0) return
     onAction({ ...line, id: uid() }, priced)
   }
-
-  // Офсетын нэмэлт ажилбарын (нугалаа, лак, тигел, эмбосс) үнэ — зөвхөн офсет хэвлэлд бодогдоно
-  const postpress = calculate({ ...clean, method: 'offset', folding: false, uvCoating: false, dieCutting: false, embossing: false }, C)
 
   return (
     <div>
@@ -167,15 +165,12 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
               ['uvCoating', 'UV лак'],
               ['dieCutting', 'Тигел (хэлбэрээр зүсэх)'],
               ['embossing', 'Эмбосс (товойлгох)'],
-            ] as const).map(([k, l]) => (
+            ] as const).filter(([k]) => k !== 'folding' || d.sheet).map(([k, l]) => (
               <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
                 <input type="checkbox" checked={!!inp[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> {l}
               </label>
             ))}
           </div>
-          {chosen === 'offset' && q.offset.total > postpress.total && (
-            <p className="mt-2 text-[13.5px] text-gray-500">Нэмэлт ажилбар: +{fmt(printRound(q.offset.total - postpress.total))}</p>
-          )}
         </div>
 
         <div>

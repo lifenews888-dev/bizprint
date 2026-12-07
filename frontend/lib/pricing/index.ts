@@ -330,7 +330,9 @@ export function priceLine(line: Line): Priced | null {
       subtitle: [
         printSizeName(input), sheet ? `${input.totalPages} тал` : `${input.totalPages} нүүр`,
         `${sheet ? '' : 'дотор '}${input.paperGsm} гр, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
-        cover, input.bindingType || '', method === 'offset' ? 'офсет хэвлэл' : 'дижитал хэвлэл',
+        cover, input.bindingType || '',
+        ...(method === 'offset' ? [input.folding && sheet && 'нугалаа', input.uvCoating && 'UV лак', input.dieCutting && 'тигел', input.embossing && 'эмбосс'].filter((x): x is string => !!x) : []),
+        method === 'offset' ? 'офсет хэвлэл' : 'дижитал хэвлэл',
       ].filter(Boolean).join(' · '),
       inc,
       steps: [`${qtyFmt(input.quantity)} ш × ${fmt(Math.round(inc / input.quantity))} (${method === 'offset' ? 'офсет' : 'дижитал'})`],
