@@ -4,6 +4,7 @@
  *   загвар сонгох эсвэл өөрийн дэвсгэр/бэлэн дизайнаа оруулах → мэдээллээ бөглөх → шалгах → цаас, тоо → сагс.
  * Харагдаж буй зураг яг хэвлэгдэнэ: хэвлэлийн PDF (96×61 мм, 3 мм bleed, 600 dpi) хөтөч дээр үүсч захиалгад хавсарна.
  */
+import DecoPanel from '@/components/bizcard/DecoPanel'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -497,7 +498,7 @@ function Editor() {
                 </section>
 
                 <section className="rounded-2xl bg-white p-5 shadow-sm">
-                  <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-gray-900"><Layers className="h-4 w-4" /> 3. Загвар, өнгө</h2>
+                  <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-gray-900"><Layers className="h-4 w-4" /> 3. Загвар, өнгө, чимэглэл</h2>
                   <p className="mt-3 text-[12.5px] text-gray-600">Байрлал</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {PRESETS.map((p) => (
@@ -527,6 +528,7 @@ function Editor() {
                       {FONTS.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
                     </select>
                   </label>
+                  <DecoPanel design={design} setDesign={setDesign} sideKey={sideKey} />
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     {(['front', 'back'] as const).map((w) => (
                       <label key={w} className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-[12.5px] hover:border-blue-500 ${mode === 'own' && w === 'front' && !design.front.bg ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-700'}`}>

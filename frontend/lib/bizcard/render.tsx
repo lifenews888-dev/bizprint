@@ -6,6 +6,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { QRCodeSVG } from 'qrcode.react'
+import { drawDeco } from './deco'
 import { BLEED, FIELDS, FONT_CSS, PT, SOCIALS, TRIM, valueOf, type CardData, type Design, type El, type IconName, type Side, type TextEl } from './design'
 
 /* ---------------- Ачаалал (кэштэй) ---------------- */
@@ -245,6 +246,7 @@ export function drawSide(ctx: CanvasRenderingContext2D, side: Side, o: DrawOpts)
     }
   }
   ctx.translate(off, off)
+  if (!o.mask) for (const d of side.deco || []) drawDeco(ctx, d, s)
   for (const e of side.els) if (!o.mask || e.spot) drawEl(ctx, o.mask ? blacken(e) : e, o)
   ctx.restore()
 }

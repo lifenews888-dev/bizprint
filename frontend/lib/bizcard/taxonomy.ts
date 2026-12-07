@@ -122,6 +122,8 @@ function sideWeights(s: Side, bgPalette: { hex: string; w: number }[] | null, ac
     else if (e.kind === 'stamps') add(e.color, e.w * e.h * 0.3)
     else if (e.kind === 'text') add(e.color, e.w * e.size * 0.35 * (e.weight >= 600 ? 1.6 : 1))
   }
+  // векторын чимэглэл: ойролцоогоор картын 1/4-ийг үндсэн, 1/10-ийг хоёрдогч өнгө эзэлнэ гэж тооцно
+  for (const d of s.deco || []) { add(d.c1, area * 0.25 * (d.op ?? 1)); add(d.c2, area * 0.1 * (d.op ?? 1)) }
 }
 
 /** Загварын гол өнгө (2–3) — нүүр талыг илүү жинтэй тооцно */

@@ -6,6 +6,8 @@
  * Хэвлэлд 3 мм нэмэлт (bleed) — дэвсгэр тайралтаас гадагш дүүргэнэ; текст, лого аюулгүй бүсэд (4 мм).
  */
 
+import type { Deco } from './deco'
+
 export const TRIM = { w: 90, h: 55 }
 export const BLEED = 3
 export const SAFE = 4
@@ -46,7 +48,7 @@ export type StampsEl = { id: string; kind: 'stamps'; x: number; y: number; w: nu
 /** spot — цэгэн лак (spot UV) түрхэх элемент; хэвлэлийн PDF-д тусдаа маск хуудас гарна */
 export type El = (TextEl | LogoEl | QrEl | RectEl | LineEl | ImageEl | StampsEl) & { spot?: boolean }
 
-export type Side = { bg: string | null; bgColor: string; els: El[] }
+export type Side = { bg: string | null; bgColor: string; els: El[]; /** векторын чимэглэл (./deco) — дэвсгэрийн дээр, элементүүдийн доор */ deco?: Deco[] }
 export type Design = { front: Side; back: Side | null }
 
 export type CardData = Partial<Record<FieldKey, string>> & { qr?: string; logo?: string }
@@ -324,6 +326,33 @@ export const STARTERS: Starter[] = [
   { code: 'ST-06', name: 'Улаан шугам', category: 'Бизнес', industry: 'retail', style: 'bold', design: () => withShapes(fromPreset('split', { accent: '#dc2626' }), [{ id: uid(), kind: 'rect', x: -3, y: -3, w: 4.5, h: 61, color: '#dc2626' }]) },
   { code: 'ST-07', name: 'Хар дэвсгэр, шар', category: 'Орчин үеийн', industry: 'it', style: 'modern', design: () => fromPreset('center', { tone: 'dark' }) },
   { code: 'ST-08', name: 'Зөөлөн бор', category: 'Тансаг', industry: 'beauty', style: 'elegant', design: () => fromPreset('left', { bgColor: '#f5efe6', accent: '#92400e', font: 'Playfair Display' }) },
+  /* Векторын чимэглэлтэй загварууд (./deco) — өнгө, хээг хэрэглэгч «Чимэглэл» хэсгээс сольж болно */
+  ...([
+    ['ST-09', 'Монгол хээ', 'Үндэсний', 'public', 'mongol', 'split', ['#fdf6e3', '#7e1419', '#e9d8a6'], [['meander-bottom']], 'Lora'],
+    ['ST-10', 'Цэнхэр долгион', 'Орчин үеийн', 'it', 'modern', 'split', ['#ffffff', '#0b5cff', '#bfdbfe'], [['wave-bottom']], 'Montserrat'],
+    ['ST-11', 'Налуу булан', 'Бизнес', 'construction', 'bold', 'left', ['#ffffff', '#ea580c', '#fdba74'], [['diag-corner']], 'Montserrat'],
+    ['ST-12', 'Тойргийн булан', 'Орчин үеийн', 'health', 'modern', 'right', ['#f0fdf4', '#15803d', '#86efac'], [['arc-corner', 3]], 'Inter'],
+    ['ST-13', 'Хажуу тууз, бараан', 'Бизнес', 'finance', 'conservative', 'right', ['#0f172a', '#d4af37', '#334155'], [['band-left']], 'Playfair Display'],
+    ['ST-14', 'Хоёр өнгө', 'Орчин үеийн', 'beauty', 'modern', 'right', ['#ffffff', '#b15a75', '#b3bfd6'], [['split']], 'Montserrat'],
+    ['ST-15', 'Цагираг', 'Минимал', 'professional', 'minimal', 'left', ['#ffffff', '#305099', '#c8bab1'], [['rings']], 'Inter'],
+    ['ST-16', 'Давхар хүрээ', 'Тансаг', 'arts', 'elegant', 'center', ['#14532d', '#d4af37', '#a3e635'], [['frame-double']], 'Playfair Display'],
+    ['ST-17', 'Цэгэн хээ', 'Минимал', 'it', 'pattern', 'left', ['#ffffff', '#111827', '#d1d5db'], [['dots', 0, 0.5]], 'Roboto'],
+    ['ST-18', 'Шөнийн градиент', 'Орчин үеийн', 'entertainment', 'bold', 'center', ['#0f172a', '#3b0764', '#0f172a'], [['grad-diag'], ['grad-glow', 0, 0.6]], 'Montserrat'],
+    ['ST-19', 'Гурвалжин мозайк', 'Хээтэй', 'retail', 'pattern', 'left', ['#ffffff', '#0f766e', '#99f6e4'], [['triangles', 2]], 'Montserrat'],
+    ['ST-20', 'Сум', 'Бизнес', 'auto', 'bold', 'center', ['#ffffff', '#dc2626', '#fecaca'], [['band-top'], ['band-bottom']], 'Oswald'],
+    ['ST-21', 'Нарны туяа', 'Хээтэй', 'travel', 'nature', 'center', ['#fff7ed', '#f59e0b', '#fde68a'], [['rays', 0, 0.18]], 'Comfortaa'],
+    ['ST-22', 'Өнгөт хүрээ', 'Тансаг', 'food', 'elegant', 'center', ['#f5efe6', '#7c2d12', '#d6b98c'], [['border-fill'], ['frame', 0, 0.6]], 'Lora'],
+    ['ST-23', 'Нарийн зураас', 'Минимал', 'education', 'minimal', 'split', ['#ffffff', '#1e3a8a', '#93c5fd'], [['thin-lines', 2]], 'Inter'],
+    ['ST-24', 'Зөөлөн толбо', 'Хөгжилтэй', 'pets', 'fun', 'split', ['#fdf2f8', '#f472b6', '#fbcfe8'], [['blob']], 'Comfortaa'],
+  ] as [string, string, string, string, string, string, [string, string, string], [string, number?, number?][], string][]).map(([code, name, category, industry, style, preset, p, ds, font]): Starter => ({
+    code, name, category, industry, style,
+    design: () => {
+      const dark = isDark(p[0])
+      const d = fromPreset(preset, { tone: dark ? 'dark' : 'light', bgColor: p[0], accent: dark ? p[1] : p[1], font })
+      const deco = (flipAll: number) => ds.map(([shape, flip = 0, op = 1]) => ({ id: uid('d'), shape, c1: p[1], c2: p[2], op, flip: ((flip ^ flipAll) & 3) as 0 | 1 | 2 | 3 }))
+      return { front: { ...d.front, deco: deco(0) }, back: d.back && { ...d.back, deco: deco(3) } }
+    },
+  })),
 ]
 
 /* ---------------- Хэвлэлийн шалгалт ---------------- */

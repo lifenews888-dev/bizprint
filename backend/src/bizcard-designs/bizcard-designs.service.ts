@@ -35,7 +35,13 @@ function cleanSide(s: any, where: string) {
     for (const k of ['x', 'y', 'w']) if (typeof e[k] !== 'number' || !Number.isFinite(e[k])) throw new BadRequestException(`${where}: ${e.kind} байрлал буруу`)
     if (e.src != null && !URL_OK(e.src)) throw new BadRequestException(`${where}: зургийн холбоос буруу`)
   }
-  return { bg: s.bg || null, bgColor: typeof s.bgColor === 'string' ? s.bgColor.slice(0, 20) : '#ffffff', els: s.els }
+  const deco = Array.isArray(s.deco)
+    ? s.deco.slice(0, 6).filter((d: any) => d && typeof d.shape === 'string').map((d: any) => ({
+        id: String(d.id || '').slice(0, 40), shape: d.shape.slice(0, 40), c1: String(d.c1 || '#000000').slice(0, 20), c2: String(d.c2 || '#ffffff').slice(0, 20),
+        op: Math.max(0.05, Math.min(1, Number(d.op) || 1)), flip: [0, 1, 2, 3].includes(d.flip) ? d.flip : 0,
+      }))
+    : []
+  return { bg: s.bg || null, bgColor: typeof s.bgColor === 'string' ? s.bgColor.slice(0, 20) : '#ffffff', els: s.els, ...(deco.length ? { deco } : {}) }
 }
 
 export function cleanDesign(d: any) {
