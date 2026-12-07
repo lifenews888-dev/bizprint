@@ -49,8 +49,8 @@ export default function OrgDesignCard({ s, set }: { s: CatalogData['settings']; 
     if (n.intro_tpl.page === i) n.intro_tpl = { ...n.intro_tpl, page: -1 }
     if (r === 'front') n.front = [...n.front, i].sort((a, b) => a - b)
     else if (r === 'end') n.end = [...n.end, i].sort((a, b) => a - b)
-    else if (r === 'tpl_product') n.product_tpl = { ...n.product_tpl, page: i }
-    else if (r === 'tpl_intro') n.intro_tpl = { ...n.intro_tpl, page: i }
+    else if (r === 'tpl_product') n.product_tpl = { ...n.product_tpl, ...(o.pages[i].auto && o.product_tpl.page !== i ? o.pages[i].auto : {}), page: i }
+    else if (r === 'tpl_intro') n.intro_tpl = { ...n.intro_tpl, ...(o.pages[i].auto && o.intro_tpl.page !== i ? o.pages[i].auto : {}), page: i }
     else if (r) n[r] = i
     set('org', n)
   }

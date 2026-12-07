@@ -6,6 +6,7 @@
 import { uploadPrintFile } from '@/lib/print-upload'
 import type { OrgPage } from './types'
 import { classifyPage } from './orgclassify'
+import { autoIntroTpl, autoProductTpl, extractLayout } from './orglayout'
 
 /** Урт тал ~3508px (A4 300 dpi) */
 const LONG_PX = 3508
@@ -35,7 +36,12 @@ export async function pdfToPages(file: File, onProgress?: (done: number, total: 
     let text = ''
     try { text = (await page.getTextContent()).items.map((x) => ('str' in x ? x.str : '')).join(' ') } catch { /* бичвэргүй (зураг) PDF */ }
     const pg: OrgPage = { url: up.url, w: Math.round(vp1.width * 0.3528 * 10) / 10, h: Math.round(vp1.height * 0.3528 * 10) / 10 }
-    out.push({ ...pg, ...classifyPage(text, pg, i - 1, doc.numPages) })
+    const cls = classifyPage(text, pg, i - 1, doc.numPages)
+    let auto: OrgPage['auto'] | null = null
+    if (cls.hint === 'product' || cls.hint === 'intro') {
+      try { const L = await extractLayout(page, pdfjs.OPS); auto = cls.hint === 'product' ? autoProductTpl(L) : autoIntroTpl(L) } catch { /* гараар тэмдэглэнэ */ }
+    }
+    out.push({ ...pg, ...cls, ...(auto ? { auto } : {}) })
     page.cleanup()
     cv.width = cv.height = 0
   }

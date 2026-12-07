@@ -59,7 +59,7 @@ export default function TemplateMapper({ pages, tpl, roles, kind, onChange }: {
   return (
     <div style={{ display: 'grid', gap: 8, fontSize: 12.5 }}>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <select value={tpl.page} onChange={(e) => onChange({ ...tpl, page: Number(e.target.value) })} style={{ ...BTN, padding: '5px 6px' }} aria-label="Загвар болгох нүүр">
+        <select value={tpl.page} onChange={(e) => { const i = Number(e.target.value), a = pages[i]?.auto; onChange(a && !tpl.cards.length && !tpl.fields.length ? { ...tpl, ...a, page: i } : { ...tpl, page: i }) }} style={{ ...BTN, padding: '5px 6px' }} aria-label="Загвар болгох нүүр">
           <option value={-1}>— Нүүр сонгох —</option>
           {pages.map((_, i) => <option key={i} value={i}>{i + 1}-р нүүр</option>)}
         </select>
@@ -68,6 +68,7 @@ export default function TemplateMapper({ pages, tpl, roles, kind, onChange }: {
             {roles.map(([k, l]) => <option key={k} value={k}>Зурах: {l}</option>)}
           </select>
           <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}><input type="checkbox" checked={tpl.whiteout} onChange={(e) => onChange({ ...tpl, whiteout: e.target.checked })} /> Жишээ агуулгыг цагаанаар дарах</label>
+          {pg.auto && <button type="button" style={{ ...BTN, color: '#1D4ED8' }} onClick={() => { if (!tpl.fields.length || confirm('Зурсан талбаруудыг PDF-ээс автоматаар таньсан байрлалаар солих уу?')) onChange({ ...tpl, ...pg.auto!, page: tpl.page }) }}>✨ Автоматаар тэмдэглэх</button>}
           {sel && <button type="button" style={{ ...BTN, color: '#B91C1C' }} onClick={del}>Сонгосныг устгах</button>}
           {(tpl.cards.length > 0 || tpl.fields.length > 0) && <button type="button" style={{ ...BTN, color: '#B91C1C' }} onClick={() => { if (confirm('Бүх талбарыг арилгах уу?')) onChange({ ...tpl, cards: [], fields: [] }) }}>Бүгдийг арилгах</button>}
         </>}

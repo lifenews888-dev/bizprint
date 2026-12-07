@@ -158,7 +158,7 @@ export interface CatalogSettings {
 /** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
 export type OrgPageHint = 'plan' | 'cover' | 'front' | 'contents' | 'about' | 'intro' | 'product' | 'featured' | 'index' | 'back' | 'other'
 /** hint, why — PDF-ийн бичвэрээр танисан үүргийн санал */
-export interface OrgPage { url: string; w: number; h: number; hint?: OrgPageHint; why?: string }
+export interface OrgPage { url: string; w: number; h: number; hint?: OrgPageHint; why?: string; auto?: Omit<OrgTemplate, 'page'> }
 /**
  * Байгууллагын батлагдсан загвар: PDF хуудсуудаас нүүр, ар нүүр, удиртгал, төгсгөлийн хуудсыг яг байгаагаар нь,
  * мастер дэвсгэрийг бүтээгдэхүүний хуудасны ард ашиглана. Стандарт — оролцогчдод харуулах албан баримт.
@@ -188,7 +188,7 @@ export const PRODUCT_ROLES: [string, string][] = [
 ]
 export const INTRO_ROLES: [string, string][] = [
   ['r_kicker', 'Бүс · код'], ['r_title', 'Аймаг/дүүргийн нэр'], ['r_office', 'ХХҮГ: нэр, утас, хаяг'], ['r_count', 'Үйлдвэрлэгчийн тоо'],
-  ['r_img1', 'Онцлох зураг 1'], ['r_img2', 'Онцлох зураг 2'], ['r_feat', 'Онцлох бараа: нэр, үйлдвэрлэгч, үнэ'], ['r_makers', 'Үйлдвэрлэгчдийн жагсаалт'],
+  ['r_img1', 'Онцлох зураг 1'], ['r_img2', 'Онцлох зураг 2'], ['r_feat', 'Онцлох бараа: нэр, үйлдвэрлэгч, үнэ'], ['r_head', '«Энэ дүүргийн/аймгийн үйлдвэрлэгчид» гарчиг'], ['r_makers', 'Үйлдвэрлэгчдийн жагсаалт'],
   ['r_about', 'Танилцуулга'], ['page', 'Хуудасны дугаар'],
 ]
 export const EMPTY_ORG: OrgDesign = { pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1, standard_pdf: '', standard_name: '', standard_pages: [], product_tpl: EMPTY_TPL, intro_tpl: EMPTY_TPL }

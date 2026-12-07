@@ -85,7 +85,7 @@ export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): La
   pages.push(aboutPage(data, g, opt, pages.length + 1, groups, zones))
   if (frontPad) pages.push(notesPage(data, g, opt, pages.length + 1))
   for (const b of blocks) {
-    pages.push(itpl ? tplIntroPage(data, g, opt, b.start, b.gr, itpl) : regionIntro(data, g, opt, b.start, b.gr, zones.length))
+    pages.push(itpl ? tplIntroPage(data, g, opt, b.start, b.gr, itpl, b.prod) : regionIntro(data, g, opt, b.start, b.gr, zones.length))
     for (let i = 0; i < b.prod; i++) {
       const items = b.gr.items.slice(i * PER_PAGE, (i + 1) * PER_PAGE)
       const featured = PER_PAGE === 4 && i % 2 === 1 && items.length >= 2
@@ -587,7 +587,7 @@ function tplProductPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number
           if (p.image) c.image(r.x, r.y, r.w, r.h, p.image, data.settings.image_fit === 'cover' ? 'cover' : 'contain', { bg: '#ffffff' })
           break
         case 'name': fitText(c, r, p.name, { bold: true, upper: true, lines: r.h > 9 ? 2 : 1, max: 12 }); break
-        case 'code': fitText(c, r, p.sku, { bold: true, color: gr.color, max: 9 }); break
+        case 'code': if (p.sku) { c.rect(r.x, r.y, r.w, r.h, gr.color); fitText(c, { x: r.x + 0.6, y: r.y, w: r.w - 1.2, h: r.h }, p.sku, { bold: true, color: '#ffffff', max: 8, align: 'center' }) } break
         case 'maker': fitText(c, r, [p.attrs?.maker, p.attrs?.region].filter(Boolean).join(' · '), { color: MUTED, max: 8 }); break
         case 'specs': {
           const sp = specsOf(p)
@@ -607,7 +607,7 @@ function tplProductPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number
   return { n, kind: 'products', title: regionTitle(gr.title, gr.zone), els: c.els, items: items.map((x) => x.id), org: true }
 }
 
-function tplIntroPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Group, t: OrgTemplate): CatalogPage {
+function tplIntroPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Group, t: OrgTemplate, prod = 1): CatalogPage {
   const base = tplBase(data, g, t)
   const c = new Ctx(opt.measure, data.settings.font)
   c.els = base.els
@@ -620,19 +620,56 @@ function tplIntroPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, 
     if (t.whiteout) c.rect(r.x, r.y, r.w, r.h, '#ffffff')
     switch (f.role) {
       case 'r_kicker': fitText(c, r, [gr.zone, sec?.code].filter(Boolean).join(' · '), { bold: true, color: data.brand.primary, upper: true, max: 9 }); break
-      case 'r_title': fitText(c, r, regionTitle(gr.title, gr.zone), { bold: true, upper: true, color: gr.color, lines: r.h > 16 ? 2 : 1, max: 30 }); break
-      case 'r_office': c.text(r.x, r.y, r.w, [sec?.name, sec?.phone && 'Утас: ' + sec.phone, sec?.address].filter(Boolean).join('\n'), 7.5, { color: '#374151', max: Math.max(1, Math.floor(r.h / (7.5 * PT * 1.3))) }); break
-      case 'r_count': fitText(c, r, `${makers.length || gr.items.length} ${makers.length ? 'үйлдвэрлэгч' : 'бүтээгдэхүүн'} · ${gr.items.length} бараа, үйлчилгээ`, { bold: true, color: data.brand.primary, max: 14 }); break
+      case 'r_title': {
+        const words = up(regionTitle(gr.title, gr.zone)).split(/\s+/).filter(Boolean)
+        const two = r.h > 16 && words.length > 1
+        const ls = two ? [words.slice(0, -1).join(' '), words[words.length - 1]] : [words.join(' ')]
+        let sz = Math.min(30, r.h / (ls.length * PT * 1.12))
+        for (const l of ls) { const w = opt.measure(l, sz, true, data.settings.font); if (w > r.w) sz *= r.w / w }
+        ls.forEach((l, j) => c.text(r.x, r.y + j * sz * PT * 1.12, r.w, l, sz, { bold: true, color: gr.color, max: 1 }))
+        break
+      }
+      case 'r_office': {
+        const sectors = [...new Set(gr.items.map((q) => q.attrs?.sector?.trim()).filter(Boolean))].slice(0, 5)
+        const ls = [
+          sec?.phone ? `${sec?.name || 'ХХҮГ'}: ${sec.phone}` : sec?.name || '',
+          `Энэ хэсэгт ${gr.items.length} бүтээгдэхүүн, ${prod > 1 ? `${n + 1}–${n + prod}` : n + 1}-р нүүр.`,
+          sectors.length ? `Салбар: ${sectors.join(', ').toLowerCase()}.` : sec?.address || '',
+        ].filter(Boolean)
+        const sz = Math.min(9, Math.max(5.5, r.h / (ls.length * PT * 1.35)))
+        ls.forEach((l, j) => c.text(r.x, r.y + j * sz * PT * 1.35, r.w, l, sz, { color: '#374151', max: 1, bold: j === 0 }))
+        break
+      }
+      case 'r_count': {
+        const num = String(makers.length || gr.items.length), nw = Math.min(r.w * 0.32, (num.length * 0.62 + 0.3) * r.h)
+        fitText(c, { x: r.x, y: r.y, w: nw, h: r.h }, num, { bold: true, color: data.brand.primary, max: 30 })
+        const lsz = Math.min(9, r.h / (2 * PT * 1.45))
+        c.text(r.x + nw + 1, r.y + r.h * 0.08, r.w - nw - 1, makers.length ? 'үйлдвэрлэгч' : 'бүтээгдэхүүн', lsz, { bold: true, color: INK, max: 1 })
+        c.text(r.x + nw + 1, r.y + r.h * 0.08 + lsz * PT * 1.45, r.w - nw - 1, `${gr.items.length} бараа, үйлчилгээ`, lsz * 0.92, { color: MUTED, max: 1 })
+        break
+      }
       case 'r_img1': if (a?.image) c.image(r.x, r.y, r.w, r.h, a.image, 'contain', { bg: '#ffffff' }); break
       case 'r_img2': if (b?.image) c.image(r.x, r.y, r.w, r.h, b.image, 'contain', { bg: '#ffffff' }); break
-      case 'r_feat': if (a) { const lh = Math.min(10, r.h / 3.6 / PT); let y = r.y; y += c.text(r.x, y, r.w, up(a.name), lh, { bold: true, max: 1 }) + 0.8; if (a.attrs?.maker) y += c.text(r.x, y, r.w, a.attrs.maker, lh * 0.75, { color: MUTED, max: 1 }) + 0.8; const pt = priceText(a, cur); if (pt && data.settings.show_prices) c.text(r.x, y, r.w, pt, lh * 0.9, { bold: true, color: data.brand.primary, max: 1 }) } break
+      case 'r_feat': if (a) {
+        const pd = Math.min(2, r.h * 0.06); r.x += pd; r.y += pd; r.w -= 2 * pd; r.h -= 2 * pd
+        const kick = r.h > 22, lh = Math.min(12, r.h / (kick ? 5.4 : 3.6) / PT)
+        let y = r.y
+        if (kick) y += c.text(r.x, y, r.w, 'ОНЦЛОХ БҮТЭЭГДЭХҮҮН', lh * 0.58, { bold: true, color: data.brand.primary, max: 1 }) + 1.6
+        y += c.text(r.x, y, r.w, a.name, lh, { bold: true, max: 2 }) + 1.2
+        if (a.attrs?.maker) y += c.text(r.x, y, r.w, [a.attrs.maker, a.attrs.region].filter(Boolean).join(' · '), lh * 0.62, { color: MUTED, max: 1 }) + 1.2
+        const pt = priceText(a, cur); if (pt && data.settings.show_prices) y += c.text(r.x, y, r.w, pt, lh * 0.72, { bold: true, color: data.brand.primary, max: 1 }) + 1
+        if (kick) c.text(r.x, r.y + r.h - lh * 0.55 * PT * 1.3, r.w, `Хуудас ${n + 1}`, lh * 0.55, { color: MUTED, max: 1, align: 'right' })
+      } break
+      case 'r_head': fitText(c, r, `Энэ ${/дүүр/i.test(gr.title) ? 'дүүргийн' : /хот/i.test(gr.title) ? 'хотын' : 'аймгийн'} үйлдвэрлэгчид`, { bold: true, upper: true, color: INK, max: 10 }); break
       case 'r_makers': {
         const sz = 6.8, rh = sz * PT * 1.5
         const per = Math.max(1, Math.floor(r.h / rh)), cols = makers.length > per ? 2 : 1
         const cw = r.w / cols
         makers.slice(0, per * cols).forEach((m, i) => {
           const x = r.x + Math.floor(i / per) * cw, y = r.y + (i % per) * rh
-          c.text(x, y, cw - 2, `${i + 1}. ${m.attrs!.maker} — ${gr.items.filter((q) => q.attrs?.maker === m.attrs!.maker).map((q) => q.name).join(', ')}`, sz, { color: INK, max: 1 })
+          c.rect(x, y + sz * PT * 0.3, 1.1, 1.1, data.brand.primary)
+          c.text(x + 2.4, y, cw * 0.38, m.attrs!.maker!, sz, { bold: true, color: INK, max: 1 })
+          c.text(x + 2.4 + cw * 0.38, y, cw * 0.62 - 4.4, gr.items.filter((q) => q.attrs?.maker === m.attrs!.maker).map((q) => q.name).join(', '), sz, { color: MUTED, max: 1 })
         })
         break
       }

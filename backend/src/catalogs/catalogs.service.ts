@@ -95,10 +95,10 @@ function cleanGroups(v: any) {
 
 const HINTS = ['plan', 'cover', 'front', 'contents', 'about', 'intro', 'product', 'featured', 'index', 'back', 'other']
 function cleanOrgPages(v: any) {
-  return (Array.isArray(v) ? v : []).slice(0, 40).map((x: any) => ({ url: url(x?.url), w: Math.max(0, Math.min(2000, Number(x?.w) || 0)), h: Math.max(0, Math.min(2000, Number(x?.h) || 0)), hint: HINTS.includes(x?.hint) ? x.hint : '', why: str(x?.why, 200) })).filter((x: any) => x.url)
+  return (Array.isArray(v) ? v : []).slice(0, 40).map((x: any) => ({ url: url(x?.url), w: Math.max(0, Math.min(2000, Number(x?.w) || 0)), h: Math.max(0, Math.min(2000, Number(x?.h) || 0)), hint: HINTS.includes(x?.hint) ? x.hint : '', why: str(x?.why, 200), ...(x?.auto ? { auto: autoOf(x.auto) } : {}) })).filter((x: any) => x.url)
 }
 const TPL_ROLES = ['card', 'image', 'name', 'code', 'maker', 'specs', 'desc', 'price', 'phone', 'qr', 'region', 'page',
-  'r_kicker', 'r_title', 'r_office', 'r_count', 'r_img1', 'r_img2', 'r_feat', 'r_makers', 'r_about']
+  'r_kicker', 'r_title', 'r_office', 'r_count', 'r_img1', 'r_img2', 'r_feat', 'r_makers', 'r_about', 'r_head']
 const frac = (v: any) => Math.max(0, Math.min(1, Math.round((Number(v) || 0) * 10000) / 10000))
 const rect = (r: any) => ({ x: frac(r?.x), y: frac(r?.y), w: frac(r?.w), h: frac(r?.h) })
 /** Батлагдсан загварын жишээ нүүр дээрх талбарууд (хувиар) */
@@ -112,6 +112,8 @@ export function cleanTpl(t: any, pages: number) {
       .map((f: any) => ({ role: f.role, ...rect(f) })).filter((r: any) => r.w > 0.005 && r.h > 0.005),
   }
 }
+/** PDF-ээс автоматаар таньсан талбарууд (хуудас бүрт) */
+function autoOf(a: any) { const { page: _p, ...rest } = cleanTpl({ ...a, page: -1 }, 0); void _p; return rest }
 export function cleanOrg(o: any) {
   o = o && typeof o === 'object' ? o : {}
   const pages = cleanOrgPages(o.pages)

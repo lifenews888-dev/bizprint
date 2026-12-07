@@ -55,8 +55,8 @@ export function applyHints(o: OrgDesign, force = false): OrgDesign {
   const take = (i: number) => { used.add(i); return i }
   if (n.cover < 0) { const i = first('cover'); if (i >= 0) n.cover = take(i) }
   if (n.back < 0) { const i = pages.map((p) => p.hint).lastIndexOf('back'); if (i >= 0 && free(i)) n.back = take(i) }
-  if (n.product_tpl.page < 0) { const i = first('product'); if (i >= 0) n.product_tpl = { ...n.product_tpl, page: take(i) } }
-  if (n.intro_tpl.page < 0) { const i = first('intro'); if (i >= 0) n.intro_tpl = { ...n.intro_tpl, page: take(i) } }
+  if (n.product_tpl.page < 0) { const i = first('product'); if (i >= 0) n.product_tpl = { ...n.product_tpl, ...(pages[i].auto || {}), page: take(i) } }
+  if (n.intro_tpl.page < 0) { const i = first('intro'); if (i >= 0) n.intro_tpl = { ...n.intro_tpl, ...(pages[i].auto || {}), page: take(i) } }
   pages.forEach((p, i) => { if (p.hint === 'front' && free(i)) n.front.push(take(i)) })
   n.front.sort((a, b) => a - b)
   return n
