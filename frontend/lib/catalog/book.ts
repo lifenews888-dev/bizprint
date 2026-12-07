@@ -6,10 +6,10 @@
  *   Бичвэр 2 баганаар хуудас дамжин урсана; зураг бүр тайлбартай.
  */
 import {
-  applyMasters, backPage, coverPage, Ctx, footer, mix, notesPage, orgPage, PT, wrap,
+  applyMasters, backPage, coverPage, Ctx, mix, notesPage, orgPage, PT, wrap,
   INK, MUTED, RULE, type CatalogPage, type Geo, type LayoutOptions, type LayoutResult,
 } from './layout'
-import type { BookStyle, BookType, CatalogData, CatalogGroup, CatalogProduct } from './types'
+import { pageDims, type BookStyle, type BookType, type CatalogData, type CatalogGroup, type CatalogProduct } from './types'
 
 /* ───────────── Номын төрлүүд ───────────── */
 type Kind = 'article' | 'person' | 'album'
@@ -92,6 +92,23 @@ function ornament(c: Ctx, cx: number, y: number, w: number, color: string) {
   c.rect(cx - 1.1, y - 1.1, 2.2, 2.2, color, { r: 0.3 })
 }
 
+/** Нурууны талын нэмэлт зай (мм) */
+export const gutterOf = (g: Geo) => Math.round(Math.min(g.W, g.H) * 0.02 * 10) / 10 + 1
+/** Хуудасны дугаар гадна буланд, номын нэр дотор талд; дурсгалт — голлосон «— 12 —» */
+function folio(c: Ctx, data: CatalogData, g: Geo, n: number) {
+  const { W, H, m, k } = g
+  const y = H - m + 2.4
+  const title = data.title || data.brand.name
+  if (styleOf(data) === 'heritage') {
+    c.text(m, y - 1.6, W - 2 * m, `— ${n} —`, 8 * k, { color: MUTED, align: 'center', max: 1 })
+    return
+  }
+  const odd = n % 2 === 1
+  c.line(m, y - 3.5, W - m, y - 3.5, RULE, 0.25)
+  c.text(odd ? W - m - 20 : m, y - 1.6, 20, String(n), 8 * k, { bold: true, color: INK, align: odd ? 'right' : 'left', max: 1 })
+  c.text(odd ? m : m + 22, y - 1.6, W - 2 * m - 44, title, 6.8 * k, { color: MUTED, align: odd ? 'left' : 'right', max: 1 })
+}
+
 /* ───────────── Урсгал: хуудас дамжин бичих ───────────── */
 class Flow {
   pages: CatalogPage[] = []
@@ -101,19 +118,23 @@ class Flow {
   constructor(public data: CatalogData, public g: Geo, public opt: LayoutOptions, public start: number) {}
   get top() { return this.g.m + 6 }
   get bottom() { return this.g.H - this.g.m - 4 }
-  get w() { return this.g.W - 2 * this.g.m }
+  /** Түүш (гутер): номын нурууны талын нэмэлт зай — сондгой нүүрэнд зүүн, тэгшид баруун */
+  get gut() { return gutterOf(this.g) }
+  get w() { return this.g.W - 2 * this.g.m - this.gut }
+  /** Одоогийн хуудасны зүүн зах */
+  get L() { const n = this.pages.length ? this.pages[this.pages.length - 1].n : this.start; return this.g.m + (n % 2 ? this.gut : 0) }
   get n() { return this.start + this.pages.length }
   newPage(running = true) {
     const c = new Ctx(this.opt.measure, this.data.settings.font)
     this.pages.push({ n: this.n, kind: 'products', title: this.head, els: c.els })
     this.c = c
     paper(c, this.data, this.g)
-    const { m, W } = this.g
+    const { m } = this.g
     if (running && this.head) {
-      c.text(m, m - 6, this.w, up(this.head), 6.5 * this.g.k, { bold: true, color: MUTED, max: 1, align: this.pages[this.pages.length - 1].n % 2 ? 'right' : 'left' })
-      c.line(m, m - 1.5, W - m, m - 1.5, RULE, 0.25)
+      c.text(this.L, m - 6, this.w, up(this.head), 6.5 * this.g.k, { bold: true, color: MUTED, max: 1, align: this.pages[this.pages.length - 1].n % 2 ? 'right' : 'left' })
+      if (styleOf(this.data) !== 'heritage') c.line(this.L, m - 1.5, this.L + this.w, m - 1.5, RULE, 0.25)
     }
-    footer(c, this.data, this.g, this.pages[this.pages.length - 1].n)
+    folio(c, this.data, this.g, this.pages[this.pages.length - 1].n)
     this.y = this.top
   }
   room() { return this.bottom - this.y }
@@ -137,7 +158,7 @@ class Flow {
         const chunk = lines.slice(i, i + take)
         while (chunk.length && chunk[0] === '') { chunk.shift(); i++ }
         if (!chunk.length) break
-        this.c.els.push({ t: 'text', x: this.g.m + col * (cw + gap), y: this.y, w: cw, lines: chunk, size, lh, bold: false, color: '#1f2937', align: 'left' })
+        this.c.els.push({ t: 'text', x: this.L + col * (cw + gap), y: this.y, w: cw, lines: chunk, size, lh, bold: false, color: '#1f2937', align: 'left' })
         used = Math.max(used, (chunk.length - 1) * lh + size * PT * 1.05)
         i += chunk.length
       }
@@ -164,9 +185,11 @@ class Flow {
     const gap = 5 * k
     const cw = (this.w - gap * (cols - 1)) / cols
     for (let i = 0; i < imgs.length; i += cols) {
-      this.ensure(h + 12)
+      // хуудасны үлдсэн зайд багтвал зургийг бага зэрэг жижигрүүлж, хоосон хуудас үүсгэхгүй
+      const fit = this.room() - 12
+      const rh = fit >= h ? h : fit >= h * 0.55 ? fit : (this.newPage(), h)
       let used = 0
-      imgs.slice(i, i + cols).forEach((im, j) => { used = Math.max(used, this.photo(this.g.m + j * (cw + gap), cw, h, im.src, im.cap)) })
+      imgs.slice(i, i + cols).forEach((im, j) => { used = Math.max(used, this.photo(this.L + j * (cw + gap), cw, rh, im.src, im.cap)) })
       this.y += used + 4
     }
   }
@@ -183,23 +206,31 @@ function article(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   const meta = entryMeta(p)
   if (st === 'heritage') {
     f.y += 2
-    f.y += c.text(f.g.m, f.y, f.w, p.name, 18 * k, { h: true, max: 3, lh: 1.18, align: 'center' }) + 3
-    ornament(c, f.g.m + f.w / 2, f.y, 40 * k, accent); f.y += 4
-    if (meta) f.y += c.text(f.g.m, f.y, f.w, meta, 8.5 * k, { color: MUTED, max: 2, align: 'center' }) + 5
+    f.y += c.text(f.L, f.y, f.w, p.name, 18 * k, { h: true, max: 3, lh: 1.18, align: 'center' }) + 3
+    ornament(c, f.L + f.w / 2, f.y, 40 * k, accent); f.y += 4
+    if (meta) f.y += c.text(f.L, f.y, f.w, meta, 8.5 * k, { color: MUTED, max: 2, align: 'center' }) + 5
   } else if (st === 'modern') {
-    f.y += c.text(f.g.m, f.y, f.w, up(f.head), 7.5 * k, { bold: true, color: accent, max: 1 }) + 1.5
-    f.y += c.text(f.g.m, f.y, f.w, p.name, 21 * k, { h: true, max: 3, lh: 1.1 }) + 2.5
-    if (meta) { c.rect(f.g.m, f.y + 0.4, 1.2, 8.5 * k * PT, accent); f.y += c.text(f.g.m + 3, f.y, f.w - 3, meta, 8.5 * k, { bold: true, color: INK, max: 2 }) + 4 }
+    f.y += c.text(f.L, f.y, f.w, up(f.head), 7.5 * k, { bold: true, color: accent, max: 1 }) + 1.5
+    f.y += c.text(f.L, f.y, f.w, p.name, 21 * k, { h: true, max: 3, lh: 1.1 }) + 2.5
+    if (meta) { c.rect(f.L, f.y + 0.4, 1.2, 8.5 * k * PT, accent); f.y += c.text(f.L + 3, f.y, f.w - 3, meta, 8.5 * k, { bold: true, color: INK, max: 2 }) + 4 }
   } else {
-    c.rect(f.g.m, f.y, 14 * k, 1.1, accent)
+    c.rect(f.L, f.y, 14 * k, 1.1, accent)
     f.y += 4
-    f.y += c.text(f.g.m, f.y, f.w, p.name, 17 * k, { h: true, max: 3, lh: 1.18 }) + 2
-    if (meta) f.y += c.text(f.g.m, f.y, f.w, meta, 8.5 * k, { bold: true, color: accent, max: 2 }) + 4
+    f.y += c.text(f.L, f.y, f.w, p.name, 17 * k, { h: true, max: 3, lh: 1.18 }) + 2
+    if (meta) f.y += c.text(f.L, f.y, f.w, meta, 8.5 * k, { bold: true, color: accent, max: 2 }) + 4
     else f.y += 2
   }
-  if (imgs[0]) f.y += f.photo(f.g.m, f.w, Math.max(40 * k, Math.min(f.w * 0.56, f.room() - 30)), imgs[0].src, imgs[0].cap) + 4
-  if (p.body) f.body(p.body, 9.4 * k, cols)
-  if (imgs.length > 1) f.gallery(imgs.slice(1), Math.min(62 * k, f.w * 0.36))
+  if (imgs[0]) f.y += f.photo(f.L, f.w, Math.max(40 * k, Math.min(f.w * 0.56, f.room() - 30)), imgs[0].src, imgs[0].cap) + 4
+  if (p.body) {
+    // эхний догол мөр — бүтэн өргөнөөр, томоор (lead); үлдсэн нь багануудаар
+    const paras = p.body.trim().split(/\n\s*\n/)
+    if (cols > 1 && paras.length > 1 && paras[0].length < 700) {
+      f.ensure(20)
+      f.y += f.c.text(f.L, f.y, f.w, paras[0], 10.6 * k, { color: '#374151', lh: 1.5, max: 12 }) + 4
+      f.body(paras.slice(1).join('\n\n'), 9.4 * k, cols)
+    } else f.body(p.body, 9.4 * k, cols)
+  }
+  if (imgs.length > 1) f.gallery(imgs.slice(1), Math.min(62 * k, f.w * 0.36), cols > 2 ? 3 : 2)
   f.y += 8 * k
 }
 
@@ -210,7 +241,7 @@ function person(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   const pw = 36 * k, ph = 46 * k
   f.ensure(ph + 26)
   const c = f.c
-  const x0 = f.g.m, tx = x0 + (imgs[0] ? pw + 6 * k : 0), tw = f.w - (tx - x0)
+  const x0 = f.L, tx = x0 + (imgs[0] ? pw + 6 * k : 0), tw = f.w - (tx - x0)
   const y0 = f.y
   if (imgs[0]) {
     if (styleOf(f.data) === 'heritage') { c.rect(x0 - 1.6, y0 - 1.6, pw + 3.2, ph + 3.2, '#ffffff', { stroke: '#d9ccb0', sw: 0.3 }); c.image(x0, y0, pw, ph, imgs[0].src, 'cover') }
@@ -231,7 +262,7 @@ function person(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   f.y = Math.max(y, y0 + ph + (imgs[0]?.cap ? 7 : 0)) + 5
   if (p.body) f.body(p.body, 9.2 * k, cols)
   if (imgs.length > 1) f.gallery(imgs.slice(1), Math.min(52 * k, f.w * 0.3), 3)
-  c.line(f.g.m, f.y, f.g.m + f.w, f.y, RULE, 0.3)
+  c.line(f.L, f.y, f.L + f.w, f.y, RULE, 0.3)
   f.y += 7 * k
 }
 
@@ -239,11 +270,11 @@ function album(f: Flow, p: CatalogProduct, accent: string) {
   const { k } = f.g
   const imgs = imagesOf(p)
   f.ensure(80 * k)
-  f.y += f.c.text(f.g.m, f.y, f.w, p.name, 14 * k, { h: true, max: 2 }) + 1.5
+  f.y += f.c.text(f.L, f.y, f.w, p.name, 14 * k, { h: true, max: 2 }) + 1.5
   const meta = entryMeta(p)
-  if (meta) f.y += f.c.text(f.g.m, f.y, f.w, meta, 8 * k, { bold: true, color: accent, max: 1 }) + 2
-  if (p.body) f.y += f.c.text(f.g.m, f.y, f.w, p.body, 9 * k, { color: '#374151', max: 6, lh: 1.45 }) + 4
-  if (imgs[0]) { f.ensure(f.w * 0.6 + 10); f.y += f.photo(f.g.m, f.w, f.w * 0.6, imgs[0].src, imgs[0].cap) + 4 }
+  if (meta) f.y += f.c.text(f.L, f.y, f.w, meta, 8 * k, { bold: true, color: accent, max: 1 }) + 2
+  if (p.body) f.y += f.c.text(f.L, f.y, f.w, p.body, 9 * k, { color: '#374151', max: 6, lh: 1.45 }) + 4
+  if (imgs[0]) { f.ensure(f.w * 0.6 + 10); f.y += f.photo(f.L, f.w, f.w * 0.6, imgs[0].src, imgs[0].cap) + 4 }
   if (imgs.length > 1) { const rest = imgs.slice(1), cols = rest.length % 3 === 0 ? 3 : 2; f.gallery(rest, f.w * (cols === 3 ? 0.24 : 0.34), cols) }
   f.y += 6 * k
 }
@@ -324,7 +355,7 @@ function treePages(data: CatalogData, g: Geo, opt: LayoutOptions, persons: Catal
       }
     }
     grp.forEach(draw)
-    footer(c, data, g, n)
+    folio(c, data, g, n)
     pages.push({ n, kind: 'intro', title: 'Ургийн мод', els: c.els })
   }
   return pages
@@ -332,10 +363,12 @@ function treePages(data: CatalogData, g: Geo, opt: LayoutOptions, persons: Catal
 
 /* ───────────── Үндсэн хуудаслалт ───────────── */
 export function layoutBook(data: CatalogData, g: Geo, opt: LayoutOptions): LayoutResult {
-  const size = data.settings.size === 'A5' ? 'A5' : 'A4'
   const { W, H, m, k } = g
+  const size = pageDims(data.settings).label
   const accent = data.brand.primary || '#1f3a7a'
-  const cols = size === 'A4' ? 2 : 1
+  // баганын өргөн ≈ 60–90 мм байхаар: жижиг номд 1, A4/B5-д 2, хэвтээ альбомд 3
+  const inner = W - 2 * m - gutterOf(g)
+  const cols = inner >= 230 ? 3 : inner >= 118 ? 2 : 1
   const st = data.settings
   const org = st.org
   const orgFront = (org?.front || []).filter((i) => org.pages[i])
@@ -430,7 +463,7 @@ function opener(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Ca
     const s = 34 * k
     imgs.slice(1, 3).forEach((im, i) => c.image(W - m - s - i * (s + 4), H - m - 14 - s, s, s, im.src, 'cover', { r: 1.5 }))
   }
-  footer(c, data, g, n)
+  folio(c, data, g, n)
   return { n, kind: 'intro', title: gr.name, els: c.els }
 }
 
@@ -505,7 +538,7 @@ function contentsPages(data: CatalogData, g: Geo, opt: LayoutOptions, start: num
       y += 6.2 * k * (t.sub ? 0.85 : 1)
     }
     const n = start + out.length
-    footer(c, data, g, n)
+    folio(c, data, g, n)
     out.push({ n, kind: 'intro', title: 'Агуулга', els: c.els })
   }
   return out
@@ -536,7 +569,7 @@ function indexPages(data: CatalogData, g: Geo, opt: LayoutOptions, start: number
       }
     }
     const n = start + out.length
-    footer(c, data, g, n)
+    folio(c, data, g, n)
     out.push({ n, kind: 'notes', title: 'Нэрийн индекс', els: c.els })
     if (!rows.length) break
   }

@@ -11,22 +11,24 @@ import type { PrintFile } from '../print-upload'
 export const PRINT_MIN_QTY = 10
 const REF_PAGES = 86
 const REF_AREA = 30 * 20 // см²
-const AREA: Record<CatalogSize, number> = { A4: 21 * 29.7, A5: 14.8 * 21 }
+const AREA: Record<string, number> = { A4: 21 * 29.7, A5: 14.8 * 21 }
+/** «170×240» гэх мэт шошгоноос талбай (см²) */
+const areaOf = (size: string) => AREA[size] ?? ((m) => (m ? (+m[1] * +m[2]) / 100 : AREA.A4))(/(\d+)\D+(\d+)/.exec(size))
 
 export const bindingFor = (pages: number) => (pages <= 64 ? 'Үдээс (скоб)' : 'Наалт (цавуу)')
 
-export function printEstimate(pages: number, size: CatalogSize, qty: number) {
+export function printEstimate(pages: number, size: CatalogSize | string, qty: number) {
   const it = getItem('PR-11')
   const q = Math.max(PRINT_MIN_QTY, Math.round(qty || 0))
   if (!it?.tiers?.length) return null
-  const factor = Math.max(8, pages) / REF_PAGES * (AREA[size] / REF_AREA)
+  const factor = Math.max(8, pages) / REF_PAGES * (areaOf(size) / REF_AREA)
   const per = (t: { inc: number }) => roundp(Math.max(1500, t.inc * factor))
   const { total, tier } = tierTotal(it.tiers, q, per)
   return { qty: q, perCopy: per(tier), total, binding: bindingFor(pages) }
 }
 
 /** Сагсанд нэмэх мөр (lib/store addToCart) */
-export function catalogPrintCartItem(o: { title: string; pages: number; size: CatalogSize; qty: number; pdf: PrintFile; publicUrl?: string; catalogId: string }) {
+export function catalogPrintCartItem(o: { title: string; pages: number; size: CatalogSize | string; qty: number; pdf: PrintFile; publicUrl?: string; catalogId: string }) {
   const est = printEstimate(o.pages, o.size, o.qty)
   const type = getType('book')
   if (!est || !type) return null

@@ -6,7 +6,7 @@
  */
 import { layoutRegions } from './regions'
 import { layoutBook } from './book'
-import { BADGE_LABEL, type CatalogBadge, type CatalogData, type CatalogProduct, type CatalogSize, type CatalogTemplate } from './types'
+import { BADGE_LABEL, pageDims, type CatalogBadge, type CatalogData, type CatalogProduct, type CatalogSize, type CatalogTemplate } from './types'
 
 export const PAGE_SIZE: Record<CatalogSize, { w: number; h: number }> = {
   A4: { w: 210, h: 297 },
@@ -34,7 +34,7 @@ export type El =
 
 export type PageKind = 'cover' | 'intro' | 'products' | 'notes' | 'back'
 export interface CatalogPage { n: number; kind: PageKind; title: string; els: El[]; items?: string[]; org?: boolean }
-export interface LayoutResult { size: CatalogSize; w: number; h: number; pages: CatalogPage[]; toc: { title: string; page: number }[] }
+export interface LayoutResult { size: CatalogSize | string; w: number; h: number; pages: CatalogPage[]; toc: { title: string; page: number }[] }
 export interface LayoutOptions { measure: Measure; pad4?: boolean; url?: string; year?: number }
 
 /* ───────────── өнгө ───────────── */
@@ -138,6 +138,14 @@ export class Ctx {
 }
 
 export interface Geo { W: number; H: number; m: number; k: number } // k — фонтын масштаб
+/** Номын хэмжээнээс хамаарах захын зай, фонтын масштаб (A4 өргөнд k=1) */
+export function bookGeo(s: CatalogData['settings']): Geo {
+  const { w: W, h: H } = pageDims(s)
+  const short = Math.min(W, H)
+  const k = Math.max(0.78, Math.min(1.12, 0.8 + ((short - 148) * 0.2) / 62))
+  const m = Math.max(10, Math.min(20, short * 0.075))
+  return { W, H, m: Math.round(m * 10) / 10, k: Math.round(k * 100) / 100 }
+}
 
 export function groupByCategory(products: CatalogProduct[]) {
   const named = products.some((p) => p.category.trim())
@@ -172,7 +180,7 @@ export function layoutCatalog(data: CatalogData, opt: LayoutOptions): LayoutResu
   const primary = brand.primary || '#d9531f'
   const accentInk = inkOf(primary)
   if (settings.template === 'regions') return layoutRegions(data, { W, H, m: size === 'A4' ? 12 : 10, k: g.k }, opt)
-  if (settings.template === 'book' || (settings.book && settings.book !== 'catalog')) return layoutBook(data, { W, H, m: size === 'A4' ? 16 : 12, k: g.k }, opt)
+  if (settings.template === 'book' || (settings.book && settings.book !== 'catalog')) return layoutBook(data, bookGeo(settings), opt)
   const groups = groupByCategory(data.products)
   // Хуудасны дараалал: нүүр, танилцуулга, бүтээгдэхүүн (ангиллууд дараалан урсана), [тэмдэглэл], ар нүүр
   const { pages: prodPages, toc } = productPages(data, g, opt, groups, accentInk)
@@ -233,6 +241,7 @@ function shade(c: Ctx, W: number, y0: number, y1: number, max = 0.78, color = '#
 export const COVER_STYLES = ['split', 'full', 'frame', 'bold', 'side'] as const
 /** Зөвхөн нүүрийг зурна — засварлагч дээр загвар сонгох жижиг зургуудад */
 export function layoutCover(data: CatalogData, opt: LayoutOptions) {
+  if (data.settings.book && data.settings.book !== 'catalog') { const g = bookGeo(data.settings); return { w: g.W, h: g.H, page: coverPage(data, g, opt) } }
   const size = data.settings.size === 'A5' ? 'A5' : 'A4'
   const { w, h } = PAGE_SIZE[size]
   return { w, h, page: coverPage(data, { W: w, H: h, m: size === 'A4' ? 14 : 11, k: size === 'A4' ? 1 : 0.86 }, opt) }

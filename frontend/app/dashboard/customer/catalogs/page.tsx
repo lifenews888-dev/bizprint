@@ -7,7 +7,7 @@ import type { BookType, CatalogRecord } from '@/lib/catalog/types'
 import { BOOK_TYPES } from '@/lib/catalog/book'
 import { StylePicker, bookPresetSettings } from '@/components/catalog/BookSettings'
 import { SAMPLE_COVER, sampleEntries } from '@/lib/catalog/bookSamples'
-import type { BookStyle } from '@/lib/catalog/types'
+import { BOOK_SIZES, type BookSize, type BookStyle } from '@/lib/catalog/types'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const ORANGE = '#D9531F'
@@ -21,6 +21,7 @@ export default function CatalogsPage() {
   const [kind, setKind] = useState<BookType | null>(null)
   const [style, setStyle] = useState<BookStyle>('heritage')
   const [withSample, setWithSample] = useState(true)
+  const [bsize, setBsize] = useState<BookSize>('a4')
 
   useEffect(() => { catalogsApi.mine().then(setList).catch((e) => { setErr(e.message); setList([]) }) }, [])
 
@@ -33,7 +34,7 @@ export default function CatalogsPage() {
       const sample = t !== 'catalog' && withSample
       const c = await catalogsApi.create({
         title, brand: { name: u.company_name || '', phone: u.phone || '', email: u.email || '', cover: sample ? SAMPLE_COVER[t] || '' : '', ...(t !== 'catalog' ? { primary: { classic: '#1f3a7a', modern: '#b91c1c', heritage: '#7c2d12' }[style], secondary: '#111827' } : {}) } as CatalogRecord['brand'],
-        settings: bookPresetSettings(t, style) as CatalogRecord['settings'], products: sample ? sampleEntries(t) : [],
+        settings: { ...bookPresetSettings(t, style), ...(t !== 'catalog' ? { book_size: bsize } : {}) } as CatalogRecord['settings'], products: sample ? sampleEntries(t) : [],
       })
       router.push(`/dashboard/customer/catalogs/${c.id}`)
     } catch (e) { setErr((e as Error).message); setBusy(false) }
@@ -79,6 +80,15 @@ export default function CatalogsPage() {
               <div style={{ display: 'grid', gap: 10 }}>
                 <b>{BOOK_TYPES[kind].icon} {BOOK_TYPES[kind].name} — дизайны хэв маягаа сонгоно уу</b>
                 <StylePicker value={style} onChange={setStyle} />
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5, flexWrap: 'wrap' }}>
+                  <b>Хэмжээ</b>
+                  <select value={bsize} onChange={(e) => setBsize(e.target.value as BookSize)} style={{ padding: '7px 9px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13.5 }}>
+                    {[...new Set(Object.values(BOOK_SIZES).map((z) => z.group))].filter((g) => g !== 'Бусад').map((g) => (
+                      <optgroup key={g} label={g}>{(Object.keys(BOOK_SIZES) as BookSize[]).filter((k) => BOOK_SIZES[k].group === g).map((k) => <option key={k} value={k}>{BOOK_SIZES[k].label}{BOOK_SIZES[k].label.includes('×') ? '' : ` (${BOOK_SIZES[k].w}×${BOOK_SIZES[k].h})`} мм — {BOOK_SIZES[k].hint}</option>)}</optgroup>
+                    ))}
+                  </select>
+                  <span style={{ color: '#6B7280', fontSize: 12 }}>дараа нь өөрчилж болно</span>
+                </label>
                 <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13.5 }}>
                   <input type="checkbox" checked={withSample} onChange={(e) => setWithSample(e.target.checked)} style={{ marginTop: 3 }} />
                   <span><b>Жишээ агуулгатай эхлэх</b><br /><span style={{ color: '#6B7280', fontSize: 12.5 }}>Бүлэг бүрт жишээ бичвэр, зураг орсон бүтэн номыг шууд харна — хэрэглэгч, оролцогчдод юу оруулахыг ойлгуулахад тохиромжтой. Дараа нь устгана.</span></span>

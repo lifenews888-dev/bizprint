@@ -2,7 +2,7 @@
 /** Хамтын номын тохиргоо: төрөл, бүлгүүд (нийтлэл/намтар/цомог), бичвэр ба зургийн стандарт */
 import { BOOK_STYLES, BOOK_TYPES, bookGroups } from '@/lib/catalog/book'
 import { SAMPLE_COVER, sampleEntries } from '@/lib/catalog/bookSamples'
-import type { BookStyle, BookType, CatalogData, CatalogGroup, CatalogProduct } from '@/lib/catalog/types'
+import { BOOK_SIZES, type BookSize, type BookStyle, type BookType, type CatalogData, type CatalogGroup, type CatalogProduct } from '@/lib/catalog/types'
 
 const ORANGE = '#D9531F'
 const INP: React.CSSProperties = { width: '100%', padding: '7px 9px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13, background: '#fff', color: '#111827', boxSizing: 'border-box' }
@@ -34,6 +34,42 @@ export function StylePicker({ value, onChange }: { value: BookStyle; onChange: (
   )
 }
 
+/** Номын хэмжээ: бүлгээр, харьцааг нь жижиг тэгш өнцөгтөөр харуулна */
+export function SizePicker({ s, setMany }: { s: CatalogData['settings']; setMany: (p: Partial<CatalogData['settings']>) => void }) {
+  const groups = [...new Set(Object.values(BOOK_SIZES).map((z) => z.group))]
+  const cur = s.book_size || 'a4'
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      {groups.map((g) => (
+        <div key={g} style={{ display: 'grid', gap: 4 }}>
+          <span style={{ fontSize: 11.5, color: '#6B7280', fontWeight: 700 }}>{g}</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {(Object.keys(BOOK_SIZES) as BookSize[]).filter((k) => BOOK_SIZES[k].group === g).map((k) => {
+              const z = BOOK_SIZES[k], on = cur === k
+              const w = z.w || s.book_w || 170, h = z.h || s.book_h || 240, sc = 34 / Math.max(w, h)
+              return (
+                <button key={k} type="button" title={z.hint} aria-pressed={on} onClick={() => setMany({ book_size: k })}
+                  style={{ display: 'flex', gap: 7, alignItems: 'center', border: on ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: on ? '#FFF7ED' : '#fff', borderRadius: 10, padding: '5px 9px', cursor: 'pointer', color: '#111827' }}>
+                  <span style={{ width: 36, height: 36, display: 'grid', placeItems: 'center' }}><span style={{ width: w * sc, height: h * sc, background: on ? ORANGE : '#CBD5E1', borderRadius: 2 }} /></span>
+                  <span style={{ textAlign: 'left' }}><b style={{ display: 'block', fontSize: 12.5 }}>{z.label}</b><span style={{ fontSize: 10.5, color: '#6B7280' }}>{k === 'custom' ? z.hint : `${z.w}×${z.h} мм`}</span></span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+      {cur === 'custom' && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <label>Өргөн <input type="number" min={90} max={420} value={s.book_w} onChange={(e) => setMany({ book_w: Number(e.target.value) || 170 })} style={{ ...INP, width: 80 }} /></label>
+          <label>Өндөр <input type="number" min={90} max={420} value={s.book_h} onChange={(e) => setMany({ book_h: Number(e.target.value) || 240 })} style={{ ...INP, width: 80 }} /></label>
+          <span style={{ color: '#6B7280' }}>мм (тайралтын дараах эцсийн хэмжээ)</span>
+        </div>
+      )}
+      <div style={{ fontSize: 11.5, color: '#6B7280' }}>Хэмжээ сольход бичвэрийн багана (1–3), захын зай, үсгийн хэмжээ, нурууны талын зай өөрөө тохирно. PDF нь 3 мм-ийн тайралтын нэмэлттэй гарна.</div>
+    </div>
+  )
+}
+
 export default function BookSettings({ s, set, setMany, locked, empty, addSample }: { s: CatalogData['settings']; set: Set; setMany: (p: Partial<CatalogData['settings']>) => void; locked?: boolean; empty?: boolean; addSample?: (list: CatalogProduct[], cover?: string) => void }) {
   const groups = s.groups || []
   const upd = (i: number, patch: Partial<CatalogGroup>) => set('groups', groups.map((g, j) => (j === i ? { ...g, ...patch } : g)))
@@ -49,6 +85,10 @@ export default function BookSettings({ s, set, setMany, locked, empty, addSample
         <div>
           <span style={{ fontSize: 12.5, fontWeight: 700 }}>Дизайны хэв маяг</span>
           <StylePicker value={s.book_style || 'classic'} onChange={(v) => setMany({ book_style: v, font: BOOK_STYLES[v].font, cover: v === 'modern' ? 'full' : v === 'heritage' ? 'frame' : 'split' })} />
+        </div>
+        <div>
+          <span style={{ fontSize: 12.5, fontWeight: 700 }}>Номын хэмжээ</span>
+          <SizePicker s={s} setMany={setMany} />
         </div>
         {addSample && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', background: '#fff', borderRadius: 10, padding: '8px 10px', border: '1px dashed #F3C9A8' }}>

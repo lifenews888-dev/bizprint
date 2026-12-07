@@ -13,6 +13,7 @@ export const MAX_PRODUCTS = 5000
 export const TEMPLATES = ['classic', 'modern', 'list', 'regions', 'book'] as const
 /** Хамтын бүтээлийн төрөл: каталог, ойн ном, ураг удмын ном, хамтын ном/сэтгүүл */
 export const BOOKS = ['catalog', 'anniversary', 'genealogy', 'anthology'] as const
+export const BOOK_SIZES = ['a4', '220x290', 'b5', '170x240', '165x235', 'a5', '130x200', '115x170', 'sq210', 'sq240', 'sq300', 'a4l', '240x170', 'custom']
 export const SIZES = ['A4', 'A5'] as const
 export const COVERS = ['split', 'full', 'frame', 'bold', 'side'] as const
 
@@ -189,6 +190,10 @@ export function cleanSettings(s: any) {
     caption_required: s.caption_required !== false,
     /** Номын дизайны хэв маяг: сонгодог, орчин үеийн, дурсгалт (хуучны цаас) */
     book_style: ['classic', 'modern', 'heritage'].includes(s.book_style) ? s.book_style : 'classic',
+    /** Номын хэмжээ (frontend BOOK_SIZES); custom бол book_w × book_h мм */
+    book_size: BOOK_SIZES.includes(s.book_size) ? s.book_size : 'a4',
+    book_w: Math.max(90, Math.min(420, Math.round(Number(s.book_w) || 170))),
+    book_h: Math.max(90, Math.min(420, Math.round(Number(s.book_h) || 240))),
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }

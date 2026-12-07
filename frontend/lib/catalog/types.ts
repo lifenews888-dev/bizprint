@@ -3,6 +3,24 @@ export type CatalogTemplate = 'classic' | 'modern' | 'list' | 'regions' | 'book'
 /** Хамтын бүтээлийн төрөл */
 export type BookType = 'catalog' | 'anniversary' | 'genealogy' | 'anthology'
 export type BookStyle = 'classic' | 'modern' | 'heritage'
+/** Номын хэвлэлийн хэмжээ (мм) — Монголын хэвлэх үйлдвэрүүдэд түгээмэл форматууд */
+export const BOOK_SIZES = {
+  a4: { w: 210, h: 297, label: 'A4', group: 'Том', hint: 'Ой, байгууллагын ном, сэтгүүл' },
+  '220x290': { w: 220, h: 290, label: '220×290', group: 'Том', hint: 'Сэтгүүл, тайлан (60×90/8)' },
+  b5: { w: 176, h: 250, label: 'B5', group: 'Стандарт ном', hint: 'Ном, гарын авлага' },
+  '170x240': { w: 170, h: 240, label: '170×240', group: 'Стандарт ном', hint: 'Монголд хамгийн түгээмэл ном (70×100/16)' },
+  '165x235': { w: 165, h: 235, label: '165×235', group: 'Стандарт ном', hint: 'Намтар, дурсамжийн ном' },
+  a5: { w: 148, h: 210, label: 'A5', group: 'Жижиг', hint: 'Яруу найраг, гарын ном' },
+  '130x200': { w: 130, h: 200, label: '130×200', group: 'Жижиг', hint: 'Уран зохиол (84×108/32)' },
+  '115x170': { w: 115, h: 170, label: '115×170', group: 'Жижиг', hint: 'Халаасны ном' },
+  sq210: { w: 210, h: 210, label: '210×210', group: 'Фото ном, альбом', hint: 'Дөрвөлжин фото ном' },
+  sq240: { w: 240, h: 240, label: '240×240', group: 'Фото ном, альбом', hint: 'Том дөрвөлжин альбом' },
+  sq300: { w: 300, h: 300, label: '300×300', group: 'Фото ном, альбом', hint: 'Ойн бэлгийн альбом' },
+  a4l: { w: 297, h: 210, label: 'A4 хэвтээ', group: 'Фото ном, альбом', hint: 'Хэвтээ альбом, ангийн зураг' },
+  '240x170': { w: 240, h: 170, label: '240×170', group: 'Фото ном, альбом', hint: 'Жижиг хэвтээ альбом' },
+  custom: { w: 0, h: 0, label: 'Өөрийн хэмжээ', group: 'Бусад', hint: '90–420 мм' },
+} as const
+export type BookSize = keyof typeof BOOK_SIZES
 export type CatalogSize = 'A4' | 'A5'
 export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
 export type CatalogFont = 'montserrat' | 'lora' | 'oswald' | 'comfortaa' | 'rubik'
@@ -171,6 +189,10 @@ export interface CatalogSettings {
   caption_required: boolean
   /** Номын дизайны хэв маяг */
   book_style: BookStyle
+  /** Номын хэмжээ; custom бол book_w × book_h (мм) */
+  book_size: BookSize
+  book_w: number
+  book_h: number
 }
 /** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
 export type OrgPageHint = 'plan' | 'cover' | 'front' | 'contents' | 'about' | 'intro' | 'product' | 'featured' | 'index' | 'back' | 'other'
@@ -261,7 +283,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
   template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, per_page: 4, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
-  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true, book_style: 'classic',
+  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true, book_style: 'classic', book_size: 'a4', book_w: 170, book_h: 240,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
@@ -368,4 +390,18 @@ export function entryIssues(p: CatalogProduct, set: Partial<CatalogSettings>): s
     if (miss) out.push(`зургийн тайлбар (${miss} зураг)`)
   }
   return out
+}
+
+/** Хуудасны хэмжээ (мм): ном бол book_size, каталог бол A4/A5 */
+export function pageDims(s: Pick<CatalogSettings, 'size' | 'book' | 'book_size' | 'book_w' | 'book_h' | 'template'>): { w: number; h: number; label: string } {
+  if (s.book && s.book !== 'catalog') {
+    const k = s.book_size && s.book_size in BOOK_SIZES ? s.book_size : 'a4'
+    if (k === 'custom') {
+      const w = Math.max(90, Math.min(420, Math.round(s.book_w || 170))), h = Math.max(90, Math.min(420, Math.round(s.book_h || 240)))
+      return { w, h, label: `${w}×${h}` }
+    }
+    const z = BOOK_SIZES[k]
+    return { w: z.w, h: z.h, label: z.label }
+  }
+  return s.size === 'A5' ? { w: 148, h: 210, label: 'A5' } : { w: 210, h: 297, label: 'A4' }
 }

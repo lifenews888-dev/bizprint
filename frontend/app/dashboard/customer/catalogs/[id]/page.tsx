@@ -13,7 +13,7 @@ import OrgDesignCard from '@/components/catalog/OrgDesignCard'
 import EntriesEditor from '@/components/catalog/EntriesEditor'
 import BookSettings from '@/components/catalog/BookSettings'
 import { isBook } from '@/lib/catalog/book'
-import { entryIssues, COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
+import { entryIssues, pageDims, COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -397,21 +397,23 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
         </div>
       )}
       <ImageStandard data={data} set={set} />
+      {!isBook(data) && (
       <div>
-        <span style={LBL}>Хэмжээ</span>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {(['A4', 'A5'] as const).map((z) => (
-            <button key={z} type="button" onClick={() => set('size', z)} aria-pressed={s.size === z}
-              style={{ ...BTN, flex: 1, border: `1px solid ${s.size === z ? ORANGE : '#E5E7EB'}`, background: s.size === z ? '#FFF7ED' : '#fff' }}>
-              {z} <span style={{ fontWeight: 400, color: '#6B7280' }}>{z === 'A4' ? '21×29.7 см' : '14.8×21 см'}</span>
-            </button>
-          ))}
-        </div>
+          <span style={LBL}>Хэмжээ</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {(['A4', 'A5'] as const).map((z) => (
+              <button key={z} type="button" onClick={() => set('size', z)} aria-pressed={s.size === z}
+                style={{ ...BTN, flex: 1, border: `1px solid ${s.size === z ? ORANGE : '#E5E7EB'}`, background: s.size === z ? '#FFF7ED' : '#fff' }}>
+                {z} <span style={{ fontWeight: 400, color: '#6B7280' }}>{z === 'A4' ? '21×29.7 см' : '14.8×21 см'}</span>
+              </button>
+            ))}
+          </div>
       </div>
+      )}
       </div>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+      {!isBook(data) && <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
         <input type="checkbox" checked={s.show_prices} onChange={(e) => set('show_prices', e.target.checked)} /> Үнэ харуулах
-      </label>
+      </label>}
       <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
         <input type="checkbox" checked={s.ordering} onChange={(e) => set('ordering', e.target.checked)} style={{ marginTop: 3 }} />
         <span>Вэб каталогоос захиалга, үнийн санал авах<br /><span style={{ fontSize: 12.5, color: '#6B7280' }}>Худалдан авагч бараа дээр дарж жагсаалтдаа нэмээд нэр, утсаа үлдээнэ — «Ирсэн захиалга» хэсэгт ирж, мэдэгдэл очно.</span></span>
@@ -812,7 +814,7 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
       a.download = `${(data.brand.name || data.title || 'katalog').replace(/[\\/:*?"<>|]+/g, '-')}${print ? '-hevleh' : ''}.pdf`; a.click()
     } catch (e) { onError('PDF: ' + (e as Error).message) } finally { setBusy('') }
   }
-  const est = pages ? printEstimate(pages, data.settings.size, qty) : null
+  const est = pages ? printEstimate(pages, pageDims(data.settings).label, qty) : null
   const order = async () => {
     if (!pages) return
     setBusy('Хэвлэлийн PDF бэлтгэж байна…')
@@ -821,8 +823,8 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
       const { buildCatalogPdf } = await import('@/lib/catalog/pdf')
       const { blob, pages: n } = await buildCatalogPdf(data, { print: true, url: publicUrl(slugNow), onProgress: (d, t) => setBusy(`PDF ${d}/${t} хуудас…`) })
       setBusy('PDF-ийг илгээж байна…')
-      const f = await uploadPrintFile(new File([blob], `katalog-${slugNow}-${data.settings.size}-${n}n.pdf`, { type: 'application/pdf' }), (p) => setBusy(`PDF илгээж байна ${p}%`))
-      const c = catalogPrintCartItem({ title: data.title || data.brand.name || 'Каталог', pages: n, size: data.settings.size, qty, pdf: f, publicUrl: pub ? publicUrl(slugNow) : '', catalogId: rec.id })
+      const f = await uploadPrintFile(new File([blob], `katalog-${slugNow}-${pageDims(data.settings).label.replace(/\s+/g, '')}-${n}n.pdf`, { type: 'application/pdf' }), (p) => setBusy(`PDF илгээж байна ${p}%`))
+      const c = catalogPrintCartItem({ title: data.title || data.brand.name || 'Каталог', pages: n, size: pageDims(data.settings).label, qty, pdf: f, publicUrl: pub ? publicUrl(slugNow) : '', catalogId: rec.id })
       if (!c) throw new Error('Каталогийн хэвлэлийн үнэ олдсонгүй')
       addToCart(c.item, c.qty)
       notifyCartAdded(c.added)
@@ -877,7 +879,7 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
         <p style={{ fontSize: 13, color: '#4B5563', margin: '0 0 10px' }}>Бүрэн өнгөт, дотор 105 гр, хавтас 157 гр цаас. PDF автоматаар захиалгад хавсарна.</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'end' }}>
           <label><span style={LBL}>Тоо ширхэг (≥{PRINT_MIN_QTY})</span><input type="number" min={PRINT_MIN_QTY} step={10} value={qty} onChange={(e) => setQty(Math.max(1, +e.target.value || 0))} style={INP} /></label>
-          <div style={{ fontSize: 13, color: '#374151' }}>{data.settings.size} · {pages ?? '…'} нүүр{est ? ` · ${est.binding}` : ''}</div>
+          <div style={{ fontSize: 13, color: '#374151' }}>{pageDims(data.settings).label} · {pages ?? '…'} нүүр{est ? ` · ${est.binding}` : ''}</div>
         </div>
         {est && (
           <div style={{ marginTop: 10, fontSize: 14 }}>

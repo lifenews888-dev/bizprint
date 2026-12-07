@@ -43,3 +43,21 @@ describe('Хамтын ном', () => {
     expect(entryIssues(P({ name: 'Цомог', kind: 'album', captions: ['a'] }), {})).toEqual(['зураг (1/2)'])
   })
 })
+
+describe('Номын хэмжээ', () => {
+  it('хэмжээ бүрт хуудас, захын зай, багана', async () => {
+    const { bookGeo } = await import('./layout')
+    const { BOOK_SIZES } = await import('./types')
+    const { sampleEntries } = await import('./bookSamples')
+    for (const k of Object.keys(BOOK_SIZES) as (keyof typeof BOOK_SIZES)[]) {
+      const d = normalizeCatalog({ title: 'Ном', brand: { name: 'Б', primary: '#7c2d12' } as never, products: sampleEntries('anniversary'),
+        settings: { book: 'anniversary', template: 'book', groups: bookGroups('anniversary'), book_size: k, book_w: 200, book_h: 260 } as never })
+      const g = bookGeo(d.settings)
+      const r = layoutCatalog(d, { measure, pad4: true })
+      expect(r.w).toBe(g.W)
+      expect(r.pages.length % 4).toBe(0)
+      // текст хуудаснаас гарахгүй
+      for (const p of r.pages) for (const e of p.els) if (e.t === 'text') expect(e.x + e.w).toBeLessThanOrEqual(g.W + 0.5)
+    }
+  })
+})
