@@ -137,7 +137,22 @@ export interface CatalogSettings {
   /** Тайлбарын урт (тэмдэгт) */
   desc_min: number
   desc_max: number
+  /** Байгууллагын батлагдсан загвар, стандарт (PDF-ээс) */
+  org: OrgDesign
 }
+/** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
+export interface OrgPage { url: string; w: number; h: number }
+/**
+ * Байгууллагын батлагдсан загвар: PDF хуудсуудаас нүүр, ар нүүр, удиртгал, төгсгөлийн хуудсыг яг байгаагаар нь,
+ * мастер дэвсгэрийг бүтээгдэхүүний хуудасны ард ашиглана. Стандарт — оролцогчдод харуулах албан баримт.
+ */
+export interface OrgDesign {
+  pdf: string; name: string; pages: OrgPage[]
+  /** хуудасны индекс (−1 — ашиглахгүй) */
+  cover: number; back: number; front: number[]; end: number[]; master_odd: number; master_even: number
+  standard_pdf: string; standard_name: string; standard_pages: OrgPage[]
+}
+export const EMPTY_ORG: OrgDesign = { pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1, standard_pdf: '', standard_name: '', standard_pages: [] }
 export interface CatalogExtraPage { title: string; body: string; image: string; caption: string }
 
 export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; zone?: string; email?: string; makers?: { name: string; region: string; phone: string }[] }
@@ -176,7 +191,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300,
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
@@ -210,7 +225,7 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
       unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
       images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {},
     })) : [],
-    settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings,
+    settings: (() => { const st = { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings; st.org = { ...EMPTY_ORG, ...(st.org || {}) }; return st })(),
   }
 }
 

@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
+import ContributorGuide from '@/components/catalog/ContributorGuide'
 import { catalogsApi, type ContribData, type ContribView } from '@/lib/catalog/api'
 import type { CodeRequest } from '@/lib/catalog/types'
 import { uploadContribImage } from '@/lib/catalog/images'
@@ -32,9 +33,12 @@ export default function ContributorForm({ token }: { token: string }) {
   const [sending, setSending] = useState(false)
   const [tab, setTab] = useState<'form' | 'preview'>('form')
   const dirty = useRef(false)
+  const [guide, setGuide] = useState(false)
 
   useEffect(() => {
     catalogsApi.contribGet(token).then((v) => {
+      // Анх нээхэд зурагтай заавар автоматаар
+      try { if (!localStorage.getItem(`cg_seen_${token}`)) { setGuide(true); localStorage.setItem(`cg_seen_${token}`, '1') } } catch { /* */ }
       setView(v); setProfile({ ...v.contributor.data.profile, name: v.contributor.data.profile.name || v.contributor.name }); setProducts(ensureSlots(v.contributor.data.products, v.contributor.codes || []))
     }).catch((e) => setFatal((e as Error).message))
   }, [token])
@@ -135,13 +139,15 @@ export default function ContributorForm({ token }: { token: string }) {
           <div style={{ fontSize: 12.5, color: '#6B7280' }}>Каталогт мэдээлэл оруулах маягт</div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{view.catalog.title || b.name}</h1>
         </div>
+        <button onClick={() => setGuide(true)} style={{ border: '1px solid #1D4ED8', background: '#EFF6FF', color: '#1D4ED8', borderRadius: 10, padding: '7px 12px', fontWeight: 700, cursor: 'pointer' }}>📘 Заавар</button>
         {editable && <span style={{ fontSize: 12.5, fontWeight: 600, color: save === 'saved' ? '#15803D' : '#6B7280' }}>{save === 'saved' ? '✓ Ноорог хадгалагдсан' : save === 'saving' ? 'Хадгалж байна…' : 'Өөрчлөлттэй…'}</span>}
       </header>
 
       {status === 'submitted' && <Banner color="#B45309" bg="#FEF3C7">Таны мэдээлэл илгээгдсэн — зохион байгуулагч хянаж байна.{view.contributor.has_approved ? ' Өмнө батлагдсан хувилбар каталогт хэвээр байгаа.' : ''} Шаардлагатай бол засаад дахин илгээж болно.</Banner>}
       {status === 'approved' && <Banner color="#15803D" bg="#DCFCE7">✓ Таны хэсэг батлагдаж каталогт орсон. Засвар хийх бол засаад «Илгээх» дарна — зохион байгуулагч баталмагц каталог автоматаар шинэчлэгдэнэ.</Banner>}
       {status === 'returned' && <Banner color="#B91C1C" bg="#FEE2E2">Засуулахаар буцаасан{view.contributor.review_note ? `: «${view.contributor.review_note}»` : ''}. Засаад дахин илгээнэ үү.</Banner>}
-      <Standards s={view.catalog.settings} codes={codes} byRegion={byRegion} />
+      <Standards s={view.catalog.settings} codes={codes} byRegion={byRegion} onGuide={() => setGuide(true)} />
+      {guide && <ContributorGuide settings={view.catalog.settings} codes={codes} primary={b.primary || '#D9531F'} onClose={() => setGuide(false)} />}
       {status === 'invited' && <Banner color="#1D4ED8" bg="#EFF6FF">
         <b>{view.contributor.name}</b>, та доорх 2 алхмаар өөрийн хэсгийг оруулна: <b>1)</b> байгууллага/үйлдвэрлэгчийн мэдээлэл, <b>2)</b> бараа (нэг нэгээр, эсвэл стандарт Excel + зургуудаа {codes.length ? `кодоор нь «${codes[0]}_1.jpg, ${codes[0]}_2.jpg»` : 'дугаараар нь «1_1.jpg, 1_2.jpg»'} гэж нэрлэж бөөнөөр){detailed ? <>, <b>3)</b> баталгаажуулалт</> : null}. Баруун талд каталогт яг хэрхэн харагдахыг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
       </Banner>}
@@ -232,8 +238,8 @@ export default function ContributorForm({ token }: { token: string }) {
 }
 
 /** Зураг, мэдээллийн стандарт — оролцогч эхлээд уншина */
-function Standards({ s, codes, byRegion }: { s: ContribView['catalog']['settings']; codes: string[]; byRegion: boolean }) {
-  if (!s.detailed) return null
+function Standards({ s, codes, byRegion, onGuide }: { s: ContribView['catalog']['settings']; codes: string[]; byRegion: boolean; onGuide: () => void }) {
+  if (!s.detailed) return <div style={{ marginBottom: 12 }}><button onClick={onGuide} style={{ border: 0, background: 'none', color: '#1D4ED8', fontWeight: 700, cursor: 'pointer', padding: 0 }}>📘 Зурагтай заавар харах →</button></div>
   const code = codes[0] || '03-001'
   const req = ['Бүтээгдэхүүний нэр', `Товч тайлбар ${s.desc_min}–${s.desc_max} тэмдэгт (онцлог, давуу тал)`, 'Үнэ', 'Материал / түүхий эд', 'Хэмжээ, жин, эзэлхүүн', ...(byRegion ? ['Үйлдвэрлэгчийн овог нэр / брэнд', 'Салбар'] : []), 'Утас (бараа эсвэл байгууллагын)']
   return (
@@ -253,6 +259,10 @@ function Standards({ s, codes, byRegion }: { s: ContribView['catalog']['settings
         <div>
           <b>📝 Мэдээлэл (бүгд заавал)</b>
           <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{req.map((r) => <li key={r}>{r}</li>)}</ul>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '4px 0' }}>
+            <button onClick={onGuide} style={{ border: 0, background: '#1D4ED8', color: '#fff', borderRadius: 8, padding: '6px 10px', fontWeight: 700, cursor: 'pointer' }}>📘 Зурагтай заавар (зөв / буруу жишээ)</button>
+            {s.org?.standard_pdf && <a href={s.org.standard_pdf} target="_blank" rel="noopener noreferrer" style={{ border: '1px solid #1D4ED8', color: '#1D4ED8', borderRadius: 8, padding: '5px 10px', fontWeight: 700, textDecoration: 'none' }}>Байгууллагын батлагдсан стандарт (PDF)</a>}
+          </div>
           <div style={{ color: '#6B7280' }}>Дутуу бөглөсөн бараа шар хүрээтэй, «Дутуу: …» гэж харагдана — бүгд «✓ Бүрэн» болоход илгээх боломжтой.{codes.length ? ' Танд олгосон код бүрт яг нэг бараа оруулна; дутвал/илүүдвэл доороос хүсэлт илгээнэ.' : ''}</div>
         </div>
       </div>

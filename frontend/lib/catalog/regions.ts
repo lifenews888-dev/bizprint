@@ -6,7 +6,7 @@
  *   Бүлэг бүр сондгой (баруун) нүүрнээс эхэлнэ; бүсийн өнгөт хавчуурга хуудасны гадна ирмэгт.
  */
 import {
-  backPage, coverPage, Ctx, fmtPrice, footer, groupByCategory, mix, notesPage, onColor, PT, wrap,
+  applyMasters, backPage, coverPage, Ctx, orgPage, fmtPrice, footer, groupByCategory, mix, notesPage, onColor, PT, wrap,
   INK, MUTED, SOFT, RULE, type CatalogPage, type Geo, type LayoutOptions, type LayoutResult,
 } from './layout'
 import type { CatalogData, CatalogProduct, CatalogSection } from './types'
@@ -43,9 +43,12 @@ export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): La
     gr.color = gr.zi >= 0 ? ZONE_COLORS[gr.zi % ZONE_COLORS.length] : data.brand.secondary || '#1f3a7a'
   }
   const extras = (data.settings.pages || []).filter((x) => x.title || x.body)
+  const org = data.settings.org
+  const orgFront = (org?.front || []).filter((i) => org.pages[i])
+  const orgEnd = (org?.end || []).filter((i) => org.pages[i])
 
   /* ── 1-р алхам: нүүрний тоо, дугаарыг урьдчилан тооцно ── */
-  let n = 1 + extras.length + 2 // нүүр, нэмэлт, агуулга, тухай
+  let n = 1 + orgFront.length + extras.length + 2 // нүүр, байгууллагын хуудсууд, нэмэлт, агуулга, тухай
   const frontPad = n % 2 // дараагийн нүүр сондгой байх ёстой
   n += frontPad
   const blocks = groups.map((gr) => {
@@ -73,8 +76,9 @@ export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): La
   /* ── 2-р алхам: зурна ── */
   const pages: CatalogPage[] = []
   pages.push(coverPage(data, g, opt))
+  orgFront.forEach((i) => pages.push(orgPage(data, g, i, pages.length + 1, 'intro', 'Удиртгал')))
   extras.forEach((x) => pages.push(textPage(data, g, opt, pages.length + 1, x)))
-  pages.push(contentsPage(data, g, opt, pages.length + 1, extras.map((x, i) => ({ title: x.title, page: 2 + i })), blocks, tables, zones))
+  pages.push(contentsPage(data, g, opt, pages.length + 1, extras.map((x, i) => ({ title: x.title, page: 2 + orgFront.length + i })), blocks, tables, zones))
   pages.push(aboutPage(data, g, opt, pages.length + 1, groups, zones))
   if (frontPad) pages.push(notesPage(data, g, opt, pages.length + 1))
   for (const b of blocks) {
@@ -101,10 +105,11 @@ export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): La
     }
     for (let i = 0; i < t.pages; i++) pages.push(tablePage(data, g, opt, t.start + i, t.title + (i ? ' (үргэлжлэл)' : ''), cols, rows.slice(i * rowsPer, (i + 1) * rowsPer)))
   }
+  orgEnd.forEach((i) => pages.push(orgPage(data, g, i, pages.length + 1, 'notes', 'Хавсралт')))
   const notes = opt.pad4 ? (4 - ((pages.length + 1) % 4)) % 4 : 0
   for (let i = 0; i < notes; i++) pages.push(notesPage(data, g, opt, pages.length + 1))
   pages.push(backPage(data, g, opt, pages.length + 1))
-  return { size, w: W, h: H, pages, toc }
+  return { size, w: W, h: H, pages: applyMasters(data, g, pages), toc }
 }
 
 /** Салбараар бүлэглэсэн мөрүүд: гарчиг (string) ба бараа */

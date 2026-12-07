@@ -49,6 +49,21 @@ describe('бүсчилсэн загвар (ХХҮЕГ v4)', () => {
     expect(titles.some((t) => t.startsWith('Салбарын индекс'))).toBe(true)
     expect(titles.some((t) => t.startsWith('Холбоо барих'))).toBe(true)
   })
+  it('байгууллагын загвар: нүүр, удиртгал, хавсралт, мастер', () => {
+    const d = data([['Баянгол', 'Улаанбаатар хот', 12]])
+    const pg = (i: number) => ({ url: `https://x/p${i}.jpg`, w: 210, h: 297 })
+    d.settings.org = { ...d.settings.org, pages: [0, 1, 2, 3, 4, 5].map(pg), cover: 0, back: 5, front: [1, 2], end: [3], master_odd: 4, master_even: -1 }
+    const r = layoutCatalog(d, { measure, pad4: true })
+    expect(r.pages.length % 4).toBe(0)
+    expect(r.pages[0].org).toBe(true)
+    expect((r.pages[0].els[0] as Extract<El, { t: 'image' }>).src).toBe('https://x/p0.jpg')
+    expect(r.pages.slice(1, 3).map((p) => (p.els[0] as Extract<El, { t: 'image' }>).src)).toEqual(['https://x/p1.jpg', 'https://x/p2.jpg'])
+    expect((r.pages[r.pages.length - 1].els[0] as Extract<El, { t: 'image' }>).src).toBe('https://x/p5.jpg')
+    expect(r.pages.some((p) => p.org && (p.els[0] as Extract<El, { t: 'image' }>).src === 'https://x/p3.jpg')).toBe(true)
+    for (const t of r.toc) expect(t.page % 2).toBe(1)
+    const prod = r.pages.find((p) => p.kind === 'products')!
+    expect((prod.els[0] as Extract<El, { t: 'image' }>).src).toBe('https://x/p4.jpg')
+  })
   it('regionTitle', () => {
     expect(regionTitle('Баянгол', 'Улаанбаатар хот')).toBe('Баянгол дүүрэг')
     expect(regionTitle('Сүхбаатар дүүрэг', 'Улаанбаатар хот')).toBe('Сүхбаатар дүүрэг')

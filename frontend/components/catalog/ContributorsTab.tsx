@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalogsApi, contribUrl } from '@/lib/catalog/api'
+import ContributorGuide from './ContributorGuide'
 import { fmtPrice } from '@/lib/catalog/layout'
 import { contribGroup, productIssues, type CatalogContributor, type CatalogData, type CatalogRecord } from '@/lib/catalog/types'
 
@@ -27,6 +28,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
   const [busy, setBusy] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [copied, setCopied] = useState('')
+  const [guide, setGuide] = useState(false)
   const approved = data.settings.design_approved
 
   const load = useCallback(() => catalogsApi.contributors(catalogId).then(setList).catch((e) => onError(e.message)), [catalogId, onError])
@@ -98,6 +100,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
 
   return (
     <div style={{ display: 'grid', gap: 14, color: '#111827' }}>
+      {guide && <ContributorGuide settings={data.settings} codes={list?.find((c) => c.data?.codes?.length)?.data?.codes || []} primary={data.brand.primary} onClose={() => setGuide(false)} />}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
         {(['invited', 'submitted', 'returned', 'approved'] as const).map((k) => (
           <div key={k} style={{ background: STATUS[k].bg, borderRadius: 10, padding: '8px 6px', textAlign: 'center' }}>
@@ -118,6 +121,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
             <button style={BTN} onClick={() => copy(allLinks(), 'all')}>{copied === 'all' ? 'Хуулагдлаа ✓' : 'Бүх холбоосыг хуулах'}</button>
             <button style={BTN} onClick={downloadCsv}>Жагсаалт (Excel)</button>
           </>}
+          <button style={{ ...BTN, color: '#1D4ED8' }} onClick={() => setGuide(true)}>📘 Оролцогчийн заавар</button>
         </div>
       </section>
 

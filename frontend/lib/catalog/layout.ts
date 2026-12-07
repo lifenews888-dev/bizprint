@@ -32,7 +32,7 @@ export type El =
   | { t: 'hot'; x: number; y: number; w: number; h: number; id: string }
 
 export type PageKind = 'cover' | 'intro' | 'products' | 'notes' | 'back'
-export interface CatalogPage { n: number; kind: PageKind; title: string; els: El[]; items?: string[] }
+export interface CatalogPage { n: number; kind: PageKind; title: string; els: El[]; items?: string[]; org?: boolean }
 export interface LayoutResult { size: CatalogSize; w: number; h: number; pages: CatalogPage[]; toc: { title: string; page: number }[] }
 export interface LayoutOptions { measure: Measure; pad4?: boolean; url?: string; year?: number }
 
@@ -184,7 +184,7 @@ export function layoutCatalog(data: CatalogData, opt: LayoutOptions): LayoutResu
   pages.push(...prodPages)
   for (let i = 0; i < notes; i++) pages.push(notesPage(data, g, opt, pages.length + 1))
   pages.push(backPage(data, g, opt, pages.length + 1))
-  return { size, w: W, h: H, pages, toc }
+  return { size, w: W, h: H, pages: applyMasters(data, g, pages), toc }
 }
 
 export function footer(c: Ctx, data: CatalogData, g: Geo, n: number) {
@@ -236,7 +236,26 @@ export function layoutCover(data: CatalogData, opt: LayoutOptions) {
 }
 
 /* ── Нүүр — 5 загвар ── */
+/** Байгууллагын батлагдсан загварын хуудас — яг байгаагаар нь, бүтэн (bleed хүртэл) */
+export function orgPage(data: CatalogData, g: Geo, idx: number, n: number, kind: PageKind, title: string): CatalogPage {
+  const pg = data.settings.org?.pages?.[idx]
+  return { n, kind, title, org: true, els: pg ? [{ t: 'image', x: 0, y: 0, w: g.W, h: g.H, src: pg.url, fit: 'cover', bleed: true }] : [] }
+}
+/** Мастер дэвсгэрийг (сондгой/тэгш нүүр) системийн хуудсуудын ард тавина */
+export function applyMasters(data: CatalogData, g: Geo, pages: CatalogPage[]) {
+  const o = data.settings.org
+  if (!o || (o.master_odd < 0 && o.master_even < 0)) return pages
+  for (const p of pages) {
+    if (p.org || p.kind === 'cover' || p.kind === 'back') continue
+    const i = p.n % 2 === 1 ? (o.master_odd >= 0 ? o.master_odd : o.master_even) : (o.master_even >= 0 ? o.master_even : o.master_odd)
+    const pg = o.pages[i]
+    if (pg) p.els.unshift({ t: 'image', x: 0, y: 0, w: g.W, h: g.H, src: pg.url, fit: 'cover', bleed: true })
+  }
+  return pages
+}
+
 export function coverPage(data: CatalogData, g: Geo, opt: LayoutOptions): CatalogPage {
+  if ((data.settings.org?.cover ?? -1) >= 0) return orgPage(data, g, data.settings.org.cover, 1, 'cover', 'Нүүр')
   const c = new Ctx(opt.measure, data.settings.font)
   const style = data.settings.cover || 'split'
   const fn = { split: coverSplit, full: coverFull, frame: coverFrame, bold: coverBold, side: coverSide }[style] || coverSplit
@@ -737,6 +756,7 @@ export function notesPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: numb
 
 /* ── Ар нүүр ── */
 export function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
+  if ((data.settings.org?.back ?? -1) >= 0) return orgPage(data, g, data.settings.org.back, n, 'back', 'Ар нүүр')
   const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   const { brand } = data

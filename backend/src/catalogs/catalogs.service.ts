@@ -89,6 +89,21 @@ function cleanGroups(v: any) {
     .filter((g) => g.code && g.name && !seen.has(g.code) && seen.add(g.code))
 }
 
+function cleanOrgPages(v: any) {
+  return (Array.isArray(v) ? v : []).slice(0, 40).map((x: any) => ({ url: url(x?.url), w: Math.max(0, Math.min(2000, Number(x?.w) || 0)), h: Math.max(0, Math.min(2000, Number(x?.h) || 0)) })).filter((x: any) => x.url)
+}
+export function cleanOrg(o: any) {
+  o = o && typeof o === 'object' ? o : {}
+  const pages = cleanOrgPages(o.pages)
+  const idx = (v: any) => (Number.isInteger(v) && v >= 0 && v < pages.length ? v : -1)
+  const list = (v: any) => [...new Set((Array.isArray(v) ? v : []).filter((x: any) => Number.isInteger(x) && x >= 0 && x < pages.length))].slice(0, 20)
+  return {
+    pdf: url(o.pdf), name: str(o.name, 160), pages,
+    cover: idx(o.cover), back: idx(o.back), front: list(o.front), end: list(o.end), master_odd: idx(o.master_odd), master_even: idx(o.master_even),
+    standard_pdf: url(o.standard_pdf), standard_name: str(o.standard_name, 160), standard_pages: cleanOrgPages(o.standard_pages),
+  }
+}
+
 export function cleanSettings(s: any) {
   s = s && typeof s === 'object' ? s : {}
   return {
@@ -131,6 +146,8 @@ export function cleanSettings(s: any) {
     /** Тайлбарын урт (тэмдэгт) */
     desc_min: Math.max(0, Math.min(800, Math.floor(Number(s.desc_min ?? 150) || 0))),
     desc_max: Math.max(50, Math.min(800, Math.floor(Number(s.desc_max ?? 300) || 300))),
+    /** Байгууллагын батлагдсан загвар, стандарт (PDF хуудсууд зураг хэлбэрээр) */
+    org: cleanOrg(s.org),
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }

@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_LABEL, EMPTY_ORG, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, type OrgDesign, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -282,6 +282,7 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
   const set = <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }))
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      <OrgDesignCard s={s} set={set} />
       <MultiCard data={data} set={set} goContributors={goContributors} />
       <div style={{ display: 'grid', gap: 16, ...(s.design_approved ? LOCKED : {}) }}>
       <CoverPicker data={data} value={s.cover} onChange={(v) => set('cover', v)} />
@@ -479,6 +480,77 @@ function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends 
         </label>
       </div>
     </div>
+  )
+}
+
+/** Байгууллагын батлагдсан загвар (PDF) ба стандарт — системийн загварын оронд яг байгаагаар нь */
+type OrgRole = '' | 'cover' | 'back' | 'front' | 'end' | 'master_odd' | 'master_even'
+const ORG_ROLES: [OrgRole, string][] = [['', '— Ашиглахгүй'], ['cover', 'Нүүр'], ['back', 'Ар нүүр'], ['front', 'Удиртгал (нүүрний дараа)'], ['end', 'Хавсралт (төгсгөлд)'], ['master_odd', 'Мастер дэвсгэр — сондгой нүүр'], ['master_even', 'Мастер дэвсгэр — тэгш нүүр']]
+function OrgDesignCard({ s, set }: { s: CatalogData['settings']; set: <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => void }) {
+  const o = { ...EMPTY_ORG, ...(s.org || {}) }
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  const put = (patch: Partial<OrgDesign>) => set('org', { ...o, ...patch })
+  const roleOf = (i: number): OrgRole => (o.cover === i ? 'cover' : o.back === i ? 'back' : o.front.includes(i) ? 'front' : o.end.includes(i) ? 'end' : o.master_odd === i ? 'master_odd' : o.master_even === i ? 'master_even' : '')
+  const setRole = (i: number, r: OrgRole) => {
+    const n: OrgDesign = { ...o, front: o.front.filter((x) => x !== i), end: o.end.filter((x) => x !== i) }
+    for (const k of ['cover', 'back', 'master_odd', 'master_even'] as const) if (n[k] === i) n[k] = -1
+    if (r === 'front') n.front = [...n.front, i].sort((a, b) => a - b)
+    else if (r === 'end') n.end = [...n.end, i].sort((a, b) => a - b)
+    else if (r) n[r] = i
+    set('org', n)
+  }
+  const load = async (f: File | undefined, kind: 'design' | 'standard') => {
+    if (!f) return
+    setErr('')
+    try {
+      const { pdfToPages } = await import('@/lib/catalog/orgpdf')
+      const { uploadPrintFile } = await import('@/lib/print-upload')
+      setBusy('PDF хуулж байна…')
+      const pdf = await uploadPrintFile(f)
+      const pages = await pdfToPages(f, (d, t) => setBusy(`Хуудас зураг болгож байна ${d}/${t}…`))
+      if (kind === 'design') put({ pdf: pdf.url, name: f.name, pages, cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1 })
+      else put({ standard_pdf: pdf.url, standard_name: f.name, standard_pages: pages })
+    } catch (e) { setErr((e as Error).message) } finally { setBusy('') }
+  }
+  return (
+    <section style={{ border: `1px solid ${o.pages.length ? ORANGE : '#E5E7EB'}`, borderRadius: 12, padding: 12, display: 'grid', gap: 10, fontSize: 13 }}>
+      <div>
+        <b style={{ fontSize: 14 }}>Байгууллагын батлагдсан загвар, стандарт</b>
+        <div style={{ color: '#6B7280' }}>Байгууллага баталсан дизайн (Illustrator/InDesign-ээс гаргасан PDF) болон стандарт баримтаа оруулна. Нүүр, ар нүүр, мэндчилгээ, газрын зураг зэрэг хуудас <b>яг байгаагаар</b> нь каталогт орж, мастер дэвсгэр бүтээгдэхүүний хуудсуудын ард тавигдана. Стандарт баримтыг оролцогч бүр маягт дээрээ харна. Хэвтээ дэлгэмэл (2 нүүр зэрэгцээ) PDF автоматаар нүүр нүүрээр хуваагдана.</div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <label style={{ ...BTN, display: 'inline-block' }}>{o.pages.length ? 'Загвар солих (PDF)' : '+ Батлагдсан загвар (PDF)'}<input type="file" hidden accept="application/pdf,.pdf" disabled={!!busy} onChange={(e) => { load(e.target.files?.[0], 'design'); e.target.value = '' }} /></label>
+        <label style={{ ...BTN, display: 'inline-block' }}>{o.standard_pages.length ? 'Стандарт солих (PDF)' : '+ Батлагдсан стандарт (PDF)'}<input type="file" hidden accept="application/pdf,.pdf" disabled={!!busy} onChange={(e) => { load(e.target.files?.[0], 'standard'); e.target.value = '' }} /></label>
+        {busy && <span style={{ color: '#1D4ED8' }}>{busy}</span>}
+      </div>
+      {err && <div style={{ color: '#B91C1C' }}>{err}</div>}
+      {o.pages.length > 0 && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+            <b>«{o.name}» — {o.pages.length} нүүр. Нүүр бүрийн үүргийг сонгоно уу:</b>
+            <button type="button" style={{ ...BTN, padding: '3px 8px', color: '#B91C1C' }} onClick={() => put({ pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1 })}>Загвар хасах</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 8, marginTop: 6 }}>
+            {o.pages.map((p, i) => (
+              <div key={p.url} style={{ display: 'grid', gap: 4 }}>
+                <a href={p.url} target="_blank" rel="noopener noreferrer" title="Томоор харах" style={{ aspectRatio: `${p.w || 210} / ${p.h || 297}`, background: `#fff url("${p.url}") center/contain no-repeat`, border: `2px solid ${roleOf(i) ? ORANGE : '#E5E7EB'}`, borderRadius: 4 }} aria-label={`${i + 1}-р нүүр`} />
+                <select value={roleOf(i)} onChange={(e) => setRole(i, e.target.value as OrgRole)} style={{ ...INP, padding: '4px 6px', fontSize: 11.5 }} aria-label={`${i + 1}-р нүүрийн үүрэг`}>
+                  {ORG_ROLES.map(([k, l]) => <option key={k} value={k}>{i + 1}. {l}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          <div style={{ color: '#6B7280', fontSize: 12, marginTop: 6 }}>Удиртгалын хуудсууд нүүрний дараа, агуулгын өмнө (бүсчилсэн загварт); хавсралт нь индексийн дараа орно. Мастер дэвсгэр — толгой, хөл, хүрээ бүхий хоосон хуудас.</div>
+        </div>
+      )}
+      {o.standard_pages.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>✓ Стандарт: <a href={o.standard_pdf} target="_blank" rel="noopener noreferrer">«{o.standard_name}»</a> ({o.standard_pages.length} нүүр) — оролцогчдод харагдана</span>
+          <button type="button" style={{ ...BTN, padding: '3px 8px', color: '#B91C1C' }} onClick={() => put({ standard_pdf: '', standard_name: '', standard_pages: [] })}>Хасах</button>
+        </div>
+      )}
+    </section>
   )
 }
 
