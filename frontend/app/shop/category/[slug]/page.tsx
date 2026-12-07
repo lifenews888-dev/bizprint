@@ -8,7 +8,7 @@ const LEGACY: Record<string, string> = {
   'business-cards': 'business-card', offset: 'marketing', flyer: 'marketing', digital: 'marketing', book: 'marketing', books: 'marketing',
   stickers: 'sticker', banners: 'banner', wide_format: 'banner', packaging: 'promo', merchandise: 'promo', office: 'office', events: 'banner',
   // 2026-12-07: «Бэлгийн сет» тусдаа ангилал байсныг «Промо бэлэг дурсгал»-д нэгтгэсэн
-  'gift-set': 'promo#gift-set',
+  'gift-set': 'promo#vipset',
 }
 
 export function generateStaticParams() {
