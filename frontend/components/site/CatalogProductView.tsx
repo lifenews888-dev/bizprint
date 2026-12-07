@@ -247,7 +247,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
-              {'family' in type && type.family === 'Биет үсэг' ? (
+              {'family' in type && (type.family === 'Товгор үсэг' || type.family === 'Биет үсэг') ? (
                 <SignBuilder key={code} type={type} onAdd={addMany} initialCode={code || undefined} />
               ) : type.slug === 'letters' ? (
                 <>

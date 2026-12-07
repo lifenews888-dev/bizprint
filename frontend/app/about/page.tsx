@@ -1,176 +1,202 @@
-'use client'
-import { useState, useEffect } from 'react'
-import { apiFetch } from '@/lib/api'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { brand } from '@/components/site/content'
+import { catalog, typesOf, catSlug } from '@/lib/pricing'
+import { products } from '@/lib/pricing/taxonomy'
+import { loadSiteData } from '@/lib/pricing/overrides'
 
-type AboutCard = {
-  icon: string
-  title: string
-  desc: string
+export const revalidate = 300
+
+export const metadata: Metadata = {
+  title: 'Бидний тухай — BizPrint · Юү Эм Би Верто ХХК',
+  description:
+    'BizPrint — нэрийн хуудас, брошур, туг далбаа, баннер, стикер, гэрэлт хаяг, товгор үсэг, бэлэг дурсгалын хэвлэлийг албан үнээр онлайнаар захиалах платформ. Юү Эм Би Верто ХХК.',
+  alternates: { canonical: 'https://bizprint.mn/about' },
 }
 
-type TeamMember = {
-  name: string
-  role: string
-  avatar: string
-  bio: string
+/** Үйл ажиллагааны чиглэл — ангилал бүрийн товч тайлбар (ангиллын нэр, дэд ангиллыг каталогоос шууд авна) */
+const CAT_DESC: Record<string, string> = {
+  'business-card': 'Энгийн, бүрэлттэй, лактай хоёр талт нэрийн хуудас.',
+  marketing: 'Брошур, танилцуулга, кирматай хавтас, постер, меню, ном, каталог.',
+  office: 'Албан бланк, ширээний календарь зэрэг байгууллагын хэвлэл.',
+  banner: 'Хулдаасан баннер, стенд баннер, арга хэмжээний фон самбар.',
+  sticker: 'Авто, тунгалаг, UV, фосфортой, соронзтой стикер, цонхны хуулга.',
+  board: 'PVC, хөөсөн, акрил, метал хавтан хэвлэл, хаалганы хаяг, заагч.',
+  flag: 'Ширээний тугнаас эхлээд 4–60 м шонтой гадна туг хүртэл, суурь, шонтой нь.',
+  signage: 'Гэрэлт хайрцаг, товгор үсэг, нерж, фасадны хаяг — суурилуулалттай.',
+  apparel: 'Футболк, малгай, хувцасны DTF хэвлэл.',
+  promo: 'Лого хэвлэлтэй үзэг, дэвтэр, аяга, термос, флаш диск, бэлгийн сет.',
+  badge: 'Үнэмлэх, оосор, мандат, энгэрийн тэмдэг, медаль, шагналын тууз.',
+  photo: 'Фото зураг хэвлэл, фото альбум, даавуун (канвас) зураг.',
 }
 
-type TimelineItem = {
-  year: string
-  title: string
-  desc: string
-  icon: string
-}
+const WHY = [
+  { t: 'Ил тод албан үнэ', d: 'Бүх бүтээгдэхүүний үнэ НӨАТ орсон байдлаар сайтад нээлттэй. Олноор авахад нэгжийн үнэ шатлалаар буурна.' },
+  { t: 'Мэргэшсэн үйлдвэрүүдтэй хамтарна', d: 'Офсет хэвлэл, өргөн форматын хэвлэл, туг далбаа, хаяг рекламыг тус бүрийн чиглэлээр мэргэшсэн үйлдвэрт хийлгэж, чанарыг нь хянана.' },
+  { t: 'Эх бэлтгэл', d: 'Бэлэн файлгүй бол лого, бичвэрээ илгээхэд эх бэлтгэлийг гаргаж, таны баталгаажуулалтаар хэвлэлд оруулна.' },
+  { t: 'Нэг дороос', d: 'Нэрийн хуудаснаас эхлээд барилгын фасадны хаяг хүртэл нэг захиалгаар, нэг нэхэмжлэхээр.' },
+]
 
-type AboutContent = {
-  hero_title: string
-  hero_desc: string
-  mission: string
-  vision: string
-  values: AboutCard[]
-  team: TeamMember[]
-  timeline: TimelineItem[]
-  partners: string[]
-}
+const STEPS = [
+  { t: 'Бүтээгдэхүүнээ сонгоно', d: 'Ангиллаас хэрэгтэй бараагаа олж, хэмжээ, материал, тоо ширхгээ сонгоно.' },
+  { t: 'Файл эсвэл логоо оруулна', d: 'Хэвлэлийн файлаа хавсаргана. Файлгүй бол лого, бичвэрээ оруулж, имэйлээ үлдээнэ.' },
+  { t: 'Төлбөрөө төлнө', d: 'Онлайн төлбөр, дансаар шилжүүлэх, нэхэмжлэх, бэлэн мөнгө — аль нь тохирохоор.' },
+  { t: 'Хэвлэгдэнэ', d: 'Эх бэлтгэлийг баталгаажуулсны дараа хэвлэл, угсралтад орно.' },
+  { t: 'Хүргэлт эсвэл очиж авах', d: 'Улаанбаатарт бүсээс хамаарч 10,000–25,000₮-өөр хүргэнэ. Логос Төвөөс өөрөө ирж авч болно.' },
+]
 
-type AboutPageResponse = {
-  metadata?: Partial<AboutContent>
-}
+const FACTS = [
+  { k: 'Хуулийн этгээд', v: `${brand.company} (UMB Verto LLC)` },
+  { k: 'Хаяг', v: brand.address },
+  { k: 'Утас', v: brand.phone, href: brand.phoneHref },
+  { k: 'Имэйл', v: brand.email, href: `mailto:${brand.email}` },
+  { k: 'Ажлын цаг', v: 'Даваа – Баасан, 09:00 – 18:00 · онлайн захиалга 24/7' },
+]
 
-/* ── Fallback data (CMS-д мэдээлэл байхгүй үед) ── */
-const DEFAULTS: AboutContent = {
-  hero_title: 'Хэвлэлийн ирээдүйг бүтээж байна',
-  hero_desc: 'BizPrint нь Монголын анхны AI-д суурилсан хэвлэлийн B2B платформ юм. Бид технологиор хэвлэлийн салбарыг шинэ шатанд гаргана.',
-  mission: 'Хэвлэлийн үйлчилгээг хүн бүрт хүртээмжтэй, хурдан, чанартай болгох',
-  vision: 'Монголын хэвлэлийн #1 дижитал платформ болох',
-  values: [
-    { icon: '⚡', title: 'Хурд', desc: 'Захиалга өгөхөөс хүргэлт хүртэл хамгийн хурдан' },
-    { icon: '🎯', title: 'Чанар', desc: 'ISO стандартын дагуу чанарын баталгаа' },
-    { icon: '🤝', title: 'Итгэлцэл', desc: 'Ил тод үнэ, escrow төлбөрийн систем' },
-    { icon: '🌱', title: 'Инноваци', desc: 'AI технологиор салбарыг хөгжүүлнэ' },
-  ],
-  team: [
-    { name: 'Б. Батболд', role: 'Үүсгэн байгуулагч & CEO', avatar: '👨‍💼', bio: 'Хэвлэлийн салбарт 10+ жилийн туршлагатай' },
-    { name: 'Д. Сарантуяа', role: 'Технологийн захирал (CTO)', avatar: '👩‍💻', bio: 'Full-stack хөгжүүлэгч, AI шийдэл' },
-    { name: 'Г. Энхбаяр', role: 'Үйлдвэрлэлийн захирал', avatar: '👨‍🔧', bio: 'Офсет, дижитал хэвлэлийн мэргэжилтэн' },
-  ],
-  timeline: [
-    { year: '2021', title: 'Байгуулагдсан', desc: 'BizPrint хэвлэлийн платформ санаа төрсөн', icon: '🚀' },
-    { year: '2022', title: 'Анхны 100 харилцагч', desc: 'Хэвлэлийн салбарт шинэ стандарт бий болгосон', icon: '🎯' },
-    { year: '2023', title: 'Платформ нээлт', desc: 'Бүрэн автоматжуулсан захиалгын систем ашиглалтад орсон', icon: '💡' },
-    { year: '2024', title: 'AI нэвтрүүлсэн', desc: 'AI үнэ тооцоолуур, ухаалаг үйлдвэр сонголт нэвтрүүлсэн', icon: '🤖' },
-  ],
-  partners: ['🏭 Монпринт', '🏢 Адмон', '📦 Хурд экспресс', '🎨 Creative Hub', '💼 Дэлгэр'],
-}
+const POLICY = [
+  { t: 'Төлбөр', d: 'Онлайн төлбөр, дансаар шилжүүлэх, байгууллагад нэхэмжлэх, бэлэн мөнгө.' },
+  { t: 'Хүргэлт', d: 'Улаанбаатар хотод бүсээс хамаарч 10,000–25,000₮. Аймаг, орон нутагт унаа, каргоны цэг хүртэл.' },
+  { t: 'Файлын хадгалалт', d: 'Хэвлэлийн файлыг системд 60 хоног хадгална. Өөрийн хуулбарыг татаж авч хадгалаарай.' },
+]
 
-export default function AboutPage() {
-  const [d, setD] = useState(DEFAULTS)
-  const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
-    apiFetch<AboutPageResponse>('/pages/about', { auth: false })
-      .then(page => {
-        if (page?.metadata) {
-          const m = page.metadata
-          setD(prev => ({
-            hero_title: m.hero_title || prev.hero_title,
-            hero_desc: m.hero_desc || prev.hero_desc,
-            mission: m.mission || prev.mission,
-            vision: m.vision || prev.vision,
-            values: m.values?.length ? m.values : prev.values,
-            team: m.team?.length ? m.team : prev.team,
-            timeline: m.timeline?.length ? m.timeline : prev.timeline,
-            partners: m.partners?.length ? m.partners : prev.partners,
-          }))
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoaded(true))
-  }, [])
-
-  if (!loaded) return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '48px 20px', textAlign: 'center' }}>
-      <div style={{ color: 'var(--text3)', fontSize: 14 }}>Ачааллаж байна...</div>
-    </div>
-  )
+export default async function AboutPage() {
+  await loadSiteData()
+  const cats = catalog.categories.map((c) => ({ name: c, slug: catSlug(c), subs: typesOf(c) }))
+  const productCount = products.length
+  const subCount = cats.reduce((n, c) => n + c.subs.length, 0)
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '48px 20px', fontFamily: "'DM Sans',system-ui,sans-serif" }}>
-      {/* Hero */}
-      <div style={{ textAlign: 'center', marginBottom: 56 }}>
-        <span style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(217,83,31,0.1)', color: '#D9531F', fontSize: 13, fontWeight: 600, marginBottom: 16 }}>Бидний тухай</span>
-        <h1 style={{ fontSize: 36, fontWeight: 800, color: 'var(--text)', marginBottom: 12 }}>{d.hero_title}</h1>
-        <p style={{ fontSize: 16, color: 'var(--text3)', maxWidth: 600, margin: '0 auto', lineHeight: 1.7 }}>{d.hero_desc}</p>
-      </div>
-
-      {/* Mission & Vision */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 56 }}>
-        <div style={{ padding: 24, borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 28, marginBottom: 8 }}>🎯</div>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Эрхэм зорилго</h3>
-          <p style={{ fontSize: 13, color: 'var(--text3)', lineHeight: 1.6 }}>{d.mission}</p>
-        </div>
-        <div style={{ padding: 24, borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 28, marginBottom: 8 }}>🔭</div>
-          <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 6 }}>Алсын хараа</h3>
-          <p style={{ fontSize: 13, color: 'var(--text3)', lineHeight: 1.6 }}>{d.vision}</p>
-        </div>
-      </div>
-
-      {/* Values */}
-      <div style={{ marginBottom: 56 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 20, textAlign: 'center' }}>Бидний үнэт зүйлс</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16 }}>
-          {d.values.map(v => (
-            <div key={v.title} style={{ padding: 20, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div style={{ fontSize: 32, marginBottom: 8 }}>{v.icon}</div>
-              <h4 style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{v.title}</h4>
-              <p style={{ fontSize: 12, color: 'var(--text3)', lineHeight: 1.5 }}>{v.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Team */}
-      <div style={{ marginBottom: 56 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 20, textAlign: 'center' }}>Манай баг</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20 }}>
-          {d.team.map(t => (
-            <div key={t.name} style={{ padding: 24, borderRadius: 16, background: 'var(--surface)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(217,83,31,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, margin: '0 auto 12px' }}>{t.avatar}</div>
-              <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>{t.name}</h4>
-              <p style={{ fontSize: 12, color: '#D9531F', fontWeight: 600, marginBottom: 6 }}>{t.role}</p>
-              <p style={{ fontSize: 12, color: 'var(--text3)' }}>{t.bio}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Timeline */}
-      <div style={{ marginBottom: 56 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 20, textAlign: 'center' }}>Бидний түүх</h2>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {d.timeline.map(t => (
-            <div key={t.year} style={{ display: 'flex', gap: 16, alignItems: 'flex-start', padding: 20, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 12, background: 'rgba(217,83,31,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>{t.icon}</div>
-              <div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#D9531F' }}>{t.year}</span>
-                <h4 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{t.title}</h4>
-                <p style={{ fontSize: 13, color: 'var(--text3)', lineHeight: 1.5 }}>{t.desc}</p>
+    <div className="bg-white">
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-[#0F0B1E] text-white">
+        <div className="pointer-events-none absolute -left-24 -top-32 h-[420px] w-[420px] rounded-full bg-[#D9531F]/35 blur-[110px]" />
+        <div className="pointer-events-none absolute -right-20 top-10 h-[460px] w-[460px] rounded-full bg-[#8B5CF6]/40 blur-[120px]" />
+        <div className="relative mx-auto max-w-[1440px] px-5 pb-14 pt-12 sm:px-8 sm:pt-16 lg:px-12 lg:pb-20">
+          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
+            Бидний тухай
+          </p>
+          <h1 className="max-w-3xl !text-white">Хэвлэл, хаяг реклам, бэлэг дурсгал — нэг дороос.</h1>
+          <p className="mt-5 max-w-2xl text-[15px] leading-[1.65] text-white/70 sm:text-[17px]">
+            BizPrint бол {brand.company}-ийн хэвлэлийн захиалгын платформ. Нэрийн хуудаснаас эхлээд туг далбаа, баннер, гэрэлт хаяг,
+            бэлэг дурсгал хүртэлх бүтээгдэхүүнийг албан үнээр нь харж, онлайнаар захиална.
+          </p>
+          <dl className="mt-10 grid max-w-2xl grid-cols-3 gap-4">
+            {[
+              { n: cats.length, l: 'ангилал' },
+              { n: subCount, l: 'дэд ангилал' },
+              { n: productCount, l: 'бүтээгдэхүүн' },
+            ].map((s) => (
+              <div key={s.l} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                <dt className="text-[13px] text-white/60">{s.l}</dt>
+                <dd className="mt-1 text-[28px] font-bold leading-none text-white">{s.n}</dd>
               </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+        {/* ЗОРИЛГО */}
+        <section className="grid gap-5 py-14 md:grid-cols-2">
+          <div className="rounded-2xl border border-gray-200 p-6">
+            <h2 className="text-[20px] font-bold text-gray-900">Эрхэм зорилго</h2>
+            <p className="mt-3 text-[15px] leading-[1.7] text-gray-600">
+              Хэвлэлийн захиалгыг хэн бүхэнд ойлгомжтой, хурдан, ил тод болгох — үнийг нь урьдчилан мэдэж, файлаа илгээж, захиалгынхаа явцыг хянах.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 p-6">
+            <h2 className="text-[20px] font-bold text-gray-900">Бидний ажлын зарчим</h2>
+            <p className="mt-3 text-[15px] leading-[1.7] text-gray-600">
+              Захиалга бүрийг тухайн чиглэлээр мэргэшсэн үйлдвэрт хийлгэж, эх бэлтгэлээс хүргэлт хүртэл нэг цэгээс хариуцна.
+            </p>
+          </div>
+        </section>
+
+        {/* БҮТЭЭГДЭХҮҮН, ҮЙЛЧИЛГЭЭ */}
+        <section className="border-t border-gray-100 py-14">
+          <h2 className="text-[26px] font-bold text-gray-900">Бүтээгдэхүүн, үйлчилгээ</h2>
+          <p className="mt-2 max-w-2xl text-[15px] text-gray-600">Ангилал бүр дээр дарж үнэ, сонголтыг нь харна уу.</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {cats.map((c) => (
+              <div key={c.slug} className="rounded-2xl border border-gray-200 p-5 transition hover:border-[#D9531F]/50 hover:shadow-sm">
+                <Link href={`/shop/category/${c.slug}`} className="text-[17px] font-semibold text-gray-900 hover:text-[#D9531F]">
+                  {c.name}
+                </Link>
+                {CAT_DESC[c.slug] && <p className="mt-1.5 text-[14px] leading-[1.6] text-gray-600">{CAT_DESC[c.slug]}</p>}
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {c.subs.map((s) => (
+                    <li key={s.slug}>
+                      <Link href={`/shop/category/${c.slug}#${s.slug}`} className="inline-block rounded-full bg-gray-100 px-2.5 py-1 text-[12.5px] text-gray-700 hover:bg-[#D9531F]/10 hover:text-[#D9531F]">
+                        {s.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ЯАГААД */}
+        <section className="border-t border-gray-100 py-14">
+          <h2 className="text-[26px] font-bold text-gray-900">Яагаад BizPrint гэж?</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {WHY.map((w, i) => (
+              <div key={w.t} className="rounded-2xl bg-gray-50 p-5">
+                <span className="text-[13px] font-bold text-[#D9531F]">0{i + 1}</span>
+                <h3 className="mt-2 text-[16px] font-semibold text-gray-900">{w.t}</h3>
+                <p className="mt-1.5 text-[14px] leading-[1.6] text-gray-600">{w.d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ЗАХИАЛГЫН ЯВЦ */}
+        <section className="border-t border-gray-100 py-14">
+          <h2 className="text-[26px] font-bold text-gray-900">Захиалга хэрхэн явагддаг вэ</h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-5">
+            {STEPS.map((s, i) => (
+              <li key={s.t} className="rounded-2xl border border-gray-200 p-5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D9531F] text-[14px] font-bold text-white">{i + 1}</span>
+                <h3 className="mt-3 text-[15px] font-semibold text-gray-900">{s.t}</h3>
+                <p className="mt-1.5 text-[13.5px] leading-[1.6] text-gray-600">{s.d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* НӨХЦӨЛ */}
+        <section className="grid gap-4 border-t border-gray-100 py-14 md:grid-cols-3">
+          {POLICY.map((p) => (
+            <div key={p.t} className="rounded-2xl bg-gray-50 p-5">
+              <h3 className="text-[16px] font-semibold text-gray-900">{p.t}</h3>
+              <p className="mt-1.5 text-[14px] leading-[1.6] text-gray-600">{p.d}</p>
             </div>
           ))}
-        </div>
-      </div>
+        </section>
 
-      {/* Partners */}
-      <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text)', marginBottom: 20 }}>Хамтрагч байгууллагууд</h2>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}>
-          {d.partners.map(p => (
-            <div key={p} style={{ padding: '12px 24px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', fontSize: 14, color: 'var(--text2)', fontWeight: 500 }}>{p}</div>
-          ))}
-        </div>
+        {/* КОМПАНИЙН МЭДЭЭЛЭЛ */}
+        <section className="border-t border-gray-100 py-14">
+          <h2 className="text-[26px] font-bold text-gray-900">Компанийн мэдээлэл</h2>
+          <dl className="mt-6 divide-y divide-gray-100 rounded-2xl border border-gray-200">
+            {FACTS.map((f) => (
+              <div key={f.k} className="grid gap-1 px-5 py-4 sm:grid-cols-[200px_1fr]">
+                <dt className="text-[14px] text-gray-500">{f.k}</dt>
+                <dd className="text-[15px] text-gray-900">
+                  {f.href ? <a href={f.href} className="hover:text-[#D9531F]">{f.v}</a> : f.v}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/shop" className="rounded-full bg-[#D9531F] px-6 py-3 text-[15px] font-semibold text-white hover:bg-[#c2481a]">
+              Бүтээгдэхүүн үзэх
+            </Link>
+            <Link href="/contact" className="rounded-full border border-gray-300 px-6 py-3 text-[15px] font-semibold text-gray-800 hover:border-[#D9531F] hover:text-[#D9531F]">
+              Холбоо барих
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   )
