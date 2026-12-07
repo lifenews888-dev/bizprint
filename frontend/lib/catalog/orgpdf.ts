@@ -5,6 +5,7 @@
  */
 import { uploadPrintFile } from '@/lib/print-upload'
 import type { OrgPage } from './types'
+import { classifyPage } from './orgclassify'
 
 /** Урт тал ~3508px (A4 300 dpi) */
 const LONG_PX = 3508
@@ -31,7 +32,10 @@ export async function pdfToPages(file: File, onProgress?: (done: number, total: 
     const base = file.name.replace(/\.pdf$/i, '').replace(/[^\wЀ-ӿ-]+/g, '-').slice(0, 40) || 'zagvar'
     const up = await uploadPrintFile(new File([blob], `${base}-${String(i).padStart(2, '0')}.jpg`, { type: 'image/jpeg' }))
     // мм: PDF pt → мм
-    out.push({ url: up.url, w: Math.round(vp1.width * 0.3528 * 10) / 10, h: Math.round(vp1.height * 0.3528 * 10) / 10 })
+    let text = ''
+    try { text = (await page.getTextContent()).items.map((x) => ('str' in x ? x.str : '')).join(' ') } catch { /* бичвэргүй (зураг) PDF */ }
+    const pg: OrgPage = { url: up.url, w: Math.round(vp1.width * 0.3528 * 10) / 10, h: Math.round(vp1.height * 0.3528 * 10) / 10 }
+    out.push({ ...pg, ...classifyPage(text, pg, i - 1, doc.numPages) })
     page.cleanup()
     cv.width = cv.height = 0
   }

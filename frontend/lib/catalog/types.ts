@@ -156,7 +156,9 @@ export interface CatalogSettings {
   org: OrgDesign
 }
 /** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
-export interface OrgPage { url: string; w: number; h: number }
+export type OrgPageHint = 'plan' | 'cover' | 'front' | 'contents' | 'about' | 'intro' | 'product' | 'featured' | 'index' | 'back' | 'other'
+/** hint, why — PDF-ийн бичвэрээр танисан үүргийн санал */
+export interface OrgPage { url: string; w: number; h: number; hint?: OrgPageHint; why?: string }
 /**
  * Байгууллагын батлагдсан загвар: PDF хуудсуудаас нүүр, ар нүүр, удиртгал, төгсгөлийн хуудсыг яг байгаагаар нь,
  * мастер дэвсгэрийг бүтээгдэхүүний хуудасны ард ашиглана. Стандарт — оролцогчдод харуулах албан баримт.
