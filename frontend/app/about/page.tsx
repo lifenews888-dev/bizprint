@@ -75,7 +75,7 @@ export default async function AboutPage() {
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">
             Бидний тухай
           </p>
-          <h1 className="max-w-3xl !text-white">Хэвлэл, хаяг реклам, бэлэг дурсгал — нэг дороос.</h1>
+          <h1 className="max-w-3xl text-[32px] font-bold leading-[1.15] !text-white sm:text-[44px] lg:text-[52px]">Хэвлэл, хаяг реклам, бэлэг дурсгал — нэг дороос.</h1>
           <p className="mt-5 max-w-2xl text-[15px] leading-[1.65] text-white/70 sm:text-[17px]">
             BizPrint бол {brand.company}-ийн хэвлэлийн захиалгын платформ. Нэрийн хуудаснаас эхлээд туг далбаа, баннер, гэрэлт хаяг,
             бэлэг дурсгал хүртэлх бүтээгдэхүүнийг албан үнээр нь харж, онлайнаар захиална.
