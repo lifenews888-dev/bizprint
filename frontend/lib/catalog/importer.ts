@@ -4,7 +4,7 @@
  */
 import { ATTR_FIELDS, SERVICE_FIELDS, type AttrKey, type CatalogGroup, type CatalogProduct } from './types'
 
-type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge' | 'attrs'> | AttrKey
+type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge' | 'attrs' | 'body' | 'captions'> | AttrKey
 const HEADERS: Record<Key, string[]> = {
   name: ['нэр', 'бүтээгдэхүүн', 'бүтээгдэхүүний нэр', 'барааны нэр', 'бараа', 'name', 'product', 'product name', 'title'],
   sku: ['код', 'sku', 'барааны код', 'бүтээгдэхүүний код', 'code', 'item code', 'артикул', 'дугаар'],
@@ -37,6 +37,8 @@ const HEADERS: Record<Key, string[]> = {
   payment: ['төлбөрийн хэлбэр', 'төлбөр'],
   kind: ['төрөл (бараа/үйлчилгээ)', 'бараа/үйлчилгээ'],
   maker: ['үйлдвэрлэгч', 'үйлдвэрлэгчийн нэр', 'овог нэр', 'брэнд'], region: ['сум', 'хороо', 'сум / хороо', 'сум, хороо'], phone: ['утас', 'утасны дугаар', 'phone'], sector: [],
+  author: ['зохиогч', 'бичсэн', 'author'], year: ['он', 'огноо', 'year'], class_of: ['төгссөн он', 'анги', 'төгсөлт'], position: ['албан тушаал', 'тушаал'],
+  born: ['төрсөн он', 'төрсөн'], died: ['нас барсан он', 'нас барсан'], birthplace: ['төрсөн газар'], father: ['эцэг', 'аав'], mother: ['эх', 'ээж'], spouse: ['эхнэр/нөхөр', 'гэргий', 'эхнэр', 'нөхөр'], occupation: ['мэргэжил', 'ажил'], gen: ['үе'],
 }
 
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[_*:]/g, ' ').replace(/\s+/g, ' ').trim()

@@ -5,6 +5,7 @@
  *   Текстийн мөр таслалтыг энд хийнэ — `measure` нь фонтын бодит өргөнийг өгнө (хөтөч дээр canvas-аар).
  */
 import { layoutRegions } from './regions'
+import { layoutBook } from './book'
 import { BADGE_LABEL, type CatalogBadge, type CatalogData, type CatalogProduct, type CatalogSize, type CatalogTemplate } from './types'
 
 export const PAGE_SIZE: Record<CatalogSize, { w: number; h: number }> = {
@@ -171,6 +172,7 @@ export function layoutCatalog(data: CatalogData, opt: LayoutOptions): LayoutResu
   const primary = brand.primary || '#d9531f'
   const accentInk = inkOf(primary)
   if (settings.template === 'regions') return layoutRegions(data, { W, H, m: size === 'A4' ? 12 : 10, k: g.k }, opt)
+  if (settings.template === 'book' || (settings.book && settings.book !== 'catalog')) return layoutBook(data, { W, H, m: size === 'A4' ? 16 : 12, k: g.k }, opt)
   const groups = groupByCategory(data.products)
   // Хуудасны дараалал: нүүр, танилцуулга, бүтээгдэхүүн (ангиллууд дараалан урсана), [тэмдэглэл], ар нүүр
   const { pages: prodPages, toc } = productPages(data, g, opt, groups, accentInk)
@@ -203,7 +205,8 @@ export function coverTexts(data: CatalogData) {
   const t = data.title.trim()
   const generic = !t || /^каталог$/i.test(t) || (!!name && t.toLowerCase().startsWith(name.toLowerCase()) && /каталог$/i.test(t))
   const headline = generic ? name || t || 'Каталог' : t
-  const kicker = generic || !name || headline === name ? 'Бүтээгдэхүүний каталог' : name
+  const def = ({ anniversary: 'Ойн ном', genealogy: 'Ураг удмын ном', anthology: 'Хамтын бүтээл' } as Record<string, string>)[data.settings.book] || 'Бүтээгдэхүүний каталог'
+  const kicker = generic || !name || headline === name ? def : name
   return { headline, kicker }
 }
 

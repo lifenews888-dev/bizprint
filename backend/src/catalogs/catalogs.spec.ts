@@ -199,3 +199,18 @@ describe('байгууллагын загварын талбар', () => {
     expect(o.intro_tpl.page).toBe(-1)
   })
 })
+
+describe('Хамтын ном', () => {
+  const { entryIssues, cleanProducts, cleanSettings, wordCount } = require('./catalogs.service')
+  it('бичвэр, зураг, тайлбар, хүний мэдээллийг шалгана', () => {
+    const set = cleanSettings({ book: 'anniversary', words_min: 5, words_max: 50, min_images: 1 })
+    expect(set.book).toBe('anniversary')
+    expect(wordCount('Сургуулийн 70 жилийн ой, дурсамж')).toBe(5)
+    expect(entryIssues({ kind: 'article', name: 'Дурсамж', body: 'богино', image: '/u/a.jpg' }, set)).toEqual(['зохиогч', 'бичвэр (1/5 үг)', 'зургийн тайлбар (1 зураг)'])
+    expect(entryIssues({ kind: 'article', name: 'Дурсамж', body: 'нэг хоёр гурав дөрөв тав', image: '/u/a.jpg', captions: ['1985 он'], attrs: { author: 'Б.Бат' } }, set)).toEqual([])
+    expect(entryIssues({ kind: 'person', name: 'Д.Дорж', body: 'а б в г д', image: '/u/a.jpg', captions: ['x'] }, set)).toEqual(['төрсөн он'])
+    expect(entryIssues({ kind: 'person', name: 'Д.Дорж', body: 'а б в г д', image: '/u/a.jpg', captions: ['x'], attrs: { born: '1950' } }, { ...set, book: 'genealogy' })).toEqual(['гэр бүлийн холбоо (эцэг, эх эсвэл үе)'])
+    const [p] = cleanProducts([{ name: 'X', kind: 'person', body: 'намтар', captions: ['a'], attrs: { born: '1950', father: 'Y', gen: '2' } }])
+    expect([p.kind, p.body, p.captions[0], p.attrs.born, p.attrs.gen]).toEqual(['person', 'намтар', 'a', '1950', '2'])
+  })
+})

@@ -6,11 +6,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
+import EntriesEditor from '@/components/catalog/EntriesEditor'
+import { BOOK_TYPES, isBook } from '@/lib/catalog/book'
 import ContributorGuide from '@/components/catalog/ContributorGuide'
 import { catalogsApi, type ContribData, type ContribView } from '@/lib/catalog/api'
 import type { CodeRequest } from '@/lib/catalog/types'
 import { uploadContribImage } from '@/lib/catalog/images'
-import { contribGroup, normalizeCatalog, productIssues, REGIONS, type CatalogProduct, type ContributorProfile } from '@/lib/catalog/types'
+import { contribGroup, normalizeCatalog, productIssues, wordCount, REGIONS, type CatalogProduct, type ContributorProfile } from '@/lib/catalog/types'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const INP: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box', fontFamily: FONT }
@@ -38,7 +40,7 @@ export default function ContributorForm({ token }: { token: string }) {
   useEffect(() => {
     catalogsApi.contribGet(token).then((v) => {
       // Анх нээхэд зурагтай заавар автоматаар
-      try { if (!localStorage.getItem(`cg_seen_${token}`)) { setGuide(true); localStorage.setItem(`cg_seen_${token}`, '1') } } catch { /* */ }
+      try { if (!isBook(v.catalog) && !localStorage.getItem(`cg_seen_${token}`)) { setGuide(true); localStorage.setItem(`cg_seen_${token}`, '1') } } catch { /* */ }
       setView(v); setProfile({ ...v.contributor.data.profile, name: v.contributor.data.profile.name || v.contributor.name }); setProducts(ensureSlots(v.contributor.data.products, v.contributor.codes || []))
     }).catch((e) => setFatal((e as Error).message))
   }, [token])
@@ -63,6 +65,13 @@ export default function ContributorForm({ token }: { token: string }) {
     if (!view) return null
     const title = profile.name || view.contributor.name
     const groups = view.catalog.settings.groups || []
+    if (isBook(view.catalog)) {
+      // Ном: зөвхөн өөрийн хэсгүүд — бүлэг, агуулга, ургийн модтойгоо яг хэвлэгдэх байдлаар
+      return normalizeCatalog({
+        title: view.catalog.title, brand: view.catalog.brand, settings: { ...view.catalog.settings, ordering: false },
+        products: products.filter((p) => p.name.trim()).map((p) => ({ ...p, category: groups.find((g) => g.code === p.group)?.name || '' })),
+      })
+    }
     if (groups.length && view.catalog.settings.group_by === 'region') {
       const code = view.contributor.codes?.[0]?.slice(0, 2) || contribGroup(view.contributor.name, profile.region, groups)
       const g = groups.find((x) => x.code === code)
@@ -103,16 +112,18 @@ export default function ContributorForm({ token }: { token: string }) {
   const quota = view?.catalog.settings.quota || 0
   const noGroup = groups.length ? products.filter((p) => !groups.some((g) => g.code === p.group)).length : 0
   const noMaker = byRegion ? products.filter((p) => !p.attrs?.maker?.trim()).length : 0
+  const book = !!view && isBook(view.catalog)
+  const N = book ? 'хэсэг' : 'бараа'
   const setPf = (patch: Partial<ContributorProfile>) => { setProfile({ ...profile, ...patch }); touch() }
   const submit = async () => {
     setErr('')
     if (!profile.name.trim()) return setErr('Нэрээ бичнэ үү')
-    if (!products.some((p) => p.name.trim())) return setErr('Дор хаяж нэг бараа оруулна уу')
+    if (!products.some((p) => p.name.trim())) return setErr(`Дор хаяж нэг ${N} оруулна уу`)
     const emptySlots = products.filter((p) => !p.name.trim()).map((p) => p.sku)
     if (emptySlots.length) return setErr(`${emptySlots.length} кодод бараа оруулаагүй байна (${emptySlots.slice(0, 4).join(', ')}). Бараа байхгүй бол доороос «Код хасуулах» хүсэлт илгээнэ үү`)
     const bad = products.map((p) => ({ p, is: productIssues(p, view!.catalog.settings, profile) })).filter((x) => x.is.length)
-    if (bad.length) return setErr(`${bad.length} бараа стандартын дагуу бүрэн бөглөгдөөгүй: ` + bad.slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ') + (bad.length > 3 ? '…' : '') + '. Шар хүрээтэй бараануудыг нээж нөхнө үү')
-    if (noGroup) return setErr(`${noGroup} бараанд салбар сонгоогүй байна (шар хүрээтэй)`)
+    if (bad.length) return setErr(`${bad.length} ${N} стандартын дагуу бүрэн бөглөгдөөгүй: ` + bad.slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ') + (bad.length > 3 ? '…' : '') + `. Шар хүрээтэй ${N}үүдийг нээж нөхнө үү`)
+    if (noGroup) return setErr(`${noGroup} ${N}т ${book ? 'бүлэг' : 'салбар'} сонгоогүй байна (шар хүрээтэй)`)
     if (byRegion && !myGroup) return setErr('Аймаг / дүүргээ сонгоно уу')
     if (noMaker) return setErr(`${noMaker} бараанд үйлдвэрлэгчийн нэр бичээгүй байна (шар хүрээтэй)`)
     if (detailed && !byRegion && !profile.region) return setErr('Аймаг-сум / дүүргээ сонгоно уу')
@@ -136,7 +147,7 @@ export default function ContributorForm({ token }: { token: string }) {
           <img src={b.logo} alt="" style={{ height: 44, maxWidth: 120, objectFit: 'contain', background: '#fff', borderRadius: 8, padding: 4 }} />
         )}
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontSize: 12.5, color: '#6B7280' }}>Каталогт мэдээлэл оруулах маягт</div>
+          <div style={{ fontSize: 12.5, color: '#6B7280' }}>{isBook(view.catalog) ? `${BOOK_TYPES[view.catalog.settings.book].name}т бичвэр, зураг оруулах маягт` : 'Каталогт мэдээлэл оруулах маягт'}</div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>{view.catalog.title || b.name}</h1>
         </div>
         <button onClick={() => setGuide(true)} style={{ border: '1px solid #1D4ED8', background: '#EFF6FF', color: '#1D4ED8', borderRadius: 10, padding: '7px 12px', fontWeight: 700, cursor: 'pointer' }}>📘 Заавар</button>
@@ -149,7 +160,10 @@ export default function ContributorForm({ token }: { token: string }) {
       {status === 'returned' && <Banner color="#B91C1C" bg="#FEE2E2">Засуулахаар буцаасан{view.contributor.review_note ? `: «${view.contributor.review_note}»` : ''}. Засаад дахин илгээнэ үү.</Banner>}
       <Standards s={view.catalog.settings} codes={codes} byRegion={byRegion} onGuide={() => setGuide(true)} />
       {guide && <ContributorGuide settings={view.catalog.settings} codes={codes} primary={b.primary || '#D9531F'} onClose={() => setGuide(false)} />}
-      {status === 'invited' && <Banner color="#1D4ED8" bg="#EFF6FF">
+      {status === 'invited' && book && <Banner color="#1D4ED8" bg="#EFF6FF">
+        <b>{view.contributor.name}</b>, та <b>1)</b> өөрийн нэрээ бичээд <b>2)</b> бүлгээ сонгож нийтлэл, дурсамж, намтар, зургаа оруулна. Зураг бүрт «хэн, хаана, хэзээ» гэсэн тайлбар бичнэ. Баруун талд номонд яг хэрхэн хэвлэгдэхийг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
+      </Banner>}
+      {status === 'invited' && !book && <Banner color="#1D4ED8" bg="#EFF6FF">
         <b>{view.contributor.name}</b>, та доорх 2 алхмаар өөрийн хэсгийг оруулна: <b>1)</b> байгууллага/үйлдвэрлэгчийн мэдээлэл, <b>2)</b> бараа (нэг нэгээр, эсвэл стандарт Excel + зургуудаа {codes.length ? `кодоор нь «${codes[0]}_1.jpg, ${codes[0]}_2.jpg»` : 'дугаараар нь «1_1.jpg, 1_2.jpg»'} гэж нэрлэж бөөнөөр){detailed ? <>, <b>3)</b> баталгаажуулалт</> : null}. Баруун талд каталогт яг хэрхэн харагдахыг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
       </Banner>}
 
@@ -164,8 +178,8 @@ export default function ContributorForm({ token }: { token: string }) {
           <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
             <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>1. Мэдээлэл</h2>
             <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
-              <label><span style={LBL}>{byRegion ? 'Байгууллага (ж: Баянгол дүүргийн ХХҮХ) *' : 'Байгууллага / үйлдвэрлэгчийн нэр *'}</span><input style={INP} value={profile.name} onChange={(e) => { setProfile({ ...profile, name: e.target.value }); touch() }} /></label>
-              <label><span style={LBL}>Товч танилцуулга</span><textarea style={{ ...INP, resize: 'vertical' }} rows={3} maxLength={800} value={profile.about} onChange={(e) => { setProfile({ ...profile, about: e.target.value }); touch() }} placeholder="Юу үйлдвэрлэдэг, хэдэн оноос, онцлог…" /></label>
+              <label><span style={LBL}>{book ? 'Оруулагч (таны нэр, анги эсвэл гэр бүл — ж: 1985 оны 10б анги) *' : byRegion ? 'Байгууллага (ж: Баянгол дүүргийн ХХҮХ) *' : 'Байгууллага / үйлдвэрлэгчийн нэр *'}</span><input style={INP} value={profile.name} onChange={(e) => { setProfile({ ...profile, name: e.target.value }); touch() }} /></label>
+              <label><span style={LBL}>Товч танилцуулга</span><textarea style={{ ...INP, resize: 'vertical' }} rows={3} maxLength={800} value={profile.about} onChange={(e) => { setProfile({ ...profile, about: e.target.value }); touch() }} placeholder={book ? 'Зохион байгуулагчид хэлэх зүйл (заавал биш)' : 'Юу үйлдвэрлэдэг, хэдэн оноос, онцлог…'} /></label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <label><span style={LBL}>Утас</span><input style={INP} inputMode="tel" value={profile.phone} onChange={(e) => { setProfile({ ...profile, phone: e.target.value }); touch() }} /></label>
                 <label><span style={LBL}>Хаяг</span><input style={INP} value={profile.address} onChange={(e) => { setProfile({ ...profile, address: e.target.value }); touch() }} /></label>
@@ -201,12 +215,18 @@ export default function ContributorForm({ token }: { token: string }) {
             </fieldset>
           </section>
           <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
+            {book ? <>
+              <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Таны бичвэр, зураг ({products.filter((p) => p.name.trim()).length} хэсэг · {products.reduce((n, p) => n + wordCount(p.body), 0)} үг)</h2>
+              <EntriesEditor entries={products} setEntries={(fn) => { setProducts(fn); touch() }} upload={(f) => uploadContribImage(token, f, view.catalog.settings.min_px || 0)}
+                onError={setErr} groups={allGroups} settings={view.catalog.settings} readOnly={!editable} issues={(p) => productIssues(p, view.catalog.settings, profile)} max={MAX} />
+            </> : <>
             <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Бараа ({codes.length ? `${products.filter((p) => p.name.trim()).length}/${codes.length} код бөглөсөн` : `${products.length}/${MAX}`})</h2>
             {quota > 0 && !codes.length && <p style={{ fontSize: 12.5, color: '#4B5563', margin: '-4px 0 10px' }}>Каталогт таны аймаг/дүүргээс <b>{quota} бараа</b> орно. Илүү илгээвэл зохион байгуулагч шилдгийг нь сонгоно — хамгийн сайн бараагаа эхэнд байрлуулаарай (↑↓).</p>}
             <ProductsEditor products={products} setProducts={(fn) => { setProducts(fn); touch() }} upload={(f) => uploadContribImage(token, f, detailed ? view.catalog.settings.min_px || 0 : 0)}
               onError={setErr} currency={view.catalog.settings.currency || '₮'} max={MAX} showCategory={false} localize={false} readOnly={!editable}
               groups={groups} detailed={detailed} byRegion={byRegion} slots={codes.length ? codes : undefined}
               issues={(p) => (p.name.trim() || !codes.length ? productIssues(p, view.catalog.settings, profile) : ['бөглөөгүй'])} />
+            </>}
             {codes.length > 0 && <Requests token={token} codes={codes} requests={view.contributor.requests || []} onView={(v) => { setView(v); setProducts((l) => ensureSlots(l, v.contributor.codes || [])) }} onError={setErr} />}
           </section>
           {detailed && (
@@ -240,6 +260,26 @@ export default function ContributorForm({ token }: { token: string }) {
 
 /** Зураг, мэдээллийн стандарт — оролцогч эхлээд уншина */
 function Standards({ s, codes, byRegion, onGuide }: { s: ContribView['catalog']['settings']; codes: string[]; byRegion: boolean; onGuide: () => void }) {
+  if (s.book && s.book !== 'catalog') return (
+    <details open style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 14, padding: '10px 14px', marginBottom: 12, fontSize: 13, lineHeight: 1.55 }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 14 }}>Стандарт шаардлага — илгээхээс өмнө уншина уу</summary>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 8 }}>
+        <div><b>📝 Бичвэр</b><ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+          <li>Нийтлэл, дурсамж: <b>{s.words_min}–{s.words_max} үг</b> (A4 нэг хуудас ≈ 650 үг), гарчиг, зохиогчийн нэртэй</li>
+          <li>Хүний намтар: овог нэр, төрсөн он, эцэг/эх эсвэл үе (ургийн модонд холбогдоно), намтар</li>
+          <li>Догол мөр бүрийн хооронд хоосон мөр; Word-оос хуулж буулгаж болно. Алдаагүй, үнэн зөв бичнэ</li>
+        </ul></div>
+        <div><b>📷 Зураг</b><ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+          <li>Хэсэг бүрт <b>{s.min_images}+ зураг</b>, фото цомогт 2-оос дээш; хамгийн ихдээ 9</li>
+          <li>Нягтрал: урт тал нь <b>{s.min_px}px-ээс багагүй</b> — хуучин зургийг утсаар биш, сканнердаж (300 dpi) оруулбал сайн</li>
+          {s.caption_required !== false && <li>Зураг бүрт тайлбар заавал: <b>хэн, хаана, хэзээ</b></li>}
+          <li>Эхний зураг нь гол (том) зураг болно — ★ дарж сольж болно</li>
+        </ul>
+        {s.org?.standard_pdf && <a href={s.org.standard_pdf} target="_blank" rel="noopener noreferrer" style={{ color: '#1D4ED8', fontWeight: 700 }}>Батлагдсан стандарт (PDF)</a>}
+        </div>
+      </div>
+    </details>
+  )
   if (!s.detailed) return <div style={{ marginBottom: 12 }}><button onClick={onGuide} style={{ border: 0, background: 'none', color: '#1D4ED8', fontWeight: 700, cursor: 'pointer', padding: 0 }}>📘 Зурагтай заавар харах →</button></div>
   const code = codes[0] || '03-001'
   const req = ['Нэр', `Товч тайлбар ${s.desc_min}–${s.desc_max} тэмдэгт (онцлог, давуу тал)`, 'Бараа: үнэ, материал, хэмжээ', 'Үйлчилгээ: үнэ эсвэл «тохиролцоно», багтах зүйл, гүйцэтгэх хугацаа, үйлчлэх бүс', ...(byRegion ? ['Үйлдвэрлэгч / үйлчилгээ үзүүлэгчийн овог нэр', 'Салбар'] : []), 'Утас (бараа эсвэл байгууллагын)']

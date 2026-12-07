@@ -10,7 +10,10 @@ import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
 import OrgDesignCard from '@/components/catalog/OrgDesignCard'
-import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
+import EntriesEditor from '@/components/catalog/EntriesEditor'
+import BookSettings from '@/components/catalog/BookSettings'
+import { isBook } from '@/lib/catalog/book'
+import { entryIssues, COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -39,7 +42,7 @@ function stepsFor(data: CatalogData, rec: CatalogRecord): Step[] {
   const secs = st.sections?.length || 0
   const list: Omit<Step, 'n'>[] = [
     { id: 'brand', icon: '🏷', label: 'Брэнд', sub: data.brand.name ? data.brand.name : 'Нэр, лого, өнгө', done: !!(data.brand.name && data.brand.logo) },
-    { id: 'products', icon: '📦', label: multi ? 'Бүтээгдэхүүн' : 'Бүтээгдэхүүн', sub: data.products.length ? `${data.products.length} бараа` : multi ? 'Оролцогчдоос ирнэ' : 'Бараа нэмэх', done: data.products.length > 0 },
+    { id: 'products', icon: '📦', label: st.book !== 'catalog' ? 'Хэсгүүд' : 'Бүтээгдэхүүн', sub: data.products.length ? `${data.products.length} ${st.book !== 'catalog' ? 'хэсэг' : 'бараа'}` : multi ? 'Оролцогчдоос ирнэ' : 'Нэмэх', done: data.products.length > 0 },
     { id: 'design', icon: '🎨', label: 'Загвар', sub: st.design_approved ? 'Батлагдсан' : st.org?.pages?.length ? 'Байгууллагын загвар' : 'Загвар, стандарт', done: !!st.design_approved },
     ...(multi ? [{ id: 'contributors' as Tab, icon: '👥', label: 'Оролцогчид', sub: secs ? `${secs} газар батлагдсан` : 'Холбоос илгээх, хянах', done: secs > 0 }] : []),
     { id: 'publish', icon: '🚀', label: 'Нийтлэх, хэвлүүлэх', sub: rec.finalized_at ? `${rec.edition_year || ''} он эцэслэгдсэн` : rec.status === 'published' ? 'Нийтлэгдсэн' : 'Холбоос, PDF, хэвлэл', done: rec.status === 'published' },
@@ -292,7 +295,22 @@ function BrandTab({ data, update, onError }: { data: CatalogData; update: Upd; o
 }
 
 /* ───────────── 2. Бүтээгдэхүүн ───────────── */
-function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
+function ProductsTab(props: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
+  if (isBook(props.data)) return <BookEntriesTab {...props} />
+  return <CatalogProductsTab {...props} />
+}
+/** Номын хэсгүүд: эзэн өөрөө нэмж, оролцогчдоос ирснийг засна */
+function BookEntriesTab({ data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
+  const fromContrib = data.products.filter((p) => p.id.startsWith('k:')).length
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} хэсэг оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
+      <EntriesEditor entries={data.products} setEntries={(fn) => update((d) => ({ ...d, products: fn(d.products) }))} upload={async (f) => (await uploadCatalogImage(f)).url}
+        onError={onError} groups={data.settings.groups} settings={data.settings} issues={(p) => entryIssues(p, data.settings)} max={5000} />
+    </div>
+  )
+}
+function CatalogProductsTab({ catalogId, data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
   const [sheet, setSheet] = useState(data.settings.sheet_url)
   const [sheetMsg, setSheetMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -334,15 +352,16 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
   const set = <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }))
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      {isBook(data) && <BookSettings s={s} set={set} setMany={(p) => update((d) => ({ ...d, settings: { ...d.settings, ...p } }))} locked={s.design_approved} />}
       <OrgDesignCard s={s} set={set} />
       <MultiCard data={data} set={set} goContributors={goContributors} />
       <div style={{ display: 'grid', gap: 16, ...(s.design_approved ? LOCKED : {}) }}>
       <CoverPicker data={data} value={s.cover} onChange={(v) => set('cover', v)} />
       <FontPicker value={s.font} onChange={(v) => set('font', v)} />
-      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+      {!isBook(data) && <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
         <input type="checkbox" checked={s.openers} onChange={(e) => set('openers', e.target.checked)} style={{ marginTop: 3 }} />
         <span>Ангилал бүрийн өмнө нээлтийн хуудас<br /><span style={{ fontSize: 12.5, color: '#6B7280' }}>Барааны зургуудын коллаж, дугаар, том гарчигтай бүтэн хуудас — сэтгүүл маягийн каталог.</span></span>
-      </label>
+      </label>}
       {s.template === 'regions' && (
         <div>
           <span style={LBL}>Нэг нүүрэнд хэдэн бараа</span>
@@ -356,24 +375,26 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
         </div>
       )}
       {s.template === 'regions' && <ExtraPages s={s} set={set} />}
+      {!isBook(data) && (
       <div>
-        <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>
-        <div style={{ display: 'grid', gap: 8 }}>
-          {(Object.keys(TEMPLATE_LABEL) as CatalogTemplate[]).map((t) => {
-            const g = gridOf(t, s.size)
-            return (
-              <button key={t} type="button" onClick={() => set('template', t)} aria-pressed={s.template === t}
-                style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left', padding: 10, borderRadius: 12, cursor: 'pointer', border: s.template === t ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: s.template === t ? '#FFF7ED' : '#fff' }}>
-                <TemplateIcon t={t} color={data.brand.primary} />
-                <span>
-                  <span style={{ display: 'block', fontWeight: 700, fontSize: 14 }}>{TEMPLATE_LABEL[t].name}</span>
-                  <span style={{ fontSize: 12.5, color: '#6B7280' }}>{TEMPLATE_LABEL[t].hint} · хуудсанд {g.cols * g.rows}</span>
-                </span>
-              </button>
-            )
-          })}
+          <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {(Object.keys(TEMPLATE_LABEL) as CatalogTemplate[]).map((t) => {
+              const g = gridOf(t, s.size)
+              return (
+                <button key={t} type="button" onClick={() => set('template', t)} aria-pressed={s.template === t}
+                  style={{ display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left', padding: 10, borderRadius: 12, cursor: 'pointer', border: s.template === t ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: s.template === t ? '#FFF7ED' : '#fff' }}>
+                  <TemplateIcon t={t} color={data.brand.primary} />
+                  <span>
+                    <span style={{ display: 'block', fontWeight: 700, fontSize: 14 }}>{TEMPLATE_LABEL[t].name}</span>
+                    <span style={{ fontSize: 12.5, color: '#6B7280' }}>{TEMPLATE_LABEL[t].hint} · хуудсанд {g.cols * g.rows}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      )}
       <ImageStandard data={data} set={set} />
       <div>
         <span style={LBL}>Хэмжээ</span>
@@ -472,7 +493,7 @@ function MultiCard({ data, set, goContributors }: { data: CatalogData; set: <K e
           <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="checkbox" checked={s.require_images} onChange={(e) => set('require_images', e.target.checked)} /> Оролцогч бараа бүрдээ зураг заавал оруулна
           </label>
-          <StandardForm s={s} set={set} />
+          {!isBook(data) && <StandardForm s={s} set={set} />}
           {s.design_approved ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ color: '#15803D', fontWeight: 700 }}>✓ Загвар батлагдсан</span>

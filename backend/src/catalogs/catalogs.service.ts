@@ -10,7 +10,9 @@ import { NotificationService } from '../notifications/notification.service'
  *   Энд зөвхөн өгөгдлийг цэвэрлэж хадгална, нийтэлсэн каталогийг slug-аар нээлттэй өгнө.
  */
 export const MAX_PRODUCTS = 5000
-export const TEMPLATES = ['classic', 'modern', 'list', 'regions'] as const
+export const TEMPLATES = ['classic', 'modern', 'list', 'regions', 'book'] as const
+/** Хамтын бүтээлийн төрөл: каталог, ойн ном, ураг удмын ном, хамтын ном/сэтгүүл */
+export const BOOKS = ['catalog', 'anniversary', 'genealogy', 'anthology'] as const
 export const SIZES = ['A4', 'A5'] as const
 export const COVERS = ['split', 'full', 'frame', 'bold', 'side'] as const
 
@@ -67,7 +69,11 @@ export function cleanProducts(list: any) {
       /** Шошго: new — шинэ, hit — эрэлттэй, sale — хямдрал, limited — цөөн үлдсэн */
       badge: BADGES.includes(p.badge) ? p.badge : '',
       /** Бараа эсвэл үйлчилгээ */
-      kind: p.kind === 'service' ? 'service' : 'product',
+      kind: ['service', 'article', 'person', 'album'].includes(p.kind) ? p.kind : 'product',
+      /** Номын бичвэр (нийтлэл, намтар, дурсамж) */
+      body: str(p.body, 30000),
+      /** Зураг бүрийн тайлбар: [image, ...images]-тэй ижил дараалал */
+      captions: (Array.isArray(p.captions) ? p.captions : []).slice(0, 9).map((c: any) => str(c, 240)),
       /** Салбар/бүлгийн код (settings.groups) — дэлгэрэнгүй маягтын горимд */
       group: str(p.group, 10),
       /** Стандарт маягтын нэмэлт мэдээлэл (материал, хэмжээ, бөөний үнэ …) */
@@ -79,7 +85,9 @@ export function cleanProducts(list: any) {
 /** Стандарт маягтын нэмэлт талбарууд (frontend lib/catalog/types.ts ATTR_FIELDS-тэй ижил) */
 export const ATTR_KEYS = ['material', 'size', 'color', 'packaging', 'ingredients', 'shelf_life', 'allergens', 'wholesale', 'moq', 'capacity', 'lead_time', 'certs', 'maker', 'region', 'phone', 'sector',
   // үйлчилгээ
-  'includes', 'duration', 'price_model', 'service_area', 'schedule', 'experience', 'booking', 'payment'] as const
+  'includes', 'duration', 'price_model', 'service_area', 'schedule', 'experience', 'booking', 'payment',
+  // ном: зохиогч, он, анги/төгсөлт, албан тушаал; хүн: төрсөн/нас барсан, газар, эцэг, эх, гэр бүл, мэргэжил, үе
+  'author', 'year', 'class_of', 'position', 'born', 'died', 'birthplace', 'father', 'mother', 'spouse', 'occupation', 'gen'] as const
 export function cleanAttrs(a: any) {
   const out: Record<string, string> = {}
   if (!a || typeof a !== 'object') return out
@@ -89,7 +97,7 @@ export function cleanAttrs(a: any) {
 function cleanGroups(v: any) {
   if (!Array.isArray(v)) return []
   const seen = new Set<string>()
-  return v.slice(0, 60).map((g) => ({ code: str(g?.code, 10).replace(/[^\w-]/g, ''), name: str(g?.name, 120), about: str(g?.about, 1200), zone: str(g?.zone, 80) }))
+  return v.slice(0, 60).map((g) => ({ code: str(g?.code, 10).replace(/[^\w-]/g, ''), name: str(g?.name, 120), about: str(g?.about, 1200), zone: str(g?.zone, 80), ...(['article', 'person', 'album'].includes(g?.kind) ? { kind: g.kind } : {}) }))
     .filter((g) => g.code && g.name && !seen.has(g.code) && seen.add(g.code))
 }
 
@@ -173,6 +181,11 @@ export function cleanSettings(s: any) {
     desc_max: Math.max(50, Math.min(800, Math.floor(Number(s.desc_max ?? 300) || 300))),
     /** Байгууллагын батлагдсан загвар, стандарт (PDF хуудсууд зураг хэлбэрээр) */
     org: cleanOrg(s.org),
+    /** Хамтын бүтээлийн төрөл ба бичвэрийн стандарт (үгээр), зургийн тайлбар заавал эсэх */
+    book: (BOOKS as readonly string[]).includes(s.book) ? s.book : 'catalog',
+    words_min: Math.max(0, Math.min(5000, Math.floor(Number(s.words_min ?? 80) || 0))),
+    words_max: Math.max(50, Math.min(5000, Math.floor(Number(s.words_max ?? 1500) || 1500))),
+    caption_required: s.caption_required !== false,
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }
@@ -305,11 +318,12 @@ export function parseCodes(v: unknown): string[] {
   return [...new Set(out)]
 }
 
-type StdSettings = { detailed?: boolean; group_by?: string; groups?: { code: string }[]; min_images?: number; desc_min?: number; desc_max?: number; require_images?: boolean }
+type StdSettings = { book?: string; words_min?: number; words_max?: number; caption_required?: boolean; min_px?: number; detailed?: boolean; group_by?: string; groups?: { code: string }[]; min_images?: number; desc_min?: number; desc_max?: number; require_images?: boolean }
 /** Стандарт мэдээллийн шалгалт: бараа бүрт дутуу зүйлсийн жагсаалт (хоосон бол бүрэн) */
 export function productIssues(p: any, set: StdSettings, profile: { phone?: string } = {}): string[] {
   const out: string[] = []
   const a = p?.attrs || {}
+  if (p?.kind === 'article' || p?.kind === 'person' || p?.kind === 'album') return entryIssues(p, set)
   if (!str(p?.name, 160) || str(p?.name, 160).length < 2) out.push('нэр')
   const imgs = (p?.image ? 1 : 0) + (Array.isArray(p?.images) ? p.images.length : 0)
   if (set.require_images !== false && imgs < (set.detailed ? set.min_images || 1 : 1)) out.push(set.detailed && (set.min_images || 1) > 1 ? `зураг (${imgs}/${set.min_images})` : 'зураг')
@@ -330,6 +344,36 @@ export function productIssues(p: any, set: StdSettings, profile: { phone?: strin
   }
   if (set.group_by === 'region') { if (!a.maker) out.push('үйлдвэрлэгч'); if (!a.sector) out.push('салбар') }
   if (!a.phone && !profile.phone) out.push('утас')
+  return out
+}
+
+export const wordCount = (s: string) => (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
+/** Номын нэг хэсгийн (нийтлэл, хүний намтар) стандарт шалгалт */
+export function entryIssues(p: any, set: StdSettings): string[] {
+  const out: string[] = []
+  const a = p?.attrs || {}
+  if (str(p?.name, 160).length < 2) out.push(p.kind === 'person' ? 'овог нэр' : 'гарчиг')
+  const w = wordCount(p?.body)
+  const min = set.words_min ?? 80, max = set.words_max ?? 1500
+  if (p.kind === 'person') {
+    if (!a.born) out.push('төрсөн он')
+    if (set.book === 'genealogy' && !a.father && !a.mother && !a.spouse && !a.gen) out.push('гэр бүлийн холбоо (эцэг, эх эсвэл үе)')
+    if (w < Math.min(min, 40)) out.push(`намтар (${w}/${Math.min(min, 40)} үг)`)
+  } else if (p.kind === 'album') {
+    // Фото цомог: бичвэр заавал биш, дор хаяж 2 зураг
+  } else {
+    if (!a.author) out.push('зохиогч')
+    if (w < min) out.push(`бичвэр (${w}/${min} үг)`)
+  }
+  if (w > max) out.push(`бичвэр хэт урт (${w}/${max} үг)`)
+  const imgs = [p?.image, ...(Array.isArray(p?.images) ? p.images : [])].filter(Boolean)
+  const need = set.require_images === false ? 0 : p.kind === 'album' ? 2 : Math.max(1, Math.min(set.min_images ?? 1, 4))
+  if (imgs.length < need) out.push(`зураг (${imgs.length}/${need})`)
+  if (set.caption_required !== false) {
+    const caps = Array.isArray(p?.captions) ? p.captions : []
+    const miss = imgs.filter((_, i) => !str(caps[i], 240)).length
+    if (miss) out.push(`зургийн тайлбар (${miss} зураг)`)
+  }
   return out
 }
 
@@ -773,21 +817,22 @@ export class CatalogsService {
     const profile = cleanProfile(dto?.profile)
     if (!profile.name) profile.name = k.name
     if (submit) {
-      if (!products.length) throw new BadRequestException('Дор хаяж нэг бараа оруулна уу')
       const set = cleanSettings(k.catalog_settings)
+      const N = set.book !== 'catalog' ? 'хэсэг' : 'бараа'
+      if (!products.length) throw new BadRequestException(`Дор хаяж нэг ${N} оруулна уу`)
       if (codes.length) {
         const empty = codes.filter((c) => !products.some((p) => p.sku === c))
         if (empty.length) throw new BadRequestException(`${empty.length} кодод бараа оруулаагүй байна (${empty.slice(0, 4).join(', ')}${empty.length > 4 ? '…' : ''}). Бараа байхгүй бол «Код хасуулах» хүсэлт илгээнэ үү`)
       }
       const bad = products.map((p) => ({ p, is: productIssues(p, set, profile) })).filter((x) => x.is.length)
-      if (bad.length) throw new BadRequestException(`${bad.length} бараа дутуу: ` + bad.slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ') + (bad.length > 3 ? '…' : ''))
+      if (bad.length) throw new BadRequestException(`${bad.length} ${N} дутуу: ` + bad.slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ') + (bad.length > 3 ? '…' : ''))
       if (set.group_by === 'region' && set.groups.length) {
         if (!contribGroup({ name: k.name, data: { profile } }, set.groups)) throw new BadRequestException('Аймаг / дүүргээ сонгоно уу')
         const noMaker = products.filter((p) => !p.attrs?.maker).length
         if (noMaker) throw new BadRequestException(`${noMaker} бараанд үйлдвэрлэгчийн нэр бичээгүй байна`)
       } else if (set.groups.length) {
         const noGroup = products.filter((p) => !set.groups.some((g) => g.code === p.group)).length
-        if (noGroup) throw new BadRequestException(`${noGroup} бараанд салбар сонгоогүй байна`)
+        if (noGroup) throw new BadRequestException(`${noGroup} ${N}т ${set.book !== 'catalog' ? 'бүлэг' : 'салбар'} сонгоогүй байна`)
       }
       if (set.detailed) {
         if (!profile.region && set.group_by !== 'region') throw new BadRequestException('Аймаг-сум / дүүргээ сонгоно уу')

@@ -138,7 +138,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
       {/* хэрэгслийн мөр */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: '#fff', borderBottom: '1px solid #e5e7eb', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 360 }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Бүтээгдэхүүн хайх…" aria-label="Бүтээгдэхүүн хайх"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={data.settings.book && data.settings.book !== 'catalog' ? 'Нэр, гарчгаар хайх…' : 'Бүтээгдэхүүн хайх…'} aria-label="Хайх"
             style={{ width: '100%', padding: '8px 12px', borderRadius: 10, border: '1px solid #e5e7eb', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box' }} />
           {q && (
             <div style={{ position: 'absolute', top: '110%', left: 0, right: 0, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, boxShadow: '0 12px 30px rgba(0,0,0,.12)', zIndex: 20, maxHeight: 360, overflow: 'auto' }}>

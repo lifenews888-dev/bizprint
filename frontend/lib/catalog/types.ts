@@ -1,5 +1,7 @@
 /** Каталог үүсгэгч — өгөгдлийн төрөл (backend/src/catalogs/catalogs.service.ts-тэй ижил) */
-export type CatalogTemplate = 'classic' | 'modern' | 'list' | 'regions'
+export type CatalogTemplate = 'classic' | 'modern' | 'list' | 'regions' | 'book'
+/** Хамтын бүтээлийн төрөл */
+export type BookType = 'catalog' | 'anniversary' | 'genealogy' | 'anthology'
 export type CatalogSize = 'A4' | 'A5'
 export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
 export type CatalogFont = 'montserrat' | 'lora' | 'oswald' | 'comfortaa' | 'rubik'
@@ -33,8 +35,12 @@ export interface CatalogProduct {
   images?: string[]
   /** Шошго */
   badge?: CatalogBadge
-  /** Бараа эсвэл үйлчилгээ (анхдагч — бараа) */
-  kind?: 'product' | 'service'
+  /** Бараа, үйлчилгээ; номд — нийтлэл/дурсамж (article) эсвэл хүний намтар (person) */
+  kind?: 'product' | 'service' | 'article' | 'person' | 'album'
+  /** Номын бичвэр (нийтлэл, намтар, дурсамж) */
+  body?: string
+  /** Зураг бүрийн тайлбар — [image, ...images]-тэй ижил дараалал */
+  captions?: string[]
   /** Салбарын код (settings.groups) */
   group?: string
   /** Стандарт маягтын нэмэлт мэдээлэл */
@@ -68,8 +74,10 @@ export const SERVICE_FIELDS = [
   { k: 'payment', label: 'Төлбөрийн хэлбэр', ph: 'ж: бэлэн, QPay, данс; урьдчилгаа 30%' },
 ] as const
 export type AttrKey = (typeof ATTR_FIELDS)[number]['k'] | (typeof SERVICE_FIELDS)[number]['k'] | 'maker' | 'region' | 'phone' | 'sector'
+  | 'author' | 'year' | 'class_of' | 'position' | 'born' | 'died' | 'birthplace' | 'father' | 'mother' | 'spouse' | 'occupation' | 'gen'
 
-export interface CatalogGroup { code: string; name: string; about?: string; zone?: string }
+/** kind — номын бүлэгт ямар төрлийн хэсэг орох: нийтлэл/дурсамж, хүний намтар, фото цомог */
+export interface CatalogGroup { code: string; name: string; about?: string; zone?: string; kind?: 'article' | 'person' | 'album' }
 
 /** ХХҮЕГ-ийн нэгдсэн каталогийн 11 салбар */
 export const HHUEG_GROUPS: CatalogGroup[] = [
@@ -154,6 +162,12 @@ export interface CatalogSettings {
   desc_max: number
   /** Байгууллагын батлагдсан загвар, стандарт (PDF-ээс) */
   org: OrgDesign
+  /** Хамтын бүтээлийн төрөл: каталог, ойн ном, ураг удмын ном, хамтын ном/сэтгүүл */
+  book: BookType
+  /** Бичвэрийн урт (үгээр) ба зургийн тайлбар заавал эсэх — номын горимд */
+  words_min: number
+  words_max: number
+  caption_required: boolean
 }
 /** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
 export type OrgPageHint = 'plan' | 'cover' | 'front' | 'contents' | 'about' | 'intro' | 'product' | 'featured' | 'index' | 'back' | 'other'
@@ -244,6 +258,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
   template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, per_page: 4, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
+  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
@@ -263,6 +278,7 @@ export const TEMPLATE_LABEL: Record<CatalogTemplate, { name: string; hint: strin
   modern: { name: 'Орчин үеийн', hint: 'Том зураг, цөөн бүтээгдэхүүн — тансаг харагдана' },
   list: { name: 'Жагсаалт', hint: 'Олон нэр төрөлтэй, үнийн жагсаалт маягийн' },
   regions: { name: 'Бүсчилсэн (ХХҮЕГ)', hint: 'Бүлэг бүр: танилцуулга → 2×2 → онцлох+3 → 2×2; бүсийн хавчуурга, индекс' },
+  book: { name: 'Ном', hint: 'Бүлэг, нийтлэл, дурсамж, намтар, ургийн мод, нэрийн индекс' },
 }
 
 /** Хоосон/дутуу утгыг бүрэн бүтэц болгоно */
@@ -275,7 +291,8 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
     products: Array.isArray(c?.products) ? c!.products.map((p, i) => ({
       id: p.id || `p${i + 1}`, sku: p.sku || '', name: p.name || '', price: p.price ?? null, old_price: p.old_price ?? null,
       unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
-      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {}, kind: p.kind === 'service' ? 'service' : 'product',
+      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {},
+      kind: p.kind === 'service' || p.kind === 'article' || p.kind === 'person' || p.kind === 'album' ? p.kind : 'product', body: p.body || '', captions: Array.isArray(p.captions) ? p.captions : [],
     })) : [],
     settings: (() => { const st = { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings; st.org = { ...EMPTY_ORG, ...(st.org || {}) }; return st })(),
   }
@@ -297,6 +314,7 @@ export interface CodeRequest { id: string; type: 'add' | 'remove'; count?: numbe
  * Хоосон жагсаалт — бүрэн.
  */
 export function productIssues(p: CatalogProduct, set: Partial<CatalogSettings>, profile: { phone?: string } = {}): string[] {
+  if (p.kind === 'article' || p.kind === 'person' || p.kind === 'album') return entryIssues(p, set)
   const out: string[] = []
   const a = p.attrs || {}
   if ((p.name || '').trim().length < 2) out.push('нэр')
@@ -319,5 +337,32 @@ export function productIssues(p: CatalogProduct, set: Partial<CatalogSettings>, 
   }
   if (set.group_by === 'region') { if (!a.maker) out.push('үйлдвэрлэгч'); if (!a.sector) out.push('салбар') }
   if (!a.phone && !profile.phone) out.push('утас')
+  return out
+}
+
+export const wordCount = (s: string | undefined) => (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
+/** Номын нэг хэсгийн (нийтлэл, намтар) стандарт шалгалт — backend entryIssues-тэй ижил */
+export function entryIssues(p: CatalogProduct, set: Partial<CatalogSettings>): string[] {
+  const out: string[] = []
+  const a = p.attrs || {}
+  if ((p.name || '').trim().length < 2) out.push(p.kind === 'person' ? 'овог нэр' : 'гарчиг')
+  const w = wordCount(p.body)
+  const min = set.words_min ?? 80, max = set.words_max ?? 1500
+  if (p.kind === 'person') {
+    if (!a.born) out.push('төрсөн он')
+    if (set.book === 'genealogy' && !a.father && !a.mother && !a.spouse && !a.gen) out.push('гэр бүлийн холбоо (эцэг, эх эсвэл үе)')
+    if (w < Math.min(min, 40)) out.push(`намтар (${w}/${Math.min(min, 40)} үг)`)
+  } else if (p.kind !== 'album') {
+    if (!a.author) out.push('зохиогч')
+    if (w < min) out.push(`бичвэр (${w}/${min} үг)`)
+  }
+  if (w > max) out.push(`бичвэр хэт урт (${w}/${max} үг)`)
+  const imgs = [p.image, ...(p.images || [])].filter(Boolean)
+  const need = set.require_images === false ? 0 : p.kind === 'album' ? 2 : Math.max(1, Math.min(set.min_images ?? 1, 4))
+  if (imgs.length < need) out.push(`зураг (${imgs.length}/${need})`)
+  if (set.caption_required !== false) {
+    const miss = imgs.filter((_, i) => !(p.captions?.[i] || '').trim()).length
+    if (miss) out.push(`зургийн тайлбар (${miss} зураг)`)
+  }
   return out
 }
