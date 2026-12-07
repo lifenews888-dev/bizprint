@@ -34,6 +34,8 @@ export type Item = {
   img?: string[]
   /** Барааны хуудасны slug-ийг тогтмол байлгах (холбоос эвдэхгүй) */
   slug?: string
+  /** Дангаараа бараа болох үеийн нэр (Бараа материал) */
+  name?: string
 }
 
 export type Book = { code: string; size: string; paper: string; pages: number; binding: string; tiers: BookTier[] }

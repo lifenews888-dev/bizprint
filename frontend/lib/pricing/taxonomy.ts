@@ -5,7 +5,7 @@
  * Дагалдах хэрэгсэл (тугны суурь, стендний хөл) нь тухайн дэд ангиллын бараа бүрийн сонголтод орохоос гадна тусдаа бараа.
  * Мөн салбар, арга хэмжээгээр (ресторан, сургууль, сонгууль …) барааг бүлэглэнэ.
  */
-import { catalog, familiesOfType, getType, typeFromPrice, typesOf, type ProductType } from './index'
+import { catalog, familiesOfType, getItem, getType, typeFromPrice, typesOf, type ProductType } from './index'
 
 export type CatalogProduct = ProductType & {
   /** Дэд ангилал (catalog.types-ийн slug, нэр) */
@@ -48,12 +48,30 @@ function build(): CatalogProduct[] {
   for (const cat of catalog.categories) {
     for (const t of typesOf(cat)) {
       if (cat === MATERIALS_CAT) {
-        out.push({ ...t, sub: t.slug, subName: t.name, family: '' })
+        // Бараа материал: зүйл бүр (хөл, суурь, иш, тогтоогч…) дангаараа тусдаа бараа — төрөл нь дэд ангилал
+        for (const code of t.codes) {
+          const it = getItem(code)
+          if (!it) continue
+          const name = it.name || it.option || it.family
+          out.push({
+            ...t,
+            sub: t.slug,
+            subName: t.name,
+            family: it.family,
+            name,
+            slug: slugOf(it.slug || translit(name)),
+            img: it.img?.length ? it.img : t.img,
+            codes: [code],
+            about: it.about || t.about,
+            addons: undefined,
+          })
+        }
         continue
       }
       const fams = familiesOfType(t)
       const acc = fams.filter((f) => ACCESSORY.has(f.name))
-      const main = fams.filter((f) => !ACCESSORY.has(f.name))
+      // «Бараа материал»-д тусдаа бараа болсон бүлгийг (үнэмлэхний гэр, дарсны тавиур…) энд давхар гаргахгүй
+      const main = fams.filter((f) => !ACCESSORY.has(f.name) && !f.items.every((i) => materialCodes.has(i.code)))
       for (const a of acc) {
         const e = accessories.get(a.name) ?? { cat, codes: new Set<string>(), sub: t }
         a.items.forEach((i) => e.codes.add(i.code))
