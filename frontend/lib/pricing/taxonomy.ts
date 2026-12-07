@@ -17,6 +17,8 @@ export type CatalogProduct = ProductType & {
 
 /** Дэд ангиллын бараа бүрийн сонголтод нэмэгдэх дагалдах хэрэгсэл */
 const ACCESSORY = new Set(['Тугны суурь, иш', 'Стендний хөл'])
+/** Хэвлэлгүй бараа материал (хөл, суурь, иш, бэхэлгээ) — төрөл бүр нэг бараа; дагалдах хэрэгслийг давхар гаргахгүй */
+export const MATERIALS_CAT = 'Бараа материал'
 
 const TR: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'u',
@@ -42,8 +44,13 @@ function build(): CatalogProduct[] {
   }
   const accessories = new Map<string, { cat: string; codes: Set<string>; sub: ProductType }>()
   for (const t of catalog.types) used.add(t.slug)
+  const materialCodes = new Set(typesOf(MATERIALS_CAT).flatMap((t) => t.codes))
   for (const cat of catalog.categories) {
     for (const t of typesOf(cat)) {
+      if (cat === MATERIALS_CAT) {
+        out.push({ ...t, sub: t.slug, subName: t.name, family: '' })
+        continue
+      }
       const fams = familiesOfType(t)
       const acc = fams.filter((f) => ACCESSORY.has(f.name))
       const main = fams.filter((f) => !ACCESSORY.has(f.name))
@@ -76,6 +83,7 @@ function build(): CatalogProduct[] {
     }
   }
   for (const [name, a] of accessories) {
+    if ([...a.codes].every((c) => materialCodes.has(c))) continue // «Бараа материал» ангилалд тусдаа бараа болсон
     out.push({ ...a.sub, sub: a.sub.slug, subName: a.sub.name, family: name, name, cat: a.cat, catSlug: catalog.categorySlugs[a.cat], slug: slugOf(translit(name)), codes: [...a.codes], about: catalog.items.find((i) => i.family === name)?.about || '' })
   }
   return out

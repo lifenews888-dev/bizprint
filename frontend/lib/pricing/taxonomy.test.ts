@@ -72,4 +72,26 @@ describe('Vistaprint маягийн каталог', () => {
   it('салбар, арга хэмжээ бүрт бараа байна', () => {
     for (const u of USE_CASES) expect(productsOfUseCase(u).length).toBeGreaterThan(5)
   })
+
+  it('«Бараа материал» ангиллын төрөл бүр нэг бараа, дагалдах хэрэгслийг давхар гаргахгүй', async () => {
+    const { applyCatalogPatch } = await import('./index')
+    const { rebuildTaxonomy, products: live } = await import('./taxonomy')
+    const legCodes = catalog.items.filter((i) => i.family === 'Стендний хөл').map((i) => i.code)
+    expect(legCodes.length).toBeGreaterThan(0)
+    const t0 = catalog.types.find((x) => x.codes.includes(legCodes[0]))!
+    const cat = 'Бараа материал'
+    applyCatalogPatch({
+      categories: [...catalog.categories, cat],
+      categorySlugs: { ...catalog.categorySlugs, [cat]: 'materials' },
+      types: [...catalog.types, { ...t0, name: 'Стенд, баннерын хөл', slug: 'stand-hardware', cat, catSlug: 'materials', codes: legCodes }],
+    })
+    rebuildTaxonomy()
+    const { products: after } = await import('./taxonomy')
+    const legs = after.filter((p) => p.codes.some((c) => legCodes.includes(c)) && p.cat !== t0.cat)
+    expect(legs.map((p) => p.slug)).toEqual(['stand-hardware'])
+    expect(after.some((p) => p.family === 'Стендний хөл' && p.cat === t0.cat)).toBe(false)
+    applyCatalogPatch(null)
+    rebuildTaxonomy()
+    void live
+  })
 })
