@@ -1,0 +1,74 @@
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+export class ChannelOrderItemDto {
+  /** Сайтын барааны slug (feed-ийн id) */
+  @IsOptional() @IsString() @MaxLength(80) sku?: string;
+  /** Бүтээгдэхүүний төрлийн slug (feed-ийн orderSlug) — products.slug-тай холбоно */
+  @IsOptional() @IsString() @MaxLength(80) productSlug?: string;
+  @IsString() @MaxLength(200) name: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(1000000) quantity: number;
+  @Type(() => Number) @IsNumber() @Min(0) unitPrice: number;
+  @Type(() => Number) @IsNumber() @Min(0) totalPrice: number;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  options?: string[];
+  @IsOptional() @IsString() @MaxLength(500) note?: string;
+}
+
+export class ChannelCustomerDto {
+  @IsOptional() @IsString() @MaxLength(160) name?: string;
+  @IsOptional()
+  @IsString()
+  @Matches(/^[+\d][\d\s-]{5,19}$/, { message: 'Утасны дугаар буруу' })
+  phone?: string;
+}
+
+/** Гадны суваг (MenuGo гэх мэт) дээр ирсэн захиалга / хүсэлт → bizprint-ийн нэгдсэн захиалга */
+export class CreateChannelOrderDto {
+  @IsString() @Matches(/^[\w-]{2,24}$/) source: string;
+  /** Сувгийн өөрийн захиалгын id — давхар ирвэл нэг л захиалга үүснэ */
+  @IsString() @MaxLength(80) externalId: string;
+  @IsOptional() @IsString() @MaxLength(40) externalNumber?: string;
+  @IsOptional() @IsString() @MaxLength(80) venue?: string;
+  @IsOptional()
+  @IsIn([
+    'delivery',
+    'takeaway',
+    'dine_in',
+    'request',
+    'catering',
+    'table',
+    'room',
+  ])
+  orderType?: string;
+  @ValidateNested()
+  @Type(() => ChannelCustomerDto)
+  customer: ChannelCustomerDto;
+  @IsOptional() @IsString() @MaxLength(500) deliveryAddress?: string;
+  @IsOptional() @IsString() @MaxLength(2000) note?: string;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ChannelOrderItemDto)
+  items?: ChannelOrderItemDto[];
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) total?: number;
+  @IsOptional() @IsString() @MaxLength(300) url?: string;
+}
