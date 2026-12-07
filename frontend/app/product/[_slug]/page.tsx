@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import ProductPageClient from './ProductPageClient'
+import { findProduct } from '@/lib/pricing/taxonomy'
+import { loadSiteData } from '@/lib/pricing/overrides'
 
 export const revalidate = 60
 
@@ -162,6 +164,22 @@ function productJsonLd(product: Product, fallbackSlug: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { _slug } = await params
+  // Каталогийн бараа (сонголт бүр өөрийн хуудастай) — DB-д байхгүй ч хуудас нь бодитой
+  await loadSiteData()
+  const cat = findProduct(normalizeSlug(_slug))
+  if (cat) {
+    const name = cat.name
+    const description = stripHtml(cat.about) || `${name} — BizPrint дээр албан үнээр захиална.`
+    const url = `${SITE_URL}/product/${encodeURIComponent(cat.slug)}`
+    const images = (cat.img || []).filter((u) => /^https?:\/\//i.test(u))
+    return {
+      title: `${name} | BizPrint`,
+      description,
+      alternates: { canonical: url },
+      openGraph: { type: 'website', locale: 'mn_MN', siteName: 'Bizprint.mn', title: name, description, url, images: images.map((u) => ({ url: u, alt: name })) },
+      twitter: { card: images.length ? 'summary_large_image' : 'summary', title: name, description, images },
+    }
+  }
   const product = await getProduct(_slug)
 
   if (!product) {
