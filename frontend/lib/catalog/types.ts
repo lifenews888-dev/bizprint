@@ -29,7 +29,14 @@ export interface CatalogProduct {
   category: string
   description: string
   image: string
+  /** Нэмэлт зургууд (хувилбар, өөр өнцөг) — вэб каталогт цомог */
+  images?: string[]
+  /** Шошго */
+  badge?: CatalogBadge
 }
+
+export type CatalogBadge = '' | 'new' | 'hit' | 'sale' | 'limited'
+export const BADGE_LABEL: Record<Exclude<CatalogBadge, ''>, string> = { new: 'ШИНЭ', hit: 'ЭРЭЛТТЭЙ', sale: 'ХЯМДРАЛ', limited: 'ЦӨӨН ҮЛДСЭН' }
 
 export interface CatalogSettings {
   template: CatalogTemplate
@@ -125,6 +132,7 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
     products: Array.isArray(c?.products) ? c!.products.map((p, i) => ({
       id: p.id || `p${i + 1}`, sku: p.sku || '', name: p.name || '', price: p.price ?? null, old_price: p.old_price ?? null,
       unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
+      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '',
     })) : [],
     settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings,
   }

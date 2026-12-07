@@ -3,11 +3,11 @@
  * Нийтэлсэн каталог: ном шиг үзэх + бүтээгдэхүүн дээр дарж дэлгэрэнгүй харах,
  * сонгосон бараагаа «Миний жагсаалт»-д нэмж, захиалга эсвэл үнийн санал илгээх (эзэнд самбарт нь очно).
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { normalizeCatalog, type CatalogData, type CatalogProduct } from '@/lib/catalog/types'
 import { catalogsApi } from '@/lib/catalog/api'
-import { fmtPrice } from '@/lib/catalog/layout'
+import { badgeOf, fmtPrice } from '@/lib/catalog/layout'
 
 type Line = { id: string; qty: number }
 const A: React.CSSProperties = { padding: '8px 12px', borderRadius: 10, fontSize: 13, fontWeight: 600, textDecoration: 'none', border: '1px solid #e5e7eb', color: '#111827', background: '#fff', cursor: 'pointer' }
@@ -84,12 +84,12 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
       {open && (
         <Modal onClose={() => setOpen(null)} label={open.name}>
           <div style={{ display: 'grid', gap: 14 }}>
-            {open.image && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={open.image} alt={open.name} style={{ width: '100%', maxHeight: 360, objectFit: 'contain', background: '#f4f5f7', borderRadius: 12 }} />
-            )}
+            {open.image && <Gallery images={[open.image, ...(open.images || [])]} alt={open.name} primary={b.primary} />}
             <div>
-              {open.category && <div style={{ fontSize: 12, color: b.primary, fontWeight: 700, textTransform: 'uppercase' }}>{open.category}</div>}
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {open.category && <span style={{ fontSize: 12, color: b.primary, fontWeight: 700, textTransform: 'uppercase' }}>{open.category}</span>}
+                {badgeOf(open) && <span style={{ fontSize: 11, fontWeight: 800, color: '#fff', background: badgeOf(open)!.color, borderRadius: 999, padding: '2px 8px' }}>{badgeOf(open)!.text}</span>}
+              </div>
               <h2 style={{ margin: '2px 0 4px', fontSize: 20 }}>{open.name}</h2>
               {open.sku && <div style={{ fontSize: 13, color: '#6b7280' }}>Код: {open.sku}</div>}
             </div>
@@ -120,6 +120,36 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
         </Modal>
       )}
     </main>
+  )
+}
+
+/** Барааны зургийн цомог: том зураг + жижиг зургууд, шударч солих */
+function Gallery({ images, alt, primary }: { images: string[]; alt: string; primary: string }) {
+  const [i, setI] = useState(0)
+  const touch = useRef<number | null>(null)
+  const n = images.length
+  const go = (d: number) => setI((x) => (x + d + n) % n)
+  return (
+    <div>
+      <div style={{ position: 'relative', background: '#fff', border: '1px solid #f3f4f6', borderRadius: 12 }}
+        onTouchStart={(e) => { touch.current = e.touches[0].clientX }}
+        onTouchEnd={(e) => { if (touch.current != null && Math.abs(e.changedTouches[0].clientX - touch.current) > 40) go(e.changedTouches[0].clientX < touch.current ? 1 : -1); touch.current = null }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={images[i]} alt={alt} style={{ width: '100%', height: 340, objectFit: 'contain', display: 'block' }} />
+        {n > 1 && <>
+          <button onClick={() => go(-1)} aria-label="Өмнөх зураг" style={{ position: 'absolute', left: 6, top: '50%', transform: 'translateY(-50%)', width: 32, height: 32, borderRadius: 999, border: 0, background: 'rgba(17,24,39,.55)', color: '#fff', cursor: 'pointer' }}>‹</button>
+          <button onClick={() => go(1)} aria-label="Дараагийн зураг" style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 32, height: 32, borderRadius: 999, border: 0, background: 'rgba(17,24,39,.55)', color: '#fff', cursor: 'pointer' }}>›</button>
+        </>}
+      </div>
+      {n > 1 && (
+        <div style={{ display: 'flex', gap: 6, marginTop: 8, overflowX: 'auto' }}>
+          {images.map((u, j) => (
+            <button key={u + j} onClick={() => setI(j)} aria-label={`Зураг ${j + 1}`}
+              style={{ flex: '0 0 54px', height: 54, borderRadius: 8, border: j === i ? `2px solid ${primary}` : '1px solid #e5e7eb', background: `#fff url("${u}") center/contain no-repeat`, cursor: 'pointer' }} />
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

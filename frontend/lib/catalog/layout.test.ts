@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COVER_STYLES, coverTexts, fmtPrice, gridOf, layoutCatalog, layoutCover, onColor, wrap, type Measure } from './layout'
+import { badgeOf, COVER_STYLES, coverTexts, fmtPrice, gridOf, layoutCatalog, layoutCover, onColor, wrap, type Measure } from './layout'
 import { normalizeCatalog, type CatalogData } from './types'
 
 const measure: Measure = (s, pt, bold) => s.length * pt * 0.3528 * (bold ? 0.6 : 0.55)
@@ -160,6 +160,15 @@ describe('нүүр', () => {
         }
       }
     }
+  })
+})
+
+describe('шошго', () => {
+  it('хуучин үнэтэй бол хувьтай хямдрал, тохируулсан шошго давамгай', () => {
+    const base = { id: 'a', sku: '', name: 'A', unit: '', category: '', description: '', image: '' }
+    expect(badgeOf({ ...base, price: 7500, old_price: 10000 })).toEqual({ text: '−25%', color: '#dc2626' })
+    expect(badgeOf({ ...base, price: 7500, old_price: 10000, badge: 'new' })!.text).toBe('ШИНЭ')
+    expect(badgeOf({ ...base, price: 100, old_price: null })).toBeNull()
   })
 })
 

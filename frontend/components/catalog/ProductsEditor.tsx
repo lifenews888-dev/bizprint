@@ -4,7 +4,7 @@
  * Нэмэх, Excel/CSV оруулах, зургийг кодоор нь бөөнөөр тааруулах (хувилбаруудыг бүлэглэж, таараагүйгээс шинэ бараа үүсгэх).
  */
 import { useMemo, useRef, useState } from 'react'
-import type { CatalogProduct } from '@/lib/catalog/types'
+import { BADGE_LABEL, type CatalogBadge, type CatalogProduct } from '@/lib/catalog/types'
 import { fmtPrice } from '@/lib/catalog/layout'
 import { localizeImage } from '@/lib/catalog/images'
 
@@ -100,10 +100,18 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
     const { matched, orphans: orph } = matchImages([...files], products)
     let ok = 0
     const failed: string[] = []
+    // Нүүр зураг солигдоно; бусад хувилбар (v2, v3…) цомогт нэмэгдэнэ
+    const extras = new Map<string, string[]>()
     for (let i = 0; i < matched.length; i++) {
       setBusy(`Зураг хуулж байна ${i + 1}/${matched.length}…`)
-      try { setP(matched[i].id, { image: await upload(matched[i].file) }); ok++ } catch { failed.push(matched[i].file.name) }
+      try {
+        const url = await upload(matched[i].file)
+        if (matched[i].primary) setP(matched[i].id, { image: url })
+        else extras.set(matched[i].id, [...(extras.get(matched[i].id) || []), url])
+        ok++
+      } catch { failed.push(matched[i].file.name) }
     }
+    if (extras.size) setProducts((l) => l.map((p) => (extras.has(p.id) ? { ...p, images: extras.get(p.id)!.slice(0, 8) } : p)))
     setBusy('')
     if (imgsRef.current) imgsRef.current.value = ''
     if (failed.length) onError(`${failed.length} зураг хуулагдсангүй: ${failed.slice(0, 5).join(', ')}`)
@@ -119,8 +127,9 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
     for (let i = 0; i < list.length; i++) {
       setBusy(`Бараа үүсгэж байна ${i + 1}/${list.length}…`)
       try {
-        const url = await upload(list[i].files[0])
-        made.push({ id: newId() + i, sku: list[i].label, name: list[i].label, price: null, old_price: null, unit: '', category: '', description: '', image: url })
+        const urls: string[] = []
+        for (const f of list[i].files.slice(0, 9)) urls.push(await upload(f))
+        made.push({ id: newId() + i, sku: list[i].label, name: list[i].label, price: null, old_price: null, unit: '', category: '', description: '', image: urls[0], images: urls.slice(1) })
       } catch { /* алгасна */ }
     }
     setBusy('')
@@ -223,6 +232,16 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
 }) {
   const [busy, setBusy] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
+  const moreRef = useRef<HTMLInputElement>(null)
+  const addMore = async (files: FileList | null) => {
+    if (!files?.length || readOnly) return
+    setBusy(true)
+    try {
+      const urls: string[] = []
+      for (const f of [...files].slice(0, 8 - (p.images || []).length)) urls.push(await upload(f))
+      set({ images: [...(p.images || []), ...urls].slice(0, 8) })
+    } catch (e) { onError((e as Error).message) } finally { setBusy(false); if (moreRef.current) moreRef.current.value = '' }
+  }
   const pick = async (f?: File) => {
     if (!f || readOnly) return
     setBusy(true)
@@ -240,7 +259,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
         <input ref={ref} type="file" hidden accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" onClick={onToggle} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
           <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || '(нэргүй)'}</div>
-          <div style={{ fontSize: 12, color: '#6B7280' }}>{[p.sku, showCategory ? p.category : '', fmtPrice(p.price, currency)].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>{[p.sku, showCategory ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
         </button>
         {!readOnly && <>
           <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(-1)} aria-label="Дээш">↑</button>
@@ -258,7 +277,28 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
           <label><span style={LBL}>Үнэ ({currency})</span><input inputMode="decimal" defaultValue={p.price ?? ''} onBlur={(e) => set({ price: num(e.target.value) })} style={INP} /></label>
           <label><span style={LBL}>Хуучин үнэ (хямдрал)</span><input inputMode="decimal" defaultValue={p.old_price ?? ''} onBlur={(e) => set({ old_price: num(e.target.value) })} style={INP} /></label>
           {showCategory && <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>}
+          <label><span style={LBL}>Шошго</span>
+            <select value={p.badge || ''} onChange={(e) => set({ badge: e.target.value as CatalogBadge })} style={INP}>
+              <option value="">— Байхгүй{p.old_price && p.price != null && p.old_price > p.price ? ' (хямдрал автоматаар)' : ''}</option>
+              {(Object.keys(BADGE_LABEL) as Exclude<CatalogBadge, ''>[]).map((b) => <option key={b} value={b}>{BADGE_LABEL[b]}</option>)}
+            </select>
+          </label>
           <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Тайлбар</span><textarea value={p.description} rows={3} onChange={(e) => set({ description: e.target.value })} style={{ ...INP, resize: 'vertical' }} /></label>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <span style={LBL}>Нэмэлт зураг (хувилбар, өөр өнцөг) — вэб каталогт цомог болно</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {(p.images || []).map((u, i) => (
+                <span key={u + i} style={{ position: 'relative', width: 52, height: 52, borderRadius: 8, border: '1px solid #E5E7EB', background: `#fff url("${u}") center/contain no-repeat` }}>
+                  {!readOnly && <button type="button" aria-label="Зураг хасах" onClick={() => set({ images: (p.images || []).filter((_, j) => j !== i) })}
+                    style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: 999, border: 0, background: '#B91C1C', color: '#fff', fontSize: 11, cursor: 'pointer', lineHeight: '18px', padding: 0 }}>×</button>}
+                </span>
+              ))}
+              {!readOnly && (p.images || []).length < 8 && (
+                <button type="button" onClick={() => moreRef.current?.click()} style={{ width: 52, height: 52, borderRadius: 8, border: '1px dashed #D1D5DB', background: '#F9FAFB', color: '#6B7280', cursor: 'pointer', fontSize: 18 }}>+</button>
+              )}
+              <input ref={moreRef} type="file" hidden multiple accept="image/*" onChange={(e) => addMore(e.target.files)} />
+            </div>
+          </div>
         </fieldset>
       )}
     </div>

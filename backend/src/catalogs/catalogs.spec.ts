@@ -75,3 +75,14 @@ describe('mergeContributors', () => {
     expect(mergeContributors(m1.products, []).products).toHaveLength(1)
   })
 })
+
+describe('cleanProducts: зургийн цомог, шошго', () => {
+  it('зөвхөн http(s) зургууд, 8 хүртэл; шошго жагсаалтаас', () => {
+    const { cleanProducts } = require('./catalogs.service')
+    const [p] = cleanProducts([{ name: 'A', images: ['https://x/1.jpg', 'javascript:alert(1)', ...Array(10).fill('https://x/2.jpg')], badge: 'hit' }, { name: 'B', badge: 'xxx' }])
+    expect(p.images).toHaveLength(8)
+    expect(p.images[0]).toBe('https://x/1.jpg')
+    expect(p.badge).toBe('hit')
+    expect(cleanProducts([{ name: 'B', badge: 'xxx' }])[0].badge).toBe('')
+  })
+})

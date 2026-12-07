@@ -4,7 +4,7 @@
  */
 import type { CatalogProduct } from './types'
 
-type Key = keyof Omit<CatalogProduct, 'id'>
+type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge'>
 const HEADERS: Record<Key, string[]> = {
   name: ['нэр', 'бүтээгдэхүүн', 'бүтээгдэхүүний нэр', 'барааны нэр', 'бараа', 'name', 'product', 'product name', 'title'],
   sku: ['код', 'sku', 'барааны код', 'бүтээгдэхүүний код', 'code', 'item code', 'артикул', 'дугаар'],
@@ -96,7 +96,8 @@ export function mergeProducts(cur: CatalogProduct[], inc: CatalogProduct[]) {
     const i = idx.get(k)
     if (i == null) { out.push(p); added++; continue }
     const o = out[i]
-    const n = { ...p, id: o.id, image: p.image || o.image }
+    // Sheet-д байхгүй талбаруудыг (зураг, цомог, шошго) хадгална
+    const n = { ...p, id: o.id, image: p.image || o.image, images: p.images?.length ? p.images : o.images, badge: p.badge || o.badge }
     if (JSON.stringify(n) !== JSON.stringify(o)) { out[i] = n; updated++ }
   }
   return { products: out.slice(0, 1000), updated, added, untouched: cur.filter((p) => !seen.has(key(p))).length }
@@ -117,7 +118,8 @@ export function matchImages<F extends { name: string }>(files: F[], products: Pi
     if (p.name.trim()) idx.set(fileKey(p.name), p.id)
     if (p.sku.trim()) { const k = fileKey(p.sku); idx.set(k, p.id); idx.set(k.replace(/ /g, '-'), p.id) }
   }
-  const matched: { file: F; id: string }[] = []
+  /** primary — бараанд оноох эхний (нүүр) зураг; бусад нь цомогт нэмэгдэнэ */
+  const matched: { file: F; id: string; primary: boolean }[] = []
   const groups = new Map<string, F[]>()
   const used = new Set<string>()
   const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
@@ -125,7 +127,7 @@ export function matchImages<F extends { name: string }>(files: F[], products: Pi
     const k = fileKey(f.name), v = variantKey(f.name)
     const id = idx.get(k) || idx.get(k.replace(/ /g, '-')) || idx.get(v) || idx.get(v.replace(/ /g, '-'))
     // нэг бараанд эхний (v1) зураг л нүүр зураг болно
-    if (id) { if (!used.has(id)) { matched.push({ file: f, id }); used.add(id) } continue }
+    if (id) { matched.push({ file: f, id, primary: !used.has(id) }); used.add(id); continue }
     if (!groups.has(v)) groups.set(v, [])
     groups.get(v)!.push(f)
   }

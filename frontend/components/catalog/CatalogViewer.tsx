@@ -32,6 +32,21 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
   const [grid, setGrid] = useState(false)
   const [q, setQ] = useState('')
   const [pdfBusy, setPdfBusy] = useState<string | null>(null)
+  const [zoom, setZoom] = useState(1)
+  const [dir, setDir] = useState(1)
+  const [full, setFull] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const on = () => setFull(document.fullscreenElement === rootRef.current)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  const toggleFull = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await rootRef.current?.requestFullscreen()
+    } catch { /* зарим утас дэмжихгүй */ }
+  }
 
   useEffect(() => {
     const el = wrapRef.current
@@ -56,6 +71,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
 
   const go = useCallback((d: number) => {
     const nv = Math.min(views.length - 1, Math.max(0, viewIdx + d))
+    if (nv !== viewIdx) setDir(d > 0 ? 1 : -1)
     if (views[nv]) setIdx(views[nv][0])
   }, [views, viewIdx])
 
@@ -64,16 +80,17 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return
       if (e.key === 'ArrowRight') go(1)
       if (e.key === 'ArrowLeft') go(-1)
+      if (e.key === 'Escape' && zoom > 1) setZoom(1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go])
+  }, [go, zoom])
 
   // шудрах
   const touch = useRef<number | null>(null)
   const onTouchStart = (e: React.TouchEvent) => { touch.current = e.touches[0].clientX }
   const onTouchEnd = (e: React.TouchEvent) => {
-    if (touch.current == null) return
+    if (touch.current == null || zoom > 1) return
     const dx = e.changedTouches[0].clientX - touch.current
     if (Math.abs(dx) > 45) go(dx < 0 ? 1 : -1)
     touch.current = null
@@ -109,11 +126,12 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
   // Хуудасны хэмжээг талбайд багтаана
   const W = layout?.w || 210, H = layout?.h || 297
   const availW = box.w - 24, availH = box.h - 24
-  const ph = Math.max(100, Math.min(availH, (availW / (spread ? 2 : 1)) * (H / W)))
+  const ph0 = Math.max(100, Math.min(availH, (availW / (spread ? 2 : 1)) * (H / W)))
+  const ph = ph0 * zoom
   const pw = ph * (W / H)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height, minHeight: 420, background: '#eef0f3', color: '#111827', borderRadius: 16, overflow: 'hidden', fontFamily: "'DM Sans','Segoe UI',system-ui,sans-serif" }}>
+    <div ref={rootRef} style={{ display: 'flex', flexDirection: 'column', height: full ? '100vh' : height, minHeight: 420, background: '#eef0f3', color: '#111827', borderRadius: 16, overflow: 'hidden', fontFamily: "'DM Sans','Segoe UI',system-ui,sans-serif" }}>
       {/* хэрэгслийн мөр */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: '#fff', borderBottom: '1px solid #e5e7eb', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 360 }}>
@@ -140,6 +158,14 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
         <button style={BTN} onClick={() => setGrid((g) => !g)} aria-pressed={grid}>{grid ? 'Ном шиг үзэх' : 'Бүх хуудас'}</button>
         {allowDownload && <button style={BTN} onClick={download} disabled={!!pdfBusy || !layout}>{pdfBusy || 'PDF татах'}</button>}
         <div style={{ flex: 1 }} />
+        {!grid && (
+          <span style={{ display: 'inline-flex', border: '1px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
+            <button style={{ ...BTN, border: 0, borderRadius: 0, padding: '8px 11px' }} onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label="Жижигрүүлэх">−</button>
+            <span style={{ fontSize: 12, padding: '0 4px', alignSelf: 'center', color: '#6b7280', minWidth: 36, textAlign: 'center' }}>{Math.round(zoom * 100)}%</span>
+            <button style={{ ...BTN, border: 0, borderRadius: 0, padding: '8px 11px' }} onClick={() => setZoom((z) => Math.min(3, z + 0.5))} disabled={zoom >= 3} aria-label="Томруулах">+</button>
+          </span>
+        )}
+        <button style={BTN} onClick={toggleFull} aria-label={full ? 'Бүтэн дэлгэцээс гарах' : 'Бүтэн дэлгэц'} title="Бүтэн дэлгэц">{full ? '⤡' : '⤢'}</button>
         {actions}
       </div>
 
@@ -149,7 +175,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
         {layout && grid && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 16, padding: 16 }}>
             {pages.map((p, i) => (
-              <button key={i} onClick={() => { setIdx(i); setGrid(false) }} style={{ border: i === idx ? '2px solid #d9531f' : '1px solid #e5e7eb', padding: 0, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: '#fff' }}>
+              <button key={i} onClick={() => { setDir(i >= idx ? 1 : -1); setIdx(i); setGrid(false) }} style={{ border: i === idx ? '2px solid #d9531f' : '1px solid #e5e7eb', padding: 0, borderRadius: 6, overflow: 'hidden', cursor: 'pointer', background: '#fff' }}>
                 <CatalogPageView page={p} w={W} h={H} style={{ width: '100%', height: 'auto' }} />
                 <div style={{ fontSize: 11, color: '#6b7280', padding: '4px 6px', textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.n}. {p.title}</div>
               </button>
@@ -158,8 +184,8 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
         )}
         {layout && !grid && (
           <>
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <div key={cur.join('-')} style={{ display: 'flex', boxShadow: '0 18px 50px rgba(15,23,42,.22)', animation: 'catFade .28s ease' }}>
+            <div style={{ position: 'absolute', inset: 0, overflow: zoom > 1 ? 'auto' : 'hidden', display: 'flex', alignItems: zoom > 1 ? 'flex-start' : 'center', justifyContent: zoom > 1 && pw * (cur.length || 1) > availW ? 'flex-start' : 'center', padding: zoom > 1 ? 12 : 0, perspective: 1600 }}>
+              <div key={cur.join('-')} style={{ display: 'flex', flex: '0 0 auto', boxShadow: '0 18px 50px rgba(15,23,42,.22)', animation: `${dir > 0 ? 'catFlipN' : 'catFlipP'} .42s cubic-bezier(.2,.7,.2,1)`, transformOrigin: dir > 0 ? 'left center' : 'right center' }}>
                 {cur.map((pi) => <CatalogPageView key={pi} page={pages[pi]} w={W} h={H} style={{ width: pw, height: ph }} onProduct={onProduct} />)}
               </div>
             </div>
@@ -174,7 +200,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
           <span>{cur.map((i) => i + 1).join('–')} / {pages.length}</span>
         </div>
       )}
-      <style>{`@keyframes catFade{from{opacity:.35;transform:scale(.985)}to{opacity:1;transform:none}}`}</style>
+      <style>{`@keyframes catFade{from{opacity:.35;transform:scale(.985)}to{opacity:1;transform:none}}@keyframes catFlipN{from{opacity:.25;transform:rotateY(-14deg) translateX(40px)}to{opacity:1;transform:none}}@keyframes catFlipP{from{opacity:.25;transform:rotateY(14deg) translateX(-40px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){[style*=catFlip]{animation:none!important}}`}</style>
     </div>
   )
 }

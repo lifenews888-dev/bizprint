@@ -45,6 +45,8 @@ export function cleanBrand(b: any) {
   }
 }
 
+export const BADGES = ['new', 'hit', 'sale', 'limited']
+
 export function cleanProducts(list: any) {
   if (!Array.isArray(list)) return []
   if (list.length > MAX_PRODUCTS) throw new BadRequestException(`Бүтээгдэхүүн ${MAX_PRODUCTS}-аас ихгүй`)
@@ -60,6 +62,10 @@ export function cleanProducts(list: any) {
       category: str(p.category, 80),
       description: str(p.description, 800),
       image: url(p.image),
+      /** Нэмэлт зургууд (хувилбар, өөр өнцөг) — вэб каталогт цомог болно */
+      images: (Array.isArray(p.images) ? p.images : []).map(url).filter(Boolean).slice(0, 8),
+      /** Шошго: new — шинэ, hit — эрэлттэй, sale — хямдрал, limited — цөөн үлдсэн */
+      badge: BADGES.includes(p.badge) ? p.badge : '',
     }))
     .filter((p) => p.name)
 }

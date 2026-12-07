@@ -4,7 +4,7 @@
  *   Вэб үзүүлэгч (SVG) ба PDF (jsPDF) хоёулаа яг энэ дүрсүүдийг зурдаг тул дэлгэц ба хэвлэл 1:1 таарна.
  *   Текстийн мөр таслалтыг энд хийнэ — `measure` нь фонтын бодит өргөнийг өгнө (хөтөч дээр canvas-аар).
  */
-import type { CatalogData, CatalogProduct, CatalogSize, CatalogTemplate } from './types'
+import { BADGE_LABEL, type CatalogBadge, type CatalogData, type CatalogProduct, type CatalogSize, type CatalogTemplate } from './types'
 
 export const PAGE_SIZE: Record<CatalogSize, { w: number; h: number }> = {
   A4: { w: 210, h: 297 },
@@ -610,6 +610,24 @@ function priceBlock(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: 
   return size * PT * 1.1
 }
 
+/** Барааны шошго: тохируулсан эсвэл хуучин үнэ илүү бол автоматаар «хямдрал» (хувьтай) */
+export function badgeOf(p: CatalogProduct): { text: string; color: string } | null {
+  const pct = p.old_price && p.price != null && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0
+  const b = (p.badge || (pct ? 'sale' : '')) as CatalogBadge
+  if (!b) return null
+  const color = { new: '#15803d', hit: '#7c3aed', sale: '#dc2626', limited: '#b45309' }[b]
+  return { text: b === 'sale' && pct ? `−${pct}%` : BADGE_LABEL[b], color }
+}
+function badgePill(c: Ctx, p: CatalogProduct, x: number, y: number, k: number) {
+  const b = badgeOf(p)
+  if (!b) return
+  const sz = 6.5 * k
+  const w = c.width(b.text, sz, true) + 4.4
+  const h = sz * PT + 2.6
+  c.rect(x, y, w, h, b.color, { r: h / 2 })
+  c.text(x, y + 1.25, w, b.text, sz, { bold: true, color: '#ffffff', align: 'center', max: 1 })
+}
+
 /** Зургийн стандарт харьцаа (өргөн/өндөр) */
 export const IMAGE_RATIO: Record<string, number> = { '1:1': 1, '3:4': 3 / 4, '4:3': 4 / 3 }
 /**
@@ -632,6 +650,7 @@ function classicCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y:
     const cover = data.settings.image_fit === 'cover'
     c.image(b.x + (cover ? 0 : 1.5), y + (cover ? 0 : 1.5), b.w - (cover ? 0 : 3), imgH - (cover ? 0 : 3), p.image, cover ? 'cover' : 'contain', { r: cover ? 2 : 1.5 })
   } else c.text(x, y + imgH / 2 - 2, w, 'Зураггүй', 7 * k, { color: SOFT, align: 'center', max: 1 })
+  badgePill(c, p, b.x + 2, y + 2, k)
   let ty = y + imgH + 3
   const priceH = data.settings.show_prices && p.price != null ? 10.5 * k * PT * 1.25 : 0
   const end = y + h - priceH - 1
@@ -654,6 +673,7 @@ function modernCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: 
     if (data.settings.image_fit === 'cover') c.image(b.x, y, b.w, imgH, p.image, 'cover', { r: 3 })
     else c.image(b.x + 3, y + 3, b.w - 6, imgH - 6, p.image, 'contain')
   } else c.text(x, y + imgH / 2 - 2, w, 'Зураггүй', 8 * k, { color: SOFT, align: 'center', max: 1 })
+  badgePill(c, p, x + 3, y + 3, k)
   // үнийн шошго зураг дээр
   if (data.settings.show_prices && p.price != null) {
     const cur = data.settings.currency || '₮'
