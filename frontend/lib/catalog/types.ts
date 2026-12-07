@@ -1,5 +1,5 @@
 /** Каталог үүсгэгч — өгөгдлийн төрөл (backend/src/catalogs/catalogs.service.ts-тэй ижил) */
-export type CatalogTemplate = 'classic' | 'modern' | 'list'
+export type CatalogTemplate = 'classic' | 'modern' | 'list' | 'regions'
 export type CatalogSize = 'A4' | 'A5'
 export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
 export type CatalogFont = 'montserrat' | 'lora' | 'oswald' | 'comfortaa' | 'rubik'
@@ -129,9 +129,12 @@ export interface CatalogSettings {
   group_by: 'product' | 'region'
   /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */
   quota: number
+  /** Удиртгалын нэмэлт хуудсууд (мэндчилгээ, хөтөлбөр, захиалах заавар…) */
+  pages: CatalogExtraPage[]
 }
+export interface CatalogExtraPage { title: string; body: string; image: string; caption: string }
 
-export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; zone?: string; makers?: { name: string; region: string; phone: string }[] }
+export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; zone?: string; email?: string; makers?: { name: string; region: string; phone: string }[] }
 export interface ContributorProfile {
   name: string; about: string; phone: string; address: string; logo: string
   region?: string; email?: string; social?: string; confirmed_by?: string; confirmed_at?: string
@@ -167,7 +170,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0,
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, pages: [],
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
@@ -186,6 +189,7 @@ export const TEMPLATE_LABEL: Record<CatalogTemplate, { name: string; hint: strin
   classic: { name: 'Сонгодог', hint: 'Нэг хуудсанд олон бүтээгдэхүүн, тор хэлбэр' },
   modern: { name: 'Орчин үеийн', hint: 'Том зураг, цөөн бүтээгдэхүүн — тансаг харагдана' },
   list: { name: 'Жагсаалт', hint: 'Олон нэр төрөлтэй, үнийн жагсаалт маягийн' },
+  regions: { name: 'Бүсчилсэн (ХХҮЕГ)', hint: 'Бүлэг бүр: танилцуулга → 2×2 → онцлох+3 → 2×2; бүсийн хавчуурга, индекс' },
 }
 
 /** Хоосон/дутуу утгыг бүрэн бүтэц болгоно */

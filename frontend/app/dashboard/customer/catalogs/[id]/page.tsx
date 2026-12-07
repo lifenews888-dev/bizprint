@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -290,6 +290,7 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
         <input type="checkbox" checked={s.openers} onChange={(e) => set('openers', e.target.checked)} style={{ marginTop: 3 }} />
         <span>Ангилал бүрийн өмнө нээлтийн хуудас<br /><span style={{ fontSize: 12.5, color: '#6B7280' }}>Барааны зургуудын коллаж, дугаар, том гарчигтай бүтэн хуудас — сэтгүүл маягийн каталог.</span></span>
       </label>
+      {s.template === 'regions' && <ExtraPages s={s} set={set} />}
       <div>
         <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>
         <div style={{ display: 'grid', gap: 8 }}>
@@ -437,7 +438,7 @@ function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends 
     }).filter((g) => g.name && !seen.has(g.code) && seen.add(g.code))
     set('groups', list)
   }
-  const preset = (mode: 'product' | 'region') => { set('group_by', mode); apply(toText(mode === 'region' ? HHUEG_REGIONS : HHUEG_GROUPS)) }
+  const preset = (mode: 'product' | 'region') => { set('group_by', mode); if (mode === 'region') set('template', 'regions'); apply(toText(mode === 'region' ? HHUEG_REGIONS : HHUEG_GROUPS)) }
   return (
     <div style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 10, padding: 10, display: 'grid', gap: 8 }}>
       <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -471,6 +472,47 @@ function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends 
   )
 }
 
+/** Удиртгалын нэмэлт хуудсууд (бүсчилсэн загвар): мэндчилгээ, хөтөлбөр, хэрхэн ашиглах, захиалах заавар */
+function ExtraPages({ s, set }: { s: CatalogData['settings']; set: <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => void }) {
+  const list = s.pages || []
+  const upd = (i: number, patch: Partial<CatalogExtraPage>) => set('pages', list.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+  const [busy, setBusy] = useState(-1)
+  const pick = async (i: number, f?: File) => {
+    if (!f) return
+    setBusy(i)
+    try { upd(i, { image: (await uploadCatalogImage(f)).url }) } catch { /* */ } finally { setBusy(-1) }
+  }
+  const presets = ['Мэндчилгээ', 'Хөтөлбөр, зээлийн нөхцөл', 'Каталогийг хэрхэн ашиглах', 'Захиалах заавар']
+  return (
+    <section style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: 12, display: 'grid', gap: 10 }}>
+      <div>
+        <b style={{ fontSize: 14 }}>Удиртгалын хуудсууд</b>
+        <div style={{ fontSize: 12.5, color: '#6B7280' }}>Нүүрний дараа, агуулгын өмнө орно. «Агуулга», «Каталогийн тухай» (тоо, бүс, салбарын график), аймаг/дүүргийн хуудсууд, индекс, холбоо барих автоматаар үүснэ.</div>
+      </div>
+      {list.map((x, i) => (
+        <div key={i} style={{ border: '1px solid #F3F4F6', borderRadius: 10, padding: 10, display: 'grid', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input value={x.title} onChange={(e) => upd(i, { title: e.target.value })} placeholder="Гарчиг" style={INP} aria-label="Хуудасны гарчиг" />
+            <button type="button" style={{ ...BTN, color: '#B91C1C' }} onClick={() => set('pages', list.filter((_, j) => j !== i))} aria-label="Хасах">✕</button>
+          </div>
+          <textarea value={x.body} onChange={(e) => upd(i, { body: e.target.value })} rows={5} placeholder="Текст" style={{ ...INP, resize: 'vertical' }} aria-label="Хуудасны текст" />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label style={{ ...BTN, display: 'inline-block' }}>{busy === i ? 'Ачаалж…' : x.image ? 'Зураг солих' : '+ Зураг (хөрөг)'}<input type="file" hidden accept="image/*" onChange={(e) => pick(i, e.target.files?.[0])} /></label>
+            {x.image && <button type="button" style={{ ...BTN, border: 0 }} onClick={() => upd(i, { image: '' })}>Зураг хасах</button>}
+            <input value={x.caption} onChange={(e) => upd(i, { caption: e.target.value })} placeholder="Зургийн доорх бичиг (ж: Б.Бат, дарга)" style={{ ...INP, flex: 1, minWidth: 160 }} aria-label="Зургийн тайлбар" />
+          </div>
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {list.length < 12 && presets.filter((t) => !list.some((x) => x.title === t)).map((t) => (
+          <button key={t} type="button" style={{ ...BTN, padding: '5px 10px' }} onClick={() => set('pages', [...list, { title: t, body: '', image: '', caption: '' }])}>+ {t}</button>
+        ))}
+        {list.length < 12 && <button type="button" style={{ ...BTN, padding: '5px 10px' }} onClick={() => set('pages', [...list, { title: '', body: '', image: '', caption: '' }])}>+ Хоосон хуудас</button>}
+      </div>
+    </section>
+  )
+}
+
 /** Нүүрний 5 загвар — хэрэглэгчийн өөрийн лого, зураг, өнгөөр жинхэнэ жижиг зураг */
 function CoverPicker({ data, value, onChange }: { data: CatalogData; value: CatalogCover; onChange: (v: CatalogCover) => void }) {
   const [ready, setReady] = useState(false)
@@ -496,6 +538,7 @@ function CoverPicker({ data, value, onChange }: { data: CatalogData; value: Cata
 function TemplateIcon({ t, color }: { t: CatalogTemplate; color: string }) {
   const cells = t === 'classic' ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [4 + (i % 3) * 11, 8 + Math.floor(i / 3) * 13, 9, 11]) :
     t === 'modern' ? [0, 1, 2, 3].map((i) => [4 + (i % 2) * 17, 8 + Math.floor(i / 2) * 20, 15, 18]) :
+    t === 'regions' ? [[4, 8, 32, 20], [4, 31, 10, 18], [15, 31, 10, 18], [26, 31, 10, 18]] :
       [0, 1, 2, 3, 4, 5].map((i) => [4, 8 + i * 6.5, 32, 5])
   return (
     <svg width="40" height="54" viewBox="0 0 40 54" style={{ flex: '0 0 40px', background: '#fff', border: '1px solid #E5E7EB', borderRadius: 4 }} aria-hidden>

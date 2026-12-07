@@ -4,6 +4,7 @@
  *   Вэб үзүүлэгч (SVG) ба PDF (jsPDF) хоёулаа яг энэ дүрсүүдийг зурдаг тул дэлгэц ба хэвлэл 1:1 таарна.
  *   Текстийн мөр таслалтыг энд хийнэ — `measure` нь фонтын бодит өргөнийг өгнө (хөтөч дээр canvas-аар).
  */
+import { layoutRegions } from './regions'
 import { BADGE_LABEL, type CatalogBadge, type CatalogData, type CatalogProduct, type CatalogSize, type CatalogTemplate } from './types'
 
 export const PAGE_SIZE: Record<CatalogSize, { w: number; h: number }> = {
@@ -55,7 +56,7 @@ export const onColor = (bg: string) => (luminance(bg) > 0.45 ? '#111827' : '#fff
 /** Цагаан дэвсгэр дээр текстэд хэрэглэхэд хэт цайвар бол бараан болгоно */
 export const inkOf = (c: string) => (luminance(c) > 0.55 ? mix(c, '#000000', 0.45) : c)
 
-const INK = '#111827', MUTED = '#6b7280', SOFT = '#9ca3af', RULE = '#e5e7eb'
+export const INK = '#111827', MUTED = '#6b7280', SOFT = '#9ca3af', RULE = '#e5e7eb'
 
 /* ───────────── үнэ ───────────── */
 export function fmtPrice(n: number | null | undefined, cur = '₮') {
@@ -106,7 +107,7 @@ export function wrap(text: string, w: number, pt: number, bold: boolean, maxLine
 }
 
 /* ───────────── туслах ───────────── */
-class Ctx {
+export class Ctx {
   els: El[] = []
   /** hf — каталогийн гарчгийн фонт */
   constructor(public m: Measure, public hf: string = 'montserrat') {}
@@ -135,9 +136,9 @@ class Ctx {
   width(s: string, size: number, bold = false, h = false) { return this.m(s, size, bold || h, h && this.hf !== 'montserrat' ? this.hf : undefined) }
 }
 
-interface Geo { W: number; H: number; m: number; k: number } // k — фонтын масштаб
+export interface Geo { W: number; H: number; m: number; k: number } // k — фонтын масштаб
 
-function groupByCategory(products: CatalogProduct[]) {
+export function groupByCategory(products: CatalogProduct[]) {
   const named = products.some((p) => p.category.trim())
   const map = new Map<string, CatalogProduct[]>()
   const rest: CatalogProduct[] = []
@@ -157,6 +158,7 @@ export function gridOf(template: CatalogTemplate, size: CatalogSize) {
   const A4 = size === 'A4'
   if (template === 'modern') return { cols: 2, rows: 2 }
   if (template === 'list') return { cols: 1, rows: A4 ? 8 : 6 }
+  if (template === 'regions') return { cols: 2, rows: 2 }
   return { cols: A4 ? 3 : 2, rows: 3 }
 }
 
@@ -168,6 +170,7 @@ export function layoutCatalog(data: CatalogData, opt: LayoutOptions): LayoutResu
   const g: Geo = { W, H, m: size === 'A4' ? 14 : 11, k: size === 'A4' ? 1 : 0.86 }
   const primary = brand.primary || '#d9531f'
   const accentInk = inkOf(primary)
+  if (settings.template === 'regions') return layoutRegions(data, { W, H, m: size === 'A4' ? 12 : 10, k: g.k }, opt)
   const groups = groupByCategory(data.products)
   // Хуудасны дараалал: нүүр, танилцуулга, бүтээгдэхүүн (ангиллууд дараалан урсана), [тэмдэглэл], ар нүүр
   const { pages: prodPages, toc } = productPages(data, g, opt, groups, accentInk)
@@ -184,7 +187,7 @@ export function layoutCatalog(data: CatalogData, opt: LayoutOptions): LayoutResu
   return { size, w: W, h: H, pages, toc }
 }
 
-function footer(c: Ctx, data: CatalogData, g: Geo, n: number) {
+export function footer(c: Ctx, data: CatalogData, g: Geo, n: number) {
   const { W, H, m, k } = g
   const y = H - m + 2
   c.line(m, y - 3.5, W - m, y - 3.5, RULE, 0.25)
@@ -233,7 +236,7 @@ export function layoutCover(data: CatalogData, opt: LayoutOptions) {
 }
 
 /* ── Нүүр — 5 загвар ── */
-function coverPage(data: CatalogData, g: Geo, opt: LayoutOptions): CatalogPage {
+export function coverPage(data: CatalogData, g: Geo, opt: LayoutOptions): CatalogPage {
   const c = new Ctx(opt.measure, data.settings.font)
   const style = data.settings.cover || 'split'
   const fn = { split: coverSplit, full: coverFull, frame: coverFrame, bold: coverBold, side: coverSide }[style] || coverSplit
@@ -722,7 +725,7 @@ function listRow(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: num
 }
 
 /* ── Тэмдэглэл ── */
-function notesPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
+export function notesPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
   const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   c.rect(0, 0, W, 4, data.brand.primary, { bleed: true })
@@ -733,7 +736,7 @@ function notesPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): Ca
 }
 
 /* ── Ар нүүр ── */
-function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
+export function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
   const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   const { brand } = data

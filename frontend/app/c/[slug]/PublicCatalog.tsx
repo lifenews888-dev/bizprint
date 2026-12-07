@@ -3,9 +3,9 @@
  * Нийтэлсэн каталог: ном шиг үзэх + бүтээгдэхүүн дээр дарж дэлгэрэнгүй харах,
  * сонгосон бараагаа «Миний жагсаалт»-д нэмж, захиалга эсвэл үнийн санал илгээх (эзэнд самбарт нь очно).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
-import { normalizeCatalog, type CatalogData, type CatalogProduct } from '@/lib/catalog/types'
+import { ATTR_FIELDS, normalizeCatalog, type CatalogData, type CatalogProduct } from '@/lib/catalog/types'
 import { catalogsApi } from '@/lib/catalog/api'
 import { badgeOf, fmtPrice } from '@/lib/catalog/layout'
 import { track } from '@/lib/catalog/track'
@@ -39,6 +39,14 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
   const [qty, setQty] = useState(1)
   const [drawer, setDrawer] = useState(false)
   const showProduct = (id: string) => { const p = byId.get(id); if (p) { setOpen(p); setQty(cart.find((l) => l.id === id)?.qty || 1); track(initial.slug, 'product', id) } }
+  // Хэвлэмэл каталогийн QR: ?p=<код> → тухайн барааг шууд нээнэ
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('p')
+    if (!q) return
+    const p = data.products.find((x) => x.sku === q || x.id === q)
+    if (p) Promise.resolve().then(() => showProduct(p.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const add = (p: CatalogProduct, n: number) => {
     const rest = cart.filter((l) => l.id !== p.id)
     if (n > 0 && !cart.some((l) => l.id === p.id)) track(initial.slug, 'add', p.id)
@@ -104,6 +112,14 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
               </div>
             )}
             {open.description && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#374151', whiteSpace: 'pre-line' }}>{open.description}</p>}
+            {open.attrs && Object.keys(open.attrs).length > 0 && (
+              <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5 }}>
+                {([['maker', 'Үйлдвэрлэгч'], ['region', 'Байршил'], ['sector', 'Салбар'], ...ATTR_FIELDS.map((f) => [f.k, f.label] as const)] as const).filter(([k]) => open.attrs?.[k]).map(([k, l]) => (
+                  <Fragment key={k}><dt style={{ color: '#6b7280' }}>{l}</dt><dd style={{ margin: 0, color: '#111827' }}>{open.attrs![k]}</dd></Fragment>
+                ))}
+              </dl>
+            )}
+            {open.attrs?.phone && <a href={`tel:${open.attrs.phone.split(/[,;/]/)[0].replace(/[^\d+]/g, '')}`} onClick={() => track(initial.slug, 'call', open.id)} style={{ ...A, textAlign: 'center', textDecoration: 'none', background: '#fff', color: b.primary, border: `1.5px solid ${b.primary}`, padding: '10px 14px' }}>📞 Үйлдвэрлэгч рүү залгах · {open.attrs.phone}</a>}
             {ordering && (
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 <Qty value={qty} onChange={setQty} />

@@ -10,7 +10,7 @@ import { NotificationService } from '../notifications/notification.service'
  *   Энд зөвхөн өгөгдлийг цэвэрлэж хадгална, нийтэлсэн каталогийг slug-аар нээлттэй өгнө.
  */
 export const MAX_PRODUCTS = 1000
-export const TEMPLATES = ['classic', 'modern', 'list'] as const
+export const TEMPLATES = ['classic', 'modern', 'list', 'regions'] as const
 export const SIZES = ['A4', 'A5'] as const
 export const COVERS = ['split', 'full', 'frame', 'bold', 'side'] as const
 
@@ -117,6 +117,10 @@ export function cleanSettings(s: any) {
     detailed: s.detailed === true,
     /** Салбарууд — бараа салбараар бүлэглэгдэж 01-001 гэх мэт код автоматаар авна */
     groups: cleanGroups(s.groups),
+    /** Удиртгалын нэмэлт хуудсууд (мэндчилгээ, хөтөлбөр, захиалах заавар…) */
+    pages: (Array.isArray(s.pages) ? s.pages : []).slice(0, 12)
+      .map((x: any) => ({ title: str(x?.title, 120), body: str(x?.body, 5000), image: url(x?.image), caption: str(x?.caption, 200) }))
+      .filter((x: any) => x.title || x.body),
     /** product — бараа бүр бүлгээ сонгоно (салбар); region — оролцогчийн аймаг/дүүрэг нь бүлэг болно */
     group_by: s.group_by === 'region' ? 'region' : 'product',
     /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */

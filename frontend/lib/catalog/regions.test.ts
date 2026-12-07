@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { layoutCatalog, type El, type Measure } from './layout'
+import { regionTitle } from './regions'
+import { normalizeCatalog } from './types'
+
+const measure: Measure = (s, pt, bold) => s.length * pt * 0.3528 * (bold ? 0.6 : 0.55)
+
+function data(regions: [string, string, number][], extraPages = 0) {
+  let k = 0
+  const products = regions.flatMap(([name, , n], gi) => Array.from({ length: n }, (_, i) => ({
+    id: `p${k++}`, sku: `${String(gi + 1).padStart(2, '0')}-${String(i + 1).padStart(3, '0')}`, name: `Бараа ${i + 1}`, price: 50000, old_price: null, unit: 'ш',
+    category: name, description: '', image: 'https://x/y.jpg',
+    attrs: { maker: `Үйлдвэрлэгч ${i % 5}`, region: name, material: 'Арьс', size: '30 см', phone: '9911', sector: i % 2 ? 'Арьс шир' : 'Оёмол' },
+  })))
+  return normalizeCatalog({
+    title: 'ХХҮЕГ каталог', brand: { name: 'ХХҮЕГ', primary: '#d7262e', secondary: '#1f3a7a', about: 'Тухай' } as never,
+    products,
+    settings: {
+      template: 'regions', size: 'A4', show_prices: true, currency: '₮',
+      sections: regions.map(([name, zone], i) => ({ title: name, code: String(i + 1).padStart(2, '0'), zone, name: `${name} ХХҮХ`, about: '', phone: '7011', address: '', logo: '', makers: [] })),
+      pages: Array.from({ length: extraPages }, (_, i) => ({ title: `Хуудас ${i}`, body: 'Текст', image: '', caption: '' })),
+    } as never,
+  })
+}
+
+describe('бүсчилсэн загвар (ХХҮЕГ v4)', () => {
+  it('бүлэг бүр 4 нүүр, сондгой нүүрнээс; 4-ийн үржвэр; бүх дүрс хуудсанд', () => {
+    const d = data([['Баянгол', 'Улаанбаатар хот', 12], ['Хан-Уул', 'Улаанбаатар хот', 12], ['Архангай', 'Хангайн бүс', 7]], 1)
+    const r = layoutCatalog(d, { measure, pad4: true, url: 'https://bizprint.mn/c/x' })
+    expect(r.pages.length % 4).toBe(0)
+    expect(r.toc.map((t) => t.title)).toEqual(['Баянгол дүүрэг', 'Хан-Уул дүүрэг', 'Архангай аймаг'])
+    for (const t of r.toc) expect(t.page % 2).toBe(1)
+    expect(r.toc[1].page - r.toc[0].page).toBe(4)
+    r.pages.forEach((p, i) => expect(p.n).toBe(i + 1))
+    // Баянгол: танилцуулга + 3 бараан нүүр, 12 бараа бүгд
+    const bay = r.pages.slice(r.toc[0].page, r.toc[0].page + 3)
+    expect(bay.flatMap((p) => p.items || [])).toHaveLength(12)
+    // QR бүх картад, бараан нүүрэнд хотын код
+    expect(bay[0].els.filter((e) => e.t === 'qr')).toHaveLength(4)
+    expect((bay[0].els.find((e) => e.t === 'qr') as Extract<El, { t: 'qr' }>).value).toBe('https://bizprint.mn/c/x?p=01-001')
+    for (const p of r.pages) for (const e of p.els) {
+      if (e.t === 'rect' || e.t === 'image') { expect(e.x).toBeGreaterThanOrEqual(-0.01); expect(e.y + e.h).toBeLessThanOrEqual(297.01); expect(e.x + e.w).toBeLessThanOrEqual(210.01) }
+      if (e.t === 'text' && !e.rot) expect(e.y).toBeLessThan(297)
+    }
+    const titles = r.pages.map((p) => p.title)
+    expect(titles).toContain('Агуулга')
+    expect(titles).toContain('Каталогийн тухай')
+    expect(titles.some((t) => t.startsWith('Бүтээгдэхүүн, үйлдвэрлэгчийн индекс'))).toBe(true)
+    expect(titles.some((t) => t.startsWith('Салбарын индекс'))).toBe(true)
+    expect(titles.some((t) => t.startsWith('Холбоо барих'))).toBe(true)
+  })
+  it('regionTitle', () => {
+    expect(regionTitle('Баянгол', 'Улаанбаатар хот')).toBe('Баянгол дүүрэг')
+    expect(regionTitle('Сүхбаатар дүүрэг', 'Улаанбаатар хот')).toBe('Сүхбаатар дүүрэг')
+    expect(regionTitle('Ховд', 'Баруун бүс')).toBe('Ховд аймаг')
+    expect(regionTitle('Цай', '')).toBe('Цай')
+  })
+})
