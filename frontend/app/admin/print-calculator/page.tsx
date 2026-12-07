@@ -214,6 +214,12 @@ export default function PrintCalculatorPage() {
                 <ToggleChip label="Тигел" icon={<Scissors className="w-3.5 h-3.5" />} active={input.dieCutting} onClick={() => set('dieCutting', !input.dieCutting)} />
                 <ToggleChip label="Эмбосс" icon={<Stamp className="w-3.5 h-3.5" />} active={input.embossing} onClick={() => set('embossing', !input.embossing)} />
               </div>
+              <p className="mt-2 text-[12px] text-muted-foreground">
+                Хийдэг газрууд:{' '}
+                {([['folding', 'Нугалаа'], ['uv', 'UV лак'], ['diecut', 'Тигел'], ['emboss', 'Эмбосс'], ['binding', 'Хавтаслалт'], ['paper', 'Цаас']] as const).map(([k, l], i) => (
+                  <span key={k}>{i > 0 && ' · '}<a href={`/admin/partners?service=${k}`} className="underline">{l}</a></span>
+                ))}
+              </p>
             </div>
           )}
 

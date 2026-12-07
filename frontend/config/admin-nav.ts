@@ -6,7 +6,7 @@ import {
   MessageCircle, Server, Link, DollarSign, BookOpen, ExternalLink, LogOut,
   PanelTop, GalleryHorizontalEnd, Bot, Newspaper, KeyRound, Inbox, Timer,
   Gauge, Layers, FileSpreadsheet, Palette, Star, Briefcase, Sparkles, Target,
-  Receipt, SlidersHorizontal, IdCard,
+  Receipt, SlidersHorizontal, IdCard, Handshake,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -50,6 +50,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Үйлдвэр, түнш', href: '/admin/vendors', icon: Building2 },
       { label: 'Үйлдвэрийн хуваарилалт', href: '/admin/vendor-routing', icon: Link },
       { label: 'Нийлүүлэгч, түрээс', href: '/admin/supply', icon: Package, hint: 'Цаас, материал, тоног төхөөрөмж' },
+      { label: 'Хамтрагч хайх, албан бичиг', href: '/admin/partners', icon: Handshake, hint: 'Хэвлэх үйлдвэр, дараах ажил, цаас' },
     ],
   },
   {
