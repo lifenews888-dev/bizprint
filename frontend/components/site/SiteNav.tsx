@@ -78,7 +78,8 @@ function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
           {USE_CASES.map((u) => (
             <Link key={u.slug} href={`/shop/for/${u.slug}`} className="rounded-full border border-gray-300 px-3.5 py-1.5 text-[14.5px] text-gray-800 hover:border-gray-500">{u.name}</Link>
           ))}
-          <Link href="/shop" className="ml-auto text-[15px] font-medium hover:underline" style={{ color: BLUE }}>Бүх бараа →</Link>
+          <Link href="/catalog-download" onClick={onPick} className="ml-auto text-[15px] font-medium hover:underline" style={{ color: BLUE }}>📘 Каталог, үнийн санал (PDF)</Link>
+          <Link href="/shop" className="text-[15px] font-medium hover:underline" style={{ color: BLUE }}>Бүх бараа →</Link>
         </div>
       </div>
     </div>

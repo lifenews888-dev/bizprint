@@ -596,7 +596,7 @@ function openerPage(data: CatalogData, g: Geo, opt: LayoutOptions, title: string
   c.rect(0, 0, W, H, '#ffffff', { bleed: true })
   c.rect(0, 0, W, heroH, tint, { bleed: true })
   // Дээрх коллаж: 3 хүртэлх барааны зураг (эсвэл хэсгийн лого)
-  const imgs = items.map((x) => x.image).filter(Boolean).slice(0, 3)
+  const imgs = [...new Set(items.map((x) => x.image).filter(Boolean))].slice(0, 3)
   if (!imgs.length && info?.logo) imgs.push(info.logo)
   if (imgs.length) {
     const pad = m + 4
@@ -606,7 +606,8 @@ function openerPage(data: CatalogData, g: Geo, opt: LayoutOptions, title: string
     imgs.forEach((src, i) => {
       const x = pad + i * (cw + gap)
       c.rect(x, pad, cw, ch, '#ffffff', { r: 4 })
-      c.image(x + 4, pad + 4, cw - 8, ch - 8, src, 'contain')
+      if (data.settings.image_fit === 'cover') c.image(x, pad, cw, ch, src, 'cover')
+      else c.image(x + 4, pad + 4, cw - 8, ch - 8, src, 'contain')
     })
   } else {
     c.circle(W * 0.7, heroH * 0.45, W * 0.32, mix(p, '#ffffff', 0.7), 1)

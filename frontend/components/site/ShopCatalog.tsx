@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Heart, Search, ShoppingCart } from 'lucide-react'
+import { BookOpen, Heart, Search, ShoppingCart } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { catalog, catSlug, getItem, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
 import { USE_CASES, products, productsOfCat, productsOfUseCase, subsOfCat, type UseCase } from '@/lib/pricing/taxonomy'
@@ -150,6 +150,11 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
           {useCase?.about || (active ? `${all.length} бараа · ${subs.length} төрөл. Албан үнэ, НӨАТ орсон — сонголтоо хийгээд шууд захиална.` : `${products.length} бараа, ${catalog.types.length} төрөл, ${catalog.categories.length} ангилал. Албан үнэ, НӨАТ орсон.`)}
         </p>
 
+        {!active && !useCase && (
+          <Link href="/catalog-download" className="mt-4 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[15px] font-medium hover:bg-orange-50" style={{ color: BLUE, borderColor: BLUE }}>
+            <BookOpen size={16} /> Каталог, үнийн санал татах (PDF)
+          </Link>
+        )}
         {!active && !useCase && (
           <nav className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2" style={{ scrollbarWidth: 'thin' }} aria-label="Ангилал">
             {catalog.categories.map((c) => {
