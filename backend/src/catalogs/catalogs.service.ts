@@ -132,6 +132,7 @@ export function sheetUrl(v: unknown): string | null {
 }
 
 const INQ_STATUS = ['new', 'contacted', 'done', 'cancelled']
+export const EVENT_KINDS = ['view', 'product', 'add', 'share', 'pdf', 'call']
 
 /** Латин slug — кирилл үсгийг галиглана */
 const TR: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'u', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' }
@@ -397,6 +398,60 @@ export class CatalogsService {
   }
 
   async contribTokenOk(token: string) { await this.byToken(token); return true }
+
+  /* ───── Статистик ───── */
+  async track(slug: string, dto: any) {
+    const c = (await this.ds.query(`SELECT id FROM catalogs WHERE slug = $1 AND status = 'published'`, [slugify(slug)]))[0]
+    if (!c) return { ok: false }
+    const visitor = /^[\w-]{8,40}$/.test(String(dto?.visitor || '')) ? String(dto.visitor) : ''
+    const evs = (Array.isArray(dto?.events) ? dto.events : []).slice(0, 30)
+      .map((e: any) => ({ kind: String(e?.kind || ''), product: str(e?.product_id, 40) }))
+      .filter((e: any) => EVENT_KINDS.includes(e.kind))
+    if (!evs.length) return { ok: true, n: 0 }
+    const vals: any[] = []
+    const rows = evs.map((e: any, i: number) => { vals.push(c.id, e.kind, e.product, visitor); return `($${i * 4 + 1},$${i * 4 + 2},$${i * 4 + 3},$${i * 4 + 4})` })
+    await this.ds.query(`INSERT INTO catalog_events (catalog_id, kind, product_id, visitor) VALUES ${rows.join(',')}`, vals)
+    return { ok: true, n: evs.length }
+  }
+
+  async stats(userId: string, id: string, daysRaw?: string) {
+    const c = await this.own(userId, id)
+    const days = [7, 30, 90, 365].includes(Number(daysRaw)) ? Number(daysRaw) : 30
+    const since = `now() - interval '${days} days'`
+    const [totals, daily, top, inq] = await Promise.all([
+      this.ds.query(
+        `SELECT kind, count(*)::int AS n, count(DISTINCT NULLIF(visitor,''))::int AS v
+           FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since} GROUP BY kind`, [id]),
+      this.ds.query(
+        `SELECT to_char(date_trunc('day', created_at AT TIME ZONE 'Asia/Ulaanbaatar'), 'YYYY-MM-DD') AS day,
+                count(*) FILTER (WHERE kind = 'view')::int AS views,
+                count(*) FILTER (WHERE kind = 'product')::int AS products,
+                count(*) FILTER (WHERE kind = 'add')::int AS adds
+           FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since} GROUP BY 1 ORDER BY 1`, [id]),
+      this.ds.query(
+        `SELECT product_id, count(*) FILTER (WHERE kind = 'product')::int AS opens, count(*) FILTER (WHERE kind = 'add')::int AS adds
+           FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since} AND product_id <> '' AND kind IN ('product','add')
+          GROUP BY product_id ORDER BY opens DESC, adds DESC LIMIT 20`, [id]),
+      this.ds.query(
+        `SELECT count(*)::int AS n, COALESCE(sum(total),0)::float AS sum,
+                count(*) FILTER (WHERE kind = 'order')::int AS orders, count(*) FILTER (WHERE kind = 'quote')::int AS quotes
+           FROM catalog_inquiries WHERE catalog_id = $1 AND created_at > ${since}`, [id]),
+    ])
+    const t: Record<string, { n: number; v: number }> = {}
+    totals.forEach((r: any) => { t[r.kind] = { n: r.n, v: r.v } })
+    const visitors = (await this.ds.query(
+      `SELECT count(DISTINCT NULLIF(visitor,''))::int AS v FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since}`, [id]))[0].v
+    // Бараа нэрийг каталогоос авна; нэмэлт зургийн хамт
+    const byId = new Map<string, any>((Array.isArray(c.products) ? c.products : []).map((p: any) => [String(p.id), p]))
+    return {
+      days,
+      totals: { views: t.view?.n || 0, visitors, products: t.product?.n || 0, adds: t.add?.n || 0, shares: t.share?.n || 0, pdfs: t.pdf?.n || 0, calls: t.call?.n || 0 },
+      inquiries: inq[0],
+      daily,
+      top: top.map((r: any) => { const p = byId.get(r.product_id); return { id: r.product_id, name: p?.name || '(устгагдсан бараа)', image: p?.image || '', price: p?.price ?? null, opens: r.opens, adds: r.adds } }),
+      all_time_views: c.views || 0,
+    }
+  }
 
   async adminList() {
     return this.ds.query(

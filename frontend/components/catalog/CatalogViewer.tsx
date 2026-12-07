@@ -20,11 +20,13 @@ type Props = {
   fileName?: string
   /** Бүтээгдэхүүн дээр дарахад (нийтийн каталогт — дэлгэрэнгүй, сагсанд нэмэх) */
   onProduct?: (id: string) => void
+  /** PDF татахад (статистикт) */
+  onDownload?: () => void
 }
 
 const BTN: React.CSSProperties = { border: '1px solid #e5e7eb', background: '#fff', color: '#111827', borderRadius: 10, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }
 
-export default function CatalogViewer({ data, url, allowDownload = true, actions, height = 'calc(100vh - 140px)', fileName, onProduct }: Props) {
+export default function CatalogViewer({ data, url, allowDownload = true, actions, height = 'calc(100vh - 140px)', fileName, onProduct, onDownload }: Props) {
   const layout = useCatalogLayout(data, { url })
   const wrapRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 800, h: 600 })
@@ -109,6 +111,7 @@ export default function CatalogViewer({ data, url, allowDownload = true, actions
   }, [q, layout, data.products])
 
   const download = async () => {
+    onDownload?.()
     setPdfBusy('Бэлтгэж байна…')
     try {
       const { buildCatalogPdf } = await import('@/lib/catalog/pdf')

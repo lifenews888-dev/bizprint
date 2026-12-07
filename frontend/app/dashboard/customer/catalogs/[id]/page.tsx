@@ -16,6 +16,7 @@ import { CatalogPageView } from '@/components/catalog/CatalogPageView'
 import { uploadCatalogImage } from '@/lib/catalog/images'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
 import ContributorsTab from '@/components/catalog/ContributorsTab'
+import StatsTab from '@/components/catalog/StatsTab'
 import { PRINT_MIN_QTY, catalogPrintCartItem, printEstimate } from '@/lib/catalog/print'
 import { uploadPrintFile } from '@/lib/print-upload'
 import { useStore } from '@/lib/store'
@@ -28,13 +29,14 @@ const LBL: React.CSSProperties = { fontSize: 12.5, fontWeight: 600, color: '#4B5
 const BTN: React.CSSProperties = { border: '1px solid #E5E7EB', background: '#fff', color: '#111827', borderRadius: 10, padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer' }
 const PRIMARY: React.CSSProperties = { ...BTN, background: ORANGE, border: `1px solid ${ORANGE}`, color: '#fff' }
 
-type Tab = 'brand' | 'products' | 'design' | 'contributors' | 'publish'
+type Tab = 'brand' | 'products' | 'design' | 'contributors' | 'publish' | 'stats'
 const tabsFor = (multi: boolean): { id: Tab; label: string }[] => [
   { id: 'brand', label: '1. Брэнд' },
   { id: 'products', label: '2. Бүтээгдэхүүн' },
   { id: 'design', label: '3. Загвар' },
   ...(multi ? [{ id: 'contributors' as Tab, label: '4. Оролцогчид' }] : []),
   { id: 'publish', label: `${multi ? 5 : 4}. Нийтлэх, хэвлүүлэх` },
+  { id: 'stats', label: 'Статистик' },
 ]
 const PALETTES: [string, string][] = [
   ['#d9531f', '#1f2937'], ['#0f766e', '#134e4a'], ['#1d4ed8', '#0f172a'], ['#be123c', '#1c1917'],
@@ -143,6 +145,7 @@ export default function CatalogEditor() {
             {tab === 'design' && <DesignTab data={data} update={update} goContributors={() => setTab('contributors')} />}
             {tab === 'contributors' && <ContributorsTab catalogId={id} data={data} onError={setErr} flush={flush} goDesign={() => setTab('design')}
               onCatalog={(r) => { setData((d) => (d ? { ...d, products: normalizeCatalog(r).products, settings: { ...d.settings, sections: normalizeCatalog(r).settings.sections } } : d)) }} />}
+            {tab === 'stats' && <StatsTab catalogId={id} published={rec.status === 'published'} currency={data.settings.currency} primary={data.brand.primary} />}
             {tab === 'publish' && <PublishTab rec={rec} setRec={setRec} data={data} onError={setErr} flush={flush} />}
           </div>
         </div>

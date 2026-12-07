@@ -18,10 +18,20 @@ export const catalogsApi = {
   addContributors: (id: string, items: { name: string; contact?: string }[]) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`, { method: 'POST', body: { items } }),
   review: (id: string, cid: string, action: 'approve' | 'return' | 'remove' | 'rename', extra: { note?: string; name?: string; contact?: string } = {}) =>
     apiFetch<CatalogRecord>(`/catalogs/${id}/contributors/${cid}`, { method: 'PATCH', body: { action, ...extra } }),
+  stats: (id: string, days = 30) => apiFetch<CatalogStats>(`/catalogs/${id}/stats?days=${days}`),
   contribGet: (token: string) => apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}`, { auth: false }),
   contribSave: (token: string, d: ContribData, submit = false) =>
     apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}${submit ? '/submit' : ''}`, { method: submit ? 'POST' : 'PUT', auth: false, body: d as unknown as Record<string, unknown> }),
   public: (slug: string) => apiFetch<CatalogData & { slug: string; updated_at?: string }>(`/catalogs/public/${encodeURIComponent(slug)}`, { auth: false }),
+}
+
+export type CatalogStats = {
+  days: number
+  totals: { views: number; visitors: number; products: number; adds: number; shares: number; pdfs: number; calls: number }
+  inquiries: { n: number; sum: number; orders: number; quotes: number }
+  daily: { day: string; views: number; products: number; adds: number }[]
+  top: { id: string; name: string; image: string; price: number | null; opens: number; adds: number }[]
+  all_time_views: number
 }
 
 export type ContribData = { profile: ContributorProfile; products: CatalogProduct[] }

@@ -39,6 +39,9 @@ export class CatalogsController {
     return verifyPrintFile(file)
   }
 
+  @Post('public/:slug/events') @Throttle({ default: { limit: 60, ttl: 60 * 1000 } })
+  track(@Param('slug') slug: string, @Body() dto: any) { return this.svc.track(slug, dto) }
+
   @Get('admin/all') @UseGuards(JwtAuthGuard, AdminGuard) all() { return this.svc.adminList() }
 
   @Get('inquiries') @UseGuards(JwtAuthGuard) inquiries(@Req() req: any, @Query('catalog') catalog?: string) { return this.svc.inquiries(req.user.id, catalog) }
@@ -50,6 +53,7 @@ export class CatalogsController {
   @Patch(':id/contributors/:cid') @UseGuards(JwtAuthGuard) review(@Req() req: any, @Param('id') id: string, @Param('cid') cid: string, @Body() dto: any) {
     return this.svc.reviewContributor(req.user.id, id, cid, dto)
   }
+  @Get(':id/stats') @UseGuards(JwtAuthGuard) stats(@Req() req: any, @Param('id') id: string, @Query('days') days?: string) { return this.svc.stats(req.user.id, id, days) }
   @Post(':id/sheet') @UseGuards(JwtAuthGuard) sheet(@Req() req: any, @Param('id') id: string, @Body() b: { url?: string }) { return this.svc.sheetCsv(req.user.id, id, b?.url) }
 
   @Get() @UseGuards(JwtAuthGuard) mine(@Req() req: any) { return this.svc.mine(req.user.id) }

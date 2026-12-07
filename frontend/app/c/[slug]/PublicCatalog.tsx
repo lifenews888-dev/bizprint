@@ -8,6 +8,7 @@ import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { normalizeCatalog, type CatalogData, type CatalogProduct } from '@/lib/catalog/types'
 import { catalogsApi } from '@/lib/catalog/api'
 import { badgeOf, fmtPrice } from '@/lib/catalog/layout'
+import { track } from '@/lib/catalog/track'
 
 type Line = { id: string; qty: number }
 const A: React.CSSProperties = { padding: '8px 12px', borderRadius: 10, fontSize: 13, fontWeight: 600, textDecoration: 'none', border: '1px solid #e5e7eb', color: '#111827', background: '#fff', cursor: 'pointer' }
@@ -16,6 +17,7 @@ const INP: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRa
 export default function PublicCatalog({ initial, url }: { initial: Partial<CatalogData> & { slug: string }; url: string }) {
   const [raw, setRaw] = useState(initial)
   useEffect(() => { catalogsApi.public(initial.slug).then((d) => setRaw(d)).catch(() => {}) }, [initial.slug])
+  useEffect(() => { track(initial.slug, 'view') }, [initial.slug])
   const data = useMemo(() => normalizeCatalog(raw), [raw])
   const b = data.brand
   const ordering = data.settings.ordering !== false
@@ -36,13 +38,15 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
   const [open, setOpen] = useState<CatalogProduct | null>(null)
   const [qty, setQty] = useState(1)
   const [drawer, setDrawer] = useState(false)
-  const showProduct = (id: string) => { const p = byId.get(id); if (p) { setOpen(p); setQty(cart.find((l) => l.id === id)?.qty || 1) } }
+  const showProduct = (id: string) => { const p = byId.get(id); if (p) { setOpen(p); setQty(cart.find((l) => l.id === id)?.qty || 1); track(initial.slug, 'product', id) } }
   const add = (p: CatalogProduct, n: number) => {
     const rest = cart.filter((l) => l.id !== p.id)
+    if (n > 0 && !cart.some((l) => l.id === p.id)) track(initial.slug, 'add', p.id)
     saveCart(n > 0 ? [...rest, { id: p.id, qty: n }] : rest)
   }
 
   const share = async () => {
+    track(initial.slug, 'share')
     try {
       if (navigator.share) await navigator.share({ title: data.title || b.name, url })
       else { await navigator.clipboard.writeText(url); alert('Холбоос хуулагдлаа') }
@@ -64,7 +68,7 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
           {b.tagline && <p style={{ margin: 0, fontSize: 13, color: '#6b7280' }}>{b.tagline}</p>}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {tel && <a href={`tel:${tel}`} style={{ ...A, background: b.primary, color: '#fff', border: 0 }}>Залгах</a>}
+          {tel && <a href={`tel:${tel}`} onClick={() => track(initial.slug, 'call')} style={{ ...A, background: b.primary, color: '#fff', border: 0 }}>Залгах</a>}
           {site && <a href={site} target="_blank" rel="noopener noreferrer" style={A}>Вэб</a>}
           {fb && <a href={fb} target="_blank" rel="noopener noreferrer" style={A}>Facebook</a>}
           <button onClick={share} style={A}>Хуваалцах</button>
@@ -76,7 +80,7 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
         </div>
       </header>
       {ordering && <p style={{ margin: '0 0 8px', fontSize: 13, color: '#6b7280' }}>Бүтээгдэхүүн дээр дарж дэлгэрэнгүйг харж, жагсаалтдаа нэмээд захиалга эсвэл үнийн санал илгээнэ үү.</p>}
-      <CatalogViewer data={data} url={url} fileName={b.name || data.title} height="calc(100vh - 130px)" onProduct={showProduct} />
+      <CatalogViewer data={data} url={url} fileName={b.name || data.title} height="calc(100vh - 130px)" onProduct={showProduct} onDownload={() => track(initial.slug, 'pdf')} />
       <p style={{ textAlign: 'center', fontSize: 12, color: '#9ca3af', marginTop: 10 }}>
         Энэ каталогийг <a href="/catalog-maker" style={{ color: '#d9531f', fontWeight: 600 }}>BizPrint каталог үүсгэгч</a>-ээр бүтээв — та ч өөрийнхөө каталогийг үнэгүй хийгээрэй.
       </p>

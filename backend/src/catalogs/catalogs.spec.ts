@@ -86,3 +86,18 @@ describe('cleanProducts: зургийн цомог, шошго', () => {
     expect(cleanProducts([{ name: 'B', badge: 'xxx' }])[0].badge).toBe('')
   })
 })
+
+describe('track', () => {
+  it('зөвхөн зөвшөөрөгдсөн үйлдлүүд, 30 хүртэл, нэг INSERT-ээр', async () => {
+    const calls: any[] = []
+    const ds = { query: jest.fn(async (sql: string, p: any[]) => { calls.push([sql, p]); return sql.startsWith('SELECT') ? [{ id: 'c1' }] : [] }) }
+    const svc = new CatalogsService(ds as any, {} as any)
+    const r = await svc.track('x', { visitor: 'visitor-123456', events: [{ kind: 'view' }, { kind: 'hack' }, { kind: 'add', product_id: 'p1' }, ...Array(40).fill({ kind: 'product', product_id: 'p2' })] })
+    expect(r.n).toBe(29)
+    expect(calls).toHaveLength(2)
+    expect(calls[1][1].slice(0, 8)).toEqual(['c1', 'view', '', 'visitor-123456', 'c1', 'add', 'p1', 'visitor-123456'])
+    const bad = await svc.track('x', { visitor: "'; drop", events: [{ kind: 'view' }] })
+    expect(bad.n).toBe(1)
+    expect(calls[3][1][3]).toBe('')
+  })
+})
