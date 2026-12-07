@@ -72,6 +72,13 @@ export const PRODUCT_SERVICES: Record<string, Service[]> = {
   menu: ['offset', 'digital', 'lamination', 'binding'],
   sticker: ['labels', 'diecut'],
   'paper-bag': ['packaging', 'diecut'],
+  invitation: ['offset', 'digital', 'foil', 'emboss', 'folding', 'diecut'],
+  'greeting-card': ['offset', 'digital', 'foil', 'emboss', 'folding'],
+  notepad: ['offset', 'binding', 'paper'],
+  planner: ['offset', 'binding', 'hardcover', 'foil', 'paper'],
+  workbook: ['offset', 'books', 'binding', 'paper'],
+  textbook: ['offset', 'books', 'binding', 'paper'],
+  'school-notebook': ['offset', 'binding', 'paper'],
 }
 
 export const mapsLink = (name: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} Улаанбаатар`)}`
