@@ -21,6 +21,10 @@ export function scrollToHash(hash: string, smooth = true) {
   return true
 }
 
+/** Mega цэсэнд нэг ангиллын доор хамгийн ихдээ хэдэн дэд ангилал жагсаах */
+const MEGA_MAX_SUBS = 10
+const MEGA_SHOW_WHEN_LONG = 5
+
 function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
   const pathname = usePathname()
   const pick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -42,13 +46,29 @@ function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
             <div key={c}>
               <Link href={`/shop/category/${catSlug(c)}`} className="text-[16px] font-semibold text-gray-900 hover:underline">{c}</Link>
               <ul className="mt-2 space-y-1.5">
-                {subsOfCat(c).map((s) => (
-                  <li key={s.slug}>
-                    <Link href={s.products.length === 1 ? `/product/${s.products[0].slug}` : `/shop/category/${catSlug(c)}#${s.slug}`} className="text-[15px] text-gray-600 hover:text-gray-900 hover:underline">
-                      {s.name}
-                    </Link>
-                  </li>
-                ))}
+                {(() => {
+                  // Нэг ангилалд олон бараа (жишээ нь 24 бэлгийн сет) бол цэсийг сунгахгүй — эхний хэдийг үзүүлээд ангилал руу холбоно
+                  const subs = subsOfCat(c)
+                  const shown = subs.length > MEGA_MAX_SUBS ? subs.slice(0, MEGA_SHOW_WHEN_LONG) : subs
+                  return (
+                    <>
+                      {shown.map((s) => (
+                        <li key={s.slug}>
+                          <Link href={s.products.length === 1 ? `/product/${s.products[0].slug}` : `/shop/category/${catSlug(c)}#${s.slug}`} className="text-[15px] text-gray-600 hover:text-gray-900 hover:underline">
+                            {s.name}
+                          </Link>
+                        </li>
+                      ))}
+                      {shown.length < subs.length && (
+                        <li>
+                          <Link href={`/shop/category/${catSlug(c)}`} className="text-[15px] font-medium hover:underline" style={{ color: BLUE }}>
+                            Бүгдийг үзэх ({subs.length}) →
+                          </Link>
+                        </li>
+                      )}
+                    </>
+                  )
+                })()}
               </ul>
             </div>
           ))}

@@ -137,6 +137,8 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
     return () => window.removeEventListener('hashchange', go)
   }, [])
   const subs = active ? subsOfCat(active) : []
+  // Төрөл бүр нэг л бараатай олон төрөл (жишээ нь 24 бэлгийн сет) — төрлөөр хуваахгүй, нэг сүлжээгээр харуулна
+  const flatCat = active ? subs.length > 6 && subs.every((s) => s.products.length === 1) : false
   const title = useCase?.name || active || 'Бүх бараа'
 
   return (
@@ -161,7 +163,7 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
             })}
           </nav>
         )}
-        {active && subs.length > 1 && (
+        {active && subs.length > 1 && !flatCat && (
           <nav className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2" aria-label="Төрөл">
             {subs.map((s) => (
               <a key={s.slug} href={`#${s.slug}`} className="flex shrink-0 items-center gap-2.5 rounded-xl border border-gray-200 bg-white py-1.5 pl-1.5 pr-4 text-[16px] text-gray-800 transition-colors hover:border-gray-400">
@@ -195,6 +197,8 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
         <div className="mt-2">
           {!grouped ? (
             flat.length ? <div className="pt-4"><TypeGrid types={flat} /></div> : <p className="py-16 text-center text-[16px] text-gray-500">«{q}» олдсонгүй.</p>
+          ) : active && flatCat ? (
+            <div className="pt-4"><TypeGrid types={all} /></div>
           ) : active ? (
             subs.map((s) => <Section key={s.slug} id={s.slug} title={s.name} count={s.products.length} list={s.products} />)
           ) : useCase ? (
