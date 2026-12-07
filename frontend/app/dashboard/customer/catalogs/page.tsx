@@ -48,16 +48,16 @@ export default function CatalogsPage() {
     <div style={{ fontFamily: FONT, maxWidth: 1100, margin: '0 auto', padding: '8px 0 40px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
         <div style={{ flex: 1, minWidth: 260 }}>
-          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Миний каталог, ном</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>Миний хэвлэлүүд</h1>
           <p style={{ margin: '6px 0 0', color: '#6B7280', fontSize: 14 }}>
-            Брэнд, бүтээгдэхүүнээ оруулахад каталог автоматаар бүтнэ — вэб холбоосоор хуваалцаж, PDF татаж, BizPrint-ээр хэвлүүлнэ.
+            Каталог, ойн ном, ураг удмын ном, сэтгүүл — материалаа оруулахад систем хуудаслана. Вэб холбоосоор хуваалцаж, PDF татаж, BizPrint-ээр хэвлүүлнэ.
           </p>
         </div>
         <Link href="/dashboard/customer/catalogs/inquiries" style={{ border: '1px solid #E5E7EB', background: '#fff', color: '#111827', borderRadius: 12, padding: '12px 16px', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>
           Ирсэн захиалга
         </Link>
         <button onClick={() => setPick(true)} disabled={busy} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 12, padding: '12px 18px', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-          {busy ? 'Үүсгэж байна…' : '+ Шинэ каталог, ном'}
+          {busy ? 'Үүсгэж байна…' : '+ Шинэ хэвлэл'}
         </button>
       </div>
       {err && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 12, borderRadius: 10, marginBottom: 16, fontSize: 14 }}>{err}</div>}
@@ -110,9 +110,9 @@ export default function CatalogsPage() {
       {list && list.length === 0 && !err && (
         <div style={{ border: '2px dashed #E5E7EB', borderRadius: 16, padding: '48px 24px', textAlign: 'center' }}>
           <div style={{ fontSize: 40 }}>📘</div>
-          <h2 style={{ fontSize: 18, margin: '8px 0', color: 'inherit' }}>Анхны каталогоо 5 минутад бүтээгээрэй</h2>
+          <h2 style={{ fontSize: 18, margin: '8px 0', color: 'inherit' }}>Анхны каталог, номоо бүтээгээрэй</h2>
           <p style={{ color: '#6B7280', fontSize: 14, maxWidth: 480, margin: '0 auto 16px' }}>Лого, өнгө, бүтээгдэхүүний Excel жагсаалт, зургуудаа оруулахад л хангалттай. Хуудаслалт, загварыг систем хийнэ.</p>
-          <button onClick={() => setPick(true)} disabled={busy} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 12, padding: '12px 20px', fontWeight: 700, cursor: 'pointer' }}>Каталог, ном үүсгэх</button>
+          <button onClick={() => setPick(true)} disabled={busy} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 12, padding: '12px 20px', fontWeight: 700, cursor: 'pointer' }}>Шинэ хэвлэл эхлүүлэх</button>
         </div>
       )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 16 }}>

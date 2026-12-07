@@ -57,7 +57,7 @@ export default function AdminCatalogs() {
 
   return (
     <div className="p-4 md:p-6">
-      <AdminPageHeader title="Каталогууд" description="Үйлчлүүлэгчдийн каталог үүсгэгчээр бүтээсэн каталогууд — хэвлэлийн боломжит захиалагчид" />
+      <AdminPageHeader title="Каталог, ном" description="Үйлчлүүлэгчдийн хэвлэл бүтээгчээр бүтээсэн каталог, номууд — хэвлэлийн боломжит захиалагчид" />
       {err && <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</div>}
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[

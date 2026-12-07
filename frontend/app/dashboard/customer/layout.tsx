@@ -31,7 +31,7 @@ const CUSTOMER_NAV = [
   { section: 'Захиалах', items: [
     { label: 'Бүтээгдэхүүн', href: '/shop', icon: ICON.shop },
     { label: 'Үнийн санал', href: '/dashboard/customer/quotes', icon: ICON.quote },
-    { label: 'Каталог үүсгэгч', href: '/dashboard/customer/catalogs', icon: ICON.catalog },
+    { label: 'Хэвлэл бүтээгч', href: '/dashboard/customer/catalogs', icon: ICON.catalog },
     { label: 'Дижитал нэрийн хуудас', href: '/dashboard/customer/digital-card', icon: ICON.card },
   ]},
 ]

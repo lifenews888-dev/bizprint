@@ -27,7 +27,7 @@ export default function CatalogInquiries() {
 
   return (
     <div style={{ fontFamily: FONT, maxWidth: 980, margin: '0 auto', padding: '8px 0 40px' }}>
-      <Link href="/dashboard/customer/catalogs" style={{ color: '#9CA3AF', textDecoration: 'none', fontSize: 14 }}>← Миний каталог</Link>
+      <Link href="/dashboard/customer/catalogs" style={{ color: '#9CA3AF', textDecoration: 'none', fontSize: 14 }}>← Миний хэвлэлүүд</Link>
       <h1 style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 4px' }}>Ирсэн захиалга, үнийн санал</h1>
       <p style={{ margin: '0 0 16px', color: '#9CA3AF', fontSize: 14 }}>Нийтэлсэн каталог дээр худалдан авагч бараа сонгоод нэр, утсаа үлдээхэд энд ирнэ.</p>
       {err && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 10, borderRadius: 10, marginBottom: 12, fontSize: 14 }}>{err}</div>}

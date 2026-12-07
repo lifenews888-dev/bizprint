@@ -34,13 +34,13 @@ export default function CatalogMakerLanding() {
         <div style={{ maxWidth: 760 }}>
           <span style={{ display: 'inline-block', background: '#FFF7ED', color: ORANGE, fontWeight: 700, fontSize: 13, padding: '4px 10px', borderRadius: 999 }}>Шинэ · Үнэгүй</span>
           <h1 style={{ fontSize: 'clamp(2rem,4.6vw,3.2rem)', lineHeight: 1.1, letterSpacing: '-0.02em', margin: '12px 0 12px', fontWeight: 800 }}>
-            Бүтээгдэхүүний каталогоо <span style={{ color: ORANGE }}>5 минутад</span> бүтээ
+            Каталог, ном, сэтгүүлээ <span style={{ color: ORANGE }}>өөрөө</span> бүтээ
           </h1>
           <p style={{ fontSize: 18, lineHeight: 1.6, color: '#4B5563', margin: 0 }}>
-            Брэндийн өнгө, лого, бүтээгдэхүүний жагсаалт, зургаа оруулахад л каталог автоматаар бүтнэ. Вэб холбоосоор хуваалцаж, хэвлэлд бэлэн PDF татаж, BizPrint-ээр хэвлүүлээрэй.
+            Бүтээгдэхүүний каталог 5 минутад бүтнэ. Ойн ном, ураг удмын ном, сэтгүүлд оролцогч бүрт холбоос өгч бичвэр, зургийг цуглуулна — систем хуудаслаж, вэб хувилбар, хэвлэлд бэлэн PDF гаргана. BizPrint-ээр хэвлүүлээрэй.
           </p>
           <div style={{ display: 'flex', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
-            <Link href={START} style={{ background: ORANGE, color: '#fff', padding: '14px 22px', borderRadius: 999, fontWeight: 700, textDecoration: 'none', fontSize: 16 }}>Каталог үүсгэх →</Link>
+            <Link href={START} style={{ background: ORANGE, color: '#fff', padding: '14px 22px', borderRadius: 999, fontWeight: 700, textDecoration: 'none', fontSize: 16 }}>Эхлэх →</Link>
             <a href="#demo" style={{ border: '1px solid #D1D5DB', color: '#111827', padding: '14px 22px', borderRadius: 999, fontWeight: 600, textDecoration: 'none', fontSize: 16 }}>Жишээ үзэх</a>
           </div>
         </div>

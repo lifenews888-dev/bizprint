@@ -199,10 +199,10 @@ function CatalogMakerBand() {
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-6 rounded-[28px] bg-[#EEF0F4] p-6 sm:p-8">
         <div className="min-w-[240px] flex-1">
           <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-semibold text-white" style={{ background: BLUE }}>Шинэ · Үнэгүй</span>
-          <h2 className="mt-3 text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.02em]" style={{ color: INK }}>Бүтээгдэхүүний каталогоо 5 минутад</h2>
-          <p className="mt-2 text-[16px] leading-[1.6] text-gray-600">Лого, өнгө, Excel жагсаалт, зургаа оруулахад каталог автоматаар бүтнэ — вэб холбоос, QR, хэвлэлд бэлэн PDF. Хүсвэл бид хэвлэж хүргэнэ.</p>
+          <h2 className="mt-3 text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.02em]" style={{ color: INK }}>Каталог, ном, сэтгүүлээ өөрөө бүтээ</h2>
+          <p className="mt-2 text-[16px] leading-[1.6] text-gray-600">Бүтээгдэхүүний каталог 5 минутад, ойн ном, ураг удмын ном, сэтгүүлийг олон хүнээс материал цуглуулж — систем хуудаслаж, хэвлэлд бэлэн PDF гаргана. Хүсвэл бид хэвлэж хүргэнэ.</p>
         </div>
-        <BlueButton href="/catalog-maker">Каталог үүсгэх <ArrowRight size={14} /></BlueButton>
+        <BlueButton href="/catalog-maker">Эхлэх <ArrowRight size={14} /></BlueButton>
       </div>
     </section>
   )

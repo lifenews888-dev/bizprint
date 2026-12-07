@@ -120,7 +120,7 @@ export default function CatalogEditor() {
   const preview = useDeferredValue(data)
   const url = rec ? publicUrl(rec.slug) : undefined
 
-  if (err && !data) return <div style={{ padding: 24, fontFamily: FONT }}><p style={{ color: '#B91C1C' }}>{err}</p><Link href="/dashboard/customer/catalogs">← Миний каталог</Link></div>
+  if (err && !data) return <div style={{ padding: 24, fontFamily: FONT }}><p style={{ color: '#B91C1C' }}>{err}</p><Link href="/dashboard/customer/catalogs">← Миний хэвлэлүүд</Link></div>
   if (!data || !rec) return <div style={{ padding: 24, fontFamily: FONT, color: '#6B7280' }}>Ачаалж байна…</div>
   const steps = stepsFor(data, rec)
 
@@ -164,7 +164,7 @@ export default function CatalogEditor() {
         }
       `}</style>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-        <Link href="/dashboard/customer/catalogs" style={{ color: '#6B7280', textDecoration: 'none', fontSize: 14 }}>← Каталогууд</Link>
+        <Link href="/dashboard/customer/catalogs" style={{ color: '#6B7280', textDecoration: 'none', fontSize: 14 }}>← Миний хэвлэлүүд</Link>
         <input value={data.title} onChange={(e) => update((d) => ({ ...d, title: e.target.value }))} placeholder="Каталогийн нэр" aria-label="Каталогийн нэр"
           style={{ ...INP, flex: '1 1 220px', maxWidth: 420, fontWeight: 700, fontSize: 16 }} />
         <SaveBadge state={save} />

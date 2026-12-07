@@ -115,7 +115,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Имэйл маркетинг', href: '/admin/email-marketing', icon: Mail },
       { label: 'Кампанит ажил', href: '/admin/campaigns', icon: Target },
       { label: 'Урилга', href: '/admin/invitations', icon: Mail },
-      { label: 'Каталогууд', href: '/admin/catalogs', icon: BookOpen },
+      { label: 'Каталог, ном', href: '/admin/catalogs', icon: BookOpen },
       { label: 'Эрх, багц', href: '/admin/subscriptions', icon: Ticket },
       { label: 'Багцын төрөл', href: '/admin/subscription-plans', icon: Archive },
       { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
