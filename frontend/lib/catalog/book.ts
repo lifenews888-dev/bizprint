@@ -73,7 +73,9 @@ export const lifeYears = (p: CatalogProduct) => {
   const a = p.attrs || {}
   return a.born ? `${a.born}${a.died ? `–${a.died}` : ''}` : ''
 }
-const imagesOf = (p: CatalogProduct) => [p.image, ...(p.images || [])].map((src, i) => ({ src, cap: p.captions?.[i] || '' })).filter((x) => x.src)
+const imagesOf = (p: CatalogProduct) => [p.image, ...(p.images || [])].map((src, i) => ({ src, cap: p.captions?.[i] || '', kind: p.photo_meta?.[i]?.ai?.kind || '', people: p.photo_meta?.[i]?.people || [] })).filter((x) => x.src)
+/** Бусад хэсгийн зургуудаас энэ хүнийг «👤 Нүүрээр холбох»-оор тэмдэглэсэн зургууд */
+const taggedOf = (all: CatalogProduct[], p: CatalogProduct) => all.filter((o) => o.id !== p.id).flatMap(imagesOf).filter((im) => im.people.includes(p.name.trim()))
 const up = (s: string) => (s || '').toLocaleUpperCase('mn-MN')
 export const normName = (s: string) => (s || '').toLowerCase().replace(/[.\s·-]+/g, '')
 
@@ -254,7 +256,11 @@ function article(f: Flow, p: CatalogProduct, accent: string, cols: number) {
     if (meta) f.y += c.text(f.L, f.y, f.w, meta, 8.5 * k, { bold: true, color: accent, max: 2 }) + 4
     else f.y += 2
   }
-  if (imgs[0]) f.y += f.photo(f.L, f.w, Math.max(40 * k, Math.min(f.w * 0.56, f.room() - 30)), imgs[0].src, imgs[0].cap) + 4
+  if (imgs[0] && imgs[0].kind === 'portrait' && f.w > 90) {
+    // хөрөг зураг бүтэн өргөнөөр сунаж томрохгүй — голд нь хагас өргөнтэй
+    const pw = f.w * 0.42
+    f.y += f.photo(f.L + (f.w - pw) / 2, pw, Math.min(pw * 1.25, f.room() - 30), imgs[0].src, imgs[0].cap) + 4
+  } else if (imgs[0]) f.y += f.photo(f.L, f.w, Math.max(40 * k, Math.min(f.w * 0.56, f.room() - 30)), imgs[0].src, imgs[0].cap) + 4
   // зураг бүрийг бичвэрийн тохирох догол мөрийн дараа: [зураг 2] тэмдэг эсвэл тайлбарын он/нэрээр
   const paras = (p.body || '').trim().split(/\n\s*\n/).filter((x) => x.trim())
   const plan = placePhotos(paras, imgs.map((x) => x.cap), imgs.length)
@@ -310,7 +316,8 @@ function person(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   }
   f.y = Math.max(y, y0 + ph + (imgs[0]?.cap ? 7 : 0)) + 5
   if (p.body) f.body(p.body, 9.2 * k, cols)
-  if (imgs.length > 1) f.gallery(imgs.slice(1), Math.min(52 * k, f.w * 0.3), 3)
+  const more = [...imgs.slice(1), ...taggedOf(f.data.products, p).slice(0, 3)]
+  if (more.length) f.gallery(more, Math.min(52 * k, f.w * 0.3), 3)
   c.line(f.L, f.y, f.L + f.w, f.y, RULE, 0.3)
   f.y += 7 * k
 }
@@ -520,7 +527,12 @@ function opener(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Ca
 }
 
 /** Нээлтийн зураг: хөрөг биш (нийтлэл, цомгийн) зургийг түрүүлж */
-const openerImg = (items: CatalogProduct[]) => [...items.filter((p) => p.kind !== 'person'), ...items.filter((p) => p.kind === 'person')].flatMap(imagesOf)[0]
+const WIDE = ['building', 'landscape', 'group', 'event']
+const openerImg = (items: CatalogProduct[]) => {
+  const all = [...items.filter((p) => p.kind !== 'person'), ...items.filter((p) => p.kind === 'person')].flatMap(imagesOf)
+  // бүлгийн нээлтэд: AI-аар барилга/байгаль/бүлэг/арга хэмжээ гэж танигдсан зургийг илүүд үзнэ (хөрөг, баримт бичгээс)
+  return all.find((im) => WIDE.includes(im.kind)) || all.find((im) => im.kind !== 'portrait' && im.kind !== 'document') || all[0]
+}
 const countText = (items: CatalogProduct[]) => { const kd = items[0]?.kind; return `${items.length} ${kd === 'person' ? 'хүний намтар' : kd === 'album' ? 'цомог' : 'нийтлэл, дурсамж'}` }
 
 /** Орчин үеийн: бүтэн нүүрний зураг, доороо бараан, том цагаан дугаар */

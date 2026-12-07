@@ -47,11 +47,19 @@ export class CatalogsController {
     return { ...out, width: dim?.w, height: dim?.h }
   }
 
+  /** Зураг таних (AI) — оролцогч */
+  @Post('contrib/:token/vision') @Throttle({ default: { limit: 300, ttl: 60 * 60 * 1000 } })
+  contribVision(@Param('token') t: string, @Body() dto: any) { return this.svc.visionContrib(t, dto) }
+
   @Post('contrib/:token/request') @Throttle({ default: { limit: 30, ttl: 60 * 60 * 1000 } })
   contribRequest(@Param('token') t: string, @Body() dto: any) { return this.svc.contribRequest(t, dto) }
 
   @Post('public/:slug/events') @Throttle({ default: { limit: 60, ttl: 60 * 1000 } })
   track(@Param('slug') slug: string, @Body() dto: any) { return this.svc.track(slug, dto) }
+
+  /** Зураг таних (AI) — эзэн */
+  @Post(':id/vision') @UseGuards(JwtAuthGuard) @Throttle({ default: { limit: 600, ttl: 60 * 60 * 1000 } })
+  vision(@Req() req: any, @Param('id') id: string, @Body() dto: any) { return this.svc.visionOwner(req.user.id, id, dto) }
 
   @Get('admin/all') @UseGuards(JwtAuthGuard, AdminGuard) all() { return this.svc.adminList() }
 

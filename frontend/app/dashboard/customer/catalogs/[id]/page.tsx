@@ -10,6 +10,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
 import OrgDesignCard from '@/components/catalog/OrgDesignCard'
+import { ownerVision } from '@/lib/catalog/vision'
 import EntriesEditor from '@/components/catalog/EntriesEditor'
 import PreflightCard from '@/components/catalog/PreflightCard'
 import BookSettings from '@/components/catalog/BookSettings'
@@ -301,14 +302,15 @@ function ProductsTab(props: { catalogId: string; data: CatalogData; update: Upd;
   return <CatalogProductsTab {...props} />
 }
 /** Номын хэсгүүд: эзэн өөрөө нэмж, оролцогчдоос ирснийг засна */
-function BookEntriesTab({ data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
+function BookEntriesTab({ catalogId, data, update, onError }: { catalogId: string; data: CatalogData; update: Upd; onError: (e: string) => void }) {
   const fromContrib = data.products.filter((p) => p.id.startsWith('k:')).length
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <PreflightCard data={data} />
       {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} хэсэг оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
       <EntriesEditor entries={data.products} setEntries={(fn) => update((d) => ({ ...d, products: fn(d.products) }))} upload={async (f) => (await uploadCatalogImage(f)).url}
-        onError={onError} groups={data.settings.groups} settings={data.settings} issues={(p) => entryIssues(p, data.settings)} max={5000} />
+        onError={onError} groups={data.settings.groups} settings={data.settings} issues={(p) => entryIssues(p, data.settings)} max={5000}
+        vision={data.settings.ai_photos ? ownerVision(catalogId) : undefined} />
     </div>
   )
 }

@@ -214,3 +214,13 @@ describe('Хамтын ном', () => {
     expect([p.kind, p.body, p.captions[0], p.attrs.born, p.attrs.gen]).toEqual(['person', 'намтар', 'a', '1950', '2'])
   })
 })
+
+describe('Зураг таних (AI) хариу', () => {
+  const { parseVision } = require('./catalog-vision')
+  it('JSON-ыг цэвэрлэнэ, зохиомол id-г хасна', () => {
+    const r = parseVision('Хариу: {"kind":"group","people":"34","era":"1970s","text":"1975 он 10а","caption":"Төгсөгчид","entry":"x9","confidence":0.8} ', ['a1'])
+    expect(r).toEqual({ kind: 'group', people: 34, era: '1970s', text: '1975 он 10а', caption: 'Төгсөгчид', entry: '', confidence: 0.8 })
+    expect(parseVision('алдаа', []).kind).toBe('other')
+    expect(parseVision('{"kind":"robot","era":"197x"}', []).era).toBe('')
+  })
+})

@@ -61,7 +61,7 @@ export interface CatalogProduct {
   /** Зураг бүрийн тайлбар — [image, ...images]-тэй ижил дараалал */
   captions?: string[]
   /** Зураг бүрийн мета (px, огноо, GPS, хуучин зураг, давхар илрүүлэх hash) — ижил дараалал */
-  photo_meta?: { w: number; h: number; date?: string; lat?: number; lng?: number; old?: boolean; hash?: string }[]
+  photo_meta?: { w: number; h: number; date?: string; lat?: number; lng?: number; old?: boolean; hash?: string; ai?: { kind: string; people: number; era: string; text: string }; people?: string[] }[]
   /** Салбарын код (settings.groups) */
   group?: string
   /** Стандарт маягтын нэмэлт мэдээлэл */
@@ -195,6 +195,8 @@ export interface CatalogSettings {
   book_size: BookSize
   book_w: number
   book_h: number
+  /** Зургийг AI-аар таних (зардалтай — эзэн асаана) */
+  ai_photos: boolean
 }
 /** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
 export type OrgPageHint = 'plan' | 'cover' | 'front' | 'contents' | 'about' | 'intro' | 'product' | 'featured' | 'index' | 'back' | 'other'
@@ -285,7 +287,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
   template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, per_page: 4, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
-  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true, book_style: 'classic', book_size: 'a4', book_w: 170, book_h: 240,
+  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true, book_style: 'classic', book_size: 'a4', book_w: 170, book_h: 240, ai_photos: false,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {

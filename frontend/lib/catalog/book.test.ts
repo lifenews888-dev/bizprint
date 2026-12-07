@@ -89,4 +89,15 @@ describe('Эх бэлтгэлийн шалгалт', () => {
     expect(last.y).toBeGreaterThan(img.y)
     expect(pg.els.some((e) => e.t === 'text' && (e as { lines: string[] }).lines.some((l) => l.includes('[зураг')))).toBe(false)
   })
+  it('нүүрээр холбосон зураг тухайн хүний намтарт орно', () => {
+    const d = normalizeCatalog({
+      title: 'Ном', brand: { name: 'X', primary: '#7c2d12' } as never,
+      products: [P({ name: 'Дорж', kind: 'person', group: '02', body: 'Намтар.', attrs: { born: '1920' } }),
+        P({ name: 'Цомог', kind: 'album', group: '05', image: '/u/z1.jpg', images: ['/u/tag.jpg'], captions: ['', ''], photo_meta: [{ w: 1, h: 1 }, { w: 1, h: 1, people: ['Дорж'] }] })],
+      settings: { book: 'genealogy', template: 'book', groups: bookGroups('genealogy') } as never,
+    })
+    const r = layoutCatalog(d, { measure })
+    const pg = r.pages.find((p) => p.items?.includes('Дорж'))!
+    expect(pg.els.some((e) => e.t === 'image' && (e as { src: string }).src === '/u/tag.jpg')).toBe(true)
+  })
 })

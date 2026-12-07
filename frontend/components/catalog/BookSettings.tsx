@@ -129,6 +129,7 @@ export default function BookSettings({ s, set, setMany, locked, empty, addSample
           <label><span style={{ fontSize: 12, fontWeight: 600 }}>Зургийн нягтрал (px)</span><input type="number" min={0} max={6000} step={100} style={INP} value={s.min_px} onChange={(e) => set('min_px', Math.max(0, Number(e.target.value) || 0))} /></label>
         </div>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={s.caption_required} onChange={(e) => set('caption_required', e.target.checked)} /> Зураг бүрт тайлбар заавал (хэн, хаана, хэзээ)</label>
+        <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}><input type="checkbox" checked={!!s.ai_photos} onChange={(e) => set('ai_photos', e.target.checked)} style={{ marginTop: 3 }} /> <span>🤖 Зургийг AI-аар таних — юуны зураг (хөрөг, бүлэг, барилга, баримт), аль үеийнх, дээрх бичгийг уншиж, тайлбар болон хэнийх болохыг санал болгоно. <span style={{ color: '#6B7280' }}>Зураг бүрт нэг л удаа, ойролцоогоор ₮5–10.</span></span></label>
         <div style={{ fontSize: 12, color: '#6B7280' }}>1 хуудас A4 ≈ 600–700 үг (2 багана). Хүний намтарт доод хэмжээ 40 үг хүртэл зөөлөрнө, фото цомогт бичвэр заавал биш.</div>
       </fieldset>
     </section>

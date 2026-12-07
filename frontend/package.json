@@ -15,6 +15,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@visactor/react-vchart": "^2.0.20",
     "@visactor/vchart": "^2.0.20",
+    "@vladmandic/face-api": "^1.7.15",
     "class-variance-authority": "^0.7.1",
     "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",

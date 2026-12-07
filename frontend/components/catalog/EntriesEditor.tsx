@@ -8,6 +8,8 @@ import { useRef, useState } from 'react'
 import { wordCount, type BookType, type CatalogGroup, type CatalogProduct, type CatalogSettings } from '@/lib/catalog/types'
 import { hamming, photoMeta, type PhotoMeta } from '@/lib/catalog/photoMeta'
 import { captionFromName, confident, rankEntries, type Match } from '@/lib/catalog/photoMatch'
+import type { FaceSuggestion } from '@/lib/catalog/faces'
+import { downscale, ERA_LABEL, KIND_LABEL, suggestCaption, type Vision, type VisionResult } from '@/lib/catalog/vision'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const INP: React.CSSProperties = { width: '100%', padding: '9px 11px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box', fontFamily: FONT }
@@ -30,17 +32,19 @@ function dupOf(meta: PhotoMeta, entries: CatalogProduct[]): string {
   return ''
 }
 /** Файлыг уншиж (мета), давхардлыг шалгаад хуулна */
-async function intake(f: File, entries: CatalogProduct[], upload: (f: File) => Promise<string>): Promise<{ ph?: Photo; dup?: string }> {
+async function intake(f: File, entries: CatalogProduct[], upload: (f: File) => Promise<string>, vision?: Vision): Promise<{ ph?: Photo; dup?: string; v?: VisionResult }> {
   let meta: PhotoMeta = { w: 0, h: 0 }
   try { meta = await photoMeta(f) } catch { /* */ }
   const dup = dupOf(meta, entries)
   if (dup) return { dup }
-  const src = await upload(f)
-  return { ph: { src, cap: captionFromName(f.name, meta.date), meta } }
+  const [src, v] = await Promise.all([upload(f), vision ? downscale(f).then((im) => vision(im, f.name, entries)).catch(() => undefined) : Promise.resolve(undefined)])
+  if (v) meta = { ...meta, ai: { kind: v.kind, people: v.people, era: v.era, text: v.text } }
+  return { ph: { src, cap: captionFromName(f.name, meta.date) || (v ? suggestCaption(v) : ''), meta }, v }
 }
+const aiLine = (m?: PhotoMeta) => (m?.ai ? `🤖 ${KIND_LABEL[m.ai.kind] || m.ai.kind}${m.ai.people > 1 ? ` (${m.ai.people} хүн)` : ''}${m.ai.era ? ` · ${ERA_LABEL(m.ai.era)}` : ''}${m.ai.text ? ` · бичиг: «${m.ai.text.slice(0, 60)}»` : ''}` : '')
 interface Inbox { key: string; ph: Photo; name: string; sugg: Match[]; pick: string }
 
-export default function EntriesEditor({ entries, setEntries, upload, onError, groups, settings, readOnly, issues, max = 300 }: {
+export default function EntriesEditor({ entries, setEntries, upload, onError, groups, settings, readOnly, issues, max = 300, vision }: {
   entries: CatalogProduct[]
   setEntries: (fn: (l: CatalogProduct[]) => CatalogProduct[]) => void
   upload: (f: File) => Promise<string>
@@ -50,6 +54,8 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
   readOnly?: boolean
   issues: (p: CatalogProduct) => string[]
   max?: number
+  /** Зураг таних AI (асаалттай үед) */
+  vision?: Vision
 }) {
   const [open, setOpen] = useState<string | null>(entries[0]?.id || null)
   const [filter, setFilter] = useState('')
@@ -66,17 +72,57 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
       const f = list[i]
       setBulk(`Уншиж, хуулж байна ${i + 1}/${list.length}…`)
       try {
-        const r = await intake(f, seen, upload)
+        const r = await intake(f, seen, upload, vision)
         if (r.dup) { dup++; continue }
         const ph = r.ph!
         seen.push({ id: 'tmp' + i, name: f.name, sku: '', price: null, old_price: null, unit: '', category: '', description: '', image: ph.src, photo_meta: [ph.meta!] })
-        const sugg = rankEntries(f.name + ' ' + ph.cap, entries)
-        if (confident(sugg)) { attach(sugg[0].id, ph); auto++ }
+        let sugg = rankEntries(f.name + ' ' + ph.cap, entries)
+        // AI-ийн санал: файлын нэрээр тодорхойгүй үед
+        if (r.v?.entry && !confident(sugg)) sugg = [{ id: r.v.entry, score: Math.round(r.v.confidence * 100) / 100 }, ...sugg.filter((m) => m.id !== r.v!.entry)]
+        if (confident(sugg) || (r.v?.entry && r.v.confidence >= 0.85 && sugg[0]?.id === r.v.entry)) { attach(sugg[0].id, ph); auto++ }
         else { setInbox((b) => [...b, { key: ph.src, ph, name: f.name, sugg, pick: sugg[0]?.id || '' }]); ask++ }
       } catch (e) { fail++; onError((e as Error).message) }
     }
     setBulk(`✓ ${auto} зураг өөрөө оноогдлоо${ask ? ` · ${ask} нь тодруулах жагсаалтад` : ''}${dup ? ` · ${dup} давхар зураг алгаслаа` : ''}${fail ? ` · ${fail} алдаатай` : ''}`)
     if (bulkRef.current) bulkRef.current.value = ''
+  }
+  /** Өмнө оруулсан зургуудыг AI-аар таних (тайлбаргүйд санал бөглөнө) */
+  const recognizeAll = async () => {
+    if (!vision) return
+    const todo = entries.flatMap((p) => photosOf(p).map((ph, i) => ({ p, ph, i })).filter((x) => !x.ph.meta?.ai && !x.ph.src.startsWith('/book-samples/')))
+    if (!todo.length) { setBulk('Бүх зураг аль хэдийн танигдсан байна'); return }
+    if (!confirm(`${todo.length} зургийг AI-аар таних уу? (зураг бүрт нэг удаа, хямд зардалтай)`)) return
+    let n = 0
+    for (const t of todo) {
+      setBulk(`🤖 Таньж байна ${++n}/${todo.length}…`)
+      try {
+        const v = await vision(await downscale(t.ph.src), t.ph.src.split('/').pop() || '', entries)
+        setEntries((l) => l.map((p) => {
+          if (p.id !== t.p.id) return p
+          const ph = photosOf(p).map((x, j) => (j === t.i ? { ...x, cap: x.cap || suggestCaption(v), meta: { ...(x.meta || { w: 0, h: 0 }), ai: { kind: v.kind, people: v.people, era: v.era, text: v.text } } } : x))
+          return { ...p, ...withPhotos(ph) }
+        }))
+      } catch (e) { onError((e as Error).message); break }
+    }
+    setBulk(`✓ ${n} зураг танигдлаа — тайлбаргүй зурагт санал бөглөгдсөн, шалгаад засна уу`)
+  }
+  const [faces, setFaces] = useState<FaceSuggestion[] | null>(null)
+  const findFaces = async () => {
+    if (!confirm('Номын зургуудаас хүмүүсийг нүүрээр нь таньж, намтартай нь холбох уу?\n\nЗөвхөн энэ номын зургуудын хооронд, таны хөтөч дээр ажиллана — зураг гадагш илгээгдэхгүй. Анх удаа ≈6MB загвар ачаална.')) return
+    setBulk('👤 Нүүр таних загвар ачаалж байна…')
+    try {
+      const { findPeople } = await import('@/lib/catalog/faces')
+      const r = await findPeople(entries, (d, t) => setBulk(`👤 Зургуудыг шалгаж байна ${d}/${t}…`))
+      setFaces(r); setBulk(r.length ? `👤 ${r.length} санал олдлоо — доор баталгаажуулна уу` : '👤 Намтрын хүмүүс бусад зурагт олдсонгүй')
+    } catch (e) { setBulk(''); onError('Нүүр таних загвар ачаалж чадсангүй: ' + (e as Error).message) }
+  }
+  const tagFace = (s: FaceSuggestion) => {
+    setEntries((l) => l.map((p) => {
+      if (p.id !== s.entryId) return p
+      const ph = photosOf(p).map((x, j) => (j === s.photo ? { ...x, cap: x.cap && !x.cap.includes(s.person) ? `${x.cap} — ${s.person}` : x.cap || s.person, meta: { ...(x.meta || { w: 0, h: 0 }), people: [...new Set([...(x.meta?.people || []), s.person])] } } : x))
+      return { ...p, ...withPhotos(ph) }
+    }))
+    setFaces((f) => (f || []).filter((x) => !(x.entryId === s.entryId && x.photo === s.photo && x.personId === s.personId)))
   }
   const kindOf = (code?: string): Kind => groups.find((g) => g.code === code)?.kind || 'article'
   const add = (code: string) => {
@@ -101,9 +147,28 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
             <label style={{ ...BTN, borderColor: '#1D4ED8', color: '#1D4ED8', background: '#fff' }}>📥 Зургуудыг бөөнөөр оруулах
               <input ref={bulkRef} type="file" accept="image/*" multiple hidden onChange={(e) => bulkPick(e.target.files)} />
             </label>
+            {vision && <button type="button" style={{ ...BTN, background: '#fff' }} onClick={recognizeAll}>🤖 Бүх зургийг таних</button>}
+            {entries.some((p) => p.kind === 'person' && p.image) && <button type="button" style={{ ...BTN, background: '#fff' }} onClick={findFaces}>👤 Нүүрээр холбох</button>}
             <span style={{ color: '#1E3A8A', flex: 1, minWidth: 200 }}>Файлыг <b>хүний нэр, анги, он</b>-оор нэрлэвэл (ж: <code>Дорж_1975.jpg</code>, <code>10б_1985.jpg</code>) систем тохирох хэсэгт нь өөрөө оноож, тайлбарыг нь бөглөнө. Давхар зургийг алгасна.</span>
           </div>
           {bulk && <div style={{ color: '#1D4ED8', fontWeight: 700 }}>{bulk}</div>}
+        </div>
+      )}
+      {faces && faces.length > 0 && (
+        <div style={{ border: '1.5px solid #8B5CF6', background: '#F5F3FF', borderRadius: 12, padding: 10, display: 'grid', gap: 8 }}>
+          <span style={{ display: 'flex', justifyContent: 'space-between' }}><b style={{ fontSize: 13.5 }}>👤 Нүүрээр олсон ({faces.length}) — баталсан зураг тухайн хүний намтарт «бусад зураг» болж орно</b>
+            <button type="button" style={{ ...BTN, padding: '3px 8px' }} onClick={() => setFaces(null)}>Хаах</button></span>
+          {faces.slice(0, 30).map((f) => {
+            const owner = entries.find((p) => p.id === f.entryId)
+            return (
+              <div key={f.entryId + f.photo + f.personId} style={{ display: 'flex', gap: 8, alignItems: 'center', background: '#fff', borderRadius: 10, padding: 6 }}>
+                <span style={{ width: 64, height: 48, borderRadius: 6, background: `#F3F4F6 url("${f.src}") center/cover`, flex: '0 0 64px' }} />
+                <span style={{ flex: 1, fontSize: 12.5 }}>Энэ зурагт <b>{f.person}</b> байх уу? <span style={{ color: '#6B7280' }}>({Math.round(f.score * 100)}% · «{owner?.name}» хэсгийн {f.photo + 1}-р зураг)</span></span>
+                <button type="button" style={{ ...BTN, padding: '5px 10px', background: '#111827', color: '#fff' }} onClick={() => tagFace(f)}>Тийм</button>
+                <button type="button" style={{ ...BTN, padding: '5px 10px' }} onClick={() => setFaces((x) => (x || []).filter((y) => y !== f))}>Үгүй</button>
+              </div>
+            )
+          })}
         </div>
       )}
       {inbox.length > 0 && (
@@ -113,7 +178,7 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
             <div key={it.key} style={{ display: 'grid', gridTemplateColumns: '72px 1fr', gap: 8, alignItems: 'start', background: '#fff', borderRadius: 10, padding: 6 }}>
               <span style={{ width: 72, height: 54, borderRadius: 6, background: `#F3F4F6 url("${it.ph.src}") center/cover` }} />
               <div style={{ display: 'grid', gap: 5 }}>
-                <span style={{ fontSize: 11.5, color: '#6B7280' }}>{it.name}{it.ph.meta?.date ? ` · ${it.ph.meta.date}` : ''}{it.ph.meta?.old ? ' · хуучин зураг' : ''}</span>
+                <span style={{ fontSize: 11.5, color: '#6B7280' }}>{it.name}{it.ph.meta?.date ? ` · ${it.ph.meta.date}` : ''}{it.ph.meta?.old ? ' · хуучин зураг' : ''}{it.ph.meta?.ai ? <><br />{aiLine(it.ph.meta)}</> : null}</span>
                 <select value={it.pick} onChange={(e) => setInbox((b) => b.map((x) => (x.key === it.key ? { ...x, pick: e.target.value } : x)))} style={{ ...INP, padding: '6px 8px', fontSize: 13 }} aria-label="Аль хэсэгт">
                   <option value="">— Хэсэг сонгох —</option>
                   {it.sugg.length > 0 && <optgroup label="Санал">{it.sugg.slice(0, 3).map((m) => <option key={m.id} value={m.id}>{entries.find((p) => p.id === m.id)?.name} ({Math.round(m.score * 100)}%)</option>)}</optgroup>}
@@ -176,7 +241,7 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
                 <label><span style={LBL}>{KIND[k].title} *</span><input style={INP} value={p.name} maxLength={160} onChange={(e) => upd(p.id, { name: e.target.value })} placeholder={k === 'person' ? 'ж: Дамдины Батбаяр' : k === 'album' ? 'ж: 1970-аад оны дурсгалт зургууд' : 'ж: Миний анхны багш'} /></label>
                 {k === 'person' ? <PersonFields p={p} upd={(a) => upd(p.id, { attrs: { ...p.attrs, ...a } })} /> : <ArticleFields p={p} book={settings.book} upd={(a) => upd(p.id, { attrs: { ...p.attrs, ...a } })} album={k === 'album'} />}
                 <TextBody p={p} settings={settings} kind={k} onChange={(body) => upd(p.id, { body })} />
-                <Photos p={p} kind={k} upload={upload} onError={onError} caption={settings.caption_required !== false} readOnly={readOnly} minPx={settings.min_px || 0} all={entries}
+                <Photos p={p} kind={k} upload={upload} onError={onError} caption={settings.caption_required !== false} readOnly={readOnly} minPx={settings.min_px || 0} all={entries} vision={vision}
                   onChange={(ph) => upd(p.id, withPhotos(ph))} />
               </fieldset>
             )}
@@ -234,7 +299,7 @@ function TextBody({ p, settings, kind, onChange }: { p: CatalogProduct; settings
   )
 }
 
-function Photos({ p, kind, upload, onError, caption, onChange, readOnly, minPx, all }: { p: CatalogProduct; kind: Kind; upload: (f: File) => Promise<string>; onError: (e: string) => void; caption: boolean; onChange: (ph: Photo[]) => void; readOnly?: boolean; minPx: number; all: CatalogProduct[] }) {
+function Photos({ p, kind, upload, onError, caption, onChange, readOnly, minPx, all, vision }: { p: CatalogProduct; kind: Kind; upload: (f: File) => Promise<string>; onError: (e: string) => void; caption: boolean; onChange: (ph: Photo[]) => void; readOnly?: boolean; minPx: number; all: CatalogProduct[]; vision?: Vision }) {
   const ph = photosOf(p)
   const [busy, setBusy] = useState(0)
   const ref = useRef<HTMLInputElement>(null)
@@ -245,7 +310,7 @@ function Photos({ p, kind, upload, onError, caption, onChange, readOnly, minPx, 
     const out = [...ph]
     for (const f of list) {
       try {
-        const r = await intake(f, all, upload)
+        const r = await intake(f, all, upload, vision)
         if (r.dup) onError(`«${f.name}» зураг «${r.dup}» хэсэгт орсон зурагтай давхардаж байна — алгаслаа`)
         else out.push(r.ph!)
       } catch (e) { onError((e as Error).message) } finally { setBusy((b) => b - 1) }
@@ -269,8 +334,9 @@ function Photos({ p, kind, upload, onError, caption, onChange, readOnly, minPx, 
             <span style={{ display: 'grid', gap: 3 }}>
               <input style={{ ...INP, borderColor: caption && !x.cap.trim() ? '#F59E0B' : '#E5E7EB' }} value={x.cap} maxLength={240} onChange={(e) => set(i, e.target.value)}
                 placeholder={kind === 'person' ? 'ж: 1975 он, Сайншанд' : 'Хэн, хаана, хэзээ — ж: 1985 оны төгсөлтийн баяр'} aria-label={`${i + 1}-р зургийн тайлбар`} />
-              {m && (m.w > 0 || m.date || m.old) && <span style={{ fontSize: 10.5, color: small ? '#B45309' : '#6B7280' }}>
+              {m && (m.w > 0 || m.date || m.old || m.ai || m.people?.length) && <span style={{ fontSize: 10.5, color: small ? '#B45309' : '#6B7280' }}>
                 {m.w > 0 ? `${m.w}×${m.h}px` : ''}{small ? ' — нягтрал бага, жижиг гарна' : ''}{m.date ? ` · ${m.date}` : ''}{m.lat != null ? ' · 📍 байршилтай' : ''}{m.old ? ' · хуучин зураг' : ''}
+                {m.ai ? <><br />{aiLine(m)}</> : null}{m.people?.length ? <><br />👤 {m.people.join(', ')}</> : null}
               </span>}
             </span>
             {!readOnly && <span style={{ display: 'flex', gap: 4 }}>

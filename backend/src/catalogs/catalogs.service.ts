@@ -1,3 +1,4 @@
+import { analyzePhoto } from './catalog-vision'
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { randomBytes } from 'crypto'
 import { DataSource } from 'typeorm'
@@ -95,6 +96,8 @@ function cleanPhotoMeta(m: any) {
   if (lat != null && lng != null) { o.lat = lat; o.lng = lng }
   if (m.old === true) o.old = true
   if (/^[0-9a-f]{16}$/.test(String(m.hash || ''))) o.hash = m.hash
+  if (m.ai && typeof m.ai === 'object') o.ai = { kind: str(m.ai.kind, 20), people: Math.max(0, Math.min(200, Math.round(Number(m.ai.people) || 0))), era: str(m.ai.era, 8), text: str(m.ai.text, 300) }
+  if (Array.isArray(m.people)) o.people = m.people.map((x: any) => str(x, 120)).filter(Boolean).slice(0, 20)
   return o
 }
 
@@ -204,6 +207,8 @@ export function cleanSettings(s: any) {
     caption_required: s.caption_required !== false,
     /** Номын дизайны хэв маяг: сонгодог, орчин үеийн, дурсгалт (хуучны цаас) */
     book_style: ['classic', 'modern', 'heritage'].includes(s.book_style) ? s.book_style : 'classic',
+    /** Зургийг AI-аар таних (төрөл, он, бичиг унших, тайлбарын санал) — зардалтай тул эзэн асаана */
+    ai_photos: s.ai_photos === true,
     /** Номын хэмжээ (frontend BOOK_SIZES); custom бол book_w × book_h мм */
     book_size: BOOK_SIZES.includes(s.book_size) ? s.book_size : 'a4',
     book_w: Math.max(90, Math.min(420, Math.round(Number(s.book_w) || 170))),
@@ -874,6 +879,28 @@ export class CatalogsService {
   }
 
   /** Зураг хуулахын өмнө: холбоос хүчинтэй эсэх, зургийн стандарт */
+  /** Зураг таних (AI) — өдөрт каталог бүрт хязгаартай */
+  private vision = new Map<string, { day: string; n: number }>()
+  private visionQuota(catalogId: string) {
+    const day = new Date().toISOString().slice(0, 10), cap = Number(process.env.CATALOG_VISION_DAILY || 1500)
+    const v = this.vision.get(catalogId)
+    const n = v && v.day === day ? v.n : 0
+    if (n >= cap) throw new BadRequestException(`Өнөөдрийн зураг таних хязгаар (${cap}) дууслаа — маргааш дахин оролдоно уу`)
+    this.vision.set(catalogId, { day, n: n + 1 })
+  }
+  async visionOwner(userId: string, id: string, dto: any) {
+    const c = await this.own(userId, id)
+    if (!cleanSettings(c.settings).ai_photos) throw new BadRequestException('Зураг таних AI асаагүй байна («Загвар» алхмаас асаана)')
+    this.visionQuota(c.id)
+    return analyzePhoto(dto)
+  }
+  async visionContrib(token: string, dto: any) {
+    const k = await this.byToken(token)
+    if (!cleanSettings(k.catalog_settings).ai_photos) throw new BadRequestException('Зураг таних AI асаагүй байна')
+    this.visionQuota(k.catalog_id)
+    return analyzePhoto(dto)
+  }
+
   async contribTokenOk(token: string) { const k = await this.byToken(token); return cleanSettings(k.catalog_settings) }
 
   /** Оролцогч: код нэмүүлэх (дутах) / хасуулах (илүүдэх) хүсэлт */

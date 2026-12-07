@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
+import { contribVision } from '@/lib/catalog/vision'
 import EntriesEditor from '@/components/catalog/EntriesEditor'
 import { BOOK_TYPES, isBook } from '@/lib/catalog/book'
 import ContributorGuide from '@/components/catalog/ContributorGuide'
@@ -218,7 +219,8 @@ export default function ContributorForm({ token }: { token: string }) {
             {book ? <>
               <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Таны бичвэр, зураг ({products.filter((p) => p.name.trim()).length} хэсэг · {products.reduce((n, p) => n + wordCount(p.body), 0)} үг)</h2>
               <EntriesEditor entries={products} setEntries={(fn) => { setProducts(fn); touch() }} upload={(f) => uploadContribImage(token, f, view.catalog.settings.min_px || 0)}
-                onError={setErr} groups={allGroups} settings={view.catalog.settings} readOnly={!editable} issues={(p) => productIssues(p, view.catalog.settings, profile)} max={MAX} />
+                onError={setErr} groups={allGroups} settings={view.catalog.settings} readOnly={!editable} issues={(p) => productIssues(p, view.catalog.settings, profile)} max={MAX}
+                vision={view.catalog.settings.ai_photos ? contribVision(token) : undefined} />
             </> : <>
             <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Бараа ({codes.length ? `${products.filter((p) => p.name.trim()).length}/${codes.length} код бөглөсөн` : `${products.length}/${MAX}`})</h2>
             {quota > 0 && !codes.length && <p style={{ fontSize: 12.5, color: '#4B5563', margin: '-4px 0 10px' }}>Каталогт таны аймаг/дүүргээс <b>{quota} бараа</b> орно. Илүү илгээвэл зохион байгуулагч шилдгийг нь сонгоно — хамгийн сайн бараагаа эхэнд байрлуулаарай (↑↓).</p>}

@@ -3,7 +3,7 @@
  *   хэмжээ (px), EXIF огноо ба GPS, хар цагаан/шарласан (хуучин зураг) эсэх,
  *   давхар илрүүлэх 64 битийн dHash. Хэвлэлийн нягтрал (dpi) шалгалтад px хэрэгтэй.
  */
-export interface PhotoMeta { w: number; h: number; date?: string; lat?: number; lng?: number; old?: boolean; hash?: string }
+export interface PhotoMeta { w: number; h: number; date?: string; lat?: number; lng?: number; old?: boolean; hash?: string; ai?: { kind: string; people: number; era: string; text: string }; people?: string[] }
 
 /* ───────── EXIF (JPEG APP1) — зөвхөн огноо, GPS ───────── */
 export function readExif(buf: ArrayBuffer): { date?: string; lat?: number; lng?: number } {
