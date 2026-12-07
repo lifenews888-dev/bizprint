@@ -8,7 +8,7 @@ import CatalogViewer from '@/components/catalog/CatalogViewer'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
 import { catalogsApi, type ContribData, type ContribView } from '@/lib/catalog/api'
 import { uploadContribImage } from '@/lib/catalog/images'
-import { normalizeCatalog, type CatalogProduct, type ContributorProfile } from '@/lib/catalog/types'
+import { normalizeCatalog, REGIONS, type CatalogProduct, type ContributorProfile } from '@/lib/catalog/types'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const INP: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box', fontFamily: FONT }
@@ -49,6 +49,18 @@ export default function ContributorForm({ token }: { token: string }) {
   const preview = useMemo(() => {
     if (!view) return null
     const title = profile.name || view.contributor.name
+    const groups = view.catalog.settings.groups || []
+    if (groups.length) {
+      // Салбараар бүлэглэж, код автоматаар (01-001) — каталогт яг ийм болно
+      const attrs = (p: CatalogProduct) => ({ ...(p.attrs || {}), maker: title, region: profile.region || '', phone: p.attrs?.phone || profile.phone })
+      const list = groups.flatMap((g) => products.filter((p) => p.group === g.code).map((p, i) => ({ ...p, category: g.name, sku: `${g.code}-${String(i + 1).padStart(3, '0')}`, attrs: attrs(p) })))
+      const used = groups.filter((g) => products.some((p) => p.group === g.code))
+      return normalizeCatalog({
+        title: view.catalog.title, brand: view.catalog.brand,
+        settings: { ...view.catalog.settings, ordering: false, sections: used.map((g) => ({ title: g.name, code: g.code, name: '', about: g.about || '', phone: '', address: '', logo: '', makers: [{ name: title, region: profile.region || '', phone: profile.phone }] })) },
+        products: list,
+      })
+    }
     return normalizeCatalog({
       title: view.catalog.title, brand: view.catalog.brand,
       settings: { ...view.catalog.settings, ordering: false, sections: [{ title, ...profile, name: title }] },
@@ -58,11 +70,18 @@ export default function ContributorForm({ token }: { token: string }) {
 
   const missingImg = products.filter((p) => !p.image).length
   const needImg = view?.catalog.settings.require_images !== false
+  const groups = view?.catalog.settings.groups || []
+  const detailed = !!view?.catalog.settings.detailed
+  const noGroup = groups.length ? products.filter((p) => !groups.some((g) => g.code === p.group)).length : 0
+  const setPf = (patch: Partial<ContributorProfile>) => { setProfile({ ...profile, ...patch }); touch() }
   const submit = async () => {
     setErr('')
     if (!profile.name.trim()) return setErr('Нэрээ бичнэ үү')
     if (!products.length) return setErr('Дор хаяж нэг бараа оруулна уу')
     if (needImg && missingImg) return setErr(`${missingImg} бараанд зураг дутуу байна`)
+    if (noGroup) return setErr(`${noGroup} бараанд салбар сонгоогүй байна (шар хүрээтэй)`)
+    if (detailed && !profile.region) return setErr('Аймаг-сум / дүүргээ сонгоно уу')
+    if (detailed && !profile.confirmed_by?.trim()) return setErr('Доор мэдээлэл үнэн зөв болохыг баталгаажуулж, нэрээ бичнэ үү')
     if (!confirm('Илгээсний дараа каталогийн эзэн хянаж батална. Засах шаардлагатай бол тэр буцааж илгээнэ. Илгээх үү?')) return
     setSending(true)
     try { const v = await catalogsApi.contribSave(token, { profile, products } as ContribData, true); setView(v); dirty.current = false; setSave('saved') } catch (e) { setErr((e as Error).message) } finally { setSending(false) }
@@ -92,7 +111,7 @@ export default function ContributorForm({ token }: { token: string }) {
       {status === 'approved' && <Banner color="#15803D" bg="#DCFCE7">✓ Таны хэсэг батлагдаж каталогт орсон. Баярлалаа!</Banner>}
       {status === 'returned' && <Banner color="#B91C1C" bg="#FEE2E2">Засуулахаар буцаасан{view.contributor.review_note ? `: «${view.contributor.review_note}»` : ''}. Засаад дахин илгээнэ үү.</Banner>}
       {status === 'invited' && <Banner color="#1D4ED8" bg="#EFF6FF">
-        <b>{view.contributor.name}</b>, та доорх 2 алхмаар өөрийн хэсгийг оруулна: <b>1)</b> байгууллага/үйлдвэрлэгчийн мэдээлэл, <b>2)</b> бараа (нэг нэгээр, эсвэл стандарт Excel + зургуудаа кодоор нь нэрлэж бөөнөөр). Баруун талд каталогт яг хэрхэн харагдахыг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
+        <b>{view.contributor.name}</b>, та доорх 2 алхмаар өөрийн хэсгийг оруулна: <b>1)</b> байгууллага/үйлдвэрлэгчийн мэдээлэл, <b>2)</b> бараа (нэг нэгээр, эсвэл стандарт Excel + зургуудаа дугаараар нь «1_1.jpg, 1_2.jpg» гэж нэрлэж бөөнөөр){detailed ? <>, <b>3)</b> баталгаажуулалт</> : null}. Баруун талд каталогт яг хэрхэн харагдахыг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
       </Banner>}
 
       <div className="cs-tabs" style={{ gap: 6, marginBottom: 10 }}>
@@ -112,17 +131,41 @@ export default function ContributorForm({ token }: { token: string }) {
                 <label><span style={LBL}>Утас</span><input style={INP} inputMode="tel" value={profile.phone} onChange={(e) => { setProfile({ ...profile, phone: e.target.value }); touch() }} /></label>
                 <label><span style={LBL}>Хаяг</span><input style={INP} value={profile.address} onChange={(e) => { setProfile({ ...profile, address: e.target.value }); touch() }} /></label>
               </div>
+              {detailed && <>
+                <label><span style={LBL}>Аймаг / дүүрэг *</span>
+                  <select style={INP} value={profile.region || ''} onChange={(e) => setPf({ region: e.target.value })}>
+                    <option value="">— Сонгох —</option>
+                    <optgroup label="Аймаг">{REGIONS.slice(0, 21).map((r) => <option key={r} value={r}>{r}</option>)}</optgroup>
+                    <optgroup label="Нийслэлийн дүүрэг">{REGIONS.slice(21).map((r) => <option key={r} value={r}>{r}</option>)}</optgroup>
+                  </select>
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <label><span style={LBL}>И-мэйл</span><input style={INP} type="email" value={profile.email || ''} onChange={(e) => setPf({ email: e.target.value })} /></label>
+                  <label><span style={LBL}>Facebook / Instagram</span><input style={INP} value={profile.social || ''} onChange={(e) => setPf({ social: e.target.value })} /></label>
+                </div>
+              </>}
             </fieldset>
           </section>
           <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
             <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Бараа ({products.length}/{MAX})</h2>
             <ProductsEditor products={products} setProducts={(fn) => { setProducts(fn); touch() }} upload={(f) => uploadContribImage(token, f)}
-              onError={setErr} currency={view.catalog.settings.currency || '₮'} max={MAX} showCategory={false} localize={false} readOnly={!editable} />
+              onError={setErr} currency={view.catalog.settings.currency || '₮'} max={MAX} showCategory={false} localize={false} readOnly={!editable}
+              groups={groups} detailed={detailed} />
           </section>
+          {detailed && (
+            <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
+              <h2 style={{ fontSize: 15, margin: '0 0 6px' }}>3. Баталгаажуулалт</h2>
+              <p style={{ fontSize: 13, color: '#4B5563', margin: '0 0 8px' }}>Дээрх мэдээлэл, үнэ, зураг үнэн зөв бөгөөд каталогт нийтлэхийг зөвшөөрч байна.</p>
+              <label><span style={LBL}>Баталгаажуулсан хүний овог, нэр *</span>
+                <input style={INP} disabled={!editable} value={profile.confirmed_by || ''} onChange={(e) => setPf({ confirmed_by: e.target.value })} placeholder="ж: Батын Сараа" /></label>
+              {profile.confirmed_at && <div style={{ fontSize: 12, color: '#15803D', marginTop: 6 }}>✓ {new Date(profile.confirmed_at).toLocaleString('mn-MN')}-д баталгаажуулсан</div>}
+            </section>
+          )}
           {err && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 10, borderRadius: 10, fontSize: 13.5 }}>{err} <button onClick={() => setErr('')} style={{ marginLeft: 6, border: 0, background: 'none', color: '#B91C1C', cursor: 'pointer', fontWeight: 700 }}>×</button></div>}
           {editable && (
             <div style={{ display: 'grid', gap: 6 }}>
               {needImg && missingImg > 0 && <div style={{ fontSize: 13, color: '#B45309' }}>{missingImg} бараанд зураг дутуу байна (шар хүрээтэй).</div>}
+              {noGroup > 0 && <div style={{ fontSize: 13, color: '#B45309' }}>{noGroup} бараанд салбар сонгоогүй байна.</div>}
               <button onClick={submit} disabled={sending} style={{ padding: '14px 16px', borderRadius: 12, border: 0, background: b.primary || '#D9531F', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer' }}>
                 {sending ? 'Илгээж байна…' : 'Зохион байгуулагчид илгээх'}
               </button>

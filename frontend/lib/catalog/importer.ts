@@ -2,9 +2,9 @@
  * Excel / CSV-ээс бүтээгдэхүүний жагсаалт уншина.
  *   Баганын нэрийг монгол/англи олон хувилбараар таньна (Нэр, Name, Бүтээгдэхүүн …).
  */
-import type { CatalogProduct } from './types'
+import { ATTR_FIELDS, type AttrKey, type CatalogGroup, type CatalogProduct } from './types'
 
-type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge'>
+type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge' | 'attrs'> | AttrKey
 const HEADERS: Record<Key, string[]> = {
   name: ['нэр', 'бүтээгдэхүүн', 'бүтээгдэхүүний нэр', 'барааны нэр', 'бараа', 'name', 'product', 'product name', 'title'],
   sku: ['код', 'sku', 'барааны код', 'бүтээгдэхүүний код', 'code', 'item code', 'артикул', 'дугаар'],
@@ -14,6 +14,20 @@ const HEADERS: Record<Key, string[]> = {
   unit: ['нэгж', 'хэмжих нэгж', 'unit', 'uom'],
   description: ['тайлбар', 'танилцуулга', 'дэлгэрэнгүй', 'description', 'details', 'desc'],
   image: ['зураг', 'зургийн холбоос', 'image', 'image url', 'photo', 'picture', 'img'],
+  group: ['салбар', 'салбарын код', 'sector'],
+  material: ['материал', 'түүхий эд', 'материал / түүхий эд', 'material'],
+  size: ['хэмжээ', 'жин', 'эзэлхүүн', 'хэмжээ, жин, эзэлхүүн', 'size'],
+  color: ['өнгө', 'өнгө, загварын сонголт', 'color'],
+  packaging: ['савлагаа', 'савлагаа, нэг хайрцаг дахь тоо', 'packaging'],
+  ingredients: ['орц', 'орц найрлага', 'найрлага', 'ingredients'],
+  shelf_life: ['хадгалах хугацаа', 'хадгалах хугацаа, нөхцөл', 'shelf life'],
+  allergens: ['харшил', 'харшил үүсгэгч', 'allergens'],
+  wholesale: ['бөөний үнэ', 'wholesale'],
+  moq: ['хамгийн бага захиалга', 'доод захиалга', 'moq'],
+  capacity: ['хүчин чадал', 'сарын хүчин чадал', 'сарын үйлдвэрлэх хүчин чадал', 'capacity'],
+  lead_time: ['нийлүүлэх хугацаа', 'lead time'],
+  certs: ['гэрчилгээ', 'гэрчилгээ, шагнал', 'certificates'],
+  maker: [], region: [], phone: [],
 }
 
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[_*:]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -74,6 +88,8 @@ export function rowsToProducts(rows: unknown[][]): { products: CatalogProduct[];
       unit: str(cell(r, 'unit')),
       description: str(cell(r, 'description')),
       image: /^https?:\/\//i.test(str(cell(r, 'image'))) ? str(cell(r, 'image')) : '',
+      group: str(cell(r, 'group')),
+      attrs: Object.fromEntries(ATTR_FIELDS.map((f) => [f.k, str(cell(r, f.k))]).filter(([, v]) => v)),
     })
   })
   return { products, missingName: false }
@@ -103,6 +119,16 @@ export function mergeProducts(cur: CatalogProduct[], inc: CatalogProduct[]) {
   return { products: out.slice(0, 1000), updated, added, untouched: cur.filter((p) => !seen.has(key(p))).length }
 }
 
+/** Excel-ийн «Салбар» нүдийг (код «01», «1» эсвэл нэр) салбарын код болгоно */
+export function resolveGroup(v: string | undefined, groups: CatalogGroup[]): string {
+  const s = String(v || '').trim().toLowerCase()
+  if (!s || !groups.length) return ''
+  const n = s.match(/^\d{1,2}/)?.[0]
+  const byCode = groups.find((g) => g.code === s || (n && Number(g.code) === Number(n)))
+  if (byCode) return byCode.code
+  return groups.find((g) => g.name.toLowerCase() === s || g.name.toLowerCase().startsWith(s) || s.includes(g.name.toLowerCase()))?.code || ''
+}
+
 /** Зургийн файлын нэрнээс түлхүүр: өргөтгөлгүй, жижиг үсэг */
 export const fileKey = (name: string) => name.replace(/\.[^.]+$/, '').trim().toLowerCase().replace(/[\s_]+/g, ' ')
 /** Хувилбарын дагавар хасна: «p01_v2», «Цай (3)», «sku-1 v1» → нэг бараа */
@@ -125,7 +151,8 @@ export function matchImages<F extends { name: string }>(files: F[], products: Pi
   const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   for (const f of sorted) {
     const k = fileKey(f.name), v = variantKey(f.name)
-    const id = idx.get(k) || idx.get(k.replace(/ /g, '-')) || idx.get(v) || idx.get(v.replace(/ /g, '-'))
+    const d = k.replace(/ \d{1,2}$/, '') // «01-001_1» → «01-001»
+    const id = idx.get(k) || idx.get(k.replace(/ /g, '-')) || idx.get(v) || idx.get(v.replace(/ /g, '-')) || (d !== k ? idx.get(d) || idx.get(d.replace(/ /g, '-')) : undefined)
     // нэг бараанд эхний (v1) зураг л нүүр зураг болно
     if (id) { matched.push({ file: f, id, primary: !used.has(id) }); used.add(id); continue }
     if (!groups.has(v)) groups.set(v, [])
@@ -188,22 +215,36 @@ export async function readProductFile(file: File): Promise<{ products: CatalogPr
 }
 
 /** Жишээ Excel файл */
-export async function templateXlsx(): Promise<Blob> {
+export async function templateXlsx(opts: { groups?: CatalogGroup[]; detailed?: boolean } = {}): Promise<Blob> {
   const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook()
   const ws = wb.addWorksheet('Бүтээгдэхүүн')
+  const groups = opts.groups || []
+  const std = groups.length > 0 || !!opts.detailed
   ws.columns = [
     { header: 'Нэр', key: 'name', width: 32 },
     { header: 'Код', key: 'sku', width: 12 },
-    { header: 'Ангилал', key: 'category', width: 18 },
+    groups.length ? { header: 'Салбар', key: 'group', width: 30 } : { header: 'Ангилал', key: 'category', width: 18 },
     { header: 'Үнэ', key: 'price', width: 12 },
-    { header: 'Хуучин үнэ', key: 'old', width: 12 },
+    ...(std ? [] : [{ header: 'Хуучин үнэ', key: 'old', width: 12 }]),
     { header: 'Нэгж', key: 'unit', width: 8 },
     { header: 'Тайлбар', key: 'desc', width: 50 },
-    { header: 'Зураг', key: 'img', width: 40 },
+    ...(opts.detailed ? ATTR_FIELDS.map((f) => ({ header: f.label.replace(/ \(.*\)$/, ''), key: f.k, width: 22 })) : []),
+    ...(std ? [] : [{ header: 'Зураг', key: 'img', width: 40 }]),
   ]
-  ws.addRow({ name: 'Жишээ: Ногоон цай 100г', sku: 'TEA-001', category: 'Цай', price: 12500, old: 15000, unit: 'ш', desc: 'Байгалийн ногоон цай. Зургийн файлаа «TEA-001.jpg» гэж нэрлээд бөөнөөр оруулбал автоматаар таарна.', img: '' })
-  ws.addRow({ name: 'Жишээ: Эспрессо кофе 250г', sku: 'COF-002', category: 'Кофе', price: 28000, unit: 'ш', desc: 'Шарж бэлтгэсэн кофены үр.', img: '' })
+  if (std) {
+    const g = groups[0] ? `${groups[0].code} ${groups[0].name}` : ''
+    ws.addRow({ name: 'Жишээ: Арьсан цүнх', sku: '1', group: g, price: 85000, unit: 'ш', desc: 'Гар хийцийн, бат бөх оёдолтой. Зургаа «1_1.jpg», «1_2.jpg» гэж нэрлээд бөөнөөр оруулбал энэ бараатай таарна.', material: 'Үхрийн жинхэнэ арьс', size: '30×20×8 см', wholesale: '75,000₮ (10-аас дээш)', moq: '5 ш', capacity: '100 ш', lead_time: '7 хоног' })
+    if (groups.length) {
+      const list = wb.addWorksheet('Салбарууд')
+      list.columns = [{ header: 'Салбар', key: 'g', width: 40 }]
+      groups.forEach((x) => list.addRow({ g: `${x.code} ${x.name}` }))
+      for (let r = 2; r <= 400; r++) ws.getCell(`C${r}`).dataValidation = { type: 'list', allowBlank: true, formulae: [`Салбарууд!$A$2:$A$${groups.length + 1}`] }
+    }
+  } else {
+    ws.addRow({ name: 'Жишээ: Ногоон цай 100г', sku: 'TEA-001', category: 'Цай', price: 12500, old: 15000, unit: 'ш', desc: 'Байгалийн ногоон цай. Зургийн файлаа «TEA-001.jpg» гэж нэрлээд бөөнөөр оруулбал автоматаар таарна.', img: '' })
+    ws.addRow({ name: 'Жишээ: Эспрессо кофе 250г', sku: 'COF-002', category: 'Кофе', price: 28000, unit: 'ш', desc: 'Шарж бэлтгэсэн кофены үр.', img: '' })
+  }
   ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } }
   ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9531F' } }
   const buf = await wb.xlsx.writeBuffer()

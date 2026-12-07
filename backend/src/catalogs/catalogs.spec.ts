@@ -101,3 +101,22 @@ describe('track', () => {
     expect(calls[3][1][3]).toBe('')
   })
 })
+
+describe('mergeContributors — салбараар (ХХҮЕГ стандарт)', () => {
+  it('groups by sector, numbers codes 01-001, lists makers', () => {
+    const groups = cleanSettings({ groups: [{ code: '01', name: 'Арьс шир' }, { code: '02', name: 'Оёмол' }, { code: 'x y', name: '' }] }).groups
+    expect(groups).toEqual([{ code: '01', name: 'Арьс шир', about: '' }, { code: '02', name: 'Оёмол', about: '' }])
+    const approved = [
+      { id: 'aaaaaaaa-1', name: 'Баянзүрх', data: { profile: { name: 'Б.Сараа', region: 'Баянзүрх', phone: '9911' }, products: [{ id: 'p1', name: 'Цүнх', group: '01' }, { id: 'p2', name: 'Дээл', group: '02' }] } },
+      { id: 'bbbbbbbb-1', name: 'Дархан', data: { profile: { name: 'Д.Бат', region: 'Дархан-Уул' }, products: [{ id: 'p1', name: 'Бүс', group: '01' }, { id: 'p9', name: 'Юм' }] } },
+    ]
+    const m = mergeContributors([], approved, groups)
+    expect(m.products.map((p) => `${p.sku}|${p.name}|${p.category}`)).toEqual(['01-001|Цүнх|Арьс шир', '01-002|Бүс|Арьс шир', '02-001|Дээл|Оёмол', '|Юм|Бусад'])
+    expect(m.products[1].attrs).toMatchObject({ maker: 'Д.Бат', region: 'Дархан-Уул' })
+    expect(m.sections[0].makers.map((x: any) => x.name)).toEqual(['Б.Сараа', 'Д.Бат'])
+  })
+  it('attrs keep only whitelisted keys', () => {
+    const [p] = cleanProducts([{ name: 'a', attrs: { material: ' арьс ', hack: 'x', moq: 10 } }])
+    expect(p.attrs).toEqual({ material: 'арьс', moq: '10' })
+  })
+})

@@ -33,7 +33,43 @@ export interface CatalogProduct {
   images?: string[]
   /** Шошго */
   badge?: CatalogBadge
+  /** Салбарын код (settings.groups) */
+  group?: string
+  /** Стандарт маягтын нэмэлт мэдээлэл */
+  attrs?: Partial<Record<AttrKey, string>>
 }
+
+/** Стандарт дэлгэрэнгүй маягтын талбарууд (backend ATTR_KEYS-тэй ижил; maker, region, phone — нэгтгэхэд автоматаар) */
+export const ATTR_FIELDS = [
+  { k: 'material', label: 'Материал / түүхий эд', ph: 'ж: үхрийн жинхэнэ арьс' },
+  { k: 'size', label: 'Хэмжээ, жин, эзэлхүүн', ph: 'ж: 30×20×8 см, 450 г' },
+  { k: 'color', label: 'Өнгө, загварын сонголт', ph: 'ж: хар, бор; 3 загвар' },
+  { k: 'packaging', label: 'Савлагаа, нэг хайрцаг дахь тоо', ph: 'ж: цаасан хайрцаг, 12 ш' },
+  { k: 'ingredients', label: 'Орц найрлага (хүнс бол)', ph: '' },
+  { k: 'shelf_life', label: 'Хадгалах хугацаа, нөхцөл (хүнс)', ph: 'ж: 6 сар, +4°C' },
+  { k: 'allergens', label: 'Харшил үүсгэгч (хүнс)', ph: '' },
+  { k: 'wholesale', label: 'Бөөний үнэ', ph: 'ж: 45,000₮ (10-аас дээш)' },
+  { k: 'moq', label: 'Хамгийн бага захиалга', ph: 'ж: 5 ш' },
+  { k: 'capacity', label: 'Сарын үйлдвэрлэх хүчин чадал', ph: 'ж: 200 ш' },
+  { k: 'lead_time', label: 'Нийлүүлэх хугацаа', ph: 'ж: 7 хоног' },
+  { k: 'certs', label: 'Гэрчилгээ, шагнал', ph: 'MNS стандарт, тохирлын гэрчилгээ, эрүүл ахуйн дүгнэлт…' },
+] as const
+export type AttrKey = (typeof ATTR_FIELDS)[number]['k'] | 'maker' | 'region' | 'phone'
+
+export interface CatalogGroup { code: string; name: string; about?: string }
+
+/** ХХҮЕГ-ийн нэгдсэн каталогийн 11 салбар */
+export const HHUEG_GROUPS: CatalogGroup[] = [
+  'Арьс ширний үйлдвэрлэл', 'Оёмол бүтээгдэхүүн, хувцас', 'Хүнс, ногооны үйлдвэрлэл', 'Хүнс, хөдөө аж ахуй', 'Сүү, сүүн бүтээгдэхүүн',
+  'Ноос, ноолуурын боловсруулалт', 'Мал аж ахуйн дайвар бүтээгдэхүүн', 'Модон эдлэл', 'Үйлчилгээ', 'Автомашины дагалдах хэрэгсэл', 'Соёлын бүтээлч үйлдвэрлэл',
+].map((name, i) => ({ code: String(i + 1).padStart(2, '0'), name }))
+
+/** 21 аймаг, нийслэлийн 9 дүүрэг */
+export const REGIONS = [
+  'Архангай', 'Баян-Өлгий', 'Баянхонгор', 'Булган', 'Говь-Алтай', 'Говьсүмбэр', 'Дархан-Уул', 'Дорноговь', 'Дорнод', 'Дундговь', 'Завхан',
+  'Орхон', 'Өвөрхангай', 'Өмнөговь', 'Сүхбаатар', 'Сэлэнгэ', 'Төв', 'Увс', 'Ховд', 'Хөвсгөл', 'Хэнтий',
+  'Багануур', 'Багахангай', 'Баянгол', 'Баянзүрх', 'Налайх', 'Сонгинохайрхан', 'Сүхбаатар дүүрэг', 'Хан-Уул', 'Чингэлтэй',
+]
 
 export type CatalogBadge = '' | 'new' | 'hit' | 'sale' | 'limited'
 export const BADGE_LABEL: Record<Exclude<CatalogBadge, ''>, string> = { new: 'ШИНЭ', hit: 'ЭРЭЛТТЭЙ', sale: 'ХЯМДРАЛ', limited: 'ЦӨӨН ҮЛДСЭН' }
@@ -66,10 +102,17 @@ export interface CatalogSettings {
   font: CatalogFont
   /** Ангилал бүрийн өмнө том зурагтай нээлтийн хуудас */
   openers: boolean
+  /** Стандарт дэлгэрэнгүй маягт (материал, хэмжээ, бөөний үнэ, гэрчилгээ, баталгаажуулалт) */
+  detailed: boolean
+  /** Салбарууд — бараа салбараар бүлэглэгдэж 01-001 код авна */
+  groups: CatalogGroup[]
 }
 
-export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string }
-export interface ContributorProfile { name: string; about: string; phone: string; address: string; logo: string }
+export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; makers?: { name: string; region: string; phone: string }[] }
+export interface ContributorProfile {
+  name: string; about: string; phone: string; address: string; logo: string
+  region?: string; email?: string; social?: string; confirmed_by?: string; confirmed_at?: string
+}
 export interface CatalogContributor {
   id: string; token: string; name: string; contact: string
   status: 'invited' | 'submitted' | 'approved' | 'returned'
@@ -101,7 +144,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false,
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [],
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
@@ -132,7 +175,7 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
     products: Array.isArray(c?.products) ? c!.products.map((p, i) => ({
       id: p.id || `p${i + 1}`, sku: p.sku || '', name: p.name || '', price: p.price ?? null, old_price: p.old_price ?? null,
       unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
-      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '',
+      images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {},
     })) : [],
     settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings,
   }

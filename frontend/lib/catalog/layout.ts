@@ -656,10 +656,10 @@ function classicCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y:
   const end = y + h - priceH - 1
   ty += c.text(x, ty, w, p.name, 9 * k, { bold: true, color: INK, max: 2, lh: 1.22 }) + 1
   if (p.sku && ty + 3 < end) ty += c.text(x, ty, w, 'Код: ' + p.sku, 6.5 * k, { color: SOFT, max: 1 }) + 1.2
-  if (p.description && ty < end) {
+  if (descOf(p) && ty < end) {
     const lh = 7.2 * k * PT * 1.32
     const max = Math.floor((end - ty) / lh)
-    if (max > 0) c.text(x, ty, w, p.description, 7.2 * k, { color: '#4b5563', max })
+    if (max > 0) c.text(x, ty, w, descOf(p), 7.2 * k, { color: '#4b5563', max })
   }
   priceBlock(c, data, p, x, y + h - priceH, w, 10.5 * k, accent)
 }
@@ -690,10 +690,10 @@ function modernCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: 
   const end = y + h - pad
   ty += c.text(x + pad, ty, w - 2 * pad, p.name, 11.5 * k, { bold: true, color: INK, max: 2, lh: 1.2 }) + 1.2
   if (p.sku && ty + 3 < end) ty += c.text(x + pad, ty, w - 2 * pad, p.sku, 7 * k, { color: accent, bold: true, max: 1 }) + 1.6
-  if (p.description && ty < end) {
+  if (descOf(p) && ty < end) {
     const lh = 8.2 * k * PT * 1.38
     const max = Math.floor((end - ty) / lh)
-    if (max > 0) c.text(x + pad, ty, w - 2 * pad, p.description, 8.2 * k, { color: '#4b5563', max, lh: 1.38 })
+    if (max > 0) c.text(x + pad, ty, w - 2 * pad, descOf(p), 8.2 * k, { color: '#4b5563', max, lh: 1.38 })
   }
 }
 
@@ -709,10 +709,10 @@ function listRow(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: num
   let ty = y + pad + 0.5
   ty += c.text(tx, ty, tw, p.name, 9.5 * k, { bold: true, color: INK, max: 1 }) + 0.8
   if (p.sku) ty += c.text(tx, ty, tw, 'Код: ' + p.sku, 6.5 * k, { color: SOFT, max: 1 }) + 0.8
-  if (p.description) {
+  if (descOf(p)) {
     const lh = 7.5 * k * PT * 1.3
     const max = Math.floor((y + h - pad - ty) / lh)
-    if (max > 0) c.text(tx, ty, tw, p.description, 7.5 * k, { color: '#4b5563', max, lh: 1.3 })
+    if (max > 0) c.text(tx, ty, tw, descOf(p), 7.5 * k, { color: '#4b5563', max, lh: 1.3 })
   }
   if (priceW) {
     const sz = 11 * k
@@ -765,4 +765,13 @@ function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): Cat
   }
   c.text(m, H - 6 - 6, W - 2 * m, 'bizprint.mn — каталог үүсгэгчээр бүтээв', 6 * k, { color: dim, align: 'center', max: 1 })
   return { n, kind: 'back', title: 'Ар нүүр', els: c.els }
+}
+
+/** Хэвлэх тайлбар: үйлдвэрлэгч · аймаг/дүүрэг, тайлбар, стандарт маягтын гол үзүүлэлтүүд */
+export function descOf(p: CatalogProduct): string {
+  const a = p.attrs || {}
+  const who = [a.maker, a.region].filter(Boolean).join(', ')
+  const spec = ([['material', 'Материал'], ['size', 'Хэмжээ'], ['wholesale', 'Бөөний үнэ'], ['moq', 'Доод захиалга']] as const)
+    .filter(([k]) => a[k]).map(([k, l]) => `${l}: ${a[k]}`)
+  return [who, p.description, ...spec].filter(Boolean).join(' · ')
 }

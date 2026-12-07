@@ -4,7 +4,7 @@
  * Нэмэх, Excel/CSV оруулах, зургийг кодоор нь бөөнөөр тааруулах (хувилбаруудыг бүлэглэж, таараагүйгээс шинэ бараа үүсгэх).
  */
 import { useMemo, useRef, useState } from 'react'
-import { BADGE_LABEL, type CatalogBadge, type CatalogProduct } from '@/lib/catalog/types'
+import { ATTR_FIELDS, BADGE_LABEL, type CatalogBadge, type CatalogGroup, type CatalogProduct } from '@/lib/catalog/types'
 import { fmtPrice } from '@/lib/catalog/layout'
 import { localizeImage } from '@/lib/catalog/images'
 
@@ -30,9 +30,13 @@ export type ProductsEditorProps = {
   /** Гадны зургийг манай сервер рүү хуулах (эзэнд л) */
   localize?: boolean
   readOnly?: boolean
+  /** Салбарууд — бараа бүр салбар сонгоно (код автоматаар 01-001) */
+  groups?: CatalogGroup[]
+  /** Стандарт дэлгэрэнгүй маягт */
+  detailed?: boolean
 }
 
-export default function ProductsEditor({ products, setProducts, upload, onError, currency, max, showCategory = true, extra, localize = true, readOnly }: ProductsEditorProps) {
+export default function ProductsEditor({ products, setProducts, upload, onError, currency, max, showCategory = true, extra, localize = true, readOnly, groups = [], detailed = false }: ProductsEditorProps) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
@@ -53,7 +57,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   const setP = (pid: string, patch: Partial<CatalogProduct>) => setProducts((l) => l.map((p) => (p.id === pid ? { ...p, ...patch } : p)))
   const add = () => {
     if (products.length >= max) return onError(`${max} хүртэл бүтээгдэхүүн оруулна`)
-    const p: CatalogProduct = { id: newId(), sku: '', name: 'Шинэ бүтээгдэхүүн', price: null, old_price: null, unit: '', category: cats[cats.length - 1] || '', description: '', image: '' }
+    const p: CatalogProduct = { id: newId(), sku: '', name: 'Шинэ бүтээгдэхүүн', price: null, old_price: null, unit: '', category: cats[cats.length - 1] || '', description: '', image: '', group: products[products.length - 1]?.group || '' }
     setProducts((l) => [...l, p])
     setOpen(p.id); setQ(''); setPage(Math.floor(products.length / PAGE))
   }
@@ -78,6 +82,10 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   }
   const applyImport = async (mode: 'append' | 'replace') => {
     if (!imp) return
+    if (groups.length) {
+      const { resolveGroup } = await import('@/lib/catalog/importer')
+      imp.products = imp.products.map((p) => ({ ...p, group: resolveGroup(p.group, groups) }))
+    }
     setProducts((l) => (mode === 'replace' ? imp.products : [...l, ...imp.products]).slice(0, max))
     const incoming = imp.products
     setImp(null); setPage(0)
@@ -157,7 +165,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   }
   const downloadTemplate = async () => {
     const { templateXlsx } = await import('@/lib/catalog/importer')
-    const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx()); a.download = 'katalog-standart.xlsx'; a.click()
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx({ groups, detailed })); a.download = 'katalog-standart.xlsx'; a.click()
   }
 
   return (
@@ -212,7 +220,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
       <div style={{ display: 'grid', gap: 8 }}>
         {shown.map((p) => (
           <ProductRow key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} set={(patch) => setP(p.id, patch)} del={() => del(p.id)} move={(d) => move(p.id, d)}
-            onError={onError} currency={currency} upload={upload} showCategory={showCategory} readOnly={readOnly} />
+            onError={onError} currency={currency} upload={upload} showCategory={showCategory} readOnly={readOnly} groups={groups} detailed={detailed} />
         ))}
       </div>
       {pages > 1 && (
@@ -226,10 +234,13 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   )
 }
 
-function ProductRow({ p, open, onToggle, set, del, move, onError, currency, upload, showCategory, readOnly }: {
+function ProductRow({ p, open, onToggle, set, del, move, onError, currency, upload, showCategory, readOnly, groups, detailed }: {
   p: CatalogProduct; open: boolean; onToggle: () => void; set: (x: Partial<CatalogProduct>) => void; del: () => void; move: (d: -1 | 1) => void
   onError: (e: string) => void; currency: string; upload: (f: File) => Promise<string>; showCategory: boolean; readOnly?: boolean
+  groups: CatalogGroup[]; detailed: boolean
 }) {
+  const noGroup = groups.length > 0 && !groups.some((g) => g.code === p.group)
+  const setAttr = (k: string, v: string) => set({ attrs: { ...(p.attrs || {}), [k]: v } })
   const [busy, setBusy] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
   const moreRef = useRef<HTMLInputElement>(null)
@@ -249,7 +260,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
   }
   const num = (v: string) => { const n = Number(v.replace(/[\s,₮]/g, '')); return v.trim() === '' || !Number.isFinite(n) ? null : n }
   return (
-    <div style={{ border: `1px solid ${p.image ? '#E5E7EB' : '#FDE68A'}`, borderRadius: 12, background: '#fff' }}>
+    <div style={{ border: `1px solid ${p.image && !noGroup ? '#E5E7EB' : '#FDE68A'}`, borderRadius: 12, background: '#fff' }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
         <button type="button" onClick={() => ref.current?.click()} title="Зураг солих" aria-label="Зураг солих"
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}
@@ -259,7 +270,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
         <input ref={ref} type="file" hidden accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" onClick={onToggle} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
           <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || '(нэргүй)'}</div>
-          <div style={{ fontSize: 12, color: '#6B7280' }}>{[p.sku, showCategory ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>{[noGroup ? '⚠ салбар сонгоогүй' : groups.length ? `Салбар ${p.group}` : '', p.sku, showCategory && !groups.length ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
         </button>
         {!readOnly && <>
           <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(-1)} aria-label="Дээш">↑</button>
@@ -270,7 +281,15 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
       {open && (
         <fieldset disabled={readOnly} style={{ border: 0, margin: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '4px 10px 12px' }}>
           <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Нэр</span><input value={p.name} onChange={(e) => set({ name: e.target.value })} style={INP} /></label>
-          <label><span style={LBL}>Код (SKU)</span><input value={p.sku} onChange={(e) => set({ sku: e.target.value })} style={INP} /></label>
+          {groups.length > 0 && (
+            <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Салбар *</span>
+              <select value={p.group || ''} onChange={(e) => set({ group: e.target.value })} style={{ ...INP, borderColor: noGroup ? '#F59E0B' : '#E5E7EB' }}>
+                <option value="">— Сонгох —</option>
+                {groups.map((g) => <option key={g.code} value={g.code}>{g.code}. {g.name}</option>)}
+              </select>
+            </label>
+          )}
+          <label><span style={LBL}>{groups.length ? 'Дугаар (зургийн нэр: 1_1.jpg)' : 'Код (SKU)'}</span><input value={p.sku} onChange={(e) => set({ sku: e.target.value })} style={INP} /></label>
           {showCategory
             ? <label><span style={LBL}>Ангилал</span><input value={p.category} list="cat-cats" onChange={(e) => set({ category: e.target.value })} style={INP} placeholder="ж: Цай" /></label>
             : <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>}
@@ -283,7 +302,11 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
               {(Object.keys(BADGE_LABEL) as Exclude<CatalogBadge, ''>[]).map((b) => <option key={b} value={b}>{BADGE_LABEL[b]}</option>)}
             </select>
           </label>
-          <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Тайлбар</span><textarea value={p.description} rows={3} onChange={(e) => set({ description: e.target.value })} style={{ ...INP, resize: 'vertical' }} /></label>
+          <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>{detailed ? `Товч тайлбар — онцлог, давуу тал (150–300 тэмдэгт) · ${p.description.length}` : 'Тайлбар'}</span><textarea value={p.description} rows={3} maxLength={detailed ? 400 : 800} onChange={(e) => set({ description: e.target.value })} style={{ ...INP, resize: 'vertical' }} /></label>
+          {detailed && ATTR_FIELDS.map((f) => (
+            <label key={f.k} style={f.k === 'certs' || f.k === 'ingredients' ? { gridColumn: '1 / -1' } : undefined}><span style={LBL}>{f.label}</span>
+              <input value={p.attrs?.[f.k] || ''} placeholder={f.ph} maxLength={300} onChange={(e) => setAttr(f.k, e.target.value)} style={INP} /></label>
+          ))}
           <div style={{ gridColumn: '1 / -1' }}>
             <span style={LBL}>Нэмэлт зураг (хувилбар, өөр өнцөг) — вэб каталогт цомог болно</span>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

@@ -40,3 +40,27 @@ describe('importer', () => {
     expect(r.orphans.map((o) => [o.label, o.files.length])).toEqual([['p02', 1], ['x', 1]])
   })
 })
+
+import { matchImages as mi, resolveGroup, rowsToProducts as r2p } from './importer'
+import { HHUEG_GROUPS } from './types'
+import { descOf } from './layout'
+describe('ХХҮЕГ стандарт', () => {
+  it('01-001_1.jpg / 1_2.jpg suffix matches product code', () => {
+    const r = mi([{ name: '01-001_1.jpg' }, { name: '01-001_2.jpg' }, { name: '2_1.png' }], [{ id: 'a', sku: '01-001', name: 'Цүнх' }, { id: 'b', sku: '2', name: 'Бүс' }])
+    expect(r.matched.map((m) => `${m.id}${m.primary ? '*' : ''}`)).toEqual(['a*', 'a', 'b*'])
+    expect(r.orphans).toEqual([])
+  })
+  it('resolves sector by code or name; reads attr columns', () => {
+    expect(resolveGroup('01 Арьс ширний үйлдвэрлэл', HHUEG_GROUPS)).toBe('01')
+    expect(resolveGroup('3', HHUEG_GROUPS)).toBe('03')
+    expect(resolveGroup('Модон эдлэл', HHUEG_GROUPS)).toBe('08')
+    expect(resolveGroup('юу ч биш', HHUEG_GROUPS)).toBe('')
+    const { products } = r2p([['Нэр', 'Салбар', 'Материал', 'Бөөний үнэ'], ['Цүнх', '01', 'Арьс', '75000']])
+    expect(products[0].group).toBe('01')
+    expect(products[0].attrs).toEqual({ material: 'Арьс', wholesale: '75000' })
+  })
+  it('print description includes maker, region and key specs', () => {
+    expect(descOf({ id: 'x', sku: '', name: 'a', price: null, old_price: null, unit: '', category: '', image: '', description: 'Гар хийц', attrs: { maker: 'Б.Сараа', region: 'Баянзүрх', material: 'Арьс' } }))
+      .toBe('Б.Сараа, Баянзүрх · Гар хийц · Материал: Арьс')
+  })
+})

@@ -105,7 +105,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 10, flexWrap: 'wrap' }}>
                 <button onClick={() => setOpen(open === c.id ? null : c.id)} style={{ flex: '1 1 180px', minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: '#111827' }}>{c.name}</div>
-                  <div style={{ fontSize: 12, color: '#6B7280' }}>{[c.contact, `${c.products_count} бараа`, c.submitted_at ? `илгээсэн ${new Date(c.submitted_at).toLocaleDateString('mn-MN')}` : ''].filter(Boolean).join(' · ')}</div>
+                  <div style={{ fontSize: 12, color: '#6B7280' }}>{[c.contact, prof?.region, `${c.products_count} бараа`, prof?.confirmed_by ? `✓ баталгаажуулсан: ${prof.confirmed_by}` : '', c.submitted_at ? `илгээсэн ${new Date(c.submitted_at).toLocaleDateString('mn-MN')}` : ''].filter(Boolean).join(' · ')}</div>
                 </button>
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: st.bg, color: st.c }}>{st.t}</span>
                 <button style={BTN} onClick={() => copy(contribUrl(c.token), c.id)}>{copied === c.id ? '✓' : 'Холбоос'}</button>

@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, FONT_LABEL, normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, normalizeCatalog, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -260,6 +260,7 @@ function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; 
   return (
     <ProductsEditor products={data.products} setProducts={(fn) => update((d) => ({ ...d, products: fn(d.products) }))}
       upload={async (f) => (await uploadCatalogImage(f, { trim: true })).url} onError={onError} currency={data.settings.currency} max={1000}
+      groups={data.settings.groups} detailed={data.settings.detailed} showCategory={!data.settings.groups?.length}
       extra={<>
         {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} бараа оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
         <details open={!!data.settings.sheet_url} style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: '8px 12px' }}>
@@ -405,6 +406,7 @@ function MultiCard({ data, set, goContributors }: { data: CatalogData; set: <K e
           <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="checkbox" checked={s.require_images} onChange={(e) => set('require_images', e.target.checked)} /> Оролцогч бараа бүрдээ зураг заавал оруулна
           </label>
+          <StandardForm s={s} set={set} />
           {s.design_approved ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ color: '#15803D', fontWeight: 700 }}>✓ Загвар батлагдсан</span>
@@ -417,6 +419,37 @@ function MultiCard({ data, set, goContributors }: { data: CatalogData; set: <K e
         </div>
       )}
     </section>
+  )
+}
+
+/** Стандарт маягт: дэлгэрэнгүй талбарууд + салбарууд (01-001 код, салбараар бүлэглэх) */
+function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => void }) {
+  const toText = (g: CatalogGroup[]) => g.map((x) => `${x.code} ${x.name}`).join('\n')
+  const [txt, setTxt] = useState(() => toText(s.groups || []))
+  const apply = (t: string) => {
+    setTxt(t)
+    const seen = new Set<string>()
+    const list = t.split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => {
+      const m = /^(\d{1,3})[.)\s-]+(.+)$/.exec(l)
+      return m ? { code: m[1].padStart(2, '0'), name: m[2].trim() } : { code: String(i + 1).padStart(2, '0'), name: l }
+    }).filter((g) => !seen.has(g.code) && seen.add(g.code))
+    set('groups', list)
+  }
+  return (
+    <div style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 10, padding: 10, display: 'grid', gap: 8 }}>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+        <input type="checkbox" checked={!!s.detailed} onChange={(e) => set('detailed', e.target.checked)} style={{ marginTop: 3 }} />
+        <span><b>Стандарт дэлгэрэнгүй маягт</b><br /><span style={{ color: '#6B7280' }}>Материал, хэмжээ, савлагаа, хүнсний хадгалах хугацаа/харшил, бөөний үнэ, доод захиалга, хүчин чадал, гэрчилгээ; аймаг/дүүрэг сонгох, мэдээлэл үнэн зөвийг баталгаажуулах.</span></span>
+      </label>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <b>Салбарууд {s.groups?.length ? `(${s.groups.length})` : ''}</b>
+          <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => apply(toText(HHUEG_GROUPS))}>ХХҮЕГ-ийн 11 салбар</button>
+        </div>
+        <textarea value={txt} onChange={(e) => apply(e.target.value)} rows={Math.min(12, Math.max(3, (s.groups?.length || 0) + 1))} placeholder={'01 Арьс ширний үйлдвэрлэл\n02 Оёмол бүтээгдэхүүн, хувцас'} style={{ ...INP, marginTop: 6, fontFamily: 'ui-monospace, monospace', fontSize: 12.5 }} aria-label="Салбарууд" />
+        <span style={{ color: '#6B7280', fontSize: 12 }}>Мөр бүрт «код нэр». Салбартай бол оролцогч бараа бүрдээ салбар сонгоно; каталогт бараа салбараараа бүлэглэгдэж <b>01-001, 01-002…</b> код автоматаар авна, салбар бүрт үйлдвэрлэгчдийн жагсаалт гарна. Хоосон бол оролцогч бүр тусдаа хэсэг болно.</span>
+      </div>
+    </div>
   )
 }
 
