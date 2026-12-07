@@ -133,7 +133,6 @@ export const siteNav = [
 export const footerLinks = [
   { label: 'Дэлгүүр', href: '/shop' },
   { label: 'Үнэ тооцоолох', href: '/quote' },
-  { label: 'Эх бэлтгэл үнэгүй', href: '/brief' },
   { label: 'Хэвлэл бүтээгч', href: '/catalog-maker' },
   { label: 'Галерей', href: '/gallery' },
   { label: 'Үнийн мэдээлэл', href: '/pricing' },
@@ -168,7 +167,7 @@ export const home = {
   },
   services: [
     { title: 'Хэвлэл захиалах', note: 'Нэрийн хуудаснаас баннер хүртэл', href: '/quote' },
-    { title: 'Дизайн хийлгэх', note: 'Эх бэлтгэл үнэгүй — 3 минутад', href: '/brief' },
+    { title: 'Дизайн хийлгэх', note: 'Дизайнер эх бэлтгэж, танд батлуулна', href: '/dashboard/customer/catalogs?new=prepress' },
     { title: 'Байгууллагын захиалга', note: 'Оффис, эвент, бөөн захиалга', href: '/campaign/request' },
     { title: 'Яаралтай хэвлэл', note: 'Богино хугацаанд гүйцэтгэнэ', href: '/quick-order' },
   ],

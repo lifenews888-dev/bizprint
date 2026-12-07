@@ -11,6 +11,7 @@ import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
 import OrgDesignCard from '@/components/catalog/OrgDesignCard'
 import { ownerVision } from '@/lib/catalog/vision'
+import PrepressRequest from '@/components/catalog/PrepressRequest'
 import EntriesEditor from '@/components/catalog/EntriesEditor'
 import PreflightCard from '@/components/catalog/PreflightCard'
 import BookSettings from '@/components/catalog/BookSettings'
@@ -785,6 +786,7 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
   const [qty, setQty] = useState(100)
   const [done, setDone] = useState(false)
   const [pages, setPages] = useState<number | null>(null)
+  const [prep, setPrep] = useState(false)
   const { addToCart } = useStore()
   const url = publicUrl(rec.slug)
   const pub = rec.status === 'published'
@@ -877,6 +879,16 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
           <button style={BTN} onClick={() => pdf(true)} disabled={!!busy} title="3 мм bleed, хуудас 4-ийн үржвэр">Хэвлэлийн PDF (bleed)</button>
         </div>
         <p style={{ fontSize: 12.5, color: '#6B7280', margin: '6px 0 0' }}>Хэвлэлийн PDF нь 3 мм илүү талбайтай (bleed), хуудасны тоо 4-ийн үржвэр болтлоо «Тэмдэглэл» хуудсаар нөхөгдөнө.</p>
+      </section>
+
+      <section style={{ border: '1px solid #E5E7EB', borderRadius: 14, padding: 14 }}>
+        <h3 style={{ fontSize: 15, margin: '0 0 4px' }}>Эх бэлтгэлийг дизайнерт даатгах</h3>
+        {!prep ? <>
+          <p style={{ fontSize: 13, color: '#4B5563', margin: '0 0 10px' }}>Нүүр хавтас, зургийн засвар, өнгө тохируулга, эцсийн эх бэлтгэлийг манай дизайнер хийж, танд батлуулна. Цуглуулсан бичвэр, зураг нь хүсэлтэд автоматаар холбогдоно.</p>
+          <button type="button" onClick={() => setPrep(true)} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 10, padding: '9px 14px', fontWeight: 700, cursor: 'pointer' }}>✏️ Эх бэлтгүүлэх хүсэлт</button>
+        </> : <PrepressRequest kind="catalog" title={data.title}
+          context={`Хэвлэл бүтээгч: «${data.title}»${pages ? ` · ${pages} нүүр` : ''} · засварлах: ${typeof window !== 'undefined' ? window.location.href : ''}${pub ? ` · вэб: ${url}` : ''}`}
+          onCancel={() => setPrep(false)} onDone={() => setPrep(false)} />}
       </section>
 
       <section style={{ border: `1px solid ${ORANGE}33`, background: '#FFF7ED', borderRadius: 14, padding: 14 }}>

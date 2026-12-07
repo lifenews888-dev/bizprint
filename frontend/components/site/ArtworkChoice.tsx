@@ -3,7 +3,7 @@
  * Хэвлэлийн эх файл — захиалах бүрт заавал сонгоно:
  *   1) Файл бэлэн → одоо хуулна (500MB хүртэл) эсвэл захиалгын дараа илгээнэ
  *   2) Файл бэлэн биш → манай ажилтан чатаар/утсаар холбогдож зөвлөнө
- *   3) Загвар гаргуулах → бэлэн загвараас эсвэл дизайнер шинээр (энгийн эх бэлтгэл үнэгүй)
+ *   3) Загвар гаргуулах → бэлэн загвараас эсвэл дизайнер шинээр
  * Сонголт сагсны мөрийн specs.artwork-д хадгалагдаж, захиалгад файл болж бүртгэгдэнэ.
  */
 import Link from 'next/link'
@@ -160,7 +160,7 @@ export default function ArtworkChoice({ value, onChange, onUploading, templatesH
           </div>
         )}
 
-        {opt('design', <Palette className="h-[18px] w-[18px]" />, 'Загвар гаргуулах', 'Манай дизайнер хийж, танд батлуулна. Энгийн эх бэлтгэл үнэгүй, том ажилд үнэ тохирно')}
+        {opt('design', <Palette className="h-[18px] w-[18px]" />, 'Загвар гаргуулах', 'Манай дизайнер хийж, танд батлуулна. Үнэ, хугацааг ажлаас хамаарч тохирно')}
         {value.mode === 'design' && (
           <div className="ml-1 space-y-2 border-l-2 border-blue-100 pl-4">
             {templatesHref && (
@@ -186,7 +186,7 @@ export default function ArtworkChoice({ value, onChange, onUploading, templatesH
               </label>
             ) : <p className="text-[12.5px] text-gray-500">Лого, зургаа захиалгын дараа илгээж болно.</p>}
             {value.files.length > 0 && <p className="text-[12.5px] text-green-700">{value.files.length} файл хавсаргасан</p>}
-            <p className="text-[12.5px] text-gray-500">Дэлгэрэнгүй бөглөх бол <Link className="text-blue-700 underline" href="/brief">эх бэлтгэлийн хүсэлт</Link>.</p>
+            <p className="text-[12.5px] text-gray-500">Дэлгэрэнгүй бөглөх бол <Link className="text-blue-700 underline" href="/dashboard/customer/catalogs?new=prepress">эх бэлтгүүлэх хүсэлт</Link>.</p>
           </div>
         )}
       </div>

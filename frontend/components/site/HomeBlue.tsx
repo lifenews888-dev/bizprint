@@ -69,7 +69,7 @@ function Hero() {
           <OutlineButton href="/quote">Үнийн санал авах</OutlineButton>
         </div>
         <p className="mt-4 text-[14px] text-gray-600">
-          Загвар байхгүй юу? <Link href="/brief" className="font-medium hover:underline" style={{ color: BLUE }}>Эх бэлтгэлийг нь бид үнэгүй хийнэ →</Link>
+          Загвар байхгүй юу? <Link href="/dashboard/customer/catalogs?new=prepress" className="font-medium hover:underline" style={{ color: BLUE }}>Дизайнерт эх бэлтгүүлэх →</Link>
         </p>
       </div>
 

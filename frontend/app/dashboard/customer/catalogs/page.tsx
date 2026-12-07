@@ -7,12 +7,12 @@ import type { BookType, CatalogRecord } from '@/lib/catalog/types'
 import { BOOK_TYPES } from '@/lib/catalog/book'
 import { StylePicker, bookPresetSettings } from '@/components/catalog/BookSettings'
 import { SAMPLE_COVER, sampleEntries } from '@/lib/catalog/bookSamples'
+import PrepressRequest from '@/components/catalog/PrepressRequest'
 import { BOOK_SIZES, type BookSize, type BookStyle } from '@/lib/catalog/types'
 
 /** Хэвлэл бүтээгчийн нэг цэгээс очих бусад эх бэлтгэлийн хэрэгслүүд */
 const OTHER = [
   { icon: '🪪', name: 'Нэрийн хуудас', hint: 'Загвараас сонгож өөрөө засна', href: '/business-cards/design' },
-  { icon: '✏️', name: 'Эх бэлтгүүлэх хүсэлт', hint: 'Туг, баннер, постер — дизайнер бэлтгэнэ', href: '/brief' },
   { icon: '🖼️', name: 'Бэлэн загварууд', hint: 'Бүх төрлийн хэвлэлийн загвар', href: '/templates' },
 ]
 
@@ -26,6 +26,14 @@ export default function CatalogsPage() {
   const [busy, setBusy] = useState(false)
   const [pick, setPick] = useState(false)
   const [kind, setKind] = useState<BookType | null>(null)
+  /** Дизайнерт эх бэлтгүүлэх хүсэлтийн маягт (null = хаалттай, эсвэл бүтээгдэхүүний төрөл) */
+  const [prep, setPrep] = useState<string | null>(null)
+  // /brief болон бусад хуудаснаас: ?new=prepress&kind=card
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q.get('new') === 'prepress') { setPick(true); setPrep(q.get('kind') || 'flyer') }
+  }, [])
   const [style, setStyle] = useState<BookStyle>('heritage')
   const [withSample, setWithSample] = useState(true)
   const [bsize, setBsize] = useState<BookSize>('a4')
@@ -69,14 +77,14 @@ export default function CatalogsPage() {
       </div>
       {err && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 12, borderRadius: 10, marginBottom: 16, fontSize: 14 }}>{err}</div>}
       {pick && (
-        <div role="dialog" aria-modal="true" aria-label="Юу бүтээх вэ" onClick={() => setPick(false)} style={{ position: 'fixed', inset: 0, background: '#0008', zIndex: 1000, display: 'grid', placeItems: 'center', padding: 16 }}>
+        <div role="dialog" aria-modal="true" aria-label="Юу бүтээх вэ" onClick={() => { setPick(false); setPrep(null) }} style={{ position: 'fixed', inset: 0, background: '#0008', zIndex: 1000, display: 'grid', placeItems: 'center', padding: 16 }}>
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', color: '#111827', borderRadius: 16, padding: 18, maxWidth: 720, width: '100%', display: 'grid', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <b style={{ fontSize: 18 }}>Юу бүтээх вэ?</b>
-              <button onClick={() => { setPick(false); setKind(null) }} aria-label="Хаах" style={{ border: 0, background: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+              <b style={{ fontSize: 18 }}>{prep ? 'Дизайнерт эх бэлтгүүлэх' : 'Юу бүтээх вэ?'}</b>
+              <button onClick={() => { setPick(false); setKind(null); setPrep(null) }} aria-label="Хаах" style={{ border: 0, background: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
-              {!kind && (Object.keys(BOOK_TYPES) as BookType[]).map((t) => (
+              {!kind && !prep && (Object.keys(BOOK_TYPES) as BookType[]).map((t) => (
                 <button key={t} onClick={() => (t === 'catalog' ? create(t) : setKind(t))} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'left', border: '1px solid #E5E7EB', borderRadius: 14, padding: 14, background: '#fff', cursor: 'pointer', fontFamily: FONT, color: '#111827' }}>
                   {t === 'catalog'
                     ? <span style={{ fontSize: 30, width: 92, textAlign: 'center' }}>{BOOK_TYPES[t].icon}</span>
@@ -86,9 +94,14 @@ export default function CatalogsPage() {
                 </button>
               ))}
             </div>
-            {!kind && <>
+            {prep && <PrepressRequest kind={prep} onCancel={() => setPrep(null)} onDone={() => { setPrep(null); setPick(false) }} />}
+            {!kind && !prep && <>
               <b style={{ fontSize: 13, color: '#6B7280', marginTop: 4 }}>Бусад хэвлэлийн эх бэлтгэл</b>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+                <button onClick={() => setPrep('flyer')} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', border: '1px solid #E5E7EB', borderRadius: 14, padding: 12, background: '#fff', cursor: 'pointer', fontFamily: FONT, color: '#111827' }}>
+                  <span style={{ fontSize: 24 }}>✏️</span>
+                  <span><b style={{ display: 'block', fontSize: 14 }}>Дизайнерт эх бэлтгүүлэх</b><span style={{ fontSize: 12, color: '#6B7280' }}>Флаер, баннер, туг, меню — бичвэр, файлаа өгөхөд дизайнер хийнэ</span></span>
+                </button>
                 {OTHER.map((o) => (
                   <Link key={o.href} href={o.href} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', border: '1px solid #E5E7EB', borderRadius: 14, padding: 12, background: '#fff', textDecoration: 'none', color: '#111827' }}>
                     <span style={{ fontSize: 24 }}>{o.icon}</span>
@@ -120,7 +133,7 @@ export default function CatalogsPage() {
                 </div>
               </div>
             )}
-            <div style={{ fontSize: 12.5, color: '#6B7280' }}>Ном: оролцогч бүрт холбоос өгч бичвэр, зургаа стандартын дагуу оруулуулна — систем бүлэг, агуулга, ургийн мод, индексийг өөрөө хуудаслаж хэвлэлд бэлэн PDF гаргана.</div>
+            {!prep && <div style={{ fontSize: 12.5, color: '#6B7280' }}>Ном: оролцогч бүрт холбоос өгч бичвэр, зургаа стандартын дагуу оруулуулна — систем бүлэг, агуулга, ургийн мод, индексийг өөрөө хуудаслаж хэвлэлд бэлэн PDF гаргана.</div>}
           </div>
         </div>
       )}

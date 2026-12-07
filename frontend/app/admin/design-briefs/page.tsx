@@ -108,9 +108,7 @@ export default function AdminDesignBriefsPage() {
 
   return (
     <div className="p-4 sm:p-6">
-      <AdminPageHeader title="Дизайны бриф" description={`/brief хуудсаар ирсэн санаанууд · нийт ${total}`}>
-        <a href="/brief" target="_blank" rel="noreferrer" className="rounded-lg border border-border px-3 py-1.5 text-sm">Брифийн хуудас ↗</a>
-      </AdminPageHeader>
+      <AdminPageHeader title="Дизайны бриф" description={`Хэвлэл бүтээгчээс ирсэн эх бэлтгүүлэх хүсэлтүүд · нийт ${total}`} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button onClick={() => setStatus('')} className={`rounded-full border px-3 py-1 text-sm ${!status ? 'border-foreground bg-foreground text-background' : 'border-border'}`}>Бүгд · {total}</button>

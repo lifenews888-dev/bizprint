@@ -677,7 +677,7 @@ function Editor() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-gray-500">
-              <span>Өөрөө хийхэд хэцүү байна уу? <Link href="/brief?product=bizcard" className="font-medium text-blue-700 underline">Манай дизайнераар хийлгэх</Link></span>
+              <span>Өөрөө хийхэд хэцүү байна уу? <Link href="/dashboard/customer/catalogs?new=prepress&kind=card" className="font-medium text-blue-700 underline">Манай дизайнераар хийлгэх</Link></span>
               <button className="inline-flex items-center gap-1 underline" onClick={() => { try { localStorage.removeItem(DRAFT) } catch { /* */ } window.location.reload() }}><RotateCcw className="h-3.5 w-3.5" /> Эхнээс нь эхлэх</button>
             </div>
           </section>

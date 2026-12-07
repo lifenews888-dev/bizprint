@@ -48,7 +48,7 @@ function priceRows(items: Item[]): Array<[string, string, string]> {
 const PATHS = (t: ProductType, hasTemplates: boolean) => [
   ...(hasTemplates ? [{ icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ оруулна — эх бэлтгэлийг бид хийнэ.', href: t.slug === 'bizcard' ? '/business-cards' : `/templates?cat=${t.catSlug}`, cta: 'Загвар үзэх' }] : []),
   { icon: FileUp, title: 'Өөрийн файлаар', text: 'PDF, AI, CDR, PSD файлаа захиалахдаа шууд хуулна. Бид хэвлэхийн өмнө шалгана.', href: '#artwork', cta: 'Файлаа оруулах' },
-  { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна. Энгийн эх бэлтгэл үнэгүй.', href: '#artwork', cta: 'Загвар гаргуулах' },
+  { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна.', href: '#artwork', cta: 'Загвар гаргуулах' },
 ]
 
 export default function CatalogProductView({ type, productId }: { type: CatalogProduct | ProductType; productId?: string }) {

@@ -1,17 +1,10 @@
-import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import BriefView from './BriefView'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = {
-  title: 'Эх бэлтгэл үнэгүй — захиалга өгөх | BizPrint',
-  description: 'Хэвлэлийн эх бэлтгэлийг үнэгүй хийж өгнө. Хэдэн энгийн асуултад хариулаад, байгаа зургаа хавсаргаарай — дизайнер 24 цагт холбогдоно.',
-  alternates: { canonical: 'https://bizprint.mn/brief' },
-}
+/** Хуучин «Эх бэлтгэл үнэгүй» бриф — одоо Хэвлэл бүтээгч дотор «Дизайнерт эх бэлтгүүлэх» болсон. */
+const KIND: Record<string, string> = { bizcard: 'card', card: 'card', flyer: 'flyer', banner: 'banner', sign: 'sign', sticker: 'sticker', flag: 'flag', apparel: 'apparel', menu: 'menu', catalog: 'catalog', logo: 'logo' }
 
-export default function BriefPage() {
-  return (
-    <Suspense>
-      <BriefView />
-    </Suspense>
-  )
+export default async function BriefPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const p = (await searchParams).product
+  const k = KIND[String(Array.isArray(p) ? p[0] : p || '')]
+  redirect('/dashboard/customer/catalogs?new=prepress' + (k ? `&kind=${k}` : ''))
 }

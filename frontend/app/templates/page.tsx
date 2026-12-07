@@ -111,7 +111,7 @@ export default function TemplatesPage() {
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '56px 20px', color: 'var(--text2)' }}>
           <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', margin: 0 }}>Энэ төрлийн бэлэн загвар удахгүй нэмэгдэнэ</p>
-          <p style={{ fontSize: 14, margin: '8px 0 20px' }}>Одоохондоо файлаа илгээх эсвэл манай дизайнераар танд зориулж гаргуулах боломжтой. Энгийн эх бэлтгэл үнэгүй.</p>
+          <p style={{ fontSize: 14, margin: '8px 0 20px' }}>Одоохондоо файлаа илгээх эсвэл манай дизайнераар танд зориулж гаргуулах боломжтой.</p>
           <Link href="/shop" style={{ display: 'inline-block', padding: '12px 24px', borderRadius: 999, background: '#D9531F', color: '#fff', fontWeight: 600, fontSize: 14, textDecoration: 'none' }}>Бүтээгдэхүүн сонгох</Link>
         </div>
       ) : (
