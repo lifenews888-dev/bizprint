@@ -125,6 +125,12 @@ export function cleanSettings(s: any) {
     group_by: s.group_by === 'region' ? 'region' : 'product',
     /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */
     quota: Math.max(0, Math.min(100, Math.floor(Number(s.quota) || 0))),
+    /** Зургийн стандарт: хамгийн бага px (урт тал), бараа бүрт хамгийн бага зургийн тоо */
+    min_px: Math.max(0, Math.min(6000, Math.floor(Number(s.min_px ?? 1000) || 0))),
+    min_images: Math.max(1, Math.min(8, Math.floor(Number(s.min_images ?? 2) || 1))),
+    /** Тайлбарын урт (тэмдэгт) */
+    desc_min: Math.max(0, Math.min(800, Math.floor(Number(s.desc_min ?? 150) || 0))),
+    desc_max: Math.max(50, Math.min(800, Math.floor(Number(s.desc_max ?? 300) || 300))),
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }
@@ -160,6 +166,9 @@ type MergeOpts = { groups?: Group[]; group_by?: string; quota?: number }
 
 /** Оролцогчийн аймаг/дүүрэг → бүлгийн код: сонгосон нэр яг таарвал, эс бөгөөс оролцогчийн нэрэнд агуулагдсан хамгийн урт нэр */
 export function contribGroup(c: { name: string; data: any }, groups: Group[]): string {
+  const codes: string[] = Array.isArray(c.data?.codes) ? c.data.codes : []
+  const pre = codes[0]?.slice(0, 2)
+  if (pre && groups.some((g) => g.code === pre)) return pre
   const reg = str(c.data?.profile?.region, 120).toLowerCase()
   const hit = groups.find((g) => g.name.toLowerCase() === reg)
   if (hit) return hit.code
@@ -215,9 +224,15 @@ export function mergeContributors(products: any[], approved: Array<{ id: string;
   const sections: any[] = []
   for (const g of groups) {
     let list = all.filter((p) => (p.group || '') === g.code)
+    // Урьдчилан олгосон код (03-001) хэвээр, бусад нь дараагийн чөлөөт дугаар
+    const own = (p: any) => typeof p.sku === 'string' && p.sku.startsWith(`${g.code}-`) && CODE_RE.test(p.sku)
+    list = [...list.filter(own).sort((a, b) => a.sku.localeCompare(b.sku)), ...list.filter((p) => !own(p))]
     if (quota) list = list.slice(0, quota)
     if (!list.length) continue
-    list.forEach((p, i) => out.push({ ...p, category: g.name, sku: `${g.code}-${String(i + 1).padStart(3, '0')}` }))
+    const used = new Set(list.filter(own).map((p) => p.sku))
+    let next = 1
+    const nextCode = () => { let c2; do { c2 = `${g.code}-${String(next++).padStart(3, '0')}` } while (used.has(c2)); used.add(c2); return c2 }
+    list.forEach((p) => out.push({ ...p, category: g.name, sku: own(p) ? p.sku : nextCode() }))
     const makers = new Map<string, { name: string; region: string; phone: string }>()
     for (const p of list) { const n = p.attrs?.maker; if (n && !makers.has(n)) makers.set(n, { name: n, region: p.attrs?.region || '', phone: p.attrs?.phone || '' }) }
     // аймаг/дүүргийн горимд ХХҮГ-ын мэдээлэл (оролцогчийн профайл) хэсгийн танилцуулга болно
@@ -232,6 +247,40 @@ export function mergeContributors(products: any[], approved: Array<{ id: string;
   const rest = all.filter((p) => !codes.has(p.group || ''))
   rest.forEach((p) => out.push({ ...p, sku: p.sku || '', category: p.attrs?.maker ? 'Бусад' : p.category || 'Бусад' }))
   return { products: out, sections }
+}
+
+/** Бүтээгдэхүүний код: аймаг/дүүргийн код + дугаар (03-001) */
+export const CODE_RE = /^\d{2}-\d{3}$/
+/** «03-001..03-012», «03-001, 03-005», «03-001 - 03-004» → кодын жагсаалт */
+export function parseCodes(v: unknown): string[] {
+  const s = String(v ?? '').replace(/(\d{2}-\d{3})\s*(?:\.\.|–|—|-)\s*((?:\d{2}-)?\d{3})(?!\d)/g, '$1..$2')
+  const out: string[] = []
+  for (const part of s.split(/[,;\s]+/).filter(Boolean)) {
+    const r = /^(\d{2})-(\d{3})\.\.(?:\d{2}-)?(\d{3})$/.exec(part)
+    if (r) { const a = Number(r[2]), b = Number(r[3]); for (let i = a; i <= Math.min(b, a + 299); i++) out.push(`${r[1]}-${String(i).padStart(3, '0')}`); continue }
+    if (CODE_RE.test(part)) out.push(part)
+  }
+  return [...new Set(out)]
+}
+
+type StdSettings = { detailed?: boolean; group_by?: string; groups?: { code: string }[]; min_images?: number; desc_min?: number; desc_max?: number; require_images?: boolean }
+/** Стандарт мэдээллийн шалгалт: бараа бүрт дутуу зүйлсийн жагсаалт (хоосон бол бүрэн) */
+export function productIssues(p: any, set: StdSettings, profile: { phone?: string } = {}): string[] {
+  const out: string[] = []
+  const a = p?.attrs || {}
+  if (!str(p?.name, 160) || str(p?.name, 160).length < 2) out.push('нэр')
+  const imgs = (p?.image ? 1 : 0) + (Array.isArray(p?.images) ? p.images.length : 0)
+  if (set.require_images !== false && imgs < (set.detailed ? set.min_images || 1 : 1)) out.push(set.detailed && (set.min_images || 1) > 1 ? `зураг (${imgs}/${set.min_images})` : 'зураг')
+  if (!set.detailed) return out
+  const d = str(p?.description, 800).length
+  if (d < (set.desc_min || 0)) out.push(`тайлбар (${d}/${set.desc_min} тэмдэгт)`)
+  else if (set.desc_max && d > set.desc_max) out.push(`тайлбар хэт урт (${d}/${set.desc_max})`)
+  if (p?.price == null) out.push('үнэ')
+  if (!a.material) out.push('материал')
+  if (!a.size) out.push('хэмжээ')
+  if (set.group_by === 'region') { if (!a.maker) out.push('үйлдвэрлэгч'); if (!a.sector) out.push('салбар') }
+  if (!a.phone && !profile.phone) out.push('утас')
+  return out
 }
 
 export const CONTRIB_MAX_PRODUCTS = 300
@@ -429,17 +478,60 @@ export class CatalogsService {
     const c = await this.own(userId, id)
     if (!c.settings?.design_approved) throw new BadRequestException('Эхлээд загвараа батална уу — оролцогчид батлагдсан загварын дагуу оруулна')
     const list = (Array.isArray(dto?.items) ? dto.items : [dto]).slice(0, 200)
-      .map((x: any) => ({ name: str(x?.name, 160), contact: str(x?.contact, 160) })).filter((x: any) => x.name)
+      .map((x: any) => ({ name: str(x?.name, 160), contact: str(x?.contact, 160), codes: str(x?.codes, 400) })).filter((x: any) => x.name)
     if (!list.length) throw new BadRequestException('Оролцогчийн нэр бичнэ үү')
     const n = (await this.ds.query(`SELECT count(*)::int AS n FROM catalog_contributors WHERE catalog_id = $1`, [id]))[0].n
     if (n + list.length > 300) throw new BadRequestException('Нэг каталогт 300 хүртэл оролцогч')
+    const set = cleanSettings(c.settings)
     const out = []
     for (let i = 0; i < list.length; i++) {
+      // Код: «03-001..03-012» шууд, эсвэл тоо («12») — аймаг/дүүргийн кодоор дараагийн чөлөөт кодууд
+      let codes = parseCodes(list[i].codes)
+      const cnt = /^\d{1,3}$/.test(list[i].codes) ? Number(list[i].codes) : !list[i].codes && set.group_by === 'region' ? set.quota : 0
+      if (!codes.length && cnt > 0 && set.group_by === 'region') {
+        const pre = contribGroup({ name: list[i].name, data: {} }, set.groups)
+        if (pre) codes = await this.freeCodes(id, pre, cnt)
+      }
       out.push((await this.ds.query(
-        `INSERT INTO catalog_contributors (catalog_id, token, name, contact, sort, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, token, name, contact, status, sort`,
-        [id, randomBytes(18).toString('base64url'), list[i].name, list[i].contact, n + i, JSON.stringify({ profile: { name: list[i].name }, products: [] })]))[0])
+        `INSERT INTO catalog_contributors (catalog_id, token, name, contact, sort, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, token, name, contact, status, sort, data`,
+        [id, randomBytes(18).toString('base64url'), list[i].name, list[i].contact, n + i, JSON.stringify({ profile: { name: list[i].name }, products: [], codes })]))[0])
     }
     return out
+  }
+
+  /** Аймаг/дүүргийн кодоор (03) хэрэглэгдээгүй дараагийн n код */
+  private async freeCodes(catalogId: string, prefix: string, n: number) {
+    const rows = await this.ds.query(`SELECT data->'codes' AS codes FROM catalog_contributors WHERE catalog_id = $1`, [catalogId])
+    const used = new Set<string>(rows.flatMap((r: any) => (Array.isArray(r.codes) ? r.codes : [])))
+    const out: string[] = []
+    for (let i = 1; out.length < Math.min(n, 300) && i <= 999; i++) { const c = `${prefix}-${String(i).padStart(3, '0')}`; if (!used.has(c)) out.push(c) }
+    return out
+  }
+
+  /** Код нэмүүлэх / хасуулах хүсэлтийг шийдвэрлэх — зөвшөөрвөл кодын жагсаалт, бараа автоматаар шинэчлэгдэнэ */
+  private async decideRequest(catalogId: string, cid: string, rid: string, approve: boolean, note: string) {
+    const k = (await this.ds.query(`SELECT data FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, catalogId]))[0]
+    if (!k) throw new NotFoundException()
+    const data = k.data || {}
+    const reqs: any[] = Array.isArray(data.requests) ? data.requests : []
+    const r = reqs.find((x) => x.id === rid)
+    if (!r || r.status !== 'pending') throw new BadRequestException('Хүсэлт олдсонгүй эсвэл шийдвэрлэгдсэн')
+    let codes: string[] = Array.isArray(data.codes) ? data.codes : []
+    let products: any[] = Array.isArray(data.products) ? data.products : []
+    if (approve && r.type === 'add') {
+      const set = cleanSettings((await this.ds.query(`SELECT settings FROM catalogs WHERE id = $1`, [catalogId]))[0]?.settings)
+      const pre = codes[0]?.slice(0, 2) || contribGroup({ name: '', data }, set.groups)
+      if (!pre) throw new BadRequestException('Аймаг/дүүргийн код тодорхойгүй — эхлээд код олгоно уу')
+      codes = [...codes, ...(await this.freeCodes(catalogId, pre, r.count))].sort()
+    }
+    if (approve && r.type === 'remove') {
+      codes = codes.filter((c) => c !== r.code)
+      products = products.filter((p) => p.sku !== r.code)
+    }
+    r.status = approve ? 'done' : 'rejected'
+    r.note = note
+    r.decided_at = new Date().toISOString()
+    await this.ds.query(`UPDATE catalog_contributors SET data = $2, updated_at = now() WHERE id = $1`, [cid, JSON.stringify({ ...data, codes, products, requests: reqs })])
   }
 
   async reviewContributor(userId: string, id: string, cid: string, dto: any) {
@@ -450,7 +542,10 @@ export class CatalogsService {
       await this.ds.query(`DELETE FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, id])
     } else if (action === 'approve' || action === 'return' || action === 'reopen') {
       const status = action === 'approve' ? 'approved' : 'returned'
-      const r = await this.ds.query(`UPDATE catalog_contributors SET status = $3, review_note = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`,
+      // Батлахад тухайн үеийн мэдээллийг «батлагдсан хувилбар» болгон хадгална
+      const r = await this.ds.query(`UPDATE catalog_contributors SET status = $3, review_note = $4, updated_at = now(),
+          data = CASE WHEN $3 = 'approved' THEN jsonb_set(data, '{approved}', jsonb_build_object('profile', COALESCE(data->'profile', '{}'::jsonb), 'products', COALESCE(data->'products', '[]'::jsonb))) ELSE data END
+        WHERE id = $1 AND catalog_id = $2 RETURNING id`,
         [cid, id, status, str(dto?.note, 2000)])
       if (!r.length) throw new NotFoundException()
     } else if (action === 'pick') {
@@ -458,6 +553,11 @@ export class CatalogsService {
       const ids = (Array.isArray(dto?.ids) ? dto.ids : []).map((x: unknown) => str(x, 40)).filter(Boolean).slice(0, 300)
       const r = await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{picks}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`, [cid, id, JSON.stringify(ids)])
       if (!r.length) throw new NotFoundException()
+    } else if (action === 'request') {
+      await this.decideRequest(id, cid, str(dto?.rid, 20), dto?.approve === true, str(dto?.note, 500))
+    } else if (action === 'codes') {
+      const codes = parseCodes(dto?.codes)
+      await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(data, '{codes}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, JSON.stringify(codes)])
     } else if (action === 'rename') {
       await this.ds.query(`UPDATE catalog_contributors SET name = $3, contact = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, str(dto?.name, 160), str(dto?.contact, 160)])
     } else throw new BadRequestException()
@@ -467,7 +567,9 @@ export class CatalogsService {
   /** Батлагдсан оролцогчдыг каталогийн бараа, хэсэгт нэгтгэнэ */
   private async syncContributors(id: string) {
     const c = (await this.ds.query(`SELECT products, settings FROM catalogs WHERE id = $1`, [id]))[0]
-    const approved = await this.ds.query(`SELECT id, name, data FROM catalog_contributors WHERE catalog_id = $1 AND status = 'approved' ORDER BY sort, created_at`, [id])
+    // Батлагдсан хувилбар (data.approved) каталогт орно — оролцогч засвар хийж байхад ч хуучин батлагдсан нь хэвээр
+    const rows = await this.ds.query(`SELECT id, name, status, data FROM catalog_contributors WHERE catalog_id = $1 AND (status = 'approved' OR data ? 'approved') ORDER BY sort, created_at`, [id])
+    const approved = rows.map((r: any) => ({ id: r.id, name: r.name, data: r.data?.approved ? { ...r.data.approved, picks: r.data.picks, codes: r.data.codes } : r.data }))
     const m = mergeContributors(c.products, approved, cleanSettings(c.settings))
     if (m.products.length > MAX_PRODUCTS) throw new BadRequestException(`Нийт бараа ${MAX_PRODUCTS}-аас хэтэрч байна`)
     const settings = { ...cleanSettings(c.settings), sections: m.sections }
@@ -490,22 +592,38 @@ export class CatalogsService {
     const settings = cleanSettings(k.catalog_settings)
     return {
       catalog: { title: k.catalog_title, brand: cleanBrand(k.catalog_brand), settings: { ...settings, sections: [], sheet_url: '' } },
-      contributor: { name: k.name, status: k.status, review_note: k.review_note, submitted_at: k.submitted_at, data: { profile: cleanProfile(k.data?.profile), products: cleanProducts(k.data?.products) } },
+      contributor: {
+        name: k.name, status: k.status, review_note: k.review_note, submitted_at: k.submitted_at,
+        data: { profile: cleanProfile(k.data?.profile), products: cleanProducts(k.data?.products) },
+        codes: Array.isArray(k.data?.codes) ? k.data.codes : [],
+        requests: (Array.isArray(k.data?.requests) ? k.data.requests : []).slice(-30),
+        has_approved: !!k.data?.approved,
+      },
     }
   }
 
   async contribSave(token: string, dto: any, submit = false) {
     const k = await this.byToken(token)
-    if (k.status === 'approved' || (k.status === 'submitted' && !submit)) throw new BadRequestException('Илгээсэн мэдээллийг эзэн хянаж байна — засах шаардлагатай бол эзэнд хандана уу')
-    const products = cleanProducts(dto?.products)
+    // Засвар хэзээ ч хийж болно: батлагдсан хувилбар каталогт хэвээр, дахин илгээхэд эзэн хянана
+    const codes: string[] = Array.isArray(k.data?.codes) ? k.data.codes : []
+    let products = cleanProducts(dto?.products)
+    if (codes.length) {
+      // Зөвхөн олгосон кодоор — код бүрт нэг бараа
+      const seen = new Set<string>()
+      products = products.filter((p) => codes.includes(p.sku) && !seen.has(p.sku) && seen.add(p.sku))
+    }
     if (products.length > CONTRIB_MAX_PRODUCTS) throw new BadRequestException(`Нэг оролцогч ${CONTRIB_MAX_PRODUCTS} хүртэл бараа оруулна`)
     const profile = cleanProfile(dto?.profile)
     if (!profile.name) profile.name = k.name
     if (submit) {
       if (!products.length) throw new BadRequestException('Дор хаяж нэг бараа оруулна уу')
-      const missing = products.filter((p) => !p.image).length
-      if (k.catalog_settings?.require_images !== false && missing) throw new BadRequestException(`${missing} бараанд зураг дутуу байна`)
       const set = cleanSettings(k.catalog_settings)
+      if (codes.length) {
+        const empty = codes.filter((c) => !products.some((p) => p.sku === c))
+        if (empty.length) throw new BadRequestException(`${empty.length} кодод бараа оруулаагүй байна (${empty.slice(0, 4).join(', ')}${empty.length > 4 ? '…' : ''}). Бараа байхгүй бол «Код хасуулах» хүсэлт илгээнэ үү`)
+      }
+      const bad = products.map((p) => ({ p, is: productIssues(p, set, profile) })).filter((x) => x.is.length)
+      if (bad.length) throw new BadRequestException(`${bad.length} бараа дутуу: ` + bad.slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ') + (bad.length > 3 ? '…' : ''))
       if (set.group_by === 'region' && set.groups.length) {
         if (!contribGroup({ name: k.name, data: { profile } }, set.groups)) throw new BadRequestException('Аймаг / дүүргээ сонгоно уу')
         const noMaker = products.filter((p) => !p.attrs?.maker).length
@@ -522,7 +640,7 @@ export class CatalogsService {
     }
     await this.ds.query(
       `UPDATE catalog_contributors SET data = $2, status = $3, submitted_at = CASE WHEN $4 THEN now() ELSE submitted_at END, updated_at = now() WHERE id = $1`,
-      [k.id, JSON.stringify({ profile, products, picks: Array.isArray(k.data?.picks) ? k.data.picks : [] }), submit ? 'submitted' : k.status === 'submitted' ? 'submitted' : k.status, submit])
+      [k.id, JSON.stringify({ ...(k.data || {}), profile, products }), submit ? 'submitted' : k.status, submit])
     if (submit) {
       try {
         await this.notify.create({ user_id: k.owner_id, type: 'system', title: 'Каталогт оролцогч мэдээллээ илгээлээ', message: `${profile.name} — «${k.catalog_title}», ${products.length} бараа`, data: { catalog_id: k.catalog_id, link: `/dashboard/customer/catalogs/${k.catalog_id}` } })
@@ -531,7 +649,28 @@ export class CatalogsService {
     return this.contribGet(token)
   }
 
-  async contribTokenOk(token: string) { await this.byToken(token); return true }
+  /** Зураг хуулахын өмнө: холбоос хүчинтэй эсэх, зургийн стандарт */
+  async contribTokenOk(token: string) { const k = await this.byToken(token); return cleanSettings(k.catalog_settings) }
+
+  /** Оролцогч: код нэмүүлэх (дутах) / хасуулах (илүүдэх) хүсэлт */
+  async contribRequest(token: string, dto: any) {
+    const k = await this.byToken(token)
+    const data = k.data || {}
+    const reqs: any[] = Array.isArray(data.requests) ? data.requests : []
+    if (reqs.filter((r) => r.status === 'pending').length >= 20) throw new BadRequestException('Шийдвэрлэгдээгүй хүсэлт олон байна')
+    const type = dto?.type === 'remove' ? 'remove' : 'add'
+    const codes: string[] = Array.isArray(data.codes) ? data.codes : []
+    const reason = str(dto?.reason, 500)
+    if (!reason) throw new BadRequestException('Шалтгаанаа бичнэ үү')
+    const r: any = { id: randomBytes(5).toString('hex'), type, reason, status: 'pending', at: new Date().toISOString() }
+    if (type === 'add') r.count = Math.max(1, Math.min(50, Math.floor(Number(dto?.count) || 1)))
+    else { r.code = str(dto?.code, 10); if (!codes.includes(r.code)) throw new BadRequestException('Ийм код танд олгогдоогүй') }
+    await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(data, '{requests}', $2::jsonb), updated_at = now() WHERE id = $1`, [k.id, JSON.stringify([...reqs, r].slice(-50))])
+    try {
+      await this.notify.create({ user_id: k.owner_id, type: 'system', title: type === 'add' ? 'Код нэмүүлэх хүсэлт' : 'Код хасуулах хүсэлт', message: `${k.name} — ${type === 'add' ? `${r.count} код нэмүүлэх` : r.code + ' хасуулах'}: ${reason}`, data: { catalog_id: k.catalog_id, link: `/dashboard/customer/catalogs/${k.catalog_id}` } })
+    } catch { /* */ }
+    return this.contribGet(token)
+  }
 
   /* ───── Статистик ───── */
   async track(slug: string, dto: any) {

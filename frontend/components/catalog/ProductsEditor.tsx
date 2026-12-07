@@ -36,9 +36,14 @@ export type ProductsEditorProps = {
   detailed?: boolean
   /** Аймаг/дүүргийн горим: бараа бүрт үйлдвэрлэгч, сум/хороо, утас, салбар */
   byRegion?: boolean
+  /** Олгосон кодууд: код бүрт яг нэг бараа (нэмэх, устгах боломжгүй — хүсэлтээр) */
+  slots?: string[]
+  /** Стандарт шалгалт: бараа бүрийн дутуу зүйлс */
+  issues?: (p: CatalogProduct) => string[]
 }
 
-export default function ProductsEditor({ products, setProducts, upload, onError, currency, max, showCategory = true, extra, localize = true, readOnly, groups = [], detailed = false, byRegion = false }: ProductsEditorProps) {
+export default function ProductsEditor({ products, setProducts, upload, onError, currency, max, showCategory = true, extra, localize = true, readOnly, groups = [], detailed = false, byRegion = false, slots, issues }: ProductsEditorProps) {
+  const slotMode = !!slots?.length
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
@@ -84,6 +89,24 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   }
   const applyImport = async (mode: 'append' | 'replace') => {
     if (!imp) return
+    if (slotMode) {
+      // Код бүрт: Excel-ийн «Код/Дугаар» нь яг код (03-001) эсвэл дараалал (1, 2 …)
+      const byCode = new Map<string, CatalogProduct>()
+      for (const p of imp.products) {
+        const k = slots!.includes(p.sku.trim()) ? p.sku.trim() : /^\d{1,3}$/.test(p.sku.trim()) ? slots![Number(p.sku) - 1] : ''
+        if (k && !byCode.has(k)) byCode.set(k, p)
+      }
+      const miss = imp.products.length - byCode.size
+      setProducts((l) => l.map((o) => {
+        const n = byCode.get(o.sku)
+        if (!n) return o
+        const sector = n.group && !n.attrs?.sector ? HHUEG_GROUPS.find((g) => g.code === n.group!.padStart(2, '0') || n.group!.toLowerCase().includes(g.name.toLowerCase()))?.name || n.group : n.attrs?.sector
+        return { ...o, ...n, id: o.id, sku: o.sku, group: '', image: n.image || o.image, images: n.images?.length ? n.images : o.images, attrs: { ...(o.attrs || {}), ...(n.attrs || {}), ...(sector ? { sector } : {}) } }
+      }))
+      setImp(null)
+      if (miss) onError(`${miss} мөр таны кодтой таарсангүй — «Код» баганад өөрийн код (${slots![0]}…) эсвэл 1, 2, 3 гэж бичнэ үү`)
+      return
+    }
     if (byRegion) imp.products = imp.products.map((p) => {
       const v = (p.group || '').trim().toLowerCase()
       const sector = v && !p.attrs?.sector ? HHUEG_GROUPS.find((g) => g.code === v.padStart(2, '0') || v.includes(g.name.toLowerCase()) || g.name.toLowerCase().startsWith(v))?.name || p.group : p.attrs?.sector
@@ -115,6 +138,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
     const { matched, orphans: orph } = matchImages([...files], products)
     let ok = 0
     const failed: string[] = []
+    let why = ''
     // Нүүр зураг солигдоно; бусад хувилбар (v2, v3…) цомогт нэмэгдэнэ
     const extras = new Map<string, string[]>()
     for (let i = 0; i < matched.length; i++) {
@@ -124,13 +148,14 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
         if (matched[i].primary) setP(matched[i].id, { image: url })
         else extras.set(matched[i].id, [...(extras.get(matched[i].id) || []), url])
         ok++
-      } catch { failed.push(matched[i].file.name) }
+      } catch (e) { failed.push(matched[i].file.name); why = why || (e as Error).message }
     }
     if (extras.size) setProducts((l) => l.map((p) => (extras.has(p.id) ? { ...p, images: extras.get(p.id)!.slice(0, 8) } : p)))
     setBusy('')
     if (imgsRef.current) imgsRef.current.value = ''
-    if (failed.length) onError(`${failed.length} зураг хуулагдсангүй: ${failed.slice(0, 5).join(', ')}`)
-    setOrphans(orph.length ? orph : null)
+    if (failed.length) onError(failed.length === 1 && why ? why : `${failed.length} зураг хуулагдсангүй: ${failed.slice(0, 5).join(', ')}${why ? ` — ${why}` : ''}`)
+    if (slotMode) { if (orph.length) onError(`${orph.reduce((a, o) => a + o.files.length, 0)} зураг кодтой таарсангүй: ${orph.slice(0, 4).map((o) => o.label).join(', ')}. Файлын нэр нь код байх ёстой — ж: ${slots![0]}_1.jpg, ${slots![0]}_2.jpg`) }
+    else setOrphans(orph.length ? orph : null)
     if (ok && !orph.length) setOpen(null)
   }
   /** Таараагүй зургуудаас шинэ бараа: бүлэг бүр (p01_v1, p01_v2 …) нэг бараа */
@@ -179,7 +204,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
     <div style={{ display: 'grid', gap: 12, fontFamily: FONT, color: '#111827' }}>
       {!readOnly && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button style={PRIMARY} onClick={add}>+ Нэмэх</button>
+          {!slotMode && <button style={PRIMARY} onClick={add}>+ Нэмэх</button>}
           <button style={BTN} onClick={() => fileRef.current?.click()}>Excel / CSV оруулах</button>
           <button style={BTN} onClick={() => imgsRef.current?.click()} title="Файлын нэр = бүтээгдэхүүний код эсвэл нэр">Зураг бөөнөөр</button>
           {products.some((p) => p.image) && <button style={BTN} onClick={normalizeAll} disabled={!!busy} title="Ирмэгийн хоосон зайг тайрч бүх барааг ижил томруулгатай болгоно">Зургийг жигдлэх</button>}
@@ -227,7 +252,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
       <div style={{ display: 'grid', gap: 8 }}>
         {shown.map((p) => (
           <ProductRow key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} set={(patch) => setP(p.id, patch)} del={() => del(p.id)} move={(d) => move(p.id, d)}
-            onError={onError} currency={currency} upload={upload} showCategory={showCategory} readOnly={readOnly} groups={groups} detailed={detailed} byRegion={byRegion} />
+            onError={onError} currency={currency} upload={upload} showCategory={showCategory} readOnly={readOnly} groups={groups} detailed={detailed} byRegion={byRegion} slot={slotMode} issues={issues?.(p)} />
         ))}
       </div>
       {pages > 1 && (
@@ -241,10 +266,10 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   )
 }
 
-function ProductRow({ p, open, onToggle, set, del, move, onError, currency, upload, showCategory, readOnly, groups, detailed, byRegion }: {
+function ProductRow({ p, open, onToggle, set, del, move, onError, currency, upload, showCategory, readOnly, groups, detailed, byRegion, slot, issues }: {
   p: CatalogProduct; open: boolean; onToggle: () => void; set: (x: Partial<CatalogProduct>) => void; del: () => void; move: (d: -1 | 1) => void
   onError: (e: string) => void; currency: string; upload: (f: File) => Promise<string>; showCategory: boolean; readOnly?: boolean
-  groups: CatalogGroup[]; detailed: boolean; byRegion: boolean
+  groups: CatalogGroup[]; detailed: boolean; byRegion: boolean; slot?: boolean; issues?: string[]
 }) {
   const noGroup = (groups.length > 0 && !groups.some((g) => g.code === p.group)) || (byRegion && !p.attrs?.maker?.trim())
   const setAttr = (k: string, v: string) => set({ attrs: { ...(p.attrs || {}), [k]: v } })
@@ -267,7 +292,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
   }
   const num = (v: string) => { const n = Number(v.replace(/[\s,₮]/g, '')); return v.trim() === '' || !Number.isFinite(n) ? null : n }
   return (
-    <div style={{ border: `1px solid ${p.image && !noGroup ? '#E5E7EB' : '#FDE68A'}`, borderRadius: 12, background: '#fff' }}>
+    <div style={{ border: `1px solid ${(issues ? issues.length === 0 : p.image && !noGroup) ? '#E5E7EB' : '#FDE68A'}`, borderRadius: 12, background: '#fff' }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 8 }}>
         <button type="button" onClick={() => ref.current?.click()} title="Зураг солих" aria-label="Зураг солих"
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}
@@ -276,10 +301,11 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
         </button>
         <input ref={ref} type="file" hidden accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" onClick={onToggle} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || '(нэргүй)'}</div>
+          <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{slot && <span style={{ color: '#1D4ED8', fontWeight: 800, marginRight: 6 }}>{p.sku}</span>}{p.name || (slot ? 'бөглөөгүй' : '(нэргүй)')}</div>
+          {issues && <div style={{ fontSize: 11.5, fontWeight: 600, color: issues.length ? '#B45309' : '#15803D' }}>{issues.length ? `Дутуу: ${issues.join(', ')}` : '✓ Бүрэн'}</div>}
           <div style={{ fontSize: 12, color: '#6B7280' }}>{[byRegion ? (p.attrs?.maker?.trim() ? p.attrs.maker : '⚠ үйлдвэрлэгч бичээгүй') : noGroup ? '⚠ салбар сонгоогүй' : groups.length ? `Салбар ${p.group}` : '', p.sku, showCategory && !groups.length ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
         </button>
-        {!readOnly && <>
+        {!readOnly && !slot && <>
           <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(-1)} aria-label="Дээш">↑</button>
           <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(1)} aria-label="Доош">↓</button>
           <button type="button" style={{ ...BTN, padding: '4px 7px', color: '#B91C1C' }} onClick={() => { if (confirm(`«${p.name}» устгах уу?`)) del() }} aria-label="Устгах">✕</button>
@@ -308,7 +334,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
               </select>
             </label>
           )}
-          <label><span style={LBL}>{groups.length || byRegion ? 'Дугаар (зургийн нэр: 1_1.jpg)' : 'Код (SKU)'}</span><input value={p.sku} onChange={(e) => set({ sku: e.target.value })} style={INP} /></label>
+          <label><span style={LBL}>{slot ? 'Код (олгосон — зургийн нэр: ' + p.sku + '_1.jpg)' : groups.length || byRegion ? 'Дугаар (зургийн нэр: 1_1.jpg)' : 'Код (SKU)'}</span><input value={p.sku} readOnly={slot} onChange={(e) => set({ sku: e.target.value })} style={{ ...INP, ...(slot ? { background: '#F3F4F6', fontWeight: 700 } : {}) }} /></label>
           {showCategory
             ? <label><span style={LBL}>Ангилал</span><input value={p.category} list="cat-cats" onChange={(e) => set({ category: e.target.value })} style={INP} placeholder="ж: Цай" /></label>
             : <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>}

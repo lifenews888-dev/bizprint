@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalogsApi, contribUrl } from '@/lib/catalog/api'
 import { fmtPrice } from '@/lib/catalog/layout'
-import { contribGroup, type CatalogContributor, type CatalogData, type CatalogRecord } from '@/lib/catalog/types'
+import { contribGroup, productIssues, type CatalogContributor, type CatalogData, type CatalogRecord } from '@/lib/catalog/types'
 
 const ORANGE = '#D9531F'
 const INP: React.CSSProperties = { width: '100%', padding: '9px 12px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box' }
@@ -40,7 +40,8 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
 
   const add = async () => {
     // Мөр бүр: «Нэр» эсвэл «Нэр | утас, хариуцагч»
-    const items = names.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const [name, ...rest] = l.split('|'); return { name: name.trim(), contact: rest.join('|').trim() } })
+    // Мөр: «Нэр | утас | код» — код нь «03-001..03-012» эсвэл тоо («12», хоосон бол квот)
+    const items = names.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const [name, contact = '', codes = ''] = l.split('|').map((x) => x.trim()); return { name, contact, codes } })
     if (!items.length) return
     setBusy('add')
     try { await flush(); await catalogsApi.addContributors(catalogId, items); setNames(''); await load() } catch (e) { onError((e as Error).message) } finally { setBusy('') }
@@ -54,7 +55,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
   }
   const byRegion = data.settings.group_by === 'region' && data.settings.groups.length > 0
   const quota = data.settings.quota || 0
-  const regionOf = (c: CatalogContributor) => { const code = contribGroup(c.name, c.data?.profile?.region, data.settings.groups); return data.settings.groups.find((g) => g.code === code) }
+  const regionOf = (c: CatalogContributor) => { const code = c.data?.codes?.[0]?.slice(0, 2) || contribGroup(c.name, c.data?.profile?.region, data.settings.groups); return data.settings.groups.find((g) => g.code === code) }
   /** Квот: каталогт орох барааг сонгох (дарааллаар нь) */
   const pick = async (c: CatalogContributor, pid: string) => {
     const prods = c.data?.products || []
@@ -64,10 +65,25 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
     setBusy(c.id)
     try { const r = await catalogsApi.review(catalogId, c.id, 'pick', { ids }); onCatalog(r); await load() } catch (e) { onError((e as Error).message) } finally { setBusy('') }
   }
+  const codeSpan = (c: CatalogContributor) => { const k = c.data?.codes || []; return k.length ? `${k[0]}${k.length > 1 ? '…' + k[k.length - 1] : ''} (${k.length})` : '' }
+  const pendingReq = (c: CatalogContributor) => (c.data?.requests || []).filter((r) => r.status === 'pending')
+  const incomplete = (c: CatalogContributor) => (c.data?.products || []).filter((p) => productIssues(p, data.settings, c.data?.profile).length).length
+  const decide = async (c: CatalogContributor, rid: string, approve: boolean) => {
+    let note = ''
+    if (!approve) { const n = prompt('Татгалзах шалтгаан (оролцогч харна)'); if (n === null) return; note = n }
+    setBusy(c.id)
+    try { const r = await catalogsApi.review(catalogId, c.id, 'request', { rid, approve, note }); onCatalog(r); await load() } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+  }
+  const setCodes = async (c: CatalogContributor) => {
+    const v = prompt('Кодууд (ж: 03-001..03-012 эсвэл 03-001, 03-005)', codeSpan(c) ? `${c.data!.codes![0]}..${c.data!.codes![c.data!.codes!.length - 1]}` : '')
+    if (v === null) return
+    setBusy(c.id)
+    try { const r = await catalogsApi.review(catalogId, c.id, 'codes', { codes: v }); onCatalog(r); await load() } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+  }
   const copy = async (text: string, key: string) => { try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1500) } catch { /* */ } }
   const allLinks = () => (list || []).map((c) => `${c.name}${c.contact ? ` (${c.contact})` : ''}: ${contribUrl(c.token)}`).join('\n')
   const downloadCsv = () => {
-    const rows = [['Оролцогч', 'Холбоо барих', 'Төлөв', 'Бараа', 'Холбоос'], ...(list || []).map((c) => [c.name, c.contact, STATUS[c.status].t, String(c.products_count), contribUrl(c.token)])]
+    const rows = [['Оролцогч', 'Холбоо барих', 'Кодууд', 'Төлөв', 'Бараа', 'Дутуу', 'Холбоос'], ...(list || []).map((c) => [c.name, c.contact, (c.data?.codes || []).join(' '), STATUS[c.status].t, String(c.products_count), String(incomplete(c)), contribUrl(c.token)])]
     const csv = '﻿' + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'oroltsogchid.csv'; a.click()
   }
@@ -92,9 +108,10 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
       </div>
 
       <section>
-        <label style={{ fontSize: 12.5, fontWeight: 600, color: '#4B5563', display: 'block', marginBottom: 4 }}>Оролцогч нэмэх — мөр бүрт нэг (хүсвэл «|»-ийн ард утас, хариуцагч)</label>
+        <label style={{ fontSize: 12.5, fontWeight: 600, color: '#4B5563', display: 'block', marginBottom: 4 }}>Оролцогч нэмэх — мөр бүрт нэг: «Нэр | утас | кодууд»</label>
+        <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 4 }}>Кодууд: <code>03-001..03-012</code> гэж шууд, эсвэл тоо (<code>12</code>) — аймаг/дүүргийн нэрээр нь дараагийн чөлөөт кодыг олгоно. Хоосон бол квотоор ({data.settings.quota || 0}). Үйлдвэрлэгч бүрт тусдаа линк бол: <code>Б.Сараа (Баянгол) | 9911 | 03-001..03-002</code>.</div>
         <textarea value={names} onChange={(e) => setNames(e.target.value)} rows={4} style={{ ...INP, resize: 'vertical' }}
-          placeholder={'Сонгинохайрхан дүүрэг | Бат 9911-2233\nБаянзүрх дүүрэг\nБат-Оёдол ХХК'} />
+          placeholder={'Баянгол дүүргийн ХХҮХ | 7011-2233 | 12\nХан-Уул дүүргийн ХХҮХ | 7011-4455\nБ.Сараа (Баянгол) | 9911-2233 | 03-013..03-014'} />
         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
           <button style={PRIMARY} onClick={add} disabled={busy === 'add' || !names.trim()}>{busy === 'add' ? 'Нэмж байна…' : 'Нэмж, холбоос үүсгэх'}</button>
           {!!list?.length && <>
@@ -117,7 +134,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 10, flexWrap: 'wrap' }}>
                 <button onClick={() => setOpen(open === c.id ? null : c.id)} style={{ flex: '1 1 180px', minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: '#111827' }}>{c.name}</div>
-                  <div style={{ fontSize: 12, color: '#6B7280' }}>{[c.contact, byRegion ? (regionOf(c) ? `${regionOf(c)!.code}. ${regionOf(c)!.name}` : '⚠ аймаг/дүүрэг тодорхойгүй') : prof?.region, `${c.products_count} бараа`, prof?.confirmed_by ? `✓ баталгаажуулсан: ${prof.confirmed_by}` : '', c.submitted_at ? `илгээсэн ${new Date(c.submitted_at).toLocaleDateString('mn-MN')}` : ''].filter(Boolean).join(' · ')}</div>
+                  <div style={{ fontSize: 12, color: '#6B7280' }}>{[c.contact, codeSpan(c) && `код ${codeSpan(c)}`, pendingReq(c).length ? `⚑ ${pendingReq(c).length} хүсэлт` : '', c.status !== 'invited' && incomplete(c) ? `⚠ ${incomplete(c)} дутуу` : '', c.status === 'submitted' && c.data?.approved ? 'засвар илгээсэн' : '', byRegion ? (regionOf(c) ? `${regionOf(c)!.code}. ${regionOf(c)!.name}` : '⚠ аймаг/дүүрэг тодорхойгүй') : prof?.region, `${c.products_count} бараа`, prof?.confirmed_by ? `✓ баталгаажуулсан: ${prof.confirmed_by}` : '', c.submitted_at ? `илгээсэн ${new Date(c.submitted_at).toLocaleDateString('mn-MN')}` : ''].filter(Boolean).join(' · ')}</div>
                 </button>
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: st.bg, color: st.c }}>{st.t}</span>
                 <button style={BTN} onClick={() => copy(contribUrl(c.token), c.id)}>{copied === c.id ? '✓' : 'Холбоос'}</button>
@@ -132,6 +149,18 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
                     </div>
                   )}
                   {c.review_note && <div style={{ color: '#B91C1C' }}>Буцаасан тэмдэглэл: {c.review_note}</div>}
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span>Кодууд: <b>{codeSpan(c) || 'олгоогүй'}</b></span>
+                    <button style={{ ...BTN, padding: '3px 8px' }} disabled={!!busy} onClick={() => setCodes(c)}>Код засах</button>
+                  </div>
+                  {pendingReq(c).map((r) => (
+                    <div key={r.id} style={{ background: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 8, padding: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span style={{ flex: 1, minWidth: 180 }}><b>{r.type === 'add' ? `${r.count} код нэмүүлэх` : `${r.code} хасуулах`}</b> — {r.reason}</span>
+                      <button style={{ ...PRIMARY, background: '#15803D', borderColor: '#15803D' }} disabled={!!busy} onClick={() => decide(c, r.id, true)}>Зөвшөөрөх</button>
+                      <button style={BTN} disabled={!!busy} onClick={() => decide(c, r.id, false)}>Татгалзах</button>
+                    </div>
+                  ))}
+                  {incomplete(c) > 0 && <div style={{ color: '#B45309' }}>{incomplete(c)} бараа стандартын дагуу бүрэн биш: {(c.data?.products || []).map((p) => ({ p, is: productIssues(p, data.settings, c.data?.profile) })).filter((x) => x.is.length).slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ')}</div>}
                   {quota > 0 && prods.length > 0 && (() => {
                     const sel = c.data?.picks?.length ? c.data.picks : prods.slice(0, quota).map((p) => p.id)
                     return <div style={{ color: sel.length === Math.min(quota, prods.length) ? '#15803D' : '#B45309' }}>Каталогт орох: <b>{Math.min(sel.length, quota)}/{quota}</b> {c.data?.picks?.length ? '(таны сонголт)' : '(эхний ' + quota + ' — зураг дээр дарж сонгоно)'}</div>

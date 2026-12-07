@@ -1,6 +1,6 @@
 'use client'
 import { apiFetch } from '@/lib/api'
-import type { CatalogContributor, CatalogData, CatalogInquiry, CatalogProduct, CatalogRecord, ContributorProfile } from './types'
+import type { CatalogContributor, CatalogData, CatalogInquiry, CatalogProduct, CatalogRecord, CodeRequest, ContributorProfile } from './types'
 
 export const catalogsApi = {
   mine: () => apiFetch<CatalogRecord[]>('/catalogs'),
@@ -15,13 +15,15 @@ export const catalogsApi = {
   setInquiryStatus: (id: string, status: CatalogInquiry['status']) => apiFetch(`/catalogs/inquiries/${id}`, { method: 'PATCH', body: { status } }),
   sheet: (id: string, url: string) => apiFetch<{ csv: string }>(`/catalogs/${id}/sheet`, { method: 'POST', body: { url } }),
   contributors: (id: string) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`),
-  addContributors: (id: string, items: { name: string; contact?: string }[]) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`, { method: 'POST', body: { items } }),
-  review: (id: string, cid: string, action: 'approve' | 'return' | 'remove' | 'rename' | 'pick', extra: { note?: string; name?: string; contact?: string; ids?: string[] } = {}) =>
+  addContributors: (id: string, items: { name: string; contact?: string; codes?: string }[]) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`, { method: 'POST', body: { items } }),
+  review: (id: string, cid: string, action: 'approve' | 'return' | 'remove' | 'rename' | 'pick' | 'request' | 'codes', extra: { note?: string; name?: string; contact?: string; ids?: string[]; rid?: string; approve?: boolean; codes?: string } = {}) =>
     apiFetch<CatalogRecord>(`/catalogs/${id}/contributors/${cid}`, { method: 'PATCH', body: { action, ...extra } }),
   stats: (id: string, days = 30) => apiFetch<CatalogStats>(`/catalogs/${id}/stats?days=${days}`),
   contribGet: (token: string) => apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}`, { auth: false }),
   contribSave: (token: string, d: ContribData, submit = false) =>
     apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}${submit ? '/submit' : ''}`, { method: submit ? 'POST' : 'PUT', auth: false, body: d as unknown as Record<string, unknown> }),
+  contribRequest: (token: string, r: { type: 'add' | 'remove'; count?: number; code?: string; reason: string }) =>
+    apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}/request`, { method: 'POST', auth: false, body: r }),
   public: (slug: string) => apiFetch<CatalogData & { slug: string; updated_at?: string }>(`/catalogs/public/${encodeURIComponent(slug)}`, { auth: false }),
 }
 
@@ -37,7 +39,7 @@ export type CatalogStats = {
 export type ContribData = { profile: ContributorProfile; products: CatalogProduct[] }
 export type ContribView = {
   catalog: Pick<CatalogData, 'title' | 'brand' | 'settings'>
-  contributor: { name: string; status: CatalogContributor['status']; review_note: string; submitted_at: string | null; data: ContribData }
+  contributor: { name: string; status: CatalogContributor['status']; review_note: string; submitted_at: string | null; data: ContribData; codes: string[]; requests: CodeRequest[]; has_approved: boolean }
 }
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bizprint.mn').replace(/\/$/, '')

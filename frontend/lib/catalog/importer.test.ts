@@ -78,3 +78,12 @@ describe('v4 аймаг, дүүрэг', () => {
     expect(contribGroup('ХХҮГ', 'Ховд', HHUEG_REGIONS)).toBe('30')
   })
 })
+
+import { productIssues as pi } from './types'
+describe('productIssues (frontend = backend)', () => {
+  it('lists missing fields', () => {
+    const set = { detailed: true, group_by: 'region' as const, min_images: 2, desc_min: 20, desc_max: 50, require_images: true }
+    expect(pi({ id: 'a', sku: '', name: 'Гутал', image: '/u/a.jpg', description: 'богино', price: null, old_price: null, unit: '', category: '' }, set))
+      .toEqual(['зураг (1/2)', 'тайлбар (6/20 тэмдэгт)', 'үнэ', 'материал', 'хэмжээ', 'үйлдвэрлэгч', 'салбар', 'утас'])
+  })
+})

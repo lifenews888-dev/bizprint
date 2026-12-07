@@ -61,7 +61,13 @@ export async function uploadCatalogImage(file: File, opt: { trim?: boolean } = {
 }
 
 /** Оролцогчийн нууц холбоосоор зураг хуулах (нэвтрэхгүй) */
-export async function uploadContribImage(token: string, file: File): Promise<string> {
+export async function uploadContribImage(token: string, file: File, minPx = 0): Promise<string> {
+  if (minPx > 0 && file.type.startsWith('image/')) {
+    // Зургийн стандарт: эх зургийн урт тал хамгийн багадаа minPx
+    const im = await loadBitmap(file)
+    const long = Math.max(im.naturalWidth, im.naturalHeight)
+    if (long < minPx) throw new Error(`«${file.name}» нягтрал бага (${im.naturalWidth}×${im.naturalHeight}px) — хамгийн багадаа ${minPx}px байх ёстой. Утасны камераар бүтэн хэмжээгээр нь авсан эх зургаа оруулна уу`)
+  }
   const f = await prepareImage(file, { trim: true })
   const fd = new FormData()
   fd.append('file', f, f.name)

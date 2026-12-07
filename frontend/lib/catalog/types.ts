@@ -131,6 +131,12 @@ export interface CatalogSettings {
   quota: number
   /** Удиртгалын нэмэлт хуудсууд (мэндчилгээ, хөтөлбөр, захиалах заавар…) */
   pages: CatalogExtraPage[]
+  /** Зургийн стандарт: урт тал хамгийн бага px; бараа бүрт хамгийн бага зургийн тоо */
+  min_px: number
+  min_images: number
+  /** Тайлбарын урт (тэмдэгт) */
+  desc_min: number
+  desc_max: number
 }
 export interface CatalogExtraPage { title: string; body: string; image: string; caption: string }
 
@@ -143,7 +149,7 @@ export interface CatalogContributor {
   id: string; token: string; name: string; contact: string
   status: 'invited' | 'submitted' | 'approved' | 'returned'
   review_note: string; sort: number; submitted_at: string | null; updated_at: string
-  products_count: number; data: { profile?: ContributorProfile; products?: CatalogProduct[]; picks?: string[] }
+  products_count: number; data: { profile?: ContributorProfile; products?: CatalogProduct[]; picks?: string[]; codes?: string[]; requests?: CodeRequest[]; approved?: unknown }
 }
 
 export interface CatalogData {
@@ -170,7 +176,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, pages: [],
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
@@ -214,4 +220,30 @@ export interface CatalogInquiry {
   kind: 'order' | 'quote'; name: string; phone: string; email: string; note: string
   items: CatalogInquiryItem[]; total: number | string | null
   status: 'new' | 'contacted' | 'done' | 'cancelled'; created_at: string
+}
+
+/** Код нэмүүлэх (дутах) / хасуулах (илүүдэх) хүсэлт */
+export interface CodeRequest { id: string; type: 'add' | 'remove'; count?: number; code?: string; reason: string; status: 'pending' | 'done' | 'rejected'; at: string; note?: string }
+
+/**
+ * Стандарт мэдээллийн шалгалт (backend productIssues-тэй ижил): бараа бүрт дутуу зүйлс.
+ * Хоосон жагсаалт — бүрэн.
+ */
+export function productIssues(p: CatalogProduct, set: Partial<CatalogSettings>, profile: { phone?: string } = {}): string[] {
+  const out: string[] = []
+  const a = p.attrs || {}
+  if ((p.name || '').trim().length < 2) out.push('нэр')
+  const imgs = (p.image ? 1 : 0) + (p.images?.length || 0)
+  const need = set.detailed ? set.min_images || 1 : 1
+  if (set.require_images !== false && imgs < need) out.push(set.detailed && need > 1 ? `зураг (${imgs}/${need})` : 'зураг')
+  if (!set.detailed) return out
+  const d = (p.description || '').trim().length
+  if (d < (set.desc_min || 0)) out.push(`тайлбар (${d}/${set.desc_min} тэмдэгт)`)
+  else if (set.desc_max && d > set.desc_max) out.push(`тайлбар хэт урт (${d}/${set.desc_max})`)
+  if (p.price == null) out.push('үнэ')
+  if (!a.material) out.push('материал')
+  if (!a.size) out.push('хэмжээ')
+  if (set.group_by === 'region') { if (!a.maker) out.push('үйлдвэрлэгч'); if (!a.sector) out.push('салбар') }
+  if (!a.phone && !profile.phone) out.push('утас')
+  return out
 }

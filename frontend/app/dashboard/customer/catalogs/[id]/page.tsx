@@ -445,6 +445,16 @@ function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends 
         <input type="checkbox" checked={!!s.detailed} onChange={(e) => set('detailed', e.target.checked)} style={{ marginTop: 3 }} />
         <span><b>Стандарт дэлгэрэнгүй маягт</b><br /><span style={{ color: '#6B7280' }}>Материал, хэмжээ, савлагаа, хүнсний хадгалах хугацаа/харшил, бөөний үнэ, доод захиалга, хүчин чадал, гэрчилгээ; мэдээлэл үнэн зөвийг баталгаажуулах.</span></span>
       </label>
+      {s.detailed && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', fontSize: 12.5, paddingLeft: 24 }}>
+          {([['min_px', 'Зураг, урт тал ≥', 'px', 0, 6000], ['min_images', 'Бараа бүрт зураг ≥', 'ш', 1, 8], ['desc_min', 'Тайлбар', 'тэмдэгтээс', 0, 800], ['desc_max', '', 'хүртэл', 50, 800]] as const).map(([k, l, u, lo, hi]) => (
+            <label key={k} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>{l}
+              <input type="number" min={lo} max={hi} value={s[k]} onChange={(e) => set(k, Math.max(lo, Math.min(hi, Number(e.target.value) || 0)))} style={{ ...INP, width: 74, padding: '5px 8px' }} aria-label={l || 'Тайлбар хүртэл'} />{u}
+            </label>
+          ))}
+          <span style={{ color: '#6B7280', width: '100%' }}>Дутуу бөглөсөн бараатай илгээх боломжгүй: нэр, тайлбар, үнэ, материал, хэмжээ, утас{s.group_by === 'region' ? ', үйлдвэрлэгч, салбар' : ''}, зураг заавал.</span>
+        </div>
+      )}
       <div style={{ display: 'grid', gap: 6 }}>
         <b>Бүлэглэх</b>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

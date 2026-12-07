@@ -7,13 +7,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
 import { catalogsApi, type ContribData, type ContribView } from '@/lib/catalog/api'
+import type { CodeRequest } from '@/lib/catalog/types'
 import { uploadContribImage } from '@/lib/catalog/images'
-import { contribGroup, normalizeCatalog, REGIONS, type CatalogProduct, type ContributorProfile } from '@/lib/catalog/types'
+import { contribGroup, normalizeCatalog, productIssues, REGIONS, type CatalogProduct, type ContributorProfile } from '@/lib/catalog/types'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const INP: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box', fontFamily: FONT }
 const LBL: React.CSSProperties = { fontSize: 12.5, fontWeight: 600, color: '#4B5563', display: 'block', marginBottom: 4 }
 const MAX = 300
+
+/** Олгосон код бүрт нэг бараа (хоосон бол бөглөх мөр) — кодын дарааллаар */
+function ensureSlots(list: CatalogProduct[], codes: string[]): CatalogProduct[] {
+  if (!codes.length) return list
+  return codes.map((code) => list.find((p) => p.sku === code) || { id: `s${code}`, sku: code, name: '', price: null, old_price: null, unit: '', category: '', description: '', image: '', images: [], attrs: {} })
+}
 
 export default function ContributorForm({ token }: { token: string }) {
   const [view, setView] = useState<ContribView | null>(null)
@@ -28,12 +35,14 @@ export default function ContributorForm({ token }: { token: string }) {
 
   useEffect(() => {
     catalogsApi.contribGet(token).then((v) => {
-      setView(v); setProfile({ ...v.contributor.data.profile, name: v.contributor.data.profile.name || v.contributor.name }); setProducts(v.contributor.data.products)
+      setView(v); setProfile({ ...v.contributor.data.profile, name: v.contributor.data.profile.name || v.contributor.name }); setProducts(ensureSlots(v.contributor.data.products, v.contributor.codes || []))
     }).catch((e) => setFatal((e as Error).message))
   }, [token])
 
   const status = view?.contributor.status
-  const editable = status === 'invited' || status === 'returned'
+  // Засвар хэзээ ч хийж болно — батлагдсан хувилбар каталогт хэвээр, дахин илгээхэд зохион байгуулагч хянана
+  const editable = !!status
+  const codes = view?.contributor.codes || []
   const touch = () => { dirty.current = true; setSave('dirty') }
 
   // Ноорог автоматаар хадгална
@@ -41,7 +50,7 @@ export default function ContributorForm({ token }: { token: string }) {
     if (!dirty.current || !editable) return
     const t = setTimeout(async () => {
       dirty.current = false; setSave('saving')
-      try { await catalogsApi.contribSave(token, { profile, products }); setSave(dirty.current ? 'dirty' : 'saved') } catch (e) { dirty.current = true; setSave('dirty'); setErr((e as Error).message) }
+      try { await catalogsApi.contribSave(token, { profile, products: products.filter((p) => p.name.trim()) }); setSave(dirty.current ? 'dirty' : 'saved') } catch (e) { dirty.current = true; setSave('dirty'); setErr((e as Error).message) }
     }, 1500)
     return () => clearTimeout(t)
   }, [profile, products, token, editable])
@@ -51,10 +60,10 @@ export default function ContributorForm({ token }: { token: string }) {
     const title = profile.name || view.contributor.name
     const groups = view.catalog.settings.groups || []
     if (groups.length && view.catalog.settings.group_by === 'region') {
-      const code = contribGroup(view.contributor.name, profile.region, groups)
+      const code = view.contributor.codes?.[0]?.slice(0, 2) || contribGroup(view.contributor.name, profile.region, groups)
       const g = groups.find((x) => x.code === code)
       const gname = g?.name || 'Аймаг / дүүрэг сонгоогүй'
-      const list = products.map((p, i) => ({ ...p, category: gname, sku: `${code || '00'}-${String(i + 1).padStart(3, '0')}`, attrs: { ...(p.attrs || {}), region: [g?.name, p.attrs?.region].filter(Boolean).join(', '), phone: p.attrs?.phone || profile.phone } }))
+      const list = products.filter((p) => p.name.trim()).map((p, i) => ({ ...p, category: gname, sku: /^\d{2}-\d{3}$/.test(p.sku) ? p.sku : `${code || '00'}-${String(i + 1).padStart(3, '0')}`, attrs: { ...(p.attrs || {}), region: [g?.name, p.attrs?.region].filter(Boolean).join(', '), phone: p.attrs?.phone || profile.phone } }))
       const makers = [...new Map(list.filter((p) => p.attrs.maker).map((p) => [p.attrs.maker, { name: p.attrs.maker!, region: p.attrs.region, phone: p.attrs.phone || '' }])).values()]
       return normalizeCatalog({
         title: view.catalog.title, brand: view.catalog.brand,
@@ -86,7 +95,7 @@ export default function ContributorForm({ token }: { token: string }) {
   const byRegion = view?.catalog.settings.group_by === 'region' && allGroups.length > 0
   const groups = byRegion ? [] : allGroups
   const detailed = !!view?.catalog.settings.detailed
-  const myGroup = byRegion ? contribGroup(view!.contributor.name, profile.region, allGroups) : ''
+  const myGroup = byRegion ? view!.contributor.codes?.[0]?.slice(0, 2) || contribGroup(view!.contributor.name, profile.region, allGroups) : ''
   const quota = view?.catalog.settings.quota || 0
   const noGroup = groups.length ? products.filter((p) => !groups.some((g) => g.code === p.group)).length : 0
   const noMaker = byRegion ? products.filter((p) => !p.attrs?.maker?.trim()).length : 0
@@ -94,16 +103,19 @@ export default function ContributorForm({ token }: { token: string }) {
   const submit = async () => {
     setErr('')
     if (!profile.name.trim()) return setErr('Нэрээ бичнэ үү')
-    if (!products.length) return setErr('Дор хаяж нэг бараа оруулна уу')
-    if (needImg && missingImg) return setErr(`${missingImg} бараанд зураг дутуу байна`)
+    if (!products.some((p) => p.name.trim())) return setErr('Дор хаяж нэг бараа оруулна уу')
+    const emptySlots = products.filter((p) => !p.name.trim()).map((p) => p.sku)
+    if (emptySlots.length) return setErr(`${emptySlots.length} кодод бараа оруулаагүй байна (${emptySlots.slice(0, 4).join(', ')}). Бараа байхгүй бол доороос «Код хасуулах» хүсэлт илгээнэ үү`)
+    const bad = products.map((p) => ({ p, is: productIssues(p, view!.catalog.settings, profile) })).filter((x) => x.is.length)
+    if (bad.length) return setErr(`${bad.length} бараа стандартын дагуу бүрэн бөглөгдөөгүй: ` + bad.slice(0, 3).map((x) => `${x.p.sku || x.p.name} — ${x.is.join(', ')}`).join('; ') + (bad.length > 3 ? '…' : '') + '. Шар хүрээтэй бараануудыг нээж нөхнө үү')
     if (noGroup) return setErr(`${noGroup} бараанд салбар сонгоогүй байна (шар хүрээтэй)`)
     if (byRegion && !myGroup) return setErr('Аймаг / дүүргээ сонгоно уу')
     if (noMaker) return setErr(`${noMaker} бараанд үйлдвэрлэгчийн нэр бичээгүй байна (шар хүрээтэй)`)
     if (detailed && !byRegion && !profile.region) return setErr('Аймаг-сум / дүүргээ сонгоно уу')
     if (detailed && !profile.confirmed_by?.trim()) return setErr('Доор мэдээлэл үнэн зөв болохыг баталгаажуулж, нэрээ бичнэ үү')
-    if (!confirm('Илгээсний дараа каталогийн эзэн хянаж батална. Засах шаардлагатай бол тэр буцааж илгээнэ. Илгээх үү?')) return
+    if (!confirm('Илгээсний дараа зохион байгуулагч хянаж батална. Дараа нь ч засвар хийж дахин илгээж болно. Илгээх үү?')) return
     setSending(true)
-    try { const v = await catalogsApi.contribSave(token, { profile, products } as ContribData, true); setView(v); dirty.current = false; setSave('saved') } catch (e) { setErr((e as Error).message) } finally { setSending(false) }
+    try { const v = await catalogsApi.contribSave(token, { profile, products: products.filter((p) => p.name.trim()) } as ContribData, true); setView(v); setProducts(ensureSlots(v.contributor.data.products, v.contributor.codes || [])); dirty.current = false; setSave('saved') } catch (e) { setErr((e as Error).message) } finally { setSending(false) }
   }
 
   if (fatal) return <Shell><div style={{ padding: 40, textAlign: 'center' }}><h1 style={{ fontSize: 20 }}>Холбоос нээгдсэнгүй</h1><p style={{ color: '#6B7280' }}>{fatal}. Каталогийн зохион байгуулагчаас шинэ холбоос авна уу.</p></div></Shell>
@@ -126,11 +138,12 @@ export default function ContributorForm({ token }: { token: string }) {
         {editable && <span style={{ fontSize: 12.5, fontWeight: 600, color: save === 'saved' ? '#15803D' : '#6B7280' }}>{save === 'saved' ? '✓ Ноорог хадгалагдсан' : save === 'saving' ? 'Хадгалж байна…' : 'Өөрчлөлттэй…'}</span>}
       </header>
 
-      {status === 'submitted' && <Banner color="#B45309" bg="#FEF3C7">Таны мэдээлэл илгээгдсэн — зохион байгуулагч хянаж байна. Засах шаардлагатай бол тэр буцааж илгээнэ.</Banner>}
-      {status === 'approved' && <Banner color="#15803D" bg="#DCFCE7">✓ Таны хэсэг батлагдаж каталогт орсон. Баярлалаа!</Banner>}
+      {status === 'submitted' && <Banner color="#B45309" bg="#FEF3C7">Таны мэдээлэл илгээгдсэн — зохион байгуулагч хянаж байна.{view.contributor.has_approved ? ' Өмнө батлагдсан хувилбар каталогт хэвээр байгаа.' : ''} Шаардлагатай бол засаад дахин илгээж болно.</Banner>}
+      {status === 'approved' && <Banner color="#15803D" bg="#DCFCE7">✓ Таны хэсэг батлагдаж каталогт орсон. Засвар хийх бол засаад «Илгээх» дарна — зохион байгуулагч баталмагц каталог автоматаар шинэчлэгдэнэ.</Banner>}
       {status === 'returned' && <Banner color="#B91C1C" bg="#FEE2E2">Засуулахаар буцаасан{view.contributor.review_note ? `: «${view.contributor.review_note}»` : ''}. Засаад дахин илгээнэ үү.</Banner>}
+      <Standards s={view.catalog.settings} codes={codes} byRegion={byRegion} />
       {status === 'invited' && <Banner color="#1D4ED8" bg="#EFF6FF">
-        <b>{view.contributor.name}</b>, та доорх 2 алхмаар өөрийн хэсгийг оруулна: <b>1)</b> байгууллага/үйлдвэрлэгчийн мэдээлэл, <b>2)</b> бараа (нэг нэгээр, эсвэл стандарт Excel + зургуудаа дугаараар нь «1_1.jpg, 1_2.jpg» гэж нэрлэж бөөнөөр){detailed ? <>, <b>3)</b> баталгаажуулалт</> : null}. Баруун талд каталогт яг хэрхэн харагдахыг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
+        <b>{view.contributor.name}</b>, та доорх 2 алхмаар өөрийн хэсгийг оруулна: <b>1)</b> байгууллага/үйлдвэрлэгчийн мэдээлэл, <b>2)</b> бараа (нэг нэгээр, эсвэл стандарт Excel + зургуудаа {codes.length ? `кодоор нь «${codes[0]}_1.jpg, ${codes[0]}_2.jpg»` : 'дугаараар нь «1_1.jpg, 1_2.jpg»'} гэж нэрлэж бөөнөөр){detailed ? <>, <b>3)</b> баталгаажуулалт</> : null}. Баруун талд каталогт яг хэрхэн харагдахыг харна. Ноорог автоматаар хадгалагдана — дуусмагц «Илгээх» дарна.
       </Banner>}
 
       <div className="cs-tabs" style={{ gap: 6, marginBottom: 10 }}>
@@ -150,7 +163,12 @@ export default function ContributorForm({ token }: { token: string }) {
                 <label><span style={LBL}>Утас</span><input style={INP} inputMode="tel" value={profile.phone} onChange={(e) => { setProfile({ ...profile, phone: e.target.value }); touch() }} /></label>
                 <label><span style={LBL}>Хаяг</span><input style={INP} value={profile.address} onChange={(e) => { setProfile({ ...profile, address: e.target.value }); touch() }} /></label>
               </div>
-              {byRegion && (
+              {byRegion && codes.length > 0 && (
+                <div><span style={LBL}>Аймаг / дүүрэг</span>
+                  <div style={{ ...INP, background: '#F3F4F6', fontWeight: 700 }}>{myGroup}. {allGroups.find((g) => g.code === myGroup)?.name || '—'} · таны кодууд: {codes[0]}{codes.length > 1 ? ` … ${codes[codes.length - 1]}` : ''} ({codes.length})</div>
+                </div>
+              )}
+              {byRegion && !codes.length && (
                 <label><span style={LBL}>Аймаг / дүүрэг *</span>
                   <select style={{ ...INP, borderColor: myGroup ? '#E5E7EB' : '#F59E0B' }} value={allGroups.find((g) => g.code === myGroup)?.name || ''} onChange={(e) => setPf({ region: e.target.value })}>
                     <option value="">— Сонгох —</option>
@@ -176,11 +194,13 @@ export default function ContributorForm({ token }: { token: string }) {
             </fieldset>
           </section>
           <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
-            <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Бараа ({products.length}/{MAX})</h2>
-            {quota > 0 && <p style={{ fontSize: 12.5, color: '#4B5563', margin: '-4px 0 10px' }}>Каталогт таны аймаг/дүүргээс <b>{quota} бараа</b> орно. Илүү илгээвэл зохион байгуулагч шилдгийг нь сонгоно — хамгийн сайн бараагаа эхэнд байрлуулаарай (↑↓).</p>}
-            <ProductsEditor products={products} setProducts={(fn) => { setProducts(fn); touch() }} upload={(f) => uploadContribImage(token, f)}
+            <h2 style={{ fontSize: 15, margin: '0 0 10px' }}>2. Бараа ({codes.length ? `${products.filter((p) => p.name.trim()).length}/${codes.length} код бөглөсөн` : `${products.length}/${MAX}`})</h2>
+            {quota > 0 && !codes.length && <p style={{ fontSize: 12.5, color: '#4B5563', margin: '-4px 0 10px' }}>Каталогт таны аймаг/дүүргээс <b>{quota} бараа</b> орно. Илүү илгээвэл зохион байгуулагч шилдгийг нь сонгоно — хамгийн сайн бараагаа эхэнд байрлуулаарай (↑↓).</p>}
+            <ProductsEditor products={products} setProducts={(fn) => { setProducts(fn); touch() }} upload={(f) => uploadContribImage(token, f, detailed ? view.catalog.settings.min_px || 0 : 0)}
               onError={setErr} currency={view.catalog.settings.currency || '₮'} max={MAX} showCategory={false} localize={false} readOnly={!editable}
-              groups={groups} detailed={detailed} byRegion={byRegion} />
+              groups={groups} detailed={detailed} byRegion={byRegion} slots={codes.length ? codes : undefined}
+              issues={(p) => (p.name.trim() || !codes.length ? productIssues(p, view.catalog.settings, profile) : ['бөглөөгүй'])} />
+            {codes.length > 0 && <Requests token={token} codes={codes} requests={view.contributor.requests || []} onView={(v) => { setView(v); setProducts((l) => ensureSlots(l, v.contributor.codes || [])) }} onError={setErr} />}
           </section>
           {detailed && (
             <section style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
@@ -208,6 +228,79 @@ export default function ContributorForm({ token }: { token: string }) {
         </div>
       </div>
     </Shell>
+  )
+}
+
+/** Зураг, мэдээллийн стандарт — оролцогч эхлээд уншина */
+function Standards({ s, codes, byRegion }: { s: ContribView['catalog']['settings']; codes: string[]; byRegion: boolean }) {
+  if (!s.detailed) return null
+  const code = codes[0] || '03-001'
+  const req = ['Бүтээгдэхүүний нэр', `Товч тайлбар ${s.desc_min}–${s.desc_max} тэмдэгт (онцлог, давуу тал)`, 'Үнэ', 'Материал / түүхий эд', 'Хэмжээ, жин, эзэлхүүн', ...(byRegion ? ['Үйлдвэрлэгчийн овог нэр / брэнд', 'Салбар'] : []), 'Утас (бараа эсвэл байгууллагын)']
+  return (
+    <details open style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 14, padding: '10px 14px', marginBottom: 12, fontSize: 13, lineHeight: 1.55 }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 14 }}>Стандарт шаардлага — илгээхээс өмнө заавал уншина уу</summary>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 8 }}>
+        <div>
+          <b>📷 Зураг</b>
+          <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+            <li>Бараа бүрт <b>хамгийн багадаа {s.min_images} зураг</b>: нүүр зураг + өөр өнцөг / хэрэглээний зураг</li>
+            <li>Нягтрал: урт тал нь <b>{s.min_px}px-ээс багагүй</b> (утасны камераар бүтэн хэмжээгээр нь). Жижиг зургийг систем хүлээж авахгүй</li>
+            <li>Цагаан эсвэл цайвар саарал дэвсгэр, тод гэрэл, бараа бүтэн харагдана</li>
+            <li>Файлын нэр = код: <code>{code}_1.jpg</code> (нүүр), <code>{code}_2.jpg</code>… — «Зураг бөөнөөр»-өөр оруулахад өөрөө таарна</li>
+            <li>JPG эсвэл PNG, нэг файл 15MB хүртэл</li>
+          </ul>
+        </div>
+        <div>
+          <b>📝 Мэдээлэл (бүгд заавал)</b>
+          <ul style={{ margin: '4px 0', paddingLeft: 18 }}>{req.map((r) => <li key={r}>{r}</li>)}</ul>
+          <div style={{ color: '#6B7280' }}>Дутуу бөглөсөн бараа шар хүрээтэй, «Дутуу: …» гэж харагдана — бүгд «✓ Бүрэн» болоход илгээх боломжтой.{codes.length ? ' Танд олгосон код бүрт яг нэг бараа оруулна; дутвал/илүүдвэл доороос хүсэлт илгээнэ.' : ''}</div>
+        </div>
+      </div>
+    </details>
+  )
+}
+
+/** Код нэмүүлэх (дутах) / хасуулах (илүүдэх) хүсэлт */
+function Requests({ token, codes, requests, onView, onError }: { token: string; codes: string[]; requests: CodeRequest[]; onView: (v: ContribView) => void; onError: (e: string) => void }) {
+  const [type, setType] = useState<'add' | 'remove'>('add')
+  const [count, setCount] = useState(1)
+  const [code, setCode] = useState('')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async () => {
+    if (!reason.trim()) return onError('Хүсэлтийн шалтгаанаа бичнэ үү')
+    if (type === 'remove' && !code) return onError('Хасуулах кодоо сонгоно уу')
+    setBusy(true)
+    try { onView(await catalogsApi.contribRequest(token, { type, count, code, reason })); setReason('') } catch (e) { onError((e as Error).message) } finally { setBusy(false) }
+  }
+  const ST = { pending: ['Хүлээгдэж буй', '#B45309'], done: ['Зөвшөөрсөн', '#15803D'], rejected: ['Татгалзсан', '#B91C1C'] } as const
+  return (
+    <details style={{ marginTop: 12, border: '1px dashed #CBD5E1', borderRadius: 12, padding: '8px 12px' }}>
+      <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: 13.5 }}>Код дутах / илүүдэх хүсэлт {requests.some((r) => r.status === 'pending') ? `(${requests.filter((r) => r.status === 'pending').length} хүлээгдэж буй)` : ''}</summary>
+      <div style={{ display: 'grid', gap: 8, marginTop: 8, fontSize: 13 }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <select value={type} onChange={(e) => setType(e.target.value as 'add' | 'remove')} style={{ ...INP, width: 'auto' }} aria-label="Хүсэлтийн төрөл">
+            <option value="add">Код нэмүүлэх (бараа илүү байгаа)</option>
+            <option value="remove">Код хасуулах (бараа хүрэлцэхгүй)</option>
+          </select>
+          {type === 'add'
+            ? <input type="number" min={1} max={50} value={count} onChange={(e) => setCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} style={{ ...INP, width: 80 }} aria-label="Хэдэн код" />
+            : <select value={code} onChange={(e) => setCode(e.target.value)} style={{ ...INP, width: 'auto' }} aria-label="Хасуулах код"><option value="">— Код —</option>{codes.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
+        </div>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Шалтгаан (ж: 2 үйлдвэрлэгч нэмэгдсэн / нэг үйлдвэрлэгч үйл ажиллагаагаа зогсоосон)" style={{ ...INP, resize: 'vertical' }} aria-label="Шалтгаан" />
+        <button onClick={send} disabled={busy} style={{ justifySelf: 'start', padding: '8px 14px', borderRadius: 10, border: 0, background: '#111827', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>{busy ? 'Илгээж…' : 'Хүсэлт илгээх'}</button>
+        {requests.length > 0 && (
+          <div style={{ display: 'grid', gap: 4 }}>
+            {[...requests].reverse().map((r) => (
+              <div key={r.id} style={{ fontSize: 12.5, color: '#374151' }}>
+                <b style={{ color: ST[r.status][1] }}>{ST[r.status][0]}</b> · {r.type === 'add' ? `${r.count} код нэмүүлэх` : `${r.code} хасуулах`} — {r.reason}{r.note ? ` (хариу: ${r.note})` : ''}
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ fontSize: 12, color: '#6B7280' }}>Зохион байгуулагч зөвшөөрмөгц таны кодын жагсаалт автоматаар шинэчлэгдэнэ (хуудсаа дахин ачаална уу).</div>
+      </div>
+    </details>
   )
 }
 

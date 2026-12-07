@@ -136,3 +136,34 @@ describe('mergeContributors — аймаг/дүүргээр (v4), квот', () 
     expect(cleanSettings({ group_by: 'region', quota: '12' })).toMatchObject({ group_by: 'region', quota: 12 })
   })
 })
+
+import { parseCodes, productIssues } from './catalogs.service'
+import { imageSize } from './catalogs.controller'
+import * as zlib from 'zlib'
+import * as osmod from 'os'
+import * as fsmod from 'fs'
+describe('кодын слот, стандарт шалгалт', () => {
+  it('parseCodes', () => {
+    expect(parseCodes('03-001..03-003')).toEqual(['03-001', '03-002', '03-003'])
+    expect(parseCodes('03-001 - 03-002, 03-010')).toEqual(['03-001', '03-002', '03-010'])
+    expect(parseCodes('03-005–007')).toEqual(['03-005', '03-006', '03-007'])
+    expect(parseCodes('12')).toEqual([])
+  })
+  it('productIssues — дутуу талбарууд', () => {
+    const set = { detailed: true, group_by: 'region', min_images: 2, desc_min: 20, desc_max: 50, require_images: true }
+    expect(productIssues({ name: 'Гутал', image: '/uploads/a.jpg', description: 'богино' }, set)).toEqual(['зураг (1/2)', 'тайлбар (6/20 тэмдэгт)', 'үнэ', 'материал', 'хэмжээ', 'үйлдвэрлэгч', 'салбар', 'утас'])
+    expect(productIssues({ name: 'Гутал', image: '/u/a.jpg', images: ['/u/b.jpg'], description: 'Гар хийцийн бат бөх гутал байна', price: 1, attrs: { material: 'a', size: 'b', maker: 'c', sector: 'd' } }, set, { phone: '99' })).toEqual([])
+    expect(productIssues({ name: 'a', image: '' }, { detailed: false })).toEqual(['нэр', 'зураг'])
+  })
+  it('merge keeps assigned slot codes', () => {
+    const groups = [{ code: '03', name: 'Баянгол' }]
+    const m = mergeContributors([], [{ id: 'aaaaaaaa-1', name: 'x', data: { codes: ['03-004', '03-007'], products: [{ id: 'a', name: 'A', sku: '03-007', attrs: { maker: 'М' } }, { id: 'b', name: 'B', sku: '03-004', attrs: { maker: 'М' } }, { id: 'c', name: 'C', sku: '' }] } }], { groups, group_by: 'region' })
+    expect(m.products.map((p) => `${p.sku}|${p.name}`)).toEqual(['03-004|B', '03-007|A', '03-001|C'])
+  })
+  it('imageSize png', () => {
+    const f = osmod.tmpdir() + '/t.png'
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1200, 0); ihdr.writeUInt32BE(800, 4)
+    fsmod.writeFileSync(f, Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from('IHDR'), ihdr, zlib.deflateSync(Buffer.alloc(1))]))
+    expect(imageSize(f)).toEqual({ w: 1200, h: 800 })
+  })
+})

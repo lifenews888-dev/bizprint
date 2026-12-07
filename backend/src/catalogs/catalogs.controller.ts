@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common'
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
 import * as fs from 'fs'
 import * as path from 'path'
@@ -35,9 +35,20 @@ export class CatalogsController {
     limits: { fileSize: 15 * 1024 * 1024 },
   }))
   async contribFile(@Param('token') t: string, @UploadedFile() file: Express.Multer.File) {
-    try { await this.svc.contribTokenOk(t) } catch (e) { if (file?.path) fs.rmSync(file.path, { force: true }); throw e }
-    return verifyPrintFile(file)
+    let set
+    try { set = await this.svc.contribTokenOk(t) } catch (e) { if (file?.path) fs.rmSync(file.path, { force: true }); throw e }
+    const out = verifyPrintFile(file)
+    // Зургийн стандарт: урт тал нь хамгийн багадаа min_px (хэвлэлд ~300 dpi)
+    const dim = imageSize(file.path)
+    if (set.detailed && set.min_px && dim && Math.max(dim.w, dim.h) < Math.round(set.min_px * 0.6)) { // ирмэг тайрсан тул 60%
+      fs.rmSync(file.path, { force: true })
+      throw new BadRequestException(`Зургийн нягтрал бага байна (${dim.w}×${dim.h}px). Хамгийн багадаа ${set.min_px}px байх ёстой — эх зургаа илгээнэ үү`)
+    }
+    return { ...out, width: dim?.w, height: dim?.h }
   }
+
+  @Post('contrib/:token/request') @Throttle({ default: { limit: 30, ttl: 60 * 60 * 1000 } })
+  contribRequest(@Param('token') t: string, @Body() dto: any) { return this.svc.contribRequest(t, dto) }
 
   @Post('public/:slug/events') @Throttle({ default: { limit: 60, ttl: 60 * 1000 } })
   track(@Param('slug') slug: string, @Body() dto: any) { return this.svc.track(slug, dto) }
@@ -64,4 +75,27 @@ export class CatalogsController {
     return this.svc.setStatus(req.user.id, id, b?.published === true)
   }
   @Delete(':id') @UseGuards(JwtAuthGuard) remove(@Req() req: any, @Param('id') id: string) { return this.svc.remove(req.user.id, id) }
+}
+
+/** PNG / JPEG зургийн хэмжээ (px) — нэмэлт сангүй, файлын толгойноос */
+export function imageSize(file: string): { w: number; h: number } | null {
+  try {
+    const fd = fs.openSync(file, 'r')
+    try {
+      const head = Buffer.alloc(64 * 1024)
+      const n = fs.readSync(fd, head, 0, head.length, 0)
+      const b = head.subarray(0, n)
+      if (b[0] === 0x89 && b[1] === 0x50) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }
+      if (b[0] === 0xff && b[1] === 0xd8) {
+        let i = 2
+        while (i + 9 < b.length) {
+          if (b[i] !== 0xff) { i++; continue }
+          const m = b[i + 1]
+          if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) }
+          i += 2 + b.readUInt16BE(i + 2)
+        }
+      }
+      return null
+    } finally { fs.closeSync(fd) }
+  } catch { return null }
 }
