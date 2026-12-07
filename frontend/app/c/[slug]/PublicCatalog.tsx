@@ -89,6 +89,16 @@ export default function PublicCatalog({ initial, url }: { initial: Partial<Catal
       </header>
       {ordering && <p style={{ margin: '0 0 8px', fontSize: 13, color: '#6b7280' }}>Бүтээгдэхүүн дээр дарж дэлгэрэнгүйг харж, жагсаалтдаа нэмээд захиалга эсвэл үнийн санал илгээнэ үү.</p>}
       <CatalogViewer data={data} url={url} fileName={b.name || data.title} height="calc(100vh - 130px)" onProduct={showProduct} onDownload={() => track(initial.slug, 'pdf')} />
+      {(() => {
+        const eds = (raw as { editions?: { slug: string; edition_year: number }[] }).editions || []
+        return eds.length > 1 ? (
+          <div style={{ textAlign: 'center', fontSize: 13, marginTop: 10, color: '#374151' }}>
+            Каталогийн дугаарууд: {eds.map((e, i) => (
+              <span key={e.slug}>{i ? ' · ' : ''}{e.slug === initial.slug ? <b>{e.edition_year}</b> : <a href={`/c/${e.slug}`} style={{ color: b.primary, fontWeight: 600 }}>{e.edition_year}</a>}</span>
+            ))}
+          </div>
+        ) : null
+      })()}
       <p style={{ textAlign: 'center', fontSize: 12, color: '#9ca3af', marginTop: 10 }}>
         Энэ каталогийг <a href="/catalog-maker" style={{ color: '#d9531f', fontWeight: 600 }}>BizPrint каталог үүсгэгч</a>-ээр бүтээв — та ч өөрийнхөө каталогийг үнэгүй хийгээрэй.
       </p>

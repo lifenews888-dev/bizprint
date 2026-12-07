@@ -167,3 +167,12 @@ describe('кодын слот, стандарт шалгалт', () => {
     expect(imageSize(f)).toEqual({ w: 1200, h: 800 })
   })
 })
+
+import { nextTitle } from './catalogs.service'
+describe('жилийн дугаар', () => {
+  it('nextTitle', () => {
+    expect(nextTitle('Бүтээгдэхүүний нэгдсэн каталог 2024–2026', 2027)).toBe('Бүтээгдэхүүний нэгдсэн каталог 2024–2027')
+    expect(nextTitle('Каталог 2026', 2027)).toBe('Каталог 2027')
+    expect(nextTitle('Каталог', 2027)).toBe('Каталог 2027')
+  })
+})

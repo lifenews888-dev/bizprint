@@ -5,11 +5,11 @@
  */
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, EMPTY_ORG, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, type OrgDesign, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_LABEL, EMPTY_ORG, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, type OrgDesign, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -52,12 +52,16 @@ export default function CatalogEditor() {
   const [save, setSave] = useState<'saved' | 'dirty' | 'saving' | 'error'>('saved')
   const [mobilePreview, setMobilePreview] = useState(false)
   const dirtyRef = useRef(false)
+  const lockedRef = useRef(false)
+  useEffect(() => { lockedRef.current = !!rec?.finalized_at }, [rec?.finalized_at])
 
   useEffect(() => {
     catalogsApi.get(id).then((r) => { setRec(r); setData(normalizeCatalog(r)) }).catch((e) => setErr(e.message))
   }, [id])
 
   const update = useCallback((fn: (d: CatalogData) => CatalogData) => {
+    // Эцэслэгдсэн дугаарыг засахгүй
+    if (lockedRef.current) return
     setData((d) => (d ? fn(d) : d))
     dirtyRef.current = true
     setSave('dirty')
@@ -65,7 +69,7 @@ export default function CatalogEditor() {
 
   // Автоматаар хадгалах
   useEffect(() => {
-    if (!data || !dirtyRef.current) return
+    if (!data || !dirtyRef.current || lockedRef.current) return
     const t = setTimeout(async () => {
       dirtyRef.current = false
       setSave('saving')
@@ -127,6 +131,13 @@ export default function CatalogEditor() {
         <SaveBadge state={save} />
         <button className="cat-mobile-toggle" style={BTN} onClick={() => setMobilePreview((v) => !v)}>{mobilePreview ? 'Засах' : 'Харах'}</button>
       </div>
+      {rec.finalized_at && (
+        <div style={{ background: '#EEF2FF', border: '1px solid #C7D2FE', color: '#3730A3', padding: '10px 12px', borderRadius: 12, marginBottom: 12, fontSize: 13.5, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 220 }}>🔒 <b>{rec.edition_year || ''} оны дугаар эцэслэгдсэн</b> ({new Date(rec.finalized_at).toLocaleDateString('mn-MN')}) — засах боломжгүй, хэвлэлийн PDF архивт хадгалагдсан. Дараагийн жилийн дугаарыг «Нийтлэх» табаас үүсгэнэ.</span>
+          {rec.final_pdf && <a href={rec.final_pdf} target="_blank" rel="noopener noreferrer" style={{ ...BTN, textDecoration: 'none' }}>Хэвлэлийн PDF</a>}
+          <button style={BTN} onClick={() => setTab('publish')}>Жилийн дугаар →</button>
+        </div>
+      )}
       {err && data && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 10, borderRadius: 10, marginBottom: 12, fontSize: 13 }}>{err} <button style={{ ...BTN, padding: '2px 8px', marginLeft: 8 }} onClick={() => setErr('')}>Хаах</button></div>}
 
       <div className="cat-grid">
@@ -631,6 +642,131 @@ function TemplateIcon({ t, color }: { t: CatalogTemplate; color: string }) {
 }
 
 /* ───────────── 4. Нийтлэх / хэвлүүлэх ───────────── */
+const fmt = (n: number | string) => Number(n).toLocaleString('en-US') + '₮'
+const SHORT: Record<DesignChangeKind, string> = { cover: 'Нүүр солих', refresh: 'Загвар шинэчлэх', full: 'Бүрэн шинэ загвар' }
+/** Жилийн дугаар: эцэслэх (түгжих, хэвлэлийн PDF архивлах), дараагийн жилийн дугаар, загвар өөрчлөлтийн бүртгэл */
+function EditionsCard({ rec, setRec, data, flush, onError }: { rec: CatalogRecord; setRec: (r: CatalogRecord) => void; data: CatalogData; flush: () => Promise<string>; onError: (e: string) => void }) {
+  const router = useRouter()
+  const [info, setInfo] = useState<EditionsInfo | null>(null)
+  const [busy, setBusy] = useState('')
+  const [design, setDesign] = useState<DesignChangeKind | ''>('')
+  const [note, setNote] = useState('')
+  const [year, setYear] = useState<number>(rec.edition_year || new Date().getFullYear())
+  const load = useCallback(() => { catalogsApi.editions(rec.id).then(setInfo).catch(() => {}) }, [rec.id])
+  useEffect(() => { load() }, [load, rec.finalized_at])
+  const locked = !!rec.finalized_at
+  const curYear = rec.edition_year || year
+
+  const saveYear = async (y: number) => {
+    setYear(y)
+    if (y < 2000 || y > 2100) return
+    try { await flush(); const r = await catalogsApi.update(rec.id, { edition_year: y }); setRec({ ...rec, edition_year: r.edition_year }) } catch (e) { onError((e as Error).message) }
+  }
+  const finalize = async () => {
+    if (!confirm(`${curYear} оны дугаарыг эцэслэх үү?\n\n• Каталог түгжигдэж, засах боломжгүй болно (оролцогчид ч засахгүй)\n• Хэвлэлийн PDF бэлтгэгдэж архивт хадгалагдана\n• Дараа нь дараагийн жилийн дугаарыг үүсгэнэ`)) return
+    try {
+      const slugNow = await flush()
+      if (!rec.edition_year) await catalogsApi.update(rec.id, { edition_year: curYear })
+      setBusy('Хэвлэлийн PDF бэлтгэж байна…')
+      const { buildCatalogPdf } = await import('@/lib/catalog/pdf')
+      const { blob, pages } = await buildCatalogPdf(data, { print: true, url: publicUrl(slugNow), onProgress: (d, t) => setBusy(`PDF ${d}/${t} хуудас…`) })
+      const { uploadPrintFile } = await import('@/lib/print-upload')
+      const f = await uploadPrintFile(new File([blob], `katalog-${slugNow}-${curYear}-${pages}n.pdf`, { type: 'application/pdf' }), (p) => setBusy(`PDF архивлаж байна ${p}%`))
+      const r = await catalogsApi.finalize(rec.id, f.url)
+      setRec({ ...rec, ...r })
+    } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+  }
+  const unlock = async () => {
+    if (!confirm('Түгжээг тайлах уу? Каталог дахин засагдах боломжтой болно — дараа нь дахин эцэслэнэ.')) return
+    setBusy('unlock')
+    try { setRec({ ...rec, ...(await catalogsApi.unfinalize(rec.id)) }) } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+  }
+  const next = async () => {
+    const p = design && info ? info.prices[design] : null
+    if (!confirm(`${curYear + 1} оны дугаар үүсгэх үү?\n\nБараа, оролцогчид, кодууд шилжинэ; оролцогчдод ШИНЭ холбоос үүснэ.${p ? `\nЗагвар өөрчлөлт: ${p.label} — ${fmt(p.price)} (төлбөрт бүртгэгдэнэ)` : '\nЗагвар хэвээр.'}`)) return
+    setBusy('next')
+    try { const r = await catalogsApi.newEdition(rec.id, { year: curYear + 1, design, note }); router.push(`/dashboard/customer/catalogs/${r.id}`) } catch (e) { onError((e as Error).message); setBusy('') }
+  }
+  const midChange = async (kind: DesignChangeKind) => {
+    if (!info || !confirm(`«${info.prices[kind].label}» — ${fmt(info.prices[kind].price)} төлбөрт бүртгэх үү?`)) return
+    try { setInfo(await catalogsApi.designChange(rec.id, kind)) } catch (e) { onError((e as Error).message) }
+  }
+  const open = (info?.changes || []).filter((c) => c.status === 'open')
+  const BOX: React.CSSProperties = { border: '1px solid #E5E7EB', borderRadius: 12, padding: 12, display: 'grid', gap: 10, fontSize: 13.5 }
+  return (
+    <section style={{ ...BOX, borderColor: locked ? '#C7D2FE' : '#E5E7EB', background: locked ? '#F8FAFF' : '#fff' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <h3 style={{ fontSize: 15, margin: 0 }}>Жилийн дугаар</h3>
+        {!locked
+          ? <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Он <input type="number" min={2000} max={2100} value={year} onChange={(e) => saveYear(Number(e.target.value))} style={{ ...INP, width: 90, padding: '5px 8px' }} aria-label="Дугаарын он" /></label>
+          : <b style={{ color: '#3730A3' }}>🔒 {curYear} — эцэслэгдсэн</b>}
+      </div>
+      {!locked ? (
+        <>
+          <div style={{ color: '#4B5563' }}>Жилийн турш бараа нэмэгдэж, вэб каталог шинэчлэгдэнэ. Жилийн эцэст <b>эцэслэхэд</b> каталог түгжигдэж, хэвлэлийн PDF архивлагдана — дараа нь хэвлэлд өгөөд дараагийн жилийн дугаарыг үүсгэнэ.</div>
+          <button style={{ ...PRIMARY, justifySelf: 'start' }} disabled={!!busy} onClick={finalize}>{busy && busy !== 'unlock' ? busy : `${curYear} оны дугаарыг эцэслэх`}</button>
+        </>
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {rec.final_pdf && <a href={rec.final_pdf} target="_blank" rel="noopener noreferrer" style={{ ...BTN, textDecoration: 'none' }}>📄 Архивласан хэвлэлийн PDF</a>}
+            <button style={BTN} disabled={!!busy} onClick={unlock}>Түгжээ тайлах</button>
+          </div>
+          <div style={{ border: '1px dashed #A5B4FC', borderRadius: 10, padding: 10, display: 'grid', gap: 8 }}>
+            <b>{curYear + 1} оны дугаар үүсгэх</b>
+            <div style={{ color: '#4B5563', fontSize: 12.5 }}>Брэнд, тохиргоо, бүх бараа, оролцогчид, кодууд шилжинэ. Оролцогчдод шинэ жилийн <b>шинэ холбоос</b> үүснэ (хуучин холбоос энэ дугаартаа үлдэнэ). Нүүр, загвараа өөрчлөх эсэхээ сонгоно уу:</div>
+            {([['', 'Загвар хэвээр', 0], ...(info ? (Object.entries(info.prices) as [DesignChangeKind, { label: string; price: number }][]).map(([k, v]) => [k, v.label, v.price]) : [])] as [DesignChangeKind | '', string, number][]).map(([k, l, pr]) => (
+              <label key={k || 'keep'} style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
+                <input type="radio" name="design" checked={design === k} onChange={() => setDesign(k)} />
+                <span style={{ flex: 1 }}>{l}</span>{pr > 0 && <b>{fmt(pr)}</b>}
+              </label>
+            ))}
+            {design && <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Тэмдэглэл (ж: шинэ нүүрний санаа, баталсан албан бичгийн дугаар)" style={INP} aria-label="Загвар өөрчлөлтийн тэмдэглэл" />}
+            <button style={{ ...PRIMARY, justifySelf: 'start' }} disabled={!!busy} onClick={next}>{busy === 'next' ? 'Үүсгэж байна…' : `${curYear + 1} оны дугаар үүсгэх →`}</button>
+          </div>
+        </>
+      )}
+      {info && info.editions.length > 1 && (
+        <div>
+          <b>Дугаарууд</b>
+          <div style={{ display: 'grid', gap: 4, marginTop: 4 }}>
+            {info.editions.map((e) => (
+              <div key={e.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Link href={`/dashboard/customer/catalogs/${e.id}`} style={{ fontWeight: e.id === rec.id ? 800 : 600, color: '#1D4ED8' }}>{e.edition_year || '—'} · {e.title}</Link>
+                <span style={{ fontSize: 12, color: '#6B7280' }}>{e.finalized_at ? '🔒 эцэслэгдсэн' : e.id === rec.id ? 'одоогийн' : 'нээлттэй'} · {e.status === 'published' ? 'нийтлэгдсэн' : 'ноорог'}</span>
+                {e.final_pdf && <a href={e.final_pdf} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12 }}>PDF</a>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {info && (
+        <div>
+          <b>Загвар өөрчлөлт (төлбөртэй үйлчилгээ)</b>
+          {info.changes.length === 0 && <div style={{ color: '#6B7280', fontSize: 12.5 }}>Одоогоор бүртгэл алга.</div>}
+          <div style={{ display: 'grid', gap: 4, marginTop: 4 }}>
+            {info.changes.map((c) => (
+              <div key={c.id} style={{ display: 'flex', gap: 8, fontSize: 12.5, flexWrap: 'wrap' }}>
+                <span style={{ color: '#6B7280' }}>{new Date(c.created_at).toLocaleDateString('mn-MN')}</span>
+                <span>{c.edition_year ? `${c.edition_year} · ` : ''}{info.prices[c.kind]?.label || c.kind}{c.note ? ` — ${c.note}` : ''}</span>
+                <b>{fmt(c.price)}</b>
+                <span style={{ color: c.status === 'paid' ? '#15803D' : c.status === 'open' ? '#B45309' : '#6B7280' }}>{{ open: 'төлөгдөөгүй', invoiced: 'нэхэмжилсэн', paid: 'төлсөн', cancelled: 'цуцалсан' }[c.status]}</span>
+              </div>
+            ))}
+          </div>
+          {open.length > 0 && <div style={{ marginTop: 4, fontWeight: 700 }}>Төлөгдөөгүй нийт: {fmt(open.reduce((a, c) => a + Number(c.price), 0))}</div>}
+          {!locked && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+              <span style={{ fontSize: 12.5, color: '#6B7280', alignSelf: 'center' }}>Жилийн дунд загвар солих:</span>
+              {(Object.keys(info.prices) as DesignChangeKind[]).map((k) => <button key={k} style={{ ...BTN, padding: '4px 8px', fontSize: 12 }} onClick={() => midChange(k)}>{SHORT[k]} · {fmt(info.prices[k].price)}</button>)}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
 function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord; setRec: (r: CatalogRecord) => void; data: CatalogData; onError: (e: string) => void; flush: () => Promise<string> }) {
   const [slug, setSlug] = useState(rec.slug)
   const [busy, setBusy] = useState('')
@@ -690,6 +826,7 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <EditionsCard rec={rec} setRec={setRec} data={data} flush={flush} onError={onError} />
       <section>
         <h3 style={{ fontSize: 15, margin: '0 0 8px' }}>Вэб холбоос</h3>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, borderRadius: 12, background: pub ? '#F0FDF4' : '#F9FAFB', border: `1px solid ${pub ? '#BBF7D0' : '#E5E7EB'}` }}>

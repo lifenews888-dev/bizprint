@@ -67,6 +67,12 @@ export class CatalogsController {
   @Get(':id/stats') @UseGuards(JwtAuthGuard) stats(@Req() req: any, @Param('id') id: string, @Query('days') days?: string) { return this.svc.stats(req.user.id, id, days) }
   @Post(':id/sheet') @UseGuards(JwtAuthGuard) sheet(@Req() req: any, @Param('id') id: string, @Body() b: { url?: string }) { return this.svc.sheetCsv(req.user.id, id, b?.url) }
 
+  @Post(':id/finalize') @UseGuards(JwtAuthGuard) finalize(@Req() req: any, @Param('id') id: string, @Body() dto: any) { return this.svc.finalize(req.user.id, id, dto) }
+  @Post(':id/unfinalize') @UseGuards(JwtAuthGuard) unfinalize(@Req() req: any, @Param('id') id: string) { return this.svc.unfinalize(req.user.id, id) }
+  @Post(':id/editions') @UseGuards(JwtAuthGuard) newEdition(@Req() req: any, @Param('id') id: string, @Body() dto: any) { return this.svc.newEdition(req.user.id, id, dto) }
+  @Get(':id/editions') @UseGuards(JwtAuthGuard) editions(@Req() req: any, @Param('id') id: string) { return this.svc.editions(req.user.id, id) }
+  @Post(':id/design-changes') @UseGuards(JwtAuthGuard) designChange(@Req() req: any, @Param('id') id: string, @Body() dto: any) { return this.svc.addDesignChange(req.user.id, id, dto) }
+
   @Get() @UseGuards(JwtAuthGuard) mine(@Req() req: any) { return this.svc.mine(req.user.id) }
   @Post() @UseGuards(JwtAuthGuard) create(@Req() req: any, @Body() dto: any) { return this.svc.create(req.user.id, dto) }
   @Get(':id') @UseGuards(JwtAuthGuard) get(@Req() req: any, @Param('id') id: string) { return this.svc.get(req.user.id, id) }

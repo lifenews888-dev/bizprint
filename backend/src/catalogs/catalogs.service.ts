@@ -300,6 +300,22 @@ export function productIssues(p: any, set: StdSettings, profile: { phone?: strin
   return out
 }
 
+/** Загвар өөрчлөлтийн үнэ (₮, НӨАТ-гүй) — жилийн дугаар бүрт сонголтоор */
+export const DESIGN_CHANGES: Record<string, { label: string; price: number }> = {
+  cover: { label: 'Нүүр, ар нүүр шинэчлэх', price: 1_000_000 },
+  refresh: { label: 'Өнгө, фонт, мастер дэвсгэр, хавчуурга шинэчлэх', price: 1_800_000 },
+  full: { label: 'Үндсэн загварыг бүрэн шинэчлэх', price: 3_500_000 },
+}
+
+/** Гарчиг дахь он(ууд)-ыг шинэ оноор солино, байхгүй бол ард нь нэмнэ */
+export function nextTitle(title: string, year: number) {
+  const t = String(title || '').trim()
+  // сүүлийн онг шинэ оноор: «2024–2026» → «2024–2027», «Каталог 2026» → «Каталог 2027»
+  const m = [...t.matchAll(/(?<!\d)(19|20)\d{2}(?!\d)/g)].pop()
+  if (m && m.index != null) return t.slice(0, m.index) + year + t.slice(m.index + 4)
+  return `${t} ${year}`.trim()
+}
+
 export const CONTRIB_MAX_PRODUCTS = 300
 
 /** Зөвхөн Google Sheets-ийн холбоос → CSV татах хаяг (бусад хост руу сервер хүсэлт явуулахгүй) */
@@ -326,6 +342,12 @@ export function slugify(s: string) {
 export class CatalogsService {
   constructor(private readonly ds: DataSource, private readonly notify: NotificationService) {}
 
+  /** TypeORM (postgres) UPDATE/DELETE … RETURNING-д [rows, count] буцаадаг — үргэлж мөрүүдийг буцаана */
+  private async q(sql: string, params?: unknown[]): Promise<any[]> {
+    const r = await this.ds.query(sql, params)
+    return Array.isArray(r) && r.length === 2 && Array.isArray(r[0]) && typeof r[1] === 'number' ? r[0] : r
+  }
+
   private row(r: any) {
     if (!r) return null
     return { ...r, products_count: Array.isArray(r.products) ? r.products.length : 0 }
@@ -333,7 +355,7 @@ export class CatalogsService {
 
   private async own(userId: string, id: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new NotFoundException('Каталог олдсонгүй')
-    const r = (await this.ds.query(`SELECT * FROM catalogs WHERE id = $1`, [id]))[0]
+    const r = (await this.q(`SELECT * FROM catalogs WHERE id = $1`, [id]))[0]
     if (!r) throw new NotFoundException('Каталог олдсонгүй')
     if (r.user_id !== String(userId)) throw new ForbiddenException()
     return r
@@ -343,26 +365,27 @@ export class CatalogsService {
     const b = slugify(base)
     for (let i = 0; i < 50; i++) {
       const s = i === 0 ? b : `${b}-${i + 1}`
-      const hit = await this.ds.query(`SELECT id FROM catalogs WHERE slug = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)`, [s, exceptId ?? null])
+      const hit = await this.q(`SELECT id FROM catalogs WHERE slug = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)`, [s, exceptId ?? null])
       if (!hit.length) return s
     }
     return `${b}-${Date.now().toString(36)}`
   }
 
   async mine(userId: string) {
-    const rows = await this.ds.query(
-      `SELECT id, slug, title, brand, settings, status, views, jsonb_array_length(products) AS products_count, updated_at
+    const rows = await this.q(
+      `SELECT id, slug, title, brand, settings, status, views, jsonb_array_length(products) AS products_count, updated_at,
+              series_id, edition_year, finalized_at, final_pdf
          FROM catalogs WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100`, [String(userId)])
     return rows
   }
 
   async create(userId: string, dto: any) {
-    const n = (await this.ds.query(`SELECT count(*)::int AS n FROM catalogs WHERE user_id = $1`, [String(userId)]))[0].n
+    const n = (await this.q(`SELECT count(*)::int AS n FROM catalogs WHERE user_id = $1`, [String(userId)]))[0].n
     if (n >= 50) throw new BadRequestException('Нэг хэрэглэгч 50 хүртэл каталог үүсгэнэ')
     const brand = cleanBrand(dto?.brand)
     const title = str(dto?.title, 200) || (brand.name ? `${brand.name} — каталог` : 'Каталог')
     const slug = await this.freeSlug(brand.name || title)
-    const r = await this.ds.query(
+    const r = await this.q(
       `INSERT INTO catalogs (user_id, slug, title, brand, products, settings) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
       [String(userId), slug, title, brand, JSON.stringify(cleanProducts(dto?.products)), cleanSettings(dto?.settings)])
     return this.row(r[0])
@@ -374,43 +397,124 @@ export class CatalogsService {
 
   async update(userId: string, id: string, dto: any) {
     const cur = await this.own(userId, id)
+    if (cur.finalized_at) throw new BadRequestException('Энэ жилийн дугаар эцэслэгдсэн тул засахгүй. Засах бол «Түгжээ тайлах», эсвэл дараагийн жилийн дугаар үүсгэнэ үү')
     const brand = dto?.brand !== undefined ? cleanBrand(dto.brand) : cur.brand
     const products = dto?.products !== undefined ? cleanProducts(dto.products) : cur.products
     const settings = dto?.settings !== undefined ? cleanSettings(dto.settings) : cur.settings
     const title = dto?.title !== undefined ? (str(dto.title, 200) || cur.title) : cur.title
     let slug = cur.slug
     if (dto?.slug !== undefined && slugify(dto.slug) !== cur.slug) slug = await this.freeSlug(dto.slug, id)
-    const r = await this.ds.query(
-      `UPDATE catalogs SET title=$2, slug=$3, brand=$4, products=$5, settings=$6, updated_at=now() WHERE id=$1 RETURNING *`,
-      [id, title, slug, brand, JSON.stringify(products), settings])
+    const year = dto?.edition_year !== undefined ? (Number.isInteger(Number(dto.edition_year)) && Number(dto.edition_year) >= 2000 && Number(dto.edition_year) <= 2100 ? Number(dto.edition_year) : null) : cur.edition_year
+    const r = await this.q(
+      `UPDATE catalogs SET title=$2, slug=$3, brand=$4, products=$5, settings=$6, edition_year=$7, updated_at=now() WHERE id=$1 RETURNING *`,
+      [id, title, slug, brand, JSON.stringify(products), settings, year])
     return this.row(r[0])
+  }
+
+  /* ───── Жилийн дугаар ───── */
+  /** Эцэслэх: дугаарыг түгжиж, хэвлэлийн PDF-ийг архивлана (оролцогч засах боломжгүй болно) */
+  async finalize(userId: string, id: string, dto: any) {
+    const cur = await this.own(userId, id)
+    const pdf = url(dto?.pdf)
+    const year = cur.edition_year || Number(dto?.year) || new Date().getFullYear()
+    const r = await this.q(`UPDATE catalogs SET finalized_at = now(), final_pdf = $2, edition_year = $3, series_id = COALESCE(series_id, id), updated_at = now() WHERE id = $1 RETURNING *`, [id, pdf || cur.final_pdf || '', year])
+    return this.row(r[0])
+  }
+  async unfinalize(userId: string, id: string) {
+    await this.own(userId, id)
+    const r = await this.q(`UPDATE catalogs SET finalized_at = NULL, updated_at = now() WHERE id = $1 RETURNING *`, [id])
+    return this.row(r[0])
+  }
+
+  /**
+   * Дараагийн жилийн дугаар: брэнд, тохиргоо, бараа, оролцогчид (код, батлагдсан мэдээлэлтэй, ШИНЭ холбоостой)
+   * хуулагдана. Загвар өөрчлөх сонголт хийвэл төлбөртэй өөрчлөлт бүртгэгдэж, загварын түгжээ тайлагдана.
+   */
+  async newEdition(userId: string, id: string, dto: any) {
+    const src = await this.own(userId, id)
+    const year = Number(dto?.year) || (src.edition_year ? src.edition_year + 1 : new Date().getFullYear() + 1)
+    if (year < 2000 || year > 2100) throw new BadRequestException('Он буруу')
+    const series = src.series_id || src.id
+    const dup = await this.q(`SELECT id FROM catalogs WHERE series_id = $1 AND edition_year = $2`, [series, year])
+    if (dup.length) throw new BadRequestException(`${year} оны дугаар аль хэдийн үүссэн байна`)
+    const n = (await this.q(`SELECT count(*)::int AS n FROM catalogs WHERE user_id = $1`, [String(userId)]))[0].n
+    if (n >= 50) throw new BadRequestException('Нэг хэрэглэгч 50 хүртэл каталог үүсгэнэ')
+    const design = DESIGN_CHANGES[dto?.design] ? String(dto.design) : ''
+    const settings = cleanSettings(src.settings)
+    if (design) settings.design_approved = false
+    const brand = cleanBrand(src.brand)
+    const title = nextTitle(src.title, year)
+    const slug = await this.freeSlug(`${brand.name || src.title} ${year}`)
+    await this.q(`UPDATE catalogs SET series_id = $2 WHERE id = $1 AND series_id IS NULL`, [src.id, series])
+    const r = (await this.q(
+      `INSERT INTO catalogs (user_id, slug, title, brand, products, settings, series_id, edition_year) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [String(userId), slug, title, brand, JSON.stringify(cleanProducts(src.products)), settings, series, year]))[0]
+    // Оролцогчид: код, мэдээлэл, батлагдсан хувилбар хэвээр — шинэ холбоос (хуучин жилийн холбоос хуучин дугаартаа үлдэнэ)
+    const ks = await this.q(`SELECT name, contact, status, sort, data FROM catalog_contributors WHERE catalog_id = $1 ORDER BY sort, created_at`, [src.id])
+    for (const k of ks) {
+      const data = { ...(k.data || {}), requests: [] }
+      await this.q(
+        `INSERT INTO catalog_contributors (catalog_id, token, name, contact, status, sort, data) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [r.id, randomBytes(18).toString('base64url'), k.name, k.contact, data.approved ? 'approved' : k.status === 'submitted' ? 'submitted' : 'invited', k.sort, JSON.stringify(data)])
+    }
+    if (design) {
+      await this.q(`INSERT INTO catalog_design_changes (catalog_id, kind, note, price) VALUES ($1,$2,$3,$4)`,
+        [r.id, design, str(dto?.note, 500) || `${year} оны дугаар: ${DESIGN_CHANGES[design].label}`, DESIGN_CHANGES[design].price])
+    }
+    return this.row(r)
+  }
+
+  /** Цувралын дугаарууд ба загвар өөрчлөлтийн бүртгэл */
+  async editions(userId: string, id: string) {
+    const c = await this.own(userId, id)
+    const series = c.series_id || c.id
+    const list = await this.q(
+      `SELECT id, slug, title, status, edition_year, finalized_at, final_pdf, updated_at FROM catalogs
+        WHERE (series_id = $1 OR id = $1) AND user_id = $2 ORDER BY edition_year NULLS FIRST, created_at`, [series, String(userId)])
+    const changes = await this.q(
+      `SELECT d.id, d.catalog_id, d.kind, d.note, d.price, d.status, d.created_at, c.edition_year FROM catalog_design_changes d
+         JOIN catalogs c ON c.id = d.catalog_id WHERE c.series_id = $1 OR c.id = $1 ORDER BY d.created_at DESC`, [series])
+    return { editions: list, changes, prices: DESIGN_CHANGES }
+  }
+
+  /** Нэг загвар өөрчлөлт бүртгэх (жилийн дунд нүүр солих гэх мэт) */
+  async addDesignChange(userId: string, id: string, dto: any) {
+    await this.own(userId, id)
+    const kind = DESIGN_CHANGES[dto?.kind] ? String(dto.kind) : ''
+    if (!kind) throw new BadRequestException('Өөрчлөлтийн төрөл буруу')
+    await this.q(`INSERT INTO catalog_design_changes (catalog_id, kind, note, price) VALUES ($1,$2,$3,$4)`, [id, kind, str(dto?.note, 500), DESIGN_CHANGES[kind].price])
+    return this.editions(userId, id)
   }
 
   async setStatus(userId: string, id: string, published: boolean) {
     await this.own(userId, id)
-    const r = await this.ds.query(`UPDATE catalogs SET status=$2, updated_at=now() WHERE id=$1 RETURNING *`, [id, published ? 'published' : 'draft'])
+    const r = await this.q(`UPDATE catalogs SET status=$2, updated_at=now() WHERE id=$1 RETURNING *`, [id, published ? 'published' : 'draft'])
     return this.row(r[0])
   }
 
   async remove(userId: string, id: string) {
     await this.own(userId, id)
-    await this.ds.query(`DELETE FROM catalogs WHERE id = $1`, [id])
+    await this.q(`DELETE FROM catalogs WHERE id = $1`, [id])
     return { success: true }
   }
 
   /** Нийтэлсэн каталог — хэн ч slug-аар үзнэ (эзний мэдээлэлгүй) */
   async public(slug: string) {
     const s = slugify(slug)
-    const r = (await this.ds.query(
+    const r = (await this.q(
       `UPDATE catalogs SET views = views + 1 WHERE slug = $1 AND status = 'published'
-       RETURNING slug, title, brand, products, settings, updated_at`, [s]))[0]
+       RETURNING slug, title, brand, products, settings, updated_at, series_id, edition_year, final_pdf`, [s]))[0]
     if (!r) throw new NotFoundException('Каталог олдсонгүй эсвэл нийтлэгдээгүй')
-    return r
+    // Нэг цувралын нийтлэгдсэн бусад дугаар (архив)
+    const editions = r.series_id ? await this.q(
+      `SELECT slug, title, edition_year FROM catalogs WHERE series_id = $1 AND status = 'published' AND edition_year IS NOT NULL ORDER BY edition_year DESC`, [r.series_id]) : []
+    const { series_id: _s, ...out } = r
+    return { ...out, editions }
   }
 
   /* ───── Худалдан авагчийн захиалга / үнийн санал ───── */
   async publicInquiry(slug: string, dto: any) {
-    const c = (await this.ds.query(`SELECT id, user_id, title, products, settings FROM catalogs WHERE slug = $1 AND status = 'published'`, [slugify(slug)]))[0]
+    const c = (await this.q(`SELECT id, user_id, title, products, settings FROM catalogs WHERE slug = $1 AND status = 'published'`, [slugify(slug)]))[0]
     if (!c) throw new NotFoundException('Каталог олдсонгүй')
     if (c.settings?.ordering === false) throw new BadRequestException('Энэ каталогоос захиалга авахгүй байна')
     const name = str(dto?.name, 120)
@@ -431,7 +535,7 @@ export class CatalogsService {
     if (!items.length) throw new BadRequestException('Бараа сонгоогүй байна')
     const priced = items.every((i: any) => i.price != null)
     const total = priced ? items.reduce((s: number, i: any) => s + i.price * i.qty, 0) : null
-    const r = (await this.ds.query(
+    const r = (await this.q(
       `INSERT INTO catalog_inquiries (catalog_id, kind, name, phone, email, note, items, total)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, created_at`,
       [c.id, kind, name, phone, str(dto?.email, 120), str(dto?.note, 2000), JSON.stringify(items), total]))[0]
@@ -450,7 +554,7 @@ export class CatalogsService {
     const params: any[] = [String(userId)]
     let where = 'c.user_id = $1'
     if (catalogId && /^[0-9a-f-]{36}$/i.test(catalogId)) { params.push(catalogId); where += ' AND c.id = $2' }
-    return this.ds.query(
+    return this.q(
       `SELECT q.*, c.title AS catalog_title, c.slug AS catalog_slug
          FROM catalog_inquiries q JOIN catalogs c ON c.id = q.catalog_id
         WHERE ${where} ORDER BY q.created_at DESC LIMIT 500`, params)
@@ -458,7 +562,7 @@ export class CatalogsService {
 
   async setInquiryStatus(userId: string, id: string, status: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id) || !INQ_STATUS.includes(status)) throw new BadRequestException()
-    const r = await this.ds.query(
+    const r = await this.q(
       `UPDATE catalog_inquiries q SET status = $3, updated_at = now() FROM catalogs c
         WHERE q.id = $2 AND c.id = q.catalog_id AND c.user_id = $1 RETURNING q.id, q.status`, [String(userId), id, status])
     if (!r.length) throw new NotFoundException()
@@ -485,7 +589,7 @@ export class CatalogsService {
   /* ───── Олон газраас бүрдэх каталог ───── */
   async contributors(userId: string, id: string) {
     await this.own(userId, id)
-    return this.ds.query(
+    return this.q(
       `SELECT id, token, name, contact, status, review_note, sort, submitted_at, updated_at, data,
               jsonb_array_length(COALESCE(data->'products','[]'::jsonb)) AS products_count
          FROM catalog_contributors WHERE catalog_id = $1 ORDER BY sort, created_at`, [id])
@@ -497,7 +601,7 @@ export class CatalogsService {
     const list = (Array.isArray(dto?.items) ? dto.items : [dto]).slice(0, 200)
       .map((x: any) => ({ name: str(x?.name, 160), contact: str(x?.contact, 160), codes: str(x?.codes, 400) })).filter((x: any) => x.name)
     if (!list.length) throw new BadRequestException('Оролцогчийн нэр бичнэ үү')
-    const n = (await this.ds.query(`SELECT count(*)::int AS n FROM catalog_contributors WHERE catalog_id = $1`, [id]))[0].n
+    const n = (await this.q(`SELECT count(*)::int AS n FROM catalog_contributors WHERE catalog_id = $1`, [id]))[0].n
     if (n + list.length > 300) throw new BadRequestException('Нэг каталогт 300 хүртэл оролцогч')
     const set = cleanSettings(c.settings)
     const out = []
@@ -509,7 +613,7 @@ export class CatalogsService {
         const pre = contribGroup({ name: list[i].name, data: {} }, set.groups)
         if (pre) codes = await this.freeCodes(id, pre, cnt)
       }
-      out.push((await this.ds.query(
+      out.push((await this.q(
         `INSERT INTO catalog_contributors (catalog_id, token, name, contact, sort, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, token, name, contact, status, sort, data`,
         [id, randomBytes(18).toString('base64url'), list[i].name, list[i].contact, n + i, JSON.stringify({ profile: { name: list[i].name }, products: [], codes })]))[0])
     }
@@ -518,7 +622,7 @@ export class CatalogsService {
 
   /** Аймаг/дүүргийн кодоор (03) хэрэглэгдээгүй дараагийн n код */
   private async freeCodes(catalogId: string, prefix: string, n: number) {
-    const rows = await this.ds.query(`SELECT data->'codes' AS codes FROM catalog_contributors WHERE catalog_id = $1`, [catalogId])
+    const rows = await this.q(`SELECT data->'codes' AS codes FROM catalog_contributors WHERE catalog_id = $1`, [catalogId])
     const used = new Set<string>(rows.flatMap((r: any) => (Array.isArray(r.codes) ? r.codes : [])))
     const out: string[] = []
     for (let i = 1; out.length < Math.min(n, 300) && i <= 999; i++) { const c = `${prefix}-${String(i).padStart(3, '0')}`; if (!used.has(c)) out.push(c) }
@@ -527,7 +631,7 @@ export class CatalogsService {
 
   /** Код нэмүүлэх / хасуулах хүсэлтийг шийдвэрлэх — зөвшөөрвөл кодын жагсаалт, бараа автоматаар шинэчлэгдэнэ */
   private async decideRequest(catalogId: string, cid: string, rid: string, approve: boolean, note: string) {
-    const k = (await this.ds.query(`SELECT data FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, catalogId]))[0]
+    const k = (await this.q(`SELECT data FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, catalogId]))[0]
     if (!k) throw new NotFoundException()
     const data = k.data || {}
     const reqs: any[] = Array.isArray(data.requests) ? data.requests : []
@@ -536,7 +640,7 @@ export class CatalogsService {
     let codes: string[] = Array.isArray(data.codes) ? data.codes : []
     let products: any[] = Array.isArray(data.products) ? data.products : []
     if (approve && r.type === 'add') {
-      const set = cleanSettings((await this.ds.query(`SELECT settings FROM catalogs WHERE id = $1`, [catalogId]))[0]?.settings)
+      const set = cleanSettings((await this.q(`SELECT settings FROM catalogs WHERE id = $1`, [catalogId]))[0]?.settings)
       const pre = codes[0]?.slice(0, 2) || contribGroup({ name: '', data }, set.groups)
       if (!pre) throw new BadRequestException('Аймаг/дүүргийн код тодорхойгүй — эхлээд код олгоно уу')
       codes = [...codes, ...(await this.freeCodes(catalogId, pre, r.count))].sort()
@@ -548,57 +652,58 @@ export class CatalogsService {
     r.status = approve ? 'done' : 'rejected'
     r.note = note
     r.decided_at = new Date().toISOString()
-    await this.ds.query(`UPDATE catalog_contributors SET data = $2, updated_at = now() WHERE id = $1`, [cid, JSON.stringify({ ...data, codes, products, requests: reqs })])
+    await this.q(`UPDATE catalog_contributors SET data = $2, updated_at = now() WHERE id = $1`, [cid, JSON.stringify({ ...data, codes, products, requests: reqs })])
   }
 
   async reviewContributor(userId: string, id: string, cid: string, dto: any) {
-    await this.own(userId, id)
+    const own = await this.own(userId, id)
+    if (own.finalized_at) throw new BadRequestException('Дугаар эцэслэгдсэн — эхлээд түгжээг тайлна уу')
     if (!/^[0-9a-f-]{36}$/i.test(cid)) throw new NotFoundException()
     const action = String(dto?.action || '')
     if (action === 'remove') {
-      await this.ds.query(`DELETE FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, id])
+      await this.q(`DELETE FROM catalog_contributors WHERE id = $1 AND catalog_id = $2`, [cid, id])
     } else if (action === 'approve' || action === 'return' || action === 'reopen') {
       const status = action === 'approve' ? 'approved' : 'returned'
       // Батлахад тухайн үеийн мэдээллийг «батлагдсан хувилбар» болгон хадгална
-      const r = await this.ds.query(`UPDATE catalog_contributors SET status = $3, review_note = $4, updated_at = now(),
-          data = CASE WHEN $3 = 'approved' THEN jsonb_set(data, '{approved}', jsonb_build_object('profile', COALESCE(data->'profile', '{}'::jsonb), 'products', COALESCE(data->'products', '[]'::jsonb))) ELSE data END
+      const r = await this.q(`UPDATE catalog_contributors SET status = $3::varchar, review_note = $4, updated_at = now(),
+          data = CASE WHEN $3::varchar = 'approved' THEN jsonb_set(data, '{approved}', jsonb_build_object('profile', COALESCE(data->'profile', '{}'::jsonb), 'products', COALESCE(data->'products', '[]'::jsonb))) ELSE data END
         WHERE id = $1 AND catalog_id = $2 RETURNING id`,
         [cid, id, status, str(dto?.note, 2000)])
       if (!r.length) throw new NotFoundException()
     } else if (action === 'pick') {
       // Каталогт орох барааг сонгох (квот) — оролцогч засахад ч хадгалагдана
       const ids = (Array.isArray(dto?.ids) ? dto.ids : []).map((x: unknown) => str(x, 40)).filter(Boolean).slice(0, 300)
-      const r = await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{picks}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`, [cid, id, JSON.stringify(ids)])
+      const r = await this.q(`UPDATE catalog_contributors SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{picks}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`, [cid, id, JSON.stringify(ids)])
       if (!r.length) throw new NotFoundException()
     } else if (action === 'request') {
       await this.decideRequest(id, cid, str(dto?.rid, 20), dto?.approve === true, str(dto?.note, 500))
     } else if (action === 'codes') {
       const codes = parseCodes(dto?.codes)
-      await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(data, '{codes}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, JSON.stringify(codes)])
+      await this.q(`UPDATE catalog_contributors SET data = jsonb_set(data, '{codes}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, JSON.stringify(codes)])
     } else if (action === 'rename') {
-      await this.ds.query(`UPDATE catalog_contributors SET name = $3, contact = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, str(dto?.name, 160), str(dto?.contact, 160)])
+      await this.q(`UPDATE catalog_contributors SET name = $3, contact = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, str(dto?.name, 160), str(dto?.contact, 160)])
     } else throw new BadRequestException()
     return this.syncContributors(id)
   }
 
   /** Батлагдсан оролцогчдыг каталогийн бараа, хэсэгт нэгтгэнэ */
   private async syncContributors(id: string) {
-    const c = (await this.ds.query(`SELECT products, settings FROM catalogs WHERE id = $1`, [id]))[0]
+    const c = (await this.q(`SELECT products, settings FROM catalogs WHERE id = $1`, [id]))[0]
     // Батлагдсан хувилбар (data.approved) каталогт орно — оролцогч засвар хийж байхад ч хуучин батлагдсан нь хэвээр
-    const rows = await this.ds.query(`SELECT id, name, status, data FROM catalog_contributors WHERE catalog_id = $1 AND (status = 'approved' OR data ? 'approved') ORDER BY sort, created_at`, [id])
+    const rows = await this.q(`SELECT id, name, status, data FROM catalog_contributors WHERE catalog_id = $1 AND (status = 'approved' OR data ? 'approved') ORDER BY sort, created_at`, [id])
     const approved = rows.map((r: any) => ({ id: r.id, name: r.name, data: r.data?.approved ? { ...r.data.approved, picks: r.data.picks, codes: r.data.codes } : r.data }))
     const m = mergeContributors(c.products, approved, cleanSettings(c.settings))
     if (m.products.length > MAX_PRODUCTS) throw new BadRequestException(`Нийт бараа ${MAX_PRODUCTS}-аас хэтэрч байна`)
     const settings = { ...cleanSettings(c.settings), sections: m.sections }
-    const r = await this.ds.query(`UPDATE catalogs SET products = $2, settings = $3, updated_at = now() WHERE id = $1 RETURNING *`, [id, JSON.stringify(m.products), settings])
+    const r = await this.q(`UPDATE catalogs SET products = $2, settings = $3, updated_at = now() WHERE id = $1 RETURNING *`, [id, JSON.stringify(m.products), settings])
     return this.row(r[0])
   }
 
   /* ───── Оролцогчийн нууц холбоос (нэвтрэхгүй) ───── */
   private async byToken(token: string) {
     if (!/^[\w-]{20,48}$/.test(token || '')) throw new NotFoundException('Холбоос буруу байна')
-    const r = (await this.ds.query(
-      `SELECT k.*, c.title AS catalog_title, c.brand AS catalog_brand, c.settings AS catalog_settings, c.user_id AS owner_id
+    const r = (await this.q(
+      `SELECT k.*, c.title AS catalog_title, c.brand AS catalog_brand, c.settings AS catalog_settings, c.user_id AS owner_id, c.finalized_at AS catalog_finalized, c.edition_year AS catalog_year
          FROM catalog_contributors k JOIN catalogs c ON c.id = k.catalog_id WHERE k.token = $1`, [token]))[0]
     if (!r) throw new NotFoundException('Холбоос хүчингүй болсон байна')
     return r
@@ -616,11 +721,13 @@ export class CatalogsService {
         requests: (Array.isArray(k.data?.requests) ? k.data.requests : []).slice(-30),
         has_approved: !!k.data?.approved,
       },
+      finalized: !!k.catalog_finalized, edition_year: k.catalog_year || null,
     }
   }
 
   async contribSave(token: string, dto: any, submit = false) {
     const k = await this.byToken(token)
+    if (k.catalog_finalized) throw new BadRequestException(`${k.catalog_year || ''} оны каталог эцэслэгдсэн тул засвар хүлээж авахгүй. Дараагийн дугаарын шинэ холбоосоо зохион байгуулагчаас авна уу`)
     // Засвар хэзээ ч хийж болно: батлагдсан хувилбар каталогт хэвээр, дахин илгээхэд эзэн хянана
     const codes: string[] = Array.isArray(k.data?.codes) ? k.data.codes : []
     let products = cleanProducts(dto?.products)
@@ -655,7 +762,7 @@ export class CatalogsService {
         profile.confirmed_at = new Date().toISOString()
       }
     }
-    await this.ds.query(
+    await this.q(
       `UPDATE catalog_contributors SET data = $2, status = $3, submitted_at = CASE WHEN $4 THEN now() ELSE submitted_at END, updated_at = now() WHERE id = $1`,
       [k.id, JSON.stringify({ ...(k.data || {}), profile, products }), submit ? 'submitted' : k.status, submit])
     if (submit) {
@@ -672,6 +779,7 @@ export class CatalogsService {
   /** Оролцогч: код нэмүүлэх (дутах) / хасуулах (илүүдэх) хүсэлт */
   async contribRequest(token: string, dto: any) {
     const k = await this.byToken(token)
+    if (k.catalog_finalized) throw new BadRequestException('Каталог эцэслэгдсэн байна')
     const data = k.data || {}
     const reqs: any[] = Array.isArray(data.requests) ? data.requests : []
     if (reqs.filter((r) => r.status === 'pending').length >= 20) throw new BadRequestException('Шийдвэрлэгдээгүй хүсэлт олон байна')
@@ -682,7 +790,7 @@ export class CatalogsService {
     const r: any = { id: randomBytes(5).toString('hex'), type, reason, status: 'pending', at: new Date().toISOString() }
     if (type === 'add') r.count = Math.max(1, Math.min(50, Math.floor(Number(dto?.count) || 1)))
     else { r.code = str(dto?.code, 10); if (!codes.includes(r.code)) throw new BadRequestException('Ийм код танд олгогдоогүй') }
-    await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(data, '{requests}', $2::jsonb), updated_at = now() WHERE id = $1`, [k.id, JSON.stringify([...reqs, r].slice(-50))])
+    await this.q(`UPDATE catalog_contributors SET data = jsonb_set(data, '{requests}', $2::jsonb), updated_at = now() WHERE id = $1`, [k.id, JSON.stringify([...reqs, r].slice(-50))])
     try {
       await this.notify.create({ user_id: k.owner_id, type: 'system', title: type === 'add' ? 'Код нэмүүлэх хүсэлт' : 'Код хасуулах хүсэлт', message: `${k.name} — ${type === 'add' ? `${r.count} код нэмүүлэх` : r.code + ' хасуулах'}: ${reason}`, data: { catalog_id: k.catalog_id, link: `/dashboard/customer/catalogs/${k.catalog_id}` } })
     } catch { /* */ }
@@ -691,7 +799,7 @@ export class CatalogsService {
 
   /* ───── Статистик ───── */
   async track(slug: string, dto: any) {
-    const c = (await this.ds.query(`SELECT id FROM catalogs WHERE slug = $1 AND status = 'published'`, [slugify(slug)]))[0]
+    const c = (await this.q(`SELECT id FROM catalogs WHERE slug = $1 AND status = 'published'`, [slugify(slug)]))[0]
     if (!c) return { ok: false }
     const visitor = /^[\w-]{8,40}$/.test(String(dto?.visitor || '')) ? String(dto.visitor) : ''
     const evs = (Array.isArray(dto?.events) ? dto.events : []).slice(0, 30)
@@ -700,7 +808,7 @@ export class CatalogsService {
     if (!evs.length) return { ok: true, n: 0 }
     const vals: any[] = []
     const rows = evs.map((e: any, i: number) => { vals.push(c.id, e.kind, e.product, visitor); return `($${i * 4 + 1},$${i * 4 + 2},$${i * 4 + 3},$${i * 4 + 4})` })
-    await this.ds.query(`INSERT INTO catalog_events (catalog_id, kind, product_id, visitor) VALUES ${rows.join(',')}`, vals)
+    await this.q(`INSERT INTO catalog_events (catalog_id, kind, product_id, visitor) VALUES ${rows.join(',')}`, vals)
     return { ok: true, n: evs.length }
   }
 
@@ -709,27 +817,27 @@ export class CatalogsService {
     const days = [7, 30, 90, 365].includes(Number(daysRaw)) ? Number(daysRaw) : 30
     const since = `now() - interval '${days} days'`
     const [totals, daily, top, inq] = await Promise.all([
-      this.ds.query(
+      this.q(
         `SELECT kind, count(*)::int AS n, count(DISTINCT NULLIF(visitor,''))::int AS v
            FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since} GROUP BY kind`, [id]),
-      this.ds.query(
+      this.q(
         `SELECT to_char(date_trunc('day', created_at AT TIME ZONE 'Asia/Ulaanbaatar'), 'YYYY-MM-DD') AS day,
                 count(*) FILTER (WHERE kind = 'view')::int AS views,
                 count(*) FILTER (WHERE kind = 'product')::int AS products,
                 count(*) FILTER (WHERE kind = 'add')::int AS adds
            FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since} GROUP BY 1 ORDER BY 1`, [id]),
-      this.ds.query(
+      this.q(
         `SELECT product_id, count(*) FILTER (WHERE kind = 'product')::int AS opens, count(*) FILTER (WHERE kind = 'add')::int AS adds
            FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since} AND product_id <> '' AND kind IN ('product','add')
           GROUP BY product_id ORDER BY opens DESC, adds DESC LIMIT 20`, [id]),
-      this.ds.query(
+      this.q(
         `SELECT count(*)::int AS n, COALESCE(sum(total),0)::float AS sum,
                 count(*) FILTER (WHERE kind = 'order')::int AS orders, count(*) FILTER (WHERE kind = 'quote')::int AS quotes
            FROM catalog_inquiries WHERE catalog_id = $1 AND created_at > ${since}`, [id]),
     ])
     const t: Record<string, { n: number; v: number }> = {}
     totals.forEach((r: any) => { t[r.kind] = { n: r.n, v: r.v } })
-    const visitors = (await this.ds.query(
+    const visitors = (await this.q(
       `SELECT count(DISTINCT NULLIF(visitor,''))::int AS v FROM catalog_events WHERE catalog_id = $1 AND created_at > ${since}`, [id]))[0].v
     // Бараа нэрийг каталогоос авна; нэмэлт зургийн хамт
     const byId = new Map<string, any>((Array.isArray(c.products) ? c.products : []).map((p: any) => [String(p.id), p]))
@@ -744,10 +852,11 @@ export class CatalogsService {
   }
 
   async adminList() {
-    return this.ds.query(
+    return this.q(
       `SELECT c.id, c.slug, c.title, c.status, c.views, jsonb_array_length(c.products) AS products_count, c.updated_at,
               c.brand->>'name' AS brand_name, c.brand->>'primary' AS primary_color, c.user_id,
-              u.full_name AS user_name, u.email AS user_email, u.phone AS user_phone
+              u.full_name AS user_name, u.email AS user_email, u.phone AS user_phone, c.edition_year, c.finalized_at,
+              (SELECT COALESCE(sum(price), 0) FROM catalog_design_changes d WHERE d.catalog_id = c.id AND d.status = 'open') AS design_open_total
          FROM catalogs c LEFT JOIN users u ON u.id::text = c.user_id
         ORDER BY c.updated_at DESC LIMIT 300`)
   }

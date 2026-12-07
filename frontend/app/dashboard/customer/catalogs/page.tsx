@@ -72,7 +72,7 @@ export default function CatalogsPage() {
                 </div>
               </Link>
               <div style={{ padding: 14, flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 700, fontSize: 15, color: '#111827' }}>{c.title}</div>
+                <div style={{ fontWeight: 700, fontSize: 15, color: '#111827' }}>{c.finalized_at ? '🔒 ' : ''}{c.title}{c.edition_year ? <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: '#3730A3', background: '#EEF2FF', borderRadius: 99, padding: '2px 7px' }}>{c.edition_year} оны дугаар</span> : null}</div>
                 <div style={{ fontSize: 13, color: '#6B7280' }}>
                   {c.products_count ?? 0} бүтээгдэхүүн · {c.views || 0} үзэлт
                 </div>

@@ -182,6 +182,19 @@ export interface CatalogRecord extends CatalogData {
   products_count?: number
   updated_at?: string
   created_at?: string
+  /** Жилийн дугаар: нэг цувралын дугаарууд series_id-ээр холбогдоно */
+  series_id?: string | null
+  edition_year?: number | null
+  finalized_at?: string | null
+  final_pdf?: string
+}
+
+export type DesignChangeKind = 'cover' | 'refresh' | 'full'
+export interface DesignChange { id: string; catalog_id: string; kind: DesignChangeKind; note: string; price: number | string; status: 'open' | 'invoiced' | 'paid' | 'cancelled'; created_at: string; edition_year: number | null }
+export interface EditionsInfo {
+  editions: { id: string; slug: string; title: string; status: string; edition_year: number | null; finalized_at: string | null; final_pdf: string; updated_at: string }[]
+  changes: DesignChange[]
+  prices: Record<DesignChangeKind, { label: string; price: number }>
 }
 
 export const EMPTY_BRAND: CatalogBrand = {

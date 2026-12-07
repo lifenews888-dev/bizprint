@@ -45,7 +45,7 @@ export default function ContributorForm({ token }: { token: string }) {
 
   const status = view?.contributor.status
   // Засвар хэзээ ч хийж болно — батлагдсан хувилбар каталогт хэвээр, дахин илгээхэд зохион байгуулагч хянана
-  const editable = !!status
+  const editable = !!status && !view?.finalized
   const codes = view?.contributor.codes || []
   const touch = () => { dirty.current = true; setSave('dirty') }
 
@@ -143,6 +143,7 @@ export default function ContributorForm({ token }: { token: string }) {
         {editable && <span style={{ fontSize: 12.5, fontWeight: 600, color: save === 'saved' ? '#15803D' : '#6B7280' }}>{save === 'saved' ? '✓ Ноорог хадгалагдсан' : save === 'saving' ? 'Хадгалж байна…' : 'Өөрчлөлттэй…'}</span>}
       </header>
 
+      {view.finalized && <Banner color="#3730A3" bg="#EEF2FF">🔒 {view.edition_year || ''} оны каталог эцэслэгдэж хэвлэлд орсон тул засвар хүлээж авахгүй. Дараагийн жилийн дугаарын шинэ холбоосоо зохион байгуулагчаас авна уу.</Banner>}
       {status === 'submitted' && <Banner color="#B45309" bg="#FEF3C7">Таны мэдээлэл илгээгдсэн — зохион байгуулагч хянаж байна.{view.contributor.has_approved ? ' Өмнө батлагдсан хувилбар каталогт хэвээр байгаа.' : ''} Шаардлагатай бол засаад дахин илгээж болно.</Banner>}
       {status === 'approved' && <Banner color="#15803D" bg="#DCFCE7">✓ Таны хэсэг батлагдаж каталогт орсон. Засвар хийх бол засаад «Илгээх» дарна — зохион байгуулагч баталмагц каталог автоматаар шинэчлэгдэнэ.</Banner>}
       {status === 'returned' && <Banner color="#B91C1C" bg="#FEE2E2">Засуулахаар буцаасан{view.contributor.review_note ? `: «${view.contributor.review_note}»` : ''}. Засаад дахин илгээнэ үү.</Banner>}
