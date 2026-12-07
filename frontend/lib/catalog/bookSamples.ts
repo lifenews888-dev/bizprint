@@ -1,7 +1,7 @@
 /**
  * Номын жишээ агуулга — шинэ ном үүсгэхэд «жишээтэй эхлэх» сонголтоор нэмэгдэнэ.
  * Хүн бүр яг юу, хэр хэмжээгээр оруулахыг харж ойлгох зорилготой; нэр, бичвэр нь зохиомол жишээ.
- * Зургууд — /public/book-samples доторх зураглал (орлуулагч).
+ * Зургууд — /public/book-samples (Magnific-ээр үүсгэсэн жишээ зураг; бодит хүн биш).
  */
 import type { BookType, CatalogProduct } from './types'
 
@@ -47,36 +47,37 @@ const ORIGIN = P(
 export function sampleEntries(t: BookType): CatalogProduct[] {
   seq = 0
   if (t === 'anniversary') return [
-    E({ name: 'Эрхэм төгсөгчид, хамт олондоо', group: '01', kind: 'article', image: I('portrait-4.jpg'), captions: ['Сургуулийн захирал'], body: GREETING, attrs: { author: 'Б.Оюунчимэг', position: 'Сургуулийн захирал' } }),
-    E({ name: 'Далан жилийн түүхэн замнал', group: '02', kind: 'article', image: I('school-old.jpg'), images: [I('school.jpg')], captions: ['Анхны байр, 1957 он', 'Өнөөгийн байр, 2026 он'], body: SCHOOL_HISTORY, attrs: { author: 'Түүхийн багш Д.Сүхбат', year: '1957–2027' } }),
-    E({ name: 'Г.Дашдорж', group: '03', kind: 'person', image: I('portrait-1.jpg'), captions: ['1960-аад он'], body: BIO('Дашдорж', 'багшийн'), attrs: { born: '1925', died: '1994', position: 'Анхны захирал (1957–1968)', occupation: 'Анхны захирал, 1957–1968' } }),
-    E({ name: 'Ц.Бадам', group: '03', kind: 'person', image: I('portrait-2.jpg'), captions: ['1979 он'], body: BIO('Бадам', 'бага ангийн багшийн'), attrs: { born: '1938', occupation: 'Захирал, 1968–1985' } }),
-    E({ name: 'Н.Пүрэв', group: '04', kind: 'person', image: I('portrait-3.jpg'), captions: ['Математикийн багш'], body: BIO('Пүрэв', 'математикийн багшийн'), attrs: { born: '1950', occupation: 'Математикийн ахлах багш' } }),
+    E({ name: 'Эрхэм төгсөгчид, хамт олондоо', group: '01', kind: 'article', image: I('principal.jpg'), captions: ['Сургуулийн захирал Б.Оюунчимэг'], body: GREETING, attrs: { author: 'Б.Оюунчимэг', position: 'Сургуулийн захирал' } }),
+    E({ name: 'Далан жилийн түүхэн замнал', group: '02', kind: 'article', image: I('school-old.jpg'), images: [I('school.jpg'), I('soum.jpg')], captions: ['Анхны модон байр, 1957 он', 'Өнөөгийн байр, 2026 он', 'Сумын төв, дээрээс харахад'], body: SCHOOL_HISTORY, attrs: { author: 'Түүхийн багш Д.Сүхбат', year: '1957–2027' } }),
+    E({ name: 'Г.Дашдорж', group: '03', kind: 'person', image: I('man-1960.jpg'), captions: ['1965 он'], body: BIO('Дашдорж', 'багшийн'), attrs: { born: '1925', died: '1994', occupation: 'Анхны захирал, 1957–1968' } }),
+    E({ name: 'Ц.Бадам', group: '03', kind: 'person', image: I('teacher.jpg'), captions: ['2024 он'], body: BIO('Бадам', 'бага ангийн багшийн'), attrs: { born: '1938', occupation: 'Захирал, 1968–1985' } }),
+    E({ name: 'Н.Пүрэв', group: '04', kind: 'person', image: I('man-60s.jpg'), captions: ['Математикийн багш, 2025'], body: BIO('Пүрэв', 'математикийн багшийн'), attrs: { born: '1956', occupation: 'Математикийн ахлах багш, 35 жил' } }),
+    E({ name: 'Д.Цэцэгмаа', group: '04', kind: 'person', image: I('grandmother.jpg'), captions: ['Тогооч, 2023'], body: BIO('Цэцэгмаа', 'тогоочийн'), attrs: { born: '1950', occupation: 'Дотуур байрны тогооч, 30 жил' } }),
     E({ name: '1975 оны төгсөгчид — 10а анги', group: '05', kind: 'article', image: I('class-1975.jpg'), captions: ['Төгсөлтийн зураг, 1975'], body: CLASS('1975'), attrs: { author: '10а ангийн төгсөгчид', class_of: '1975' } }),
     E({ name: '1985 оны төгсөгчид — 10б анги', group: '05', kind: 'article', image: I('class-1985.jpg'), captions: ['Төгсөлтийн зураг, 1985'], body: CLASS('1985'), attrs: { author: '10б ангийн төгсөгчид', class_of: '1985' } }),
     E({ name: '2005 оны төгсөгчид — 11в анги', group: '05', kind: 'article', image: I('class-2005.jpg'), captions: ['Төгсөлтийн зураг, 2005'], body: CLASS('2005'), attrs: { author: '11в ангийн төгсөгчид', class_of: '2005' } }),
-    E({ name: 'Миний анхны багш', group: '06', kind: 'article', image: I('portrait-2.jpg'), captions: ['Багш Ц.Бадам'], body: MEMORY, attrs: { author: 'Д.Батбаяр', class_of: '1989' } }),
-    E({ name: 'Он жилийн дурсгалт зургууд', group: '07', kind: 'album', image: I('event.jpg'), images: [I('school-old.jpg'), I('class-1975.jpg'), I('steppe.jpg')], captions: ['60 жилийн ой, 2017', 'Анхны байр', '1975 оны төгсөгчид', 'Сумын төв'], body: 'Сургуулийн архив болон төгсөгчдийн хадгалж ирсэн зургууд.', attrs: { author: 'Сургуулийн архив' } }),
+    E({ name: 'Миний анхны багш', group: '06', kind: 'article', image: I('teacher.jpg'), captions: ['Багш Ц.Бадам'], body: MEMORY, attrs: { author: 'Д.Батбаяр', class_of: '1989' } }),
+    E({ name: 'Он жилийн дурсгалт зургууд', group: '07', kind: 'album', image: I('event.jpg'), images: [I('school-old.jpg'), I('class-1975.jpg'), I('soum.jpg')], captions: ['Ойн баярын хурал', 'Анхны байр', '1975 оны төгсөгчид', 'Сумын төв'], body: 'Сургуулийн архив болон төгсөгчдийн хадгалж ирсэн зургууд.', attrs: { author: 'Сургуулийн архив' } }),
   ]
   if (t === 'genealogy') return [
-    E({ name: 'Ургийн гарал үүсэл', group: '01', kind: 'article', image: I('steppe-old.jpg'), images: [I('steppe.jpg')], captions: ['Өвөг нутаг, 1960-аад он', 'Өвөг нутаг өнөөдөр'], body: ORIGIN, attrs: { author: 'Д.Батбаяр', position: 'Ургийн ахмад' } }),
-    E({ name: 'Дамдин', group: '02', kind: 'person', image: I('portrait-1.jpg'), captions: ['1960 он'], body: BIO('Дамдин', 'малын эмчийн'), attrs: { born: '1912', died: '1979', gen: '1', spouse: 'Цэцэгмаа', occupation: 'Малчин, малын эмч', birthplace: 'Дорноговь, Дэлгэрэх' } }),
-    E({ name: 'Дамдины Дорж', group: '03', kind: 'person', image: I('portrait-3.jpg'), captions: ['1975 он'], body: BIO('Дорж', 'багшийн'), attrs: { born: '1938', died: '2004', father: 'Дамдин', gen: '2', spouse: 'Ханд', occupation: 'Багш' } }),
-    E({ name: 'Дамдины Сүрэн', group: '03', kind: 'person', image: I('portrait-2.jpg'), captions: ['1970 он'], body: BIO('Сүрэн', 'эмчийн'), attrs: { born: '1941', father: 'Дамдин', gen: '2', spouse: 'Пүрэв', occupation: 'Эмч' } }),
-    E({ name: 'Доржийн Батбаяр', group: '03', kind: 'person', image: I('portrait-5.jpg'), captions: ['2020 он'], body: BIO('Батбаяр', 'инженерийн'), attrs: { born: '1965', father: 'Дамдины Дорж', gen: '3', spouse: 'Оюун', occupation: 'Инженер' } }),
-    E({ name: 'Доржийн Сарантуяа', group: '03', kind: 'person', image: I('portrait-6.jpg'), captions: ['2018 он'], body: BIO('Сарантуяа', 'нягтлан бодогчийн'), attrs: { born: '1968', father: 'Дамдины Дорж', gen: '3', occupation: 'Нягтлан бодогч' } }),
-    E({ name: 'Сүрэнгийн Ганзориг', group: '03', kind: 'person', image: I('portrait-3.jpg'), captions: ['2015 он'], body: BIO('Ганзориг', 'жолоочийн'), attrs: { born: '1970', mother: 'Дамдины Сүрэн', gen: '3', occupation: 'Жолооч' } }),
-    E({ name: 'Батбаярын Тэмүүлэн', group: '03', kind: 'person', image: I('portrait-5.jpg'), captions: ['2024 он'], body: BIO('Тэмүүлэн', 'програм хангамжийн'), attrs: { born: '1995', father: 'Доржийн Батбаяр', gen: '4', occupation: 'Програмист', birthplace: 'Улаанбаатар' } }),
-    E({ name: 'Аавын минь сургамж', group: '04', kind: 'article', image: I('family-1985.jpg'), captions: ['Гэр бүлээрээ, 1985 он'], body: MEMORY, attrs: { author: 'Доржийн Сарантуяа', year: '2026' } }),
-    E({ name: 'Гэр бүлийн дурсгалт зургууд', group: '05', kind: 'album', image: I('family-2020.jpg'), images: [I('family-1985.jpg'), I('steppe-old.jpg'), I('event.jpg')], captions: ['Ургийн уулзалт, 2020', 'Ах дүүс, 1985', 'Хуучин өвөлжөө', 'Цагаан сар'], body: 'Үе үеийн уулзалт, баяр ёслолын зургууд.', attrs: { author: 'Батбаярын Тэмүүлэн' } }),
+    E({ name: 'Ургийн гарал үүсэл', group: '01', kind: 'article', image: I('ger-family.jpg'), images: [I('soum.jpg')], captions: ['Өвөг нутагтаа, өвөлжөөний дэргэд', 'Сумын төв өнөөдөр'], body: ORIGIN, attrs: { author: 'Д.Батбаяр', position: 'Ургийн ахмад' } }),
+    E({ name: 'Дамдин', group: '02', kind: 'person', image: I('man-1960.jpg'), captions: ['1965 он'], body: BIO('Дамдин', 'малын эмчийн'), attrs: { born: '1912', died: '1979', gen: '1', spouse: 'Цэцэгмаа', occupation: 'Малчин, малын эмч', birthplace: 'Дорноговь, Дэлгэрэх' } }),
+    E({ name: 'Дамдины Дорж', group: '03', kind: 'person', image: I('elder.jpg'), captions: ['2002 он'], body: BIO('Дорж', 'багшийн'), attrs: { born: '1938', died: '2004', father: 'Дамдин', gen: '2', spouse: 'Ханд', occupation: 'Малчин, багш' } }),
+    E({ name: 'Дамдины Сүрэн', group: '03', kind: 'person', image: I('grandmother.jpg'), captions: ['2020 он'], body: BIO('Сүрэн', 'эмчийн'), attrs: { born: '1941', father: 'Дамдин', gen: '2', spouse: 'Пүрэв', occupation: 'Эмч' } }),
+    E({ name: 'Доржийн Батбаяр', group: '03', kind: 'person', image: I('man-60s.jpg'), captions: ['2025 он'], body: BIO('Батбаяр', 'инженерийн'), attrs: { born: '1958', father: 'Дамдины Дорж', gen: '3', spouse: 'Оюун', occupation: 'Инженер' } }),
+    E({ name: 'Доржийн Сарантуяа', group: '03', kind: 'person', image: I('principal.jpg'), captions: ['2024 он'], body: BIO('Сарантуяа', 'нягтлан бодогчийн'), attrs: { born: '1968', father: 'Дамдины Дорж', gen: '3', occupation: 'Сургуулийн захирал' } }),
+    E({ name: 'Сүрэнгийн Ганзориг', group: '03', kind: 'person', image: I('man-50s.jpg'), captions: ['2023 он'], body: BIO('Ганзориг', 'уул уурхайн инженерийн'), attrs: { born: '1970', mother: 'Дамдины Сүрэн', gen: '3', occupation: 'Уул уурхайн инженер' } }),
+    E({ name: 'Батбаярын Тэмүүлэн', group: '03', kind: 'person', image: I('engineer.jpg'), captions: ['2026 он'], body: BIO('Тэмүүлэн', 'програм хангамжийн'), attrs: { born: '1995', father: 'Доржийн Батбаяр', gen: '4', occupation: 'Програм хангамжийн инженер', birthplace: 'Улаанбаатар' } }),
+    E({ name: 'Аавын минь сургамж', group: '04', kind: 'article', image: I('family-1975.jpg'), captions: ['Гэр бүлээрээ, 1975 он'], body: MEMORY, attrs: { author: 'Доржийн Сарантуяа', year: '2026' } }),
+    E({ name: 'Гэр бүлийн дурсгалт зургууд', group: '05', kind: 'album', image: I('tsagaan-sar.jpg'), images: [I('family-1975.jpg'), I('ger-family.jpg'), I('soum.jpg')], captions: ['Цагаан сар, ургийн уулзалт, 2026', 'Гэр бүлийн зураг, 1975', 'Өвөг нутагтаа', 'Сумын төв'], body: 'Үе үеийн уулзалт, баяр ёслолын зургууд.', attrs: { author: 'Батбаярын Тэмүүлэн' } }),
   ]
   if (t === 'anthology') return [
-    E({ name: 'Хөдөөгийн хөгжлийн шинэ боломж', group: '01', kind: 'article', image: I('steppe.jpg'), captions: ['Сумын төв, 2026'], body: SCHOOL_HISTORY, attrs: { author: 'Б.Сараа', position: 'Эдийн засагч' } }),
-    E({ name: '«Хамтдаа бол бүхнийг даваад гарна»', group: '02', kind: 'article', image: I('portrait-3.jpg'), captions: ['Ярилцлагын үеэр'], body: MEMORY, attrs: { author: 'Сэтгүүлч Э.Номин', position: 'Ярилцлага' } }),
-    E({ name: 'Н.Пүрэв', group: '03', kind: 'person', image: I('portrait-1.jpg'), captions: ['2026 он'], body: BIO('Пүрэв', 'багшийн'), attrs: { born: '1950', occupation: 'Гавьяат багш' } }),
-    E({ name: 'Арга хэмжээний зургууд', group: '04', kind: 'album', image: I('event.jpg'), images: [I('class-2005.jpg'), I('school.jpg')], captions: ['Нээлтийн үеэр', 'Оролцогчид', 'Зохион байгуулагч байгууллага'], body: '', attrs: { author: 'Редакц' } }),
+    E({ name: 'Хөдөөгийн хөгжлийн шинэ боломж', group: '01', kind: 'article', image: I('soum.jpg'), captions: ['Сумын төв, 2026'], body: SCHOOL_HISTORY, attrs: { author: 'Б.Сараа', position: 'Эдийн засагч' } }),
+    E({ name: '«Хамтдаа бол бүхнийг даваад гарна»', group: '02', kind: 'article', image: I('engineer.jpg'), captions: ['Ярилцлагын үеэр'], body: MEMORY, attrs: { author: 'Сэтгүүлч Э.Номин', position: 'Ярилцлага' } }),
+    E({ name: 'Н.Пүрэв', group: '03', kind: 'person', image: I('man-60s.jpg'), captions: ['2026 он'], body: BIO('Пүрэв', 'багшийн'), attrs: { born: '1956', occupation: 'Гавьяат багш' } }),
+    E({ name: 'Иргэдийн хэлэлцүүлгийн зургууд', group: '04', kind: 'album', image: I('forum.jpg'), images: [I('event.jpg'), I('school.jpg')], captions: ['Хэлэлцүүлгийн нээлт', 'Оролцогчид', 'Зохион байгуулагч байгууллага'], body: '', attrs: { author: 'Редакц' } }),
   ]
   return []
 }
 /** Номын нүүрний жишээ зураг */
-export const SAMPLE_COVER: Partial<Record<BookType, string>> = { anniversary: I('school.jpg'), genealogy: I('steppe.jpg'), anthology: I('event.jpg') }
+export const SAMPLE_COVER: Partial<Record<BookType, string>> = { anniversary: I('school.jpg'), genealogy: I('ger-family.jpg'), anthology: I('forum.jpg') }

@@ -18,14 +18,14 @@ export function bookPresetSettings(t: BookType, style: BookStyle = 'classic'): P
 }
 
 /** Хэв маяг сонгох жижиг зурагтай товчнууд (нүүр ба бүлгийн нээлт) */
-export function StylePicker({ value, onChange }: { value: BookStyle; onChange: (v: BookStyle) => void }) {
+export function StylePicker({ value, onChange, book = 'anniversary' }: { value: BookStyle; onChange: (v: BookStyle) => void; book?: BookType }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
       {(Object.keys(BOOK_STYLES) as BookStyle[]).map((k) => (
         <button key={k} type="button" onClick={() => onChange(k)} aria-pressed={value === k}
           style={{ border: value === k ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', borderRadius: 12, padding: 6, background: value === k ? '#FFF7ED' : '#fff', cursor: 'pointer', textAlign: 'left', color: '#111827' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/book-samples/style-${k}.png`} alt="" style={{ width: '100%', aspectRatio: '420 / 297', objectFit: 'cover', borderRadius: 8, background: '#F3F4F6', display: 'block' }} />
+          <img src={`/book-samples/style-${book === 'catalog' ? 'anniversary' : book}-${k}.jpg`} alt="" style={{ width: '100%', aspectRatio: '420 / 297', objectFit: 'cover', borderRadius: 8, background: '#F3F4F6', display: 'block' }} />
           <b style={{ display: 'block', fontSize: 13, marginTop: 5 }}>{BOOK_STYLES[k].name}</b>
           <span style={{ fontSize: 11.5, color: '#6B7280' }}>{BOOK_STYLES[k].hint}</span>
         </button>
@@ -84,7 +84,7 @@ export default function BookSettings({ s, set, setMany, locked, empty, addSample
       <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         <div>
           <span style={{ fontSize: 12.5, fontWeight: 700 }}>Дизайны хэв маяг</span>
-          <StylePicker value={s.book_style || 'classic'} onChange={(v) => setMany({ book_style: v, font: BOOK_STYLES[v].font, cover: v === 'modern' ? 'full' : v === 'heritage' ? 'frame' : 'split' })} />
+          <StylePicker book={s.book} value={s.book_style || 'classic'} onChange={(v) => setMany({ book_style: v, font: BOOK_STYLES[v].font, cover: v === 'modern' ? 'full' : v === 'heritage' ? 'frame' : 'split' })} />
         </div>
         <div>
           <span style={{ fontSize: 12.5, fontWeight: 700 }}>Номын хэмжээ</span>

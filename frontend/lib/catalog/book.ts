@@ -109,12 +109,46 @@ function folio(c: Ctx, data: CatalogData, g: Geo, n: number) {
   c.text(odd ? m : m + 22, y - 1.6, W - 2 * m - 44, title, 6.8 * k, { color: MUTED, align: odd ? 'left' : 'right', max: 1 })
 }
 
+/**
+ * Мастер хуудасны толгой (хэв маяг бүрт өөр):
+ *   сонгодог — гадна талд «02 · БҮЛЭГ», дотор талд номын нэр, нимгэн шугам;
+ *   орчин үеийн — гадна ирмэгт бүлгийн өнгөт хавчуурга (дугаартай, тайралт хүртэл), том жижиг гарчиг;
+ *   дурсгалт — голлосон бүлгийн нэр, чимэглэлтэй.
+ */
+function runningHead(c: Ctx, data: CatalogData, g: Geo, n: number, ci: number, head: string, L: number, w: number) {
+  const { W, H, m, k } = g
+  const odd = n % 2 === 1
+  const accent = data.brand.primary || '#1f3a7a'
+  const num = String(ci + 1).padStart(2, '0')
+  const title = data.title || data.brand.name
+  const st = styleOf(data)
+  const y = m - 6.4
+  if (st === 'heritage') {
+    c.text(L, y, w, up(head), 6.6 * k, { color: mix(accent, '#000000', 0.1), align: 'center', max: 1 })
+    ornament(c, L + w / 2, y + 4.4, 24 * k, mix(accent, PAPER, 0.3))
+    return
+  }
+  if (st === 'modern') {
+    // гадна ирмэгийн хавчуурга: бүлэг бүр өөр өндөрт — номын хажуугаас бүлгээ олно
+    const th = Math.min(18, (H - 2 * m) / 9), ty = m + 8 + (ci % 8) * (th + 1.5), tw = 7
+    c.rect(odd ? W - tw : 0, ty, tw, th, accent, { bleed: true })
+    c.text(odd ? W - tw : 0, ty + th / 2 - 2.6 * k, tw, num, 7 * k, { bold: true, color: '#ffffff', align: 'center', max: 1 })
+  }
+  const outer = `${num} · ${up(head)}`
+  // гадна тал (сондгойд баруун, тэгшид зүүн) — бүлэг; дотор тал — номын нэр
+  c.text(L, y, w * 0.55, odd ? title : outer, 6.6 * k, { bold: !odd, color: odd ? MUTED : accent, max: 1 })
+  c.text(L + w * 0.45, y, w * 0.55, odd ? outer : title, 6.6 * k, { bold: odd, color: odd ? accent : MUTED, align: 'right', max: 1 })
+  c.line(L, m - 1.5, L + w, m - 1.5, st === 'modern' ? accent : RULE, st === 'modern' ? 0.5 : 0.25)
+}
+
 /* ───────────── Урсгал: хуудас дамжин бичих ───────────── */
 class Flow {
   pages: CatalogPage[] = []
   c!: Ctx
   y = 0
   head = ''
+  /** Бүлгийн дугаар (0-ээс) — мастер хуудасны хавчуурга, толгойд */
+  ci = 0
   constructor(public data: CatalogData, public g: Geo, public opt: LayoutOptions, public start: number) {}
   get top() { return this.g.m + 6 }
   get bottom() { return this.g.H - this.g.m - 4 }
@@ -129,11 +163,7 @@ class Flow {
     this.pages.push({ n: this.n, kind: 'products', title: this.head, els: c.els })
     this.c = c
     paper(c, this.data, this.g)
-    const { m } = this.g
-    if (running && this.head) {
-      c.text(this.L, m - 6, this.w, up(this.head), 6.5 * this.g.k, { bold: true, color: MUTED, max: 1, align: this.pages[this.pages.length - 1].n % 2 ? 'right' : 'left' })
-      if (styleOf(this.data) !== 'heritage') c.line(this.L, m - 1.5, this.L + this.w, m - 1.5, RULE, 0.25)
-    }
+    if (running && this.head) runningHead(c, this.data, this.g, this.pages[this.pages.length - 1].n, this.ci, this.head, this.L, this.w)
     folio(c, this.data, this.g, this.pages[this.pages.length - 1].n)
     this.y = this.top
   }
@@ -386,7 +416,8 @@ export function layoutBook(data: CatalogData, g: Geo, opt: LayoutOptions): Layou
     orgFront.forEach((i) => pages.push(orgPage(data, g, i, pages.length + 1, 'intro', 'Удиртгал')))
     const tocAt = pages.length
     for (let i = 0; i < tocPages; i++) pages.push({ n: pages.length + 1, kind: 'intro', title: 'Агуулга', els: [] })
-    const tree = treePages(data, g, opt, persons, pages.length + 1, accent)
+    // ургийн мод зөвхөн ураг удмын номд
+    const tree = st.book === 'genealogy' ? treePages(data, g, opt, persons, pages.length + 1, accent) : []
     pages.push(...tree)
     const toc: { title: string; page: number; sub?: boolean }[] = []
     const pageOf = new Map<string, number>()
@@ -397,6 +428,7 @@ export function layoutBook(data: CatalogData, g: Geo, opt: LayoutOptions): Layou
       toc.push({ title: ch.gr.name, page: n })
       const f = new Flow(data, g, opt, pages.length + 1)
       f.head = ch.gr.name
+      f.ci = ci
       f.newPage()
       for (const p of ch.items) {
         const at = f.n

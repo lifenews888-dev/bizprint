@@ -71,7 +71,10 @@ export default function CatalogsPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
               {!kind && (Object.keys(BOOK_TYPES) as BookType[]).map((t) => (
                 <button key={t} onClick={() => (t === 'catalog' ? create(t) : setKind(t))} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'left', border: '1px solid #E5E7EB', borderRadius: 14, padding: 14, background: '#fff', cursor: 'pointer', fontFamily: FONT, color: '#111827' }}>
-                  <span style={{ fontSize: 30 }}>{BOOK_TYPES[t].icon}</span>
+                  {t === 'catalog'
+                    ? <span style={{ fontSize: 30, width: 92, textAlign: 'center' }}>{BOOK_TYPES[t].icon}</span>
+                    // eslint-disable-next-line @next/next/no-img-element
+                    : <img src={`/book-samples/style-${t}-modern.jpg`} alt="" style={{ width: 92, aspectRatio: '420 / 297', objectFit: 'cover', borderRadius: 6, flex: '0 0 92px' }} />}
                   <span><b style={{ display: 'block', fontSize: 15 }}>{BOOK_TYPES[t].name}</b><span style={{ fontSize: 12.5, color: '#6B7280' }}>{BOOK_TYPES[t].hint}</span></span>
                 </button>
               ))}
@@ -79,7 +82,7 @@ export default function CatalogsPage() {
             {kind && (
               <div style={{ display: 'grid', gap: 10 }}>
                 <b>{BOOK_TYPES[kind].icon} {BOOK_TYPES[kind].name} — дизайны хэв маягаа сонгоно уу</b>
-                <StylePicker value={style} onChange={setStyle} />
+                <StylePicker book={kind} value={style} onChange={setStyle} />
                 <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5, flexWrap: 'wrap' }}>
                   <b>Хэмжээ</b>
                   <select value={bsize} onChange={(e) => setBsize(e.target.value as BookSize)} style={{ padding: '7px 9px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 13.5 }}>
