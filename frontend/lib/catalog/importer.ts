@@ -4,7 +4,7 @@
  */
 import { ATTR_FIELDS, SERVICE_FIELDS, type AttrKey, type CatalogGroup, type CatalogProduct } from './types'
 
-type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge' | 'attrs' | 'body' | 'captions'> | AttrKey
+type Key = keyof Omit<CatalogProduct, 'id' | 'images' | 'badge' | 'attrs' | 'body' | 'captions' | 'photo_meta'> | AttrKey
 const HEADERS: Record<Key, string[]> = {
   name: ['нэр', 'бүтээгдэхүүн', 'бүтээгдэхүүний нэр', 'барааны нэр', 'бараа', 'name', 'product', 'product name', 'title'],
   sku: ['код', 'sku', 'барааны код', 'бүтээгдэхүүний код', 'code', 'item code', 'артикул', 'дугаар'],

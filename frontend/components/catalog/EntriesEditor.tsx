@@ -6,6 +6,8 @@
  */
 import { useRef, useState } from 'react'
 import { wordCount, type BookType, type CatalogGroup, type CatalogProduct, type CatalogSettings } from '@/lib/catalog/types'
+import { hamming, photoMeta, type PhotoMeta } from '@/lib/catalog/photoMeta'
+import { captionFromName, confident, rankEntries, type Match } from '@/lib/catalog/photoMatch'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const INP: React.CSSProperties = { width: '100%', padding: '9px 11px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box', fontFamily: FONT }
@@ -18,6 +20,25 @@ const KIND: Record<Kind, { add: string; title: string; icon: string }> = {
   album: { add: 'Фото цомог', title: 'Цомгийн нэр', icon: '🖼' },
 }
 const uid = () => 'e' + Math.random().toString(36).slice(2, 9)
+type Photo = { src: string; cap: string; meta?: PhotoMeta }
+const photosOf = (p: CatalogProduct): Photo[] => [p.image, ...(p.images || [])].map((src, i) => ({ src, cap: p.captions?.[i] || '', meta: p.photo_meta?.[i] })).filter((x) => x.src)
+const withPhotos = (ph: Photo[]): Partial<CatalogProduct> => ({ image: ph[0]?.src || '', images: ph.slice(1).map((x) => x.src), captions: ph.map((x) => x.cap), photo_meta: ph.map((x) => x.meta || { w: 0, h: 0 }) })
+/** Номд аль хэдийн байгаа зурагтай давхардсан эсэх (dHash ≤ 5 бит ялгаа) */
+function dupOf(meta: PhotoMeta, entries: CatalogProduct[]): string {
+  if (!meta.hash) return ''
+  for (const e of entries) if (photosOf(e).some((x) => x.meta?.hash && hamming(x.meta.hash, meta.hash!) <= 5)) return e.name || 'нэргүй хэсэг'
+  return ''
+}
+/** Файлыг уншиж (мета), давхардлыг шалгаад хуулна */
+async function intake(f: File, entries: CatalogProduct[], upload: (f: File) => Promise<string>): Promise<{ ph?: Photo; dup?: string }> {
+  let meta: PhotoMeta = { w: 0, h: 0 }
+  try { meta = await photoMeta(f) } catch { /* */ }
+  const dup = dupOf(meta, entries)
+  if (dup) return { dup }
+  const src = await upload(f)
+  return { ph: { src, cap: captionFromName(f.name, meta.date), meta } }
+}
+interface Inbox { key: string; ph: Photo; name: string; sugg: Match[]; pick: string }
 
 export default function EntriesEditor({ entries, setEntries, upload, onError, groups, settings, readOnly, issues, max = 300 }: {
   entries: CatalogProduct[]
@@ -25,13 +46,38 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
   upload: (f: File) => Promise<string>
   onError: (e: string) => void
   groups: CatalogGroup[]
-  settings: Pick<CatalogSettings, 'book' | 'words_min' | 'words_max' | 'min_images' | 'caption_required'>
+  settings: Pick<CatalogSettings, 'book' | 'words_min' | 'words_max' | 'min_images' | 'caption_required' | 'min_px'>
   readOnly?: boolean
   issues: (p: CatalogProduct) => string[]
   max?: number
 }) {
   const [open, setOpen] = useState<string | null>(entries[0]?.id || null)
   const [filter, setFilter] = useState('')
+  const [inbox, setInbox] = useState<Inbox[]>([])
+  const [bulk, setBulk] = useState('')
+  const bulkRef = useRef<HTMLInputElement>(null)
+  const attach = (id: string, ph: Photo) => setEntries((l) => l.map((p) => (p.id === id ? { ...p, ...withPhotos([...photosOf(p), ph].slice(0, 9)) } : p)))
+  const bulkPick = async (files: FileList | null) => {
+    if (!files?.length) return
+    const list = [...files].slice(0, 200)
+    let auto = 0, ask = 0, dup = 0, fail = 0
+    const seen: CatalogProduct[] = [...entries]
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i]
+      setBulk(`Уншиж, хуулж байна ${i + 1}/${list.length}…`)
+      try {
+        const r = await intake(f, seen, upload)
+        if (r.dup) { dup++; continue }
+        const ph = r.ph!
+        seen.push({ id: 'tmp' + i, name: f.name, sku: '', price: null, old_price: null, unit: '', category: '', description: '', image: ph.src, photo_meta: [ph.meta!] })
+        const sugg = rankEntries(f.name + ' ' + ph.cap, entries)
+        if (confident(sugg)) { attach(sugg[0].id, ph); auto++ }
+        else { setInbox((b) => [...b, { key: ph.src, ph, name: f.name, sugg, pick: sugg[0]?.id || '' }]); ask++ }
+      } catch (e) { fail++; onError((e as Error).message) }
+    }
+    setBulk(`✓ ${auto} зураг өөрөө оноогдлоо${ask ? ` · ${ask} нь тодруулах жагсаалтад` : ''}${dup ? ` · ${dup} давхар зураг алгаслаа` : ''}${fail ? ` · ${fail} алдаатай` : ''}`)
+    if (bulkRef.current) bulkRef.current.value = ''
+  }
   const kindOf = (code?: string): Kind => groups.find((g) => g.code === code)?.kind || 'article'
   const add = (code: string) => {
     if (entries.length >= max) return onError(`${max}-аас олон хэсэг оруулах боломжгүй`)
@@ -49,6 +95,40 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
   return (
     <div style={{ display: 'grid', gap: 10, fontFamily: FONT }}>
       <datalist id="book-people">{people.map((n) => <option key={n} value={n} />)}</datalist>
+      {!readOnly && entries.length > 0 && (
+        <div style={{ border: '1px dashed #93C5FD', background: '#EFF6FF', borderRadius: 12, padding: '10px 12px', display: 'grid', gap: 6, fontSize: 12.5 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label style={{ ...BTN, borderColor: '#1D4ED8', color: '#1D4ED8', background: '#fff' }}>📥 Зургуудыг бөөнөөр оруулах
+              <input ref={bulkRef} type="file" accept="image/*" multiple hidden onChange={(e) => bulkPick(e.target.files)} />
+            </label>
+            <span style={{ color: '#1E3A8A', flex: 1, minWidth: 200 }}>Файлыг <b>хүний нэр, анги, он</b>-оор нэрлэвэл (ж: <code>Дорж_1975.jpg</code>, <code>10б_1985.jpg</code>) систем тохирох хэсэгт нь өөрөө оноож, тайлбарыг нь бөглөнө. Давхар зургийг алгасна.</span>
+          </div>
+          {bulk && <div style={{ color: '#1D4ED8', fontWeight: 700 }}>{bulk}</div>}
+        </div>
+      )}
+      {inbox.length > 0 && (
+        <div style={{ border: '1.5px solid #F59E0B', background: '#FFFBEB', borderRadius: 12, padding: 10, display: 'grid', gap: 8 }}>
+          <b style={{ fontSize: 13.5 }}>🔎 Тодруулах ({inbox.length}) — эдгээр зураг аль хэсэгт хамаарах нь тодорхойгүй байна</b>
+          {inbox.map((it) => (
+            <div key={it.key} style={{ display: 'grid', gridTemplateColumns: '72px 1fr', gap: 8, alignItems: 'start', background: '#fff', borderRadius: 10, padding: 6 }}>
+              <span style={{ width: 72, height: 54, borderRadius: 6, background: `#F3F4F6 url("${it.ph.src}") center/cover` }} />
+              <div style={{ display: 'grid', gap: 5 }}>
+                <span style={{ fontSize: 11.5, color: '#6B7280' }}>{it.name}{it.ph.meta?.date ? ` · ${it.ph.meta.date}` : ''}{it.ph.meta?.old ? ' · хуучин зураг' : ''}</span>
+                <select value={it.pick} onChange={(e) => setInbox((b) => b.map((x) => (x.key === it.key ? { ...x, pick: e.target.value } : x)))} style={{ ...INP, padding: '6px 8px', fontSize: 13 }} aria-label="Аль хэсэгт">
+                  <option value="">— Хэсэг сонгох —</option>
+                  {it.sugg.length > 0 && <optgroup label="Санал">{it.sugg.slice(0, 3).map((m) => <option key={m.id} value={m.id}>{entries.find((p) => p.id === m.id)?.name} ({Math.round(m.score * 100)}%)</option>)}</optgroup>}
+                  <optgroup label="Бүх хэсэг">{entries.map((p) => <option key={p.id} value={p.id}>{p.name || '(нэргүй)'}</option>)}</optgroup>
+                </select>
+                <input value={it.ph.cap} onChange={(e) => setInbox((b) => b.map((x) => (x.key === it.key ? { ...x, ph: { ...x.ph, cap: e.target.value } } : x)))} placeholder="Тайлбар: хэн, хаана, хэзээ" style={{ ...INP, padding: '6px 8px', fontSize: 13 }} aria-label="Тайлбар" />
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <button type="button" disabled={!it.pick} style={{ ...BTN, padding: '5px 10px', background: it.pick ? '#111827' : '#F3F4F6', color: it.pick ? '#fff' : '#9CA3AF' }} onClick={() => { attach(it.pick, it.ph); setInbox((b) => b.filter((x) => x.key !== it.key)) }}>✓ Оноох</button>
+                  <button type="button" style={{ ...BTN, padding: '5px 10px', color: '#B91C1C' }} onClick={() => setInbox((b) => b.filter((x) => x.key !== it.key))}>Хасах</button>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {!readOnly && (
         <div style={{ display: 'grid', gap: 6 }}>
           <span style={LBL}>Шинэ хэсэг нэмэх — бүлгээ сонгоно уу:</span>
@@ -96,8 +176,8 @@ export default function EntriesEditor({ entries, setEntries, upload, onError, gr
                 <label><span style={LBL}>{KIND[k].title} *</span><input style={INP} value={p.name} maxLength={160} onChange={(e) => upd(p.id, { name: e.target.value })} placeholder={k === 'person' ? 'ж: Дамдины Батбаяр' : k === 'album' ? 'ж: 1970-аад оны дурсгалт зургууд' : 'ж: Миний анхны багш'} /></label>
                 {k === 'person' ? <PersonFields p={p} upd={(a) => upd(p.id, { attrs: { ...p.attrs, ...a } })} /> : <ArticleFields p={p} book={settings.book} upd={(a) => upd(p.id, { attrs: { ...p.attrs, ...a } })} album={k === 'album'} />}
                 <TextBody p={p} settings={settings} kind={k} onChange={(body) => upd(p.id, { body })} />
-                <Photos p={p} kind={k} upload={upload} onError={onError} caption={settings.caption_required !== false} readOnly={readOnly}
-                  onChange={(imgs, caps) => upd(p.id, { image: imgs[0] || '', images: imgs.slice(1), captions: caps })} />
+                <Photos p={p} kind={k} upload={upload} onError={onError} caption={settings.caption_required !== false} readOnly={readOnly} minPx={settings.min_px || 0} all={entries}
+                  onChange={(ph) => upd(p.id, withPhotos(ph))} />
               </fieldset>
             )}
           </div>
@@ -154,40 +234,53 @@ function TextBody({ p, settings, kind, onChange }: { p: CatalogProduct; settings
   )
 }
 
-function Photos({ p, kind, upload, onError, caption, onChange, readOnly }: { p: CatalogProduct; kind: Kind; upload: (f: File) => Promise<string>; onError: (e: string) => void; caption: boolean; onChange: (imgs: string[], caps: string[]) => void; readOnly?: boolean }) {
-  const imgs = [p.image, ...(p.images || [])].filter(Boolean)
-  const caps = imgs.map((_, i) => p.captions?.[i] || '')
+function Photos({ p, kind, upload, onError, caption, onChange, readOnly, minPx, all }: { p: CatalogProduct; kind: Kind; upload: (f: File) => Promise<string>; onError: (e: string) => void; caption: boolean; onChange: (ph: Photo[]) => void; readOnly?: boolean; minPx: number; all: CatalogProduct[] }) {
+  const ph = photosOf(p)
   const [busy, setBusy] = useState(0)
   const ref = useRef<HTMLInputElement>(null)
   const pick = async (files: FileList | null) => {
     if (!files?.length) return
-    const list = [...files].slice(0, 9 - imgs.length)
+    const list = [...files].slice(0, 9 - ph.length)
     setBusy(list.length)
-    const out = [...imgs], oc = [...caps]
+    const out = [...ph]
     for (const f of list) {
-      try { out.push(await upload(f)); oc.push('') } catch (e) { onError((e as Error).message) } finally { setBusy((b) => b - 1) }
+      try {
+        const r = await intake(f, all, upload)
+        if (r.dup) onError(`«${f.name}» зураг «${r.dup}» хэсэгт орсон зурагтай давхардаж байна — алгаслаа`)
+        else out.push(r.ph!)
+      } catch (e) { onError((e as Error).message) } finally { setBusy((b) => b - 1) }
     }
-    onChange(out, oc)
+    onChange(out)
     if (ref.current) ref.current.value = ''
   }
-  const set = (i: number, cap: string) => { const c = [...caps]; c[i] = cap; onChange(imgs, c) }
-  const rm = (i: number) => onChange(imgs.filter((_, j) => j !== i), caps.filter((_, j) => j !== i))
-  const first = (i: number) => onChange([imgs[i], ...imgs.filter((_, j) => j !== i)], [caps[i], ...caps.filter((_, j) => j !== i)])
+  const set = (i: number, cap: string) => onChange(ph.map((x, j) => (j === i ? { ...x, cap } : x)))
+  const rm = (i: number) => onChange(ph.filter((_, j) => j !== i))
+  const first = (i: number) => onChange([ph[i], ...ph.filter((_, j) => j !== i)])
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      <span style={LBL}>{kind === 'person' ? 'Зураг (эхнийх нь хөрөг) *' : kind === 'album' ? 'Зургууд (2-оос дээш) *' : 'Зураг (эхнийх нь том гарна) *'} — {imgs.length}/9{caption ? ', зураг бүрт тайлбар заавал' : ''}</span>
-      {imgs.map((src, i) => (
-        <div key={src + i} style={{ display: 'grid', gridTemplateColumns: '72px 1fr auto', gap: 8, alignItems: 'center' }}>
-          <span style={{ width: 72, height: 54, borderRadius: 6, background: `#F3F4F6 url("${src}") center/cover`, border: i === 0 ? '2px solid #D9531F' : '1px solid #E5E7EB' }} />
-          <input style={{ ...INP, borderColor: caption && !caps[i].trim() ? '#F59E0B' : '#E5E7EB' }} value={caps[i]} maxLength={240} onChange={(e) => set(i, e.target.value)}
-            placeholder={kind === 'person' ? 'ж: 1975 он, Сайншанд' : 'Хэн, хаана, хэзээ — ж: 1985 оны төгсөлтийн баяр'} aria-label={`${i + 1}-р зургийн тайлбар`} />
-          {!readOnly && <span style={{ display: 'flex', gap: 4 }}>
-            {i > 0 && <button type="button" style={{ ...BTN, padding: '5px 8px' }} onClick={() => first(i)} title="Эхний (гол) зураг болгох">★</button>}
-            <button type="button" style={{ ...BTN, padding: '5px 8px', color: '#B91C1C' }} onClick={() => rm(i)} aria-label="Зураг хасах">✕</button>
-          </span>}
-        </div>
-      ))}
-      {!readOnly && imgs.length < 9 && (
+      <span style={LBL}>{kind === 'person' ? 'Зураг (эхнийх нь хөрөг) *' : kind === 'album' ? 'Зургууд (2-оос дээш) *' : 'Зураг (эхнийх нь том гарна) *'} — {ph.length}/9{caption ? ', зураг бүрт тайлбар заавал' : ''}. Бичвэр дотор <code>[зураг 2]</code> гэж бичвэл тэр зураг яг тэнд гарна.</span>
+      {ph.map((x, i) => {
+        const m = x.meta, small = !!(m?.w && minPx && Math.max(m.w, m.h) < minPx)
+        return (
+          <div key={x.src + i} style={{ display: 'grid', gridTemplateColumns: '72px 1fr auto', gap: 8, alignItems: 'center' }}>
+            <span style={{ position: 'relative', width: 72, height: 54, borderRadius: 6, background: `#F3F4F6 url("${x.src}") center/cover`, border: i === 0 ? '2px solid #D9531F' : '1px solid #E5E7EB' }}>
+              <span style={{ position: 'absolute', left: 2, top: 2, background: '#111827cc', color: '#fff', fontSize: 9.5, fontWeight: 700, borderRadius: 4, padding: '0 4px' }}>{i + 1}</span>
+            </span>
+            <span style={{ display: 'grid', gap: 3 }}>
+              <input style={{ ...INP, borderColor: caption && !x.cap.trim() ? '#F59E0B' : '#E5E7EB' }} value={x.cap} maxLength={240} onChange={(e) => set(i, e.target.value)}
+                placeholder={kind === 'person' ? 'ж: 1975 он, Сайншанд' : 'Хэн, хаана, хэзээ — ж: 1985 оны төгсөлтийн баяр'} aria-label={`${i + 1}-р зургийн тайлбар`} />
+              {m && (m.w > 0 || m.date || m.old) && <span style={{ fontSize: 10.5, color: small ? '#B45309' : '#6B7280' }}>
+                {m.w > 0 ? `${m.w}×${m.h}px` : ''}{small ? ' — нягтрал бага, жижиг гарна' : ''}{m.date ? ` · ${m.date}` : ''}{m.lat != null ? ' · 📍 байршилтай' : ''}{m.old ? ' · хуучин зураг' : ''}
+              </span>}
+            </span>
+            {!readOnly && <span style={{ display: 'flex', gap: 4 }}>
+              {i > 0 && <button type="button" style={{ ...BTN, padding: '5px 8px' }} onClick={() => first(i)} title="Эхний (гол) зураг болгох">★</button>}
+              <button type="button" style={{ ...BTN, padding: '5px 8px', color: '#B91C1C' }} onClick={() => rm(i)} aria-label="Зураг хасах">✕</button>
+            </span>}
+          </div>
+        )
+      })}
+      {!readOnly && ph.length < 9 && (
         <label style={{ ...BTN, textAlign: 'center', borderStyle: 'dashed', padding: 10 }}>
           {busy ? `Хуулж байна… (${busy})` : '+ Зураг нэмэх (олноор сонгож болно)'}
           <input ref={ref} type="file" accept="image/*" multiple hidden onChange={(e) => pick(e.target.files)} />

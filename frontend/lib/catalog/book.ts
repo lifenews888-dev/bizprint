@@ -9,6 +9,7 @@ import {
   applyMasters, backPage, coverPage, Ctx, mix, notesPage, orgPage, PT, wrap,
   INK, MUTED, RULE, type CatalogPage, type Geo, type LayoutOptions, type LayoutResult,
 } from './layout'
+import { placePhotos } from './photoMatch'
 import { pageDims, type BookStyle, type BookType, type CatalogData, type CatalogGroup, type CatalogProduct } from './types'
 
 /* ───────────── Номын төрлүүд ───────────── */
@@ -149,6 +150,8 @@ class Flow {
   head = ''
   /** Бүлгийн дугаар (0-ээс) — мастер хуудасны хавчуурга, толгойд */
   ci = 0
+  /** Сүүлд эхэлсэн хэсгийн нүүр */
+  at = 0
   constructor(public data: CatalogData, public g: Geo, public opt: LayoutOptions, public start: number) {}
   get top() { return this.g.m + 6 }
   get bottom() { return this.g.H - this.g.m - 4 }
@@ -231,6 +234,7 @@ function article(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   const imgs = imagesOf(p)
   // гарчиг ганцаараа хуудасны доод талд үлдэхгүй: гарчиг + гол зураг (эсвэл бичвэрийн эхлэл) багтах зай
   f.ensure(imgs[0] ? Math.min(f.w * 0.56, 120 * k) + 45 * k : 60 * k)
+  f.at = f.n - 1 // хэсэг эхэлсэн нүүр (агуулга, индекст)
   const c = f.c
   const st = styleOf(f.data)
   const meta = entryMeta(p)
@@ -251,16 +255,30 @@ function article(f: Flow, p: CatalogProduct, accent: string, cols: number) {
     else f.y += 2
   }
   if (imgs[0]) f.y += f.photo(f.L, f.w, Math.max(40 * k, Math.min(f.w * 0.56, f.room() - 30)), imgs[0].src, imgs[0].cap) + 4
-  if (p.body) {
-    // эхний догол мөр — бүтэн өргөнөөр, томоор (lead); үлдсэн нь багануудаар
-    const paras = p.body.trim().split(/\n\s*\n/)
-    if (cols > 1 && paras.length > 1 && paras[0].length < 700) {
-      f.ensure(20)
-      f.y += f.c.text(f.L, f.y, f.w, paras[0], 10.6 * k, { color: '#374151', lh: 1.5, max: 12 }) + 4
-      f.body(paras.slice(1).join('\n\n'), 9.4 * k, cols)
-    } else f.body(p.body, 9.4 * k, cols)
+  // зураг бүрийг бичвэрийн тохирох догол мөрийн дараа: [зураг 2] тэмдэг эсвэл тайлбарын он/нэрээр
+  const paras = (p.body || '').trim().split(/\n\s*\n/).filter((x) => x.trim())
+  const plan = placePhotos(paras, imgs.map((x) => x.cap), imgs.length)
+  const gh = Math.min(62 * k, f.w * 0.36)
+  const inline = (idx: number[]) => {
+    const ims = idx.map((i) => imgs[i])
+    if (ims.length === 1) f.gallery(ims, Math.min(f.w * 0.5, 95 * k), 1)
+    else f.gallery(ims, gh, cols > 2 ? 3 : 2)
   }
-  if (imgs.length > 1) f.gallery(imgs.slice(1), Math.min(62 * k, f.w * 0.36), cols > 2 ? 3 : 2)
+  let i0 = 0
+  if (cols > 1 && plan.clean.length > 1 && plan.clean[0].length < 700) {
+    // эхний догол мөр — бүтэн өргөнөөр, томоор (lead)
+    f.ensure(20)
+    f.y += f.c.text(f.L, f.y, f.w, plan.clean[0], 10.6 * k, { color: '#374151', lh: 1.5, max: 12 }) + 4
+    if (plan.after.has(0)) inline(plan.after.get(0)!)
+    i0 = 1
+  }
+  let chunk: string[] = []
+  for (let i = i0; i < plan.clean.length; i++) {
+    chunk.push(plan.clean[i])
+    if (plan.after.has(i)) { f.body(chunk.join('\n\n'), 9.4 * k, cols); chunk = []; inline(plan.after.get(i)!) }
+  }
+  if (chunk.length) f.body(chunk.join('\n\n'), 9.4 * k, cols)
+  if (plan.rest.length) f.gallery(plan.rest.map((i) => imgs[i]), gh, cols > 2 ? 3 : 2)
   f.y += 8 * k
 }
 
@@ -270,6 +288,7 @@ function person(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   const imgs = imagesOf(p)
   const pw = 36 * k, ph = 46 * k
   f.ensure(ph + 26)
+  f.at = f.n - 1 // хэсэг эхэлсэн нүүр (агуулга, индекст)
   const c = f.c
   const x0 = f.L, tx = x0 + (imgs[0] ? pw + 6 * k : 0), tw = f.w - (tx - x0)
   const y0 = f.y
@@ -300,6 +319,7 @@ function album(f: Flow, p: CatalogProduct, accent: string) {
   const { k } = f.g
   const imgs = imagesOf(p)
   f.ensure(80 * k)
+  f.at = f.n - 1 // хэсэг эхэлсэн нүүр (агуулга, индекст)
   f.y += f.c.text(f.L, f.y, f.w, p.name, 14 * k, { h: true, max: 2 }) + 1.5
   const meta = entryMeta(p)
   if (meta) f.y += f.c.text(f.L, f.y, f.w, meta, 8 * k, { bold: true, color: accent, max: 1 }) + 2
@@ -431,10 +451,10 @@ export function layoutBook(data: CatalogData, g: Geo, opt: LayoutOptions): Layou
       f.ci = ci
       f.newPage()
       for (const p of ch.items) {
-        const at = f.n
         if (p.kind === 'person') person(f, p, accent, cols)
         else if (p.kind === 'album') album(f, p, accent)
         else article(f, p, accent, cols)
+        const at = f.at
         toc.push({ title: p.name + (p.kind === 'person' && lifeYears(p) ? ` (${lifeYears(p)})` : ''), page: at, sub: true })
         pageOf.set(p.id, at)
         // вэб үзүүлэгчид хайлт: хэсэг аль нүүрүүдэд байгааг

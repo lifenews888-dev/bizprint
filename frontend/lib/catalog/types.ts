@@ -60,6 +60,8 @@ export interface CatalogProduct {
   body?: string
   /** Зураг бүрийн тайлбар — [image, ...images]-тэй ижил дараалал */
   captions?: string[]
+  /** Зураг бүрийн мета (px, огноо, GPS, хуучин зураг, давхар илрүүлэх hash) — ижил дараалал */
+  photo_meta?: { w: number; h: number; date?: string; lat?: number; lng?: number; old?: boolean; hash?: string }[]
   /** Салбарын код (settings.groups) */
   group?: string
   /** Стандарт маягтын нэмэлт мэдээлэл */
@@ -317,7 +319,7 @@ export function normalizeCatalog(c: Partial<CatalogData> | null | undefined): Ca
       id: p.id || `p${i + 1}`, sku: p.sku || '', name: p.name || '', price: p.price ?? null, old_price: p.old_price ?? null,
       unit: p.unit || '', category: p.category || '', description: p.description || '', image: p.image || '',
       images: Array.isArray(p.images) ? p.images.filter(Boolean) : [], badge: p.badge || '', group: p.group || '', attrs: p.attrs || {},
-      kind: p.kind === 'service' || p.kind === 'article' || p.kind === 'person' || p.kind === 'album' ? p.kind : 'product', body: p.body || '', captions: Array.isArray(p.captions) ? p.captions : [],
+      kind: p.kind === 'service' || p.kind === 'article' || p.kind === 'person' || p.kind === 'album' ? p.kind : 'product', body: p.body || '', captions: Array.isArray(p.captions) ? p.captions : [], ...(Array.isArray(p.photo_meta) ? { photo_meta: p.photo_meta } : {}),
     })) : [],
     settings: (() => { const st = { ...DEFAULT_SETTINGS, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v != null)) } as CatalogSettings; st.org = { ...EMPTY_ORG, ...(st.org || {}) }; return st })(),
   }

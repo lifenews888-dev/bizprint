@@ -11,6 +11,7 @@ import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
 import OrgDesignCard from '@/components/catalog/OrgDesignCard'
 import EntriesEditor from '@/components/catalog/EntriesEditor'
+import PreflightCard from '@/components/catalog/PreflightCard'
 import BookSettings from '@/components/catalog/BookSettings'
 import { isBook } from '@/lib/catalog/book'
 import { entryIssues, pageDims, COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
@@ -304,6 +305,7 @@ function BookEntriesTab({ data, update, onError }: { catalogId: string; data: Ca
   const fromContrib = data.products.filter((p) => p.id.startsWith('k:')).length
   return (
     <div style={{ display: 'grid', gap: 10 }}>
+      <PreflightCard data={data} />
       {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} хэсэг оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
       <EntriesEditor entries={data.products} setEntries={(fn) => update((d) => ({ ...d, products: fn(d.products) }))} upload={async (f) => (await uploadCatalogImage(f)).url}
         onError={onError} groups={data.settings.groups} settings={data.settings} issues={(p) => entryIssues(p, data.settings)} max={5000} />
@@ -834,6 +836,7 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <PreflightCard data={data} />
       <EditionsCard rec={rec} setRec={setRec} data={data} flush={flush} onError={onError} />
       <section>
         <h3 style={{ fontSize: 15, margin: '0 0 8px' }}>Вэб холбоос</h3>

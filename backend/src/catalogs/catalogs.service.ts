@@ -76,12 +76,26 @@ export function cleanProducts(list: any) {
       body: str(p.body, 30000),
       /** Зураг бүрийн тайлбар: [image, ...images]-тэй ижил дараалал */
       captions: (Array.isArray(p.captions) ? p.captions : []).slice(0, 9).map((c: any) => str(c, 240)),
+      /** Зургийн мета: px, EXIF огноо/GPS, хуучин зураг, давхар илрүүлэх hash */
+      photo_meta: (Array.isArray(p.photo_meta) ? p.photo_meta : []).slice(0, 9).map(cleanPhotoMeta),
       /** Салбар/бүлгийн код (settings.groups) — дэлгэрэнгүй маягтын горимд */
       group: str(p.group, 10),
       /** Стандарт маягтын нэмэлт мэдээлэл (материал, хэмжээ, бөөний үнэ …) */
       attrs: cleanAttrs(p.attrs),
     }))
     .filter((p) => p.name)
+}
+
+const finite = (v: any, lo: number, hi: number) => (Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : undefined)
+function cleanPhotoMeta(m: any) {
+  m = m && typeof m === 'object' ? m : {}
+  const o: Record<string, unknown> = { w: Math.max(0, Math.min(40000, Math.round(Number(m.w) || 0))), h: Math.max(0, Math.min(40000, Math.round(Number(m.h) || 0))) }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(m.date || ''))) o.date = m.date
+  const lat = finite(m.lat, -90, 90), lng = finite(m.lng, -180, 180)
+  if (lat != null && lng != null) { o.lat = lat; o.lng = lng }
+  if (m.old === true) o.old = true
+  if (/^[0-9a-f]{16}$/.test(String(m.hash || ''))) o.hash = m.hash
+  return o
 }
 
 /** Стандарт маягтын нэмэлт талбарууд (frontend lib/catalog/types.ts ATTR_FIELDS-тэй ижил) */

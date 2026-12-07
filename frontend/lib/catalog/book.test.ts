@@ -61,3 +61,32 @@ describe('Номын хэмжээ', () => {
     }
   })
 })
+
+describe('Эх бэлтгэлийн шалгалт', () => {
+  it('dpi, бүрэн байдал, 4-т хуваагдах', async () => {
+    const { preflight, placedDpi } = await import('./preflight')
+    expect(placedDpi({ w: 1200, h: 800 }, { w: 101.6, h: 101.6 }, 'cover')).toBe(200)
+    expect(placedDpi({ w: 1200, h: 800 }, { w: 101.6, h: 101.6 }, 'contain')).toBe(300)
+    const d = normalizeCatalog({ title: 'Н', brand: { name: 'Б' } as never,
+      products: [P({ name: 'Жижиг зурагтай', kind: 'article', group: '01', body: bio, image: '/u/x.jpg', captions: [''], photo_meta: [{ w: 400, h: 300 }], attrs: { author: 'А' } })],
+      settings: { book: 'anniversary', template: 'book', groups: bookGroups('anniversary'), words_min: 5 } as never })
+    const r = layoutCatalog(d, { measure, pad4: true })
+    const c = preflight(d, r)
+    expect(c.find((x) => x.level === 'error' && /бүдэг/.test(x.text))?.pages?.length).toBeGreaterThan(0)
+    expect(c.some((x) => /тайлбаргүй/.test(x.text))).toBe(true)
+    expect(c.some((x) => x.level === 'ok' && /4-т хуваагдана/.test(x.text))).toBe(true)
+  })
+  it('[зураг N] ба тайлбараар зураг бичвэрийн дунд орно', () => {
+    const body = 'Анхны мөр.\n\nШинэ байр 1985 онд ашиглалтад орсон. [зураг 2]\n\nТөгсгөл.'
+    const d = normalizeCatalog({ title: 'Н', brand: { name: 'Б' } as never,
+      products: [P({ name: 'Түүх', kind: 'article', group: '01', body, image: '/u/a.jpg', images: ['/u/b.jpg'], captions: ['гол', 'шинэ байр'], attrs: { author: 'А' } })],
+      settings: { book: 'anniversary', template: 'book', groups: bookGroups('anniversary') } as never })
+    const r = layoutCatalog(d, { measure })
+    const pg = r.pages.find((p) => p.title === 'Мэндчилгээ' && p.kind === 'products' && p.els.some((e) => e.t === 'image' && e.src === '/u/b.jpg'))!
+    expect(r.pages[1].els.some((e) => e.t === 'text' && (e as { lines: string[] }).lines[0] === String(pg.n))).toBe(true)
+    const img = pg.els.find((e) => e.t === 'image' && e.src === '/u/b.jpg') as { y: number }
+    const last = pg.els.find((e) => e.t === 'text' && (e as { lines: string[] }).lines.includes('Төгсгөл.')) as { y: number }
+    expect(last.y).toBeGreaterThan(img.y)
+    expect(pg.els.some((e) => e.t === 'text' && (e as { lines: string[] }).lines.some((l) => l.includes('[зураг')))).toBe(false)
+  })
+})
