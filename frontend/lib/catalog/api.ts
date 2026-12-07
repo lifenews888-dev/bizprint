@@ -16,7 +16,7 @@ export const catalogsApi = {
   sheet: (id: string, url: string) => apiFetch<{ csv: string }>(`/catalogs/${id}/sheet`, { method: 'POST', body: { url } }),
   contributors: (id: string) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`),
   addContributors: (id: string, items: { name: string; contact?: string }[]) => apiFetch<CatalogContributor[]>(`/catalogs/${id}/contributors`, { method: 'POST', body: { items } }),
-  review: (id: string, cid: string, action: 'approve' | 'return' | 'remove' | 'rename', extra: { note?: string; name?: string; contact?: string } = {}) =>
+  review: (id: string, cid: string, action: 'approve' | 'return' | 'remove' | 'rename' | 'pick', extra: { note?: string; name?: string; contact?: string; ids?: string[] } = {}) =>
     apiFetch<CatalogRecord>(`/catalogs/${id}/contributors/${cid}`, { method: 'PATCH', body: { action, ...extra } }),
   stats: (id: string, days = 30) => apiFetch<CatalogStats>(`/catalogs/${id}/stats?days=${days}`),
   contribGet: (token: string) => apiFetch<ContribView>(`/catalogs/contrib/${encodeURIComponent(token)}`, { auth: false }),

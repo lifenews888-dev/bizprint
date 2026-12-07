@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, normalizeCatalog, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -260,7 +260,7 @@ function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; 
   return (
     <ProductsEditor products={data.products} setProducts={(fn) => update((d) => ({ ...d, products: fn(d.products) }))}
       upload={async (f) => (await uploadCatalogImage(f, { trim: true })).url} onError={onError} currency={data.settings.currency} max={1000}
-      groups={data.settings.groups} detailed={data.settings.detailed} showCategory={!data.settings.groups?.length}
+      groups={data.settings.group_by === 'region' ? [] : data.settings.groups} detailed={data.settings.detailed} showCategory={!data.settings.groups?.length} byRegion={data.settings.group_by === 'region'}
       extra={<>
         {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} бараа оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
         <details open={!!data.settings.sheet_url} style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: '8px 12px' }}>
@@ -422,32 +422,50 @@ function MultiCard({ data, set, goContributors }: { data: CatalogData; set: <K e
   )
 }
 
-/** Стандарт маягт: дэлгэрэнгүй талбарууд + салбарууд (01-001 код, салбараар бүлэглэх) */
+/** Стандарт маягт: дэлгэрэнгүй талбарууд + бүлэг (салбар эсвэл аймаг/дүүрэг), 01-001 код, квот */
 function StandardForm({ s, set }: { s: CatalogData['settings']; set: <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => void }) {
-  const toText = (g: CatalogGroup[]) => g.map((x) => `${x.code} ${x.name}`).join('\n')
+  const toText = (g: CatalogGroup[]) => g.map((x) => `${x.code} ${x.name}${x.zone ? ` | ${x.zone}` : ''}`).join('\n')
   const [txt, setTxt] = useState(() => toText(s.groups || []))
+  const region = s.group_by === 'region'
   const apply = (t: string) => {
     setTxt(t)
     const seen = new Set<string>()
     const list = t.split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => {
-      const m = /^(\d{1,3})[.)\s-]+(.+)$/.exec(l)
-      return m ? { code: m[1].padStart(2, '0'), name: m[2].trim() } : { code: String(i + 1).padStart(2, '0'), name: l }
-    }).filter((g) => !seen.has(g.code) && seen.add(g.code))
+      const [head, zone = ''] = l.split('|').map((x) => x.trim())
+      const m = /^(\d{1,3})[.)\s-]+(.+)$/.exec(head)
+      return m ? { code: m[1].padStart(2, '0'), name: m[2].trim(), zone } : { code: String(i + 1).padStart(2, '0'), name: head, zone }
+    }).filter((g) => g.name && !seen.has(g.code) && seen.add(g.code))
     set('groups', list)
   }
+  const preset = (mode: 'product' | 'region') => { set('group_by', mode); apply(toText(mode === 'region' ? HHUEG_REGIONS : HHUEG_GROUPS)) }
   return (
     <div style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 10, padding: 10, display: 'grid', gap: 8 }}>
       <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
         <input type="checkbox" checked={!!s.detailed} onChange={(e) => set('detailed', e.target.checked)} style={{ marginTop: 3 }} />
-        <span><b>Стандарт дэлгэрэнгүй маягт</b><br /><span style={{ color: '#6B7280' }}>Материал, хэмжээ, савлагаа, хүнсний хадгалах хугацаа/харшил, бөөний үнэ, доод захиалга, хүчин чадал, гэрчилгээ; аймаг/дүүрэг сонгох, мэдээлэл үнэн зөвийг баталгаажуулах.</span></span>
+        <span><b>Стандарт дэлгэрэнгүй маягт</b><br /><span style={{ color: '#6B7280' }}>Материал, хэмжээ, савлагаа, хүнсний хадгалах хугацаа/харшил, бөөний үнэ, доод захиалга, хүчин чадал, гэрчилгээ; мэдээлэл үнэн зөвийг баталгаажуулах.</span></span>
       </label>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <b>Салбарууд {s.groups?.length ? `(${s.groups.length})` : ''}</b>
-          <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => apply(toText(HHUEG_GROUPS))}>ХХҮЕГ-ийн 11 салбар</button>
+      <div style={{ display: 'grid', gap: 6 }}>
+        <b>Бүлэглэх</b>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {([['product', 'Салбараар', 'Бараа бүр салбараа сонгоно'], ['region', 'Аймаг, дүүргээр', 'Оролцогчийн аймаг/дүүрэг нь бүлэг; бараа бүрт үйлдвэрлэгч, салбар']] as const).map(([k, t, h]) => (
+            <button key={k} type="button" onClick={() => set('group_by', k)} aria-pressed={s.group_by === k} title={h}
+              style={{ ...BTN, padding: '6px 10px', ...(s.group_by === k ? { borderColor: ORANGE, background: '#FFF7ED', color: ORANGE } : {}) }}>{t}</button>
+          ))}
         </div>
-        <textarea value={txt} onChange={(e) => apply(e.target.value)} rows={Math.min(12, Math.max(3, (s.groups?.length || 0) + 1))} placeholder={'01 Арьс ширний үйлдвэрлэл\n02 Оёмол бүтээгдэхүүн, хувцас'} style={{ ...INP, marginTop: 6, fontFamily: 'ui-monospace, monospace', fontSize: 12.5 }} aria-label="Салбарууд" />
-        <span style={{ color: '#6B7280', fontSize: 12 }}>Мөр бүрт «код нэр». Салбартай бол оролцогч бараа бүрдээ салбар сонгоно; каталогт бараа салбараараа бүлэглэгдэж <b>01-001, 01-002…</b> код автоматаар авна, салбар бүрт үйлдвэрлэгчдийн жагсаалт гарна. Хоосон бол оролцогч бүр тусдаа хэсэг болно.</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <b>{region ? 'Аймаг, дүүргүүд' : 'Салбарууд'} {s.groups?.length ? `(${s.groups.length})` : ''}</b>
+          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => preset('region')}>ХХҮЕГ: 30 аймаг, дүүрэг (5 бүс)</button>
+            <button type="button" style={{ ...BTN, padding: '4px 10px' }} onClick={() => preset('product')}>ХХҮЕГ: 11 салбар</button>
+          </span>
+        </div>
+        <textarea value={txt} onChange={(e) => apply(e.target.value)} rows={Math.min(14, Math.max(3, (s.groups?.length || 0) + 1))} placeholder={region ? '01 Багануур | Улаанбаатар хот\n02 Багахангай | Улаанбаатар хот' : '01 Арьс ширний үйлдвэрлэл\n02 Оёмол бүтээгдэхүүн, хувцас'} style={{ ...INP, fontFamily: 'ui-monospace, monospace', fontSize: 12.5 }} aria-label="Бүлгүүд" />
+        <span style={{ color: '#6B7280', fontSize: 12 }}>Мөр бүрт «код нэр | бүс». Каталогт бараа бүлгээрээ эрэмбэлэгдэж <b>03-001, 03-002…</b> код автоматаар авна, бүлэг бүрт үйлдвэрлэгчдийн жагсаалт гарна.{region ? ' Оролцогчийн нэрэнд аймаг/дүүргийн нэр орсон бол (ж: «Баянгол дүүргийн ХХҮХ») өөрөө таарна, эс бөгөөс маягт дээр сонгоно.' : ''}</span>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          Бүлэг бүрт дээд тал нь
+          <input type="number" min={0} max={100} value={s.quota || ''} placeholder="∞" onChange={(e) => set('quota', Math.max(0, Math.min(100, Number(e.target.value) || 0)))} style={{ ...INP, width: 80 }} aria-label="Квот" />
+          бараа <span style={{ color: '#6B7280', fontSize: 12 }}>(v4: 12 — илүү ирвэл «Оролцогчид» дээр сонгоно)</span>
+        </label>
       </div>
     </div>
   )

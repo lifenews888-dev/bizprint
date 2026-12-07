@@ -4,7 +4,7 @@
  * Нэмэх, Excel/CSV оруулах, зургийг кодоор нь бөөнөөр тааруулах (хувилбаруудыг бүлэглэж, таараагүйгээс шинэ бараа үүсгэх).
  */
 import { useMemo, useRef, useState } from 'react'
-import { ATTR_FIELDS, BADGE_LABEL, type CatalogBadge, type CatalogGroup, type CatalogProduct } from '@/lib/catalog/types'
+import { ATTR_FIELDS, BADGE_LABEL, HHUEG_GROUPS, type CatalogBadge, type CatalogGroup, type CatalogProduct } from '@/lib/catalog/types'
 import { fmtPrice } from '@/lib/catalog/layout'
 import { localizeImage } from '@/lib/catalog/images'
 
@@ -34,9 +34,11 @@ export type ProductsEditorProps = {
   groups?: CatalogGroup[]
   /** Стандарт дэлгэрэнгүй маягт */
   detailed?: boolean
+  /** Аймаг/дүүргийн горим: бараа бүрт үйлдвэрлэгч, сум/хороо, утас, салбар */
+  byRegion?: boolean
 }
 
-export default function ProductsEditor({ products, setProducts, upload, onError, currency, max, showCategory = true, extra, localize = true, readOnly, groups = [], detailed = false }: ProductsEditorProps) {
+export default function ProductsEditor({ products, setProducts, upload, onError, currency, max, showCategory = true, extra, localize = true, readOnly, groups = [], detailed = false, byRegion = false }: ProductsEditorProps) {
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
@@ -82,7 +84,12 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   }
   const applyImport = async (mode: 'append' | 'replace') => {
     if (!imp) return
-    if (groups.length) {
+    if (byRegion) imp.products = imp.products.map((p) => {
+      const v = (p.group || '').trim().toLowerCase()
+      const sector = v && !p.attrs?.sector ? HHUEG_GROUPS.find((g) => g.code === v.padStart(2, '0') || v.includes(g.name.toLowerCase()) || g.name.toLowerCase().startsWith(v))?.name || p.group : p.attrs?.sector
+      return { ...p, group: '', attrs: { ...(p.attrs || {}), ...(sector ? { sector } : {}) } }
+    })
+    else if (groups.length) {
       const { resolveGroup } = await import('@/lib/catalog/importer')
       imp.products = imp.products.map((p) => ({ ...p, group: resolveGroup(p.group, groups) }))
     }
@@ -165,7 +172,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   }
   const downloadTemplate = async () => {
     const { templateXlsx } = await import('@/lib/catalog/importer')
-    const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx({ groups, detailed })); a.download = 'katalog-standart.xlsx'; a.click()
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await templateXlsx({ groups, detailed, byRegion, sectors: HHUEG_GROUPS })); a.download = 'katalog-standart.xlsx'; a.click()
   }
 
   return (
@@ -220,7 +227,7 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
       <div style={{ display: 'grid', gap: 8 }}>
         {shown.map((p) => (
           <ProductRow key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} set={(patch) => setP(p.id, patch)} del={() => del(p.id)} move={(d) => move(p.id, d)}
-            onError={onError} currency={currency} upload={upload} showCategory={showCategory} readOnly={readOnly} groups={groups} detailed={detailed} />
+            onError={onError} currency={currency} upload={upload} showCategory={showCategory} readOnly={readOnly} groups={groups} detailed={detailed} byRegion={byRegion} />
         ))}
       </div>
       {pages > 1 && (
@@ -234,12 +241,12 @@ export default function ProductsEditor({ products, setProducts, upload, onError,
   )
 }
 
-function ProductRow({ p, open, onToggle, set, del, move, onError, currency, upload, showCategory, readOnly, groups, detailed }: {
+function ProductRow({ p, open, onToggle, set, del, move, onError, currency, upload, showCategory, readOnly, groups, detailed, byRegion }: {
   p: CatalogProduct; open: boolean; onToggle: () => void; set: (x: Partial<CatalogProduct>) => void; del: () => void; move: (d: -1 | 1) => void
   onError: (e: string) => void; currency: string; upload: (f: File) => Promise<string>; showCategory: boolean; readOnly?: boolean
-  groups: CatalogGroup[]; detailed: boolean
+  groups: CatalogGroup[]; detailed: boolean; byRegion: boolean
 }) {
-  const noGroup = groups.length > 0 && !groups.some((g) => g.code === p.group)
+  const noGroup = (groups.length > 0 && !groups.some((g) => g.code === p.group)) || (byRegion && !p.attrs?.maker?.trim())
   const setAttr = (k: string, v: string) => set({ attrs: { ...(p.attrs || {}), [k]: v } })
   const [busy, setBusy] = useState(false)
   const ref = useRef<HTMLInputElement>(null)
@@ -270,7 +277,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
         <input ref={ref} type="file" hidden accept="image/*" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" onClick={onToggle} style={{ flex: 1, minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
           <div style={{ fontWeight: 600, fontSize: 14, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || '(нэргүй)'}</div>
-          <div style={{ fontSize: 12, color: '#6B7280' }}>{[noGroup ? '⚠ салбар сонгоогүй' : groups.length ? `Салбар ${p.group}` : '', p.sku, showCategory && !groups.length ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
+          <div style={{ fontSize: 12, color: '#6B7280' }}>{[byRegion ? (p.attrs?.maker?.trim() ? p.attrs.maker : '⚠ үйлдвэрлэгч бичээгүй') : noGroup ? '⚠ салбар сонгоогүй' : groups.length ? `Салбар ${p.group}` : '', p.sku, showCategory && !groups.length ? p.category : '', fmtPrice(p.price, currency), p.images?.length ? `+${p.images.length} зураг` : '', p.badge ? BADGE_LABEL[p.badge as Exclude<CatalogBadge, ''>] : ''].filter(Boolean).join(' · ') || 'Дэлгэрэнгүйг нээх'}</div>
         </button>
         {!readOnly && <>
           <button type="button" style={{ ...BTN, padding: '4px 7px' }} onClick={() => move(-1)} aria-label="Дээш">↑</button>
@@ -281,6 +288,18 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
       {open && (
         <fieldset disabled={readOnly} style={{ border: 0, margin: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: '4px 10px 12px' }}>
           <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Нэр</span><input value={p.name} onChange={(e) => set({ name: e.target.value })} style={INP} /></label>
+          {byRegion && <>
+            <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Үйлдвэрлэгч — овог нэр / брэнд *</span>
+              <input value={p.attrs?.maker || ''} onChange={(e) => setAttr('maker', e.target.value)} style={{ ...INP, borderColor: p.attrs?.maker?.trim() ? '#E5E7EB' : '#F59E0B' }} placeholder="ж: Б.Сараа / «Сараа арьс»" maxLength={160} /></label>
+            <label><span style={LBL}>Сум / хороо</span><input value={p.attrs?.region || ''} onChange={(e) => setAttr('region', e.target.value)} style={INP} placeholder="ж: Эрдэнэбулган сум" /></label>
+            <label><span style={LBL}>Үйлдвэрлэгчийн утас</span><input value={p.attrs?.phone || ''} inputMode="tel" onChange={(e) => setAttr('phone', e.target.value)} style={INP} /></label>
+            <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Салбар</span>
+              <select value={p.attrs?.sector || ''} onChange={(e) => setAttr('sector', e.target.value)} style={INP}>
+                <option value="">— Сонгох —</option>
+                {HHUEG_GROUPS.map((g) => <option key={g.code} value={g.name}>{g.name}</option>)}
+              </select>
+            </label>
+          </>}
           {groups.length > 0 && (
             <label style={{ gridColumn: '1 / -1' }}><span style={LBL}>Салбар *</span>
               <select value={p.group || ''} onChange={(e) => set({ group: e.target.value })} style={{ ...INP, borderColor: noGroup ? '#F59E0B' : '#E5E7EB' }}>
@@ -289,7 +308,7 @@ function ProductRow({ p, open, onToggle, set, del, move, onError, currency, uplo
               </select>
             </label>
           )}
-          <label><span style={LBL}>{groups.length ? 'Дугаар (зургийн нэр: 1_1.jpg)' : 'Код (SKU)'}</span><input value={p.sku} onChange={(e) => set({ sku: e.target.value })} style={INP} /></label>
+          <label><span style={LBL}>{groups.length || byRegion ? 'Дугаар (зургийн нэр: 1_1.jpg)' : 'Код (SKU)'}</span><input value={p.sku} onChange={(e) => set({ sku: e.target.value })} style={INP} /></label>
           {showCategory
             ? <label><span style={LBL}>Ангилал</span><input value={p.category} list="cat-cats" onChange={(e) => set({ category: e.target.value })} style={INP} placeholder="ж: Цай" /></label>
             : <label><span style={LBL}>Нэгж</span><input value={p.unit} onChange={(e) => set({ unit: e.target.value })} style={INP} placeholder="ш, кг, м…" /></label>}

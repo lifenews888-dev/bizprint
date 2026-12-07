@@ -54,15 +54,34 @@ export const ATTR_FIELDS = [
   { k: 'lead_time', label: 'Нийлүүлэх хугацаа', ph: 'ж: 7 хоног' },
   { k: 'certs', label: 'Гэрчилгээ, шагнал', ph: 'MNS стандарт, тохирлын гэрчилгээ, эрүүл ахуйн дүгнэлт…' },
 ] as const
-export type AttrKey = (typeof ATTR_FIELDS)[number]['k'] | 'maker' | 'region' | 'phone'
+export type AttrKey = (typeof ATTR_FIELDS)[number]['k'] | 'maker' | 'region' | 'phone' | 'sector'
 
-export interface CatalogGroup { code: string; name: string; about?: string }
+export interface CatalogGroup { code: string; name: string; about?: string; zone?: string }
 
 /** ХХҮЕГ-ийн нэгдсэн каталогийн 11 салбар */
 export const HHUEG_GROUPS: CatalogGroup[] = [
   'Арьс ширний үйлдвэрлэл', 'Оёмол бүтээгдэхүүн, хувцас', 'Хүнс, ногооны үйлдвэрлэл', 'Хүнс, хөдөө аж ахуй', 'Сүү, сүүн бүтээгдэхүүн',
   'Ноос, ноолуурын боловсруулалт', 'Мал аж ахуйн дайвар бүтээгдэхүүн', 'Модон эдлэл', 'Үйлчилгээ', 'Автомашины дагалдах хэрэгсэл', 'Соёлын бүтээлч үйлдвэрлэл',
 ].map((name, i) => ({ code: String(i + 1).padStart(2, '0'), name }))
+
+/** ХХҮЕГ каталог v4: 30 аймаг, дүүрэг — код, бүс (бүс дотроо цагаан толгойн дарааллаар) */
+export const HHUEG_REGIONS: CatalogGroup[] = ([
+  ['Улаанбаатар хот', ['Багануур', 'Багахангай', 'Баянгол', 'Баянзүрх', 'Налайх', 'Сонгинохайрхан', 'Сүхбаатар дүүрэг', 'Хан-Уул', 'Чингэлтэй']],
+  ['Төвийн бүс', ['Говьсүмбэр', 'Дархан-Уул', 'Дорноговь', 'Дундговь', 'Өмнөговь', 'Сэлэнгэ', 'Төв']],
+  ['Хангайн бүс', ['Архангай', 'Баянхонгор', 'Булган', 'Орхон', 'Өвөрхангай', 'Хөвсгөл']],
+  ['Зүүн бүс', ['Дорнод', 'Сүхбаатар', 'Хэнтий']],
+  ['Баруун бүс', ['Баян-Өлгий', 'Говь-Алтай', 'Завхан', 'Увс', 'Ховд']],
+] as const).flatMap(([zone, names]) => names.map((name) => ({ name, zone }))).map((g, i) => ({ ...g, code: String(i + 1).padStart(2, '0') }))
+
+/** Оролцогчийн аймаг/дүүрэг → бүлгийн код (backend contribGroup-тэй ижил) */
+export function contribGroup(name: string, region: string | undefined, groups: CatalogGroup[]): string {
+  const reg = String(region || '').trim().toLowerCase()
+  const hit = groups.find((g) => g.name.toLowerCase() === reg)
+  if (hit) return hit.code
+  const norm = (x: string) => x.toLowerCase().replace(/дүүрг\S*/g, 'дүүрэг').replace(/аймг\S*/g, 'аймаг')
+  const nm = norm(name || '')
+  return [...groups].sort((a, b) => b.name.length - a.name.length).find((g) => nm.includes(norm(g.name)))?.code || ''
+}
 
 /** 21 аймаг, нийслэлийн 9 дүүрэг */
 export const REGIONS = [
@@ -106,9 +125,13 @@ export interface CatalogSettings {
   detailed: boolean
   /** Салбарууд — бараа салбараар бүлэглэгдэж 01-001 код авна */
   groups: CatalogGroup[]
+  /** product — бараа бүр бүлгээ (салбар) сонгоно; region — оролцогчийн аймаг/дүүрэг нь бүлэг */
+  group_by: 'product' | 'region'
+  /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */
+  quota: number
 }
 
-export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; makers?: { name: string; region: string; phone: string }[] }
+export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; zone?: string; makers?: { name: string; region: string; phone: string }[] }
 export interface ContributorProfile {
   name: string; about: string; phone: string; address: string; logo: string
   region?: string; email?: string; social?: string; confirmed_by?: string; confirmed_at?: string
@@ -117,7 +140,7 @@ export interface CatalogContributor {
   id: string; token: string; name: string; contact: string
   status: 'invited' | 'submitted' | 'approved' | 'returned'
   review_note: string; sort: number; submitted_at: string | null; updated_at: string
-  products_count: number; data: { profile?: ContributorProfile; products?: CatalogProduct[] }
+  products_count: number; data: { profile?: ContributorProfile; products?: CatalogProduct[]; picks?: string[] }
 }
 
 export interface CatalogData {
@@ -144,7 +167,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [],
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {

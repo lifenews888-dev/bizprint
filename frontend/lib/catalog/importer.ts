@@ -27,7 +27,7 @@ const HEADERS: Record<Key, string[]> = {
   capacity: ['хүчин чадал', 'сарын хүчин чадал', 'сарын үйлдвэрлэх хүчин чадал', 'capacity'],
   lead_time: ['нийлүүлэх хугацаа', 'lead time'],
   certs: ['гэрчилгээ', 'гэрчилгээ, шагнал', 'certificates'],
-  maker: [], region: [], phone: [],
+  maker: ['үйлдвэрлэгч', 'үйлдвэрлэгчийн нэр', 'овог нэр', 'брэнд'], region: ['сум', 'хороо', 'сум / хороо', 'сум, хороо'], phone: ['утас', 'утасны дугаар', 'phone'], sector: [],
 }
 
 const norm = (s: unknown) => String(s ?? '').toLowerCase().replace(/[_*:]/g, ' ').replace(/\s+/g, ' ').trim()
@@ -89,7 +89,7 @@ export function rowsToProducts(rows: unknown[][]): { products: CatalogProduct[];
       description: str(cell(r, 'description')),
       image: /^https?:\/\//i.test(str(cell(r, 'image'))) ? str(cell(r, 'image')) : '',
       group: str(cell(r, 'group')),
-      attrs: Object.fromEntries(ATTR_FIELDS.map((f) => [f.k, str(cell(r, f.k))]).filter(([, v]) => v)),
+      attrs: Object.fromEntries([...ATTR_FIELDS.map((f) => f.k), 'maker', 'region', 'phone'].map((k) => [k, str(cell(r, k as Key))]).filter(([, v]) => v)),
     })
   })
   return { products, missingName: false }
@@ -215,15 +215,16 @@ export async function readProductFile(file: File): Promise<{ products: CatalogPr
 }
 
 /** Жишээ Excel файл */
-export async function templateXlsx(opts: { groups?: CatalogGroup[]; detailed?: boolean } = {}): Promise<Blob> {
+export async function templateXlsx(opts: { groups?: CatalogGroup[]; detailed?: boolean; byRegion?: boolean; sectors?: CatalogGroup[] } = {}): Promise<Blob> {
   const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook()
   const ws = wb.addWorksheet('Бүтээгдэхүүн')
-  const groups = opts.groups || []
-  const std = groups.length > 0 || !!opts.detailed
+  const groups = opts.byRegion ? (opts.sectors || []) : opts.groups || []
+  const std = groups.length > 0 || !!opts.detailed || !!opts.byRegion
   ws.columns = [
     { header: 'Нэр', key: 'name', width: 32 },
-    { header: 'Код', key: 'sku', width: 12 },
+    { header: std ? 'Дугаар' : 'Код', key: 'sku', width: 10 },
+    ...(opts.byRegion ? [{ header: 'Үйлдвэрлэгч', key: 'maker', width: 24 }, { header: 'Сум / хороо', key: 'region', width: 18 }, { header: 'Утас', key: 'phone', width: 14 }] : []),
     groups.length ? { header: 'Салбар', key: 'group', width: 30 } : { header: 'Ангилал', key: 'category', width: 18 },
     { header: 'Үнэ', key: 'price', width: 12 },
     ...(std ? [] : [{ header: 'Хуучин үнэ', key: 'old', width: 12 }]),
@@ -234,7 +235,7 @@ export async function templateXlsx(opts: { groups?: CatalogGroup[]; detailed?: b
   ]
   if (std) {
     const g = groups[0] ? `${groups[0].code} ${groups[0].name}` : ''
-    ws.addRow({ name: 'Жишээ: Арьсан цүнх', sku: '1', group: g, price: 85000, unit: 'ш', desc: 'Гар хийцийн, бат бөх оёдолтой. Зургаа «1_1.jpg», «1_2.jpg» гэж нэрлээд бөөнөөр оруулбал энэ бараатай таарна.', material: 'Үхрийн жинхэнэ арьс', size: '30×20×8 см', wholesale: '75,000₮ (10-аас дээш)', moq: '5 ш', capacity: '100 ш', lead_time: '7 хоног' })
+    ws.addRow({ name: 'Жишээ: Арьсан цүнх', sku: '1', maker: 'Б.Сараа', region: '5-р хороо', phone: '9911-2233', group: g, price: 85000, unit: 'ш', desc: 'Гар хийцийн, бат бөх оёдолтой. Зургаа «1_1.jpg», «1_2.jpg» гэж нэрлээд бөөнөөр оруулбал энэ бараатай таарна.', material: 'Үхрийн жинхэнэ арьс', size: '30×20×8 см', wholesale: '75,000₮ (10-аас дээш)', moq: '5 ш', capacity: '100 ш', lead_time: '7 хоног' })
     if (groups.length) {
       const list = wb.addWorksheet('Салбарууд')
       list.columns = [{ header: 'Салбар', key: 'g', width: 40 }]

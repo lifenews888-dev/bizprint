@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { catalogsApi, contribUrl } from '@/lib/catalog/api'
 import { fmtPrice } from '@/lib/catalog/layout'
-import type { CatalogContributor, CatalogData, CatalogRecord } from '@/lib/catalog/types'
+import { contribGroup, type CatalogContributor, type CatalogData, type CatalogRecord } from '@/lib/catalog/types'
 
 const ORANGE = '#D9531F'
 const INP: React.CSSProperties = { width: '100%', padding: '9px 12px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box' }
@@ -51,6 +51,18 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
     if (action === 'remove' && !confirm(`«${c.name}»-г хасах уу? Түүний холбоос ажиллахаа болино${c.status === 'approved' ? ', каталогоос бараа нь хасагдана' : ''}.`)) return
     setBusy(c.id)
     try { const r = await catalogsApi.review(catalogId, c.id, action, { note }); onCatalog(r); await load() } catch (e) { onError((e as Error).message) } finally { setBusy('') }
+  }
+  const byRegion = data.settings.group_by === 'region' && data.settings.groups.length > 0
+  const quota = data.settings.quota || 0
+  const regionOf = (c: CatalogContributor) => { const code = contribGroup(c.name, c.data?.profile?.region, data.settings.groups); return data.settings.groups.find((g) => g.code === code) }
+  /** Квот: каталогт орох барааг сонгох (дарааллаар нь) */
+  const pick = async (c: CatalogContributor, pid: string) => {
+    const prods = c.data?.products || []
+    const cur = c.data?.picks?.length ? c.data.picks.filter((id) => prods.some((p) => p.id === id)) : prods.slice(0, quota).map((p) => p.id)
+    const ids = cur.includes(pid) ? cur.filter((x) => x !== pid) : cur.length >= quota ? cur : [...cur, pid]
+    if (!cur.includes(pid) && cur.length >= quota) return onError(`${quota}-аас илүү сонгохгүй — эхлээд нэгийг хасна уу`)
+    setBusy(c.id)
+    try { const r = await catalogsApi.review(catalogId, c.id, 'pick', { ids }); onCatalog(r); await load() } catch (e) { onError((e as Error).message) } finally { setBusy('') }
   }
   const copy = async (text: string, key: string) => { try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1500) } catch { /* */ } }
   const allLinks = () => (list || []).map((c) => `${c.name}${c.contact ? ` (${c.contact})` : ''}: ${contribUrl(c.token)}`).join('\n')
@@ -105,7 +117,7 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 10, flexWrap: 'wrap' }}>
                 <button onClick={() => setOpen(open === c.id ? null : c.id)} style={{ flex: '1 1 180px', minWidth: 0, textAlign: 'left', border: 0, background: 'none', cursor: 'pointer', padding: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: '#111827' }}>{c.name}</div>
-                  <div style={{ fontSize: 12, color: '#6B7280' }}>{[c.contact, prof?.region, `${c.products_count} бараа`, prof?.confirmed_by ? `✓ баталгаажуулсан: ${prof.confirmed_by}` : '', c.submitted_at ? `илгээсэн ${new Date(c.submitted_at).toLocaleDateString('mn-MN')}` : ''].filter(Boolean).join(' · ')}</div>
+                  <div style={{ fontSize: 12, color: '#6B7280' }}>{[c.contact, byRegion ? (regionOf(c) ? `${regionOf(c)!.code}. ${regionOf(c)!.name}` : '⚠ аймаг/дүүрэг тодорхойгүй') : prof?.region, `${c.products_count} бараа`, prof?.confirmed_by ? `✓ баталгаажуулсан: ${prof.confirmed_by}` : '', c.submitted_at ? `илгээсэн ${new Date(c.submitted_at).toLocaleDateString('mn-MN')}` : ''].filter(Boolean).join(' · ')}</div>
                 </button>
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: st.bg, color: st.c }}>{st.t}</span>
                 <button style={BTN} onClick={() => copy(contribUrl(c.token), c.id)}>{copied === c.id ? '✓' : 'Холбоос'}</button>
@@ -120,16 +132,23 @@ export default function ContributorsTab({ catalogId, data, onError, flush, goDes
                     </div>
                   )}
                   {c.review_note && <div style={{ color: '#B91C1C' }}>Буцаасан тэмдэглэл: {c.review_note}</div>}
+                  {quota > 0 && prods.length > 0 && (() => {
+                    const sel = c.data?.picks?.length ? c.data.picks : prods.slice(0, quota).map((p) => p.id)
+                    return <div style={{ color: sel.length === Math.min(quota, prods.length) ? '#15803D' : '#B45309' }}>Каталогт орох: <b>{Math.min(sel.length, quota)}/{quota}</b> {c.data?.picks?.length ? '(таны сонголт)' : '(эхний ' + quota + ' — зураг дээр дарж сонгоно)'}</div>
+                  })()}
                   {prods.length > 0 && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: 6 }}>
-                      {prods.slice(0, 24).map((p) => (
-                        <div key={p.id} title={p.name} style={{ fontSize: 11, color: '#374151' }}>
+                      {prods.slice(0, quota ? 300 : 24).map((p) => {
+                        const sel = quota > 0 && (c.data?.picks?.length ? c.data.picks.includes(p.id) : prods.slice(0, quota).some((x) => x.id === p.id))
+                        return (
+                        <div key={p.id} title={p.name} onClick={quota ? () => pick(c, p.id) : undefined}
+                          style={{ fontSize: 11, color: '#374151', cursor: quota ? 'pointer' : undefined, opacity: quota && !sel ? 0.45 : 1, outline: sel ? '2px solid #15803D' : undefined, borderRadius: 6 }}>
                           <div style={{ aspectRatio: '1', borderRadius: 6, background: p.image ? `#F4F5F7 url("${p.image}") center/contain no-repeat` : '#FEF3C7', border: '1px solid #F3F4F6' }} />
                           <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                          <div style={{ color: '#6B7280' }}>{fmtPrice(p.price, data.settings.currency)}</div>
+                          <div style={{ color: '#6B7280' }}>{byRegion && p.attrs?.maker ? p.attrs.maker : fmtPrice(p.price, data.settings.currency)}</div>
                         </div>
-                      ))}
-                      {prods.length > 24 && <div style={{ fontSize: 12, color: '#6B7280', alignSelf: 'center' }}>+{prods.length - 24}</div>}
+                      )})}
+                      {!quota && prods.length > 24 && <div style={{ fontSize: 12, color: '#6B7280', alignSelf: 'center' }}>+{prods.length - 24}</div>}
                     </div>
                   )}
                   {noImg > 0 && <div style={{ color: '#B45309' }}>{noImg} бараанд зураг байхгүй</div>}

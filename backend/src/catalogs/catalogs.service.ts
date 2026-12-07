@@ -75,7 +75,7 @@ export function cleanProducts(list: any) {
 }
 
 /** Стандарт маягтын нэмэлт талбарууд (frontend lib/catalog/types.ts ATTR_FIELDS-тэй ижил) */
-export const ATTR_KEYS = ['material', 'size', 'color', 'packaging', 'ingredients', 'shelf_life', 'allergens', 'wholesale', 'moq', 'capacity', 'lead_time', 'certs', 'maker', 'region', 'phone'] as const
+export const ATTR_KEYS = ['material', 'size', 'color', 'packaging', 'ingredients', 'shelf_life', 'allergens', 'wholesale', 'moq', 'capacity', 'lead_time', 'certs', 'maker', 'region', 'phone', 'sector'] as const
 export function cleanAttrs(a: any) {
   const out: Record<string, string> = {}
   if (!a || typeof a !== 'object') return out
@@ -85,7 +85,7 @@ export function cleanAttrs(a: any) {
 function cleanGroups(v: any) {
   if (!Array.isArray(v)) return []
   const seen = new Set<string>()
-  return v.slice(0, 60).map((g) => ({ code: str(g?.code, 10).replace(/[^\w-]/g, ''), name: str(g?.name, 120), about: str(g?.about, 1200) }))
+  return v.slice(0, 60).map((g) => ({ code: str(g?.code, 10).replace(/[^\w-]/g, ''), name: str(g?.name, 120), about: str(g?.about, 1200), zone: str(g?.zone, 80) }))
     .filter((g) => g.code && g.name && !seen.has(g.code) && seen.add(g.code))
 }
 
@@ -117,6 +117,10 @@ export function cleanSettings(s: any) {
     detailed: s.detailed === true,
     /** Салбарууд — бараа салбараар бүлэглэгдэж 01-001 гэх мэт код автоматаар авна */
     groups: cleanGroups(s.groups),
+    /** product — бараа бүр бүлгээ сонгоно (салбар); region — оролцогчийн аймаг/дүүрэг нь бүлэг болно */
+    group_by: s.group_by === 'region' ? 'region' : 'product',
+    /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */
+    quota: Math.max(0, Math.min(100, Math.floor(Number(s.quota) || 0))),
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }
@@ -135,7 +139,7 @@ export function cleanProfile(p: any) {
 }
 function cleanSections(v: any) {
   if (!Array.isArray(v)) return []
-  return v.slice(0, 300).map((x) => ({ title: str(x?.title, 160), ...cleanProfile(x), code: str(x?.code, 10), makers: cleanMakers(x?.makers) })).filter((x) => x.title)
+  return v.slice(0, 300).map((x) => ({ title: str(x?.title, 160), ...cleanProfile(x), code: str(x?.code, 10), zone: str(x?.zone, 80), makers: cleanMakers(x?.makers) })).filter((x) => x.title)
 }
 function cleanMakers(v: any) {
   return (Array.isArray(v) ? v : []).slice(0, 300).map((m) => ({ name: str(m?.name, 160), region: str(m?.region, 120), phone: str(m?.phone, 60) })).filter((m) => m.name)
@@ -147,12 +151,53 @@ function cleanMakers(v: any) {
  *   groups байвал — бараа салбараараа бүлэглэгдэж, салбар бүрт 01-001, 01-002… код дараалан авна;
  *   үйлдвэрлэгчийн нэр, аймаг/дүүрэг, утас барааны мэдээлэлд орно; салбарын хэсэгт үйлдвэрлэгчдийн жагсаалт.
  */
-export function mergeContributors(products: any[], approved: Array<{ id: string; name: string; data: any }>, groups: Array<{ code: string; name: string; about?: string }> = []) {
+type Group = { code: string; name: string; about?: string; zone?: string }
+type MergeOpts = { groups?: Group[]; group_by?: string; quota?: number }
+
+/** Оролцогчийн аймаг/дүүрэг → бүлгийн код: сонгосон нэр яг таарвал, эс бөгөөс оролцогчийн нэрэнд агуулагдсан хамгийн урт нэр */
+export function contribGroup(c: { name: string; data: any }, groups: Group[]): string {
+  const reg = str(c.data?.profile?.region, 120).toLowerCase()
+  const hit = groups.find((g) => g.name.toLowerCase() === reg)
+  if (hit) return hit.code
+  // «дүүргийн», «аймгийн» → «дүүрэг», «аймаг» (Сүхбаатар дүүрэг ≠ Сүхбаатар аймаг)
+  const norm = (x: string) => x.toLowerCase().replace(/дүүрг\S*/g, 'дүүрэг').replace(/аймг\S*/g, 'аймаг')
+  const nm = norm(String(c.name || ''))
+  return [...groups].sort((a, b) => b.name.length - a.name.length).find((g) => nm.includes(norm(g.name)))?.code || ''
+}
+
+/** Квоттой үед эзний сонгосон (picks) барааг эхэнд, үгүй бол дарааллаар нь */
+function picked(list: any[], picks: unknown, quota: number) {
+  const ids = Array.isArray(picks) ? picks.map(String) : []
+  if (!quota) return list
+  if (ids.length) return ids.map((id) => list.find((p) => String(p.id) === id)).filter(Boolean).slice(0, quota)
+  return list.slice(0, quota)
+}
+
+/**
+ * Батлагдсан оролцогчдын өгөгдлийг каталогт нэгтгэнэ (эзний өөрийн бараа хэвээр, k: угтвартай нь солигдоно).
+ *   groups хоосон бол — оролцогч бүр нэг хэсэг (ангилал = оролцогчийн нэр).
+ *   group_by=product — бараа салбараа сонгоно; group_by=region — оролцогчийн аймаг/дүүрэг нь бүлэг.
+ *   Бүлэг бүрт 01-001, 01-002… код дараалан; quota байвал бүлэгт дээд тал нь quota бараа.
+ */
+export function mergeContributors(products: any[], approved: Array<{ id: string; name: string; data: any }>, opts: MergeOpts | Group[] = {}) {
+  const o: MergeOpts = Array.isArray(opts) ? { groups: opts } : opts
+  const groups = o.groups || []
+  const byRegion = o.group_by === 'region' && groups.length > 0
+  const quota = o.quota || 0
   const own = (Array.isArray(products) ? products : []).filter((p) => !String(p?.id || '').startsWith('k:'))
   const fromContrib = approved.flatMap((c) => {
     const prof = cleanProfile(c.data?.profile)
     const title = prof.name || c.name
-    return (Array.isArray(c.data?.products) ? c.data.products : []).map((p: any) => ({
+    const list = Array.isArray(c.data?.products) ? c.data.products : []
+    if (byRegion) {
+      const code = contribGroup(c, groups)
+      const gname = groups.find((g) => g.code === code)?.name || prof.region
+      return picked(list, c.data?.picks, quota).map((p: any) => ({
+        ...p, id: `k:${c.id.slice(0, 8)}:${p.id}`, group: code, category: title,
+        attrs: { ...(p.attrs || {}), maker: p.attrs?.maker || title, region: [gname, p.attrs?.region].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', '), phone: p.attrs?.phone || prof.phone },
+      }))
+    }
+    return list.map((p: any) => ({
       ...p, id: `k:${c.id.slice(0, 8)}:${p.id}`, category: title,
       ...(groups.length ? { attrs: { ...(p.attrs || {}), maker: title, region: prof.region || p.attrs?.region || '', phone: p.attrs?.phone || prof.phone } } : {}),
     }))
@@ -164,16 +209,21 @@ export function mergeContributors(products: any[], approved: Array<{ id: string;
   const all = [...own, ...fromContrib]
   const out: any[] = []
   const sections: any[] = []
-  const bucket = (code: string) => all.filter((p) => (p.group || '') === code)
   for (const g of groups) {
-    const list = bucket(g.code)
+    let list = all.filter((p) => (p.group || '') === g.code)
+    if (quota) list = list.slice(0, quota)
     if (!list.length) continue
     list.forEach((p, i) => out.push({ ...p, category: g.name, sku: `${g.code}-${String(i + 1).padStart(3, '0')}` }))
     const makers = new Map<string, { name: string; region: string; phone: string }>()
     for (const p of list) { const n = p.attrs?.maker; if (n && !makers.has(n)) makers.set(n, { name: n, region: p.attrs?.region || '', phone: p.attrs?.phone || '' }) }
-    sections.push({ title: g.name, code: g.code, name: '', about: g.about || '', phone: '', address: '', logo: '', region: '', email: '', social: '', confirmed_by: '', confirmed_at: '', makers: [...makers.values()] })
+    // аймаг/дүүргийн горимд ХХҮГ-ын мэдээлэл (оролцогчийн профайл) хэсгийн танилцуулга болно
+    const office = byRegion ? approved.find((c) => contribGroup(c, groups) === g.code) : undefined
+    const op = office ? cleanProfile(office.data?.profile) : null
+    sections.push({
+      title: g.name, code: g.code, zone: g.zone || '', name: op?.name || '', about: op?.about || g.about || '', phone: op?.phone || '', address: op?.address || '', logo: op?.logo || '',
+      region: '', email: op?.email || '', social: op?.social || '', confirmed_by: '', confirmed_at: '', makers: [...makers.values()],
+    })
   }
-  // салбар сонгоогүй бараа — төгсгөлд «Бусад»
   const codes = new Set(groups.map((g) => g.code))
   const rest = all.filter((p) => !codes.has(p.group || ''))
   rest.forEach((p) => out.push({ ...p, sku: p.sku || '', category: p.attrs?.maker ? 'Бусад' : p.category || 'Бусад' }))
@@ -399,6 +449,11 @@ export class CatalogsService {
       const r = await this.ds.query(`UPDATE catalog_contributors SET status = $3, review_note = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`,
         [cid, id, status, str(dto?.note, 2000)])
       if (!r.length) throw new NotFoundException()
+    } else if (action === 'pick') {
+      // Каталогт орох барааг сонгох (квот) — оролцогч засахад ч хадгалагдана
+      const ids = (Array.isArray(dto?.ids) ? dto.ids : []).map((x: unknown) => str(x, 40)).filter(Boolean).slice(0, 300)
+      const r = await this.ds.query(`UPDATE catalog_contributors SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{picks}', $3::jsonb), updated_at = now() WHERE id = $1 AND catalog_id = $2 RETURNING id`, [cid, id, JSON.stringify(ids)])
+      if (!r.length) throw new NotFoundException()
     } else if (action === 'rename') {
       await this.ds.query(`UPDATE catalog_contributors SET name = $3, contact = $4, updated_at = now() WHERE id = $1 AND catalog_id = $2`, [cid, id, str(dto?.name, 160), str(dto?.contact, 160)])
     } else throw new BadRequestException()
@@ -409,7 +464,7 @@ export class CatalogsService {
   private async syncContributors(id: string) {
     const c = (await this.ds.query(`SELECT products, settings FROM catalogs WHERE id = $1`, [id]))[0]
     const approved = await this.ds.query(`SELECT id, name, data FROM catalog_contributors WHERE catalog_id = $1 AND status = 'approved' ORDER BY sort, created_at`, [id])
-    const m = mergeContributors(c.products, approved, cleanSettings(c.settings).groups)
+    const m = mergeContributors(c.products, approved, cleanSettings(c.settings))
     if (m.products.length > MAX_PRODUCTS) throw new BadRequestException(`Нийт бараа ${MAX_PRODUCTS}-аас хэтэрч байна`)
     const settings = { ...cleanSettings(c.settings), sections: m.sections }
     const r = await this.ds.query(`UPDATE catalogs SET products = $2, settings = $3, updated_at = now() WHERE id = $1 RETURNING *`, [id, JSON.stringify(m.products), settings])
@@ -447,19 +502,23 @@ export class CatalogsService {
       const missing = products.filter((p) => !p.image).length
       if (k.catalog_settings?.require_images !== false && missing) throw new BadRequestException(`${missing} бараанд зураг дутуу байна`)
       const set = cleanSettings(k.catalog_settings)
-      if (set.groups.length) {
+      if (set.group_by === 'region' && set.groups.length) {
+        if (!contribGroup({ name: k.name, data: { profile } }, set.groups)) throw new BadRequestException('Аймаг / дүүргээ сонгоно уу')
+        const noMaker = products.filter((p) => !p.attrs?.maker).length
+        if (noMaker) throw new BadRequestException(`${noMaker} бараанд үйлдвэрлэгчийн нэр бичээгүй байна`)
+      } else if (set.groups.length) {
         const noGroup = products.filter((p) => !set.groups.some((g) => g.code === p.group)).length
         if (noGroup) throw new BadRequestException(`${noGroup} бараанд салбар сонгоогүй байна`)
       }
       if (set.detailed) {
-        if (!profile.region) throw new BadRequestException('Аймаг-сум / дүүргээ сонгоно уу')
+        if (!profile.region && set.group_by !== 'region') throw new BadRequestException('Аймаг-сум / дүүргээ сонгоно уу')
         if (!profile.confirmed_by) throw new BadRequestException('Мэдээлэл үнэн зөв болохыг баталгаажуулна уу')
         profile.confirmed_at = new Date().toISOString()
       }
     }
     await this.ds.query(
       `UPDATE catalog_contributors SET data = $2, status = $3, submitted_at = CASE WHEN $4 THEN now() ELSE submitted_at END, updated_at = now() WHERE id = $1`,
-      [k.id, JSON.stringify({ profile, products }), submit ? 'submitted' : k.status === 'submitted' ? 'submitted' : k.status, submit])
+      [k.id, JSON.stringify({ profile, products, picks: Array.isArray(k.data?.picks) ? k.data.picks : [] }), submit ? 'submitted' : k.status === 'submitted' ? 'submitted' : k.status, submit])
     if (submit) {
       try {
         await this.notify.create({ user_id: k.owner_id, type: 'system', title: 'Каталогт оролцогч мэдээллээ илгээлээ', message: `${profile.name} — «${k.catalog_title}», ${products.length} бараа`, data: { catalog_id: k.catalog_id, link: `/dashboard/customer/catalogs/${k.catalog_id}` } })

@@ -105,7 +105,7 @@ describe('track', () => {
 describe('mergeContributors — салбараар (ХХҮЕГ стандарт)', () => {
   it('groups by sector, numbers codes 01-001, lists makers', () => {
     const groups = cleanSettings({ groups: [{ code: '01', name: 'Арьс шир' }, { code: '02', name: 'Оёмол' }, { code: 'x y', name: '' }] }).groups
-    expect(groups).toEqual([{ code: '01', name: 'Арьс шир', about: '' }, { code: '02', name: 'Оёмол', about: '' }])
+    expect(groups).toEqual([{ code: '01', name: 'Арьс шир', about: '', zone: '' }, { code: '02', name: 'Оёмол', about: '', zone: '' }])
     const approved = [
       { id: 'aaaaaaaa-1', name: 'Баянзүрх', data: { profile: { name: 'Б.Сараа', region: 'Баянзүрх', phone: '9911' }, products: [{ id: 'p1', name: 'Цүнх', group: '01' }, { id: 'p2', name: 'Дээл', group: '02' }] } },
       { id: 'bbbbbbbb-1', name: 'Дархан', data: { profile: { name: 'Д.Бат', region: 'Дархан-Уул' }, products: [{ id: 'p1', name: 'Бүс', group: '01' }, { id: 'p9', name: 'Юм' }] } },
@@ -118,5 +118,21 @@ describe('mergeContributors — салбараар (ХХҮЕГ стандарт)
   it('attrs keep only whitelisted keys', () => {
     const [p] = cleanProducts([{ name: 'a', attrs: { material: ' арьс ', hack: 'x', moq: 10 } }])
     expect(p.attrs).toEqual({ material: 'арьс', moq: '10' })
+  })
+})
+
+describe('mergeContributors — аймаг/дүүргээр (v4), квот', () => {
+  const groups = cleanSettings({ groups: [{ code: '03', name: 'Баянгол', zone: 'Улаанбаатар хот' }, { code: '07', name: 'Сүхбаатар дүүрэг', zone: 'Улаанбаатар хот' }, { code: '24', name: 'Сүхбаатар', zone: 'Зүүн бүс' }] }).groups
+  it('region from profile or contributor name; codes per region; quota with picks', () => {
+    const approved = [
+      { id: 'aaaaaaaa-1', name: 'Баянгол дүүргийн ХХҮХ', data: { profile: { name: 'Баянгол ХХҮХ', phone: '7011' }, picks: ['p3', 'p1'], products: [1, 2, 3].map((i) => ({ id: `p${i}`, name: `Б${i}`, attrs: { maker: `М${i}`, region: '5-р хороо' } })) } },
+      { id: 'bbbbbbbb-1', name: 'ХХҮГ', data: { profile: { region: 'Сүхбаатар' }, products: [{ id: 'x', name: 'Ширээ', attrs: { maker: 'Д.Бат' } }] } },
+      { id: 'cccccccc-1', name: 'Сүхбаатар дүүргийн хэлтэс', data: { profile: {}, products: [{ id: 'y', name: 'Цүнх', attrs: { maker: 'С.Сараа' } }] } },
+    ]
+    const m = mergeContributors([], approved, { groups, group_by: 'region', quota: 2 })
+    expect(m.products.map((p) => `${p.sku}|${p.name}|${p.attrs.maker}|${p.attrs.region}`)).toEqual([
+      '03-001|Б3|М3|Баянгол, 5-р хороо', '03-002|Б1|М1|Баянгол, 5-р хороо', '07-001|Цүнх|С.Сараа|Сүхбаатар дүүрэг', '24-001|Ширээ|Д.Бат|Сүхбаатар'])
+    expect(m.sections.map((x: any) => `${x.code}|${x.zone}|${x.phone}`)).toEqual(['03|Улаанбаатар хот|7011', '07|Улаанбаатар хот|', '24|Зүүн бүс|'])
+    expect(cleanSettings({ group_by: 'region', quota: '12' })).toMatchObject({ group_by: 'region', quota: 12 })
   })
 })

@@ -64,3 +64,17 @@ describe('ХХҮЕГ стандарт', () => {
       .toBe('Б.Сараа, Баянзүрх · Гар хийц · Материал: Арьс')
   })
 })
+
+import { contribGroup, HHUEG_REGIONS } from './types'
+describe('v4 аймаг, дүүрэг', () => {
+  it('30 codes in zone order; contributor region resolves', () => {
+    expect(HHUEG_REGIONS).toHaveLength(30)
+    expect(HHUEG_REGIONS[2]).toEqual({ name: 'Баянгол', zone: 'Улаанбаатар хот', code: '03' })
+    expect(HHUEG_REGIONS[23]).toMatchObject({ name: 'Сүхбаатар', code: '24', zone: 'Зүүн бүс' })
+    expect(HHUEG_REGIONS[29]).toMatchObject({ name: 'Ховд', code: '30' })
+    expect(contribGroup('Баянгол дүүргийн ХХҮХ', '', HHUEG_REGIONS)).toBe('03')
+    expect(contribGroup('Сүхбаатар дүүргийн ХХҮХ', '', HHUEG_REGIONS)).toBe('07')
+    expect(contribGroup('Сүхбаатар аймгийн ХХҮГ', '', HHUEG_REGIONS)).toBe('24')
+    expect(contribGroup('ХХҮГ', 'Ховд', HHUEG_REGIONS)).toBe('30')
+  })
+})
