@@ -59,7 +59,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
         <span className="block text-[14px] font-medium text-gray-600">{m === 'digital' ? 'Дижитал хэвлэл' : 'Офсет хэвлэл'}</span>
         <span className="mt-1 block text-[22px] font-bold text-gray-900">{fmt(total).replace('₮', ' ₮')}</span>
         <span className="block text-[13.5px] text-gray-500">{fmt(Math.round(total / clean.quantity))}/ш · НӨАТ орсон</span>
-        <span className="mt-1.5 block text-[12.5px] text-gray-500">{m === 'digital' ? 'Бага тиражид, хурдан' : `${C.digitalMaxQty + 1}+ ширхэгт ашигтай`}</span>
+        <span className="mt-1.5 block text-[12.5px] text-gray-500">{m === 'digital' ? 'Бага тиражид. Нийт нүүр ихсэх тусам шатлалаар хямдарна' : 'Бэлтгэлийн зардалтай — тоо ихсэх тусам нэгж үнэ огцом буурна'}</span>
       </button>
     )
   }

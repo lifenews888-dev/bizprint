@@ -33,6 +33,8 @@ export interface PricingConstants {
   // Digital per-page prices
   digitalColorPerPage: number
   digitalBwPerPage: number
+  // Дижитал тоо хэмжээний хөнгөлөлт: нийт хэвлэх нүүр (тоо × нүүр) ≥ minPages бол нүүрний үнэ × factor
+  digitalTiers: { minPages: number; factor: number }[]
 
   // Pages per signature by size
   pagesPerSignature: Record<string, number>
@@ -65,7 +67,7 @@ export interface PricingConstants {
 }
 
 export const DEFAULT_CONSTANTS: PricingConstants = {
-  platePrice: 3500,
+  platePrice: 9500,
   platesPerSignatureColor: 8,  // 4+4 CMYK
   platesPerSignatureBw: 2,     // 1+1 Black
 
@@ -83,23 +85,31 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
     { min: 2001, max: 999999, price: 11000 },
   ],
 
-  marginPercent: 0.25,  // 25% ашгийн хувь
+  marginPercent: 0.35,  // 35% ашгийн хувь
 
   paperPrices: [
-    { label: '80gsm (Энгийн)',    gsm: 80,  price: 60 },
-    { label: '100gsm',            gsm: 100, price: 80 },
-    { label: '120gsm',            gsm: 120, price: 100 },
-    { label: '150gsm (Зузаан)',   gsm: 150, price: 130 },
-    { label: '170gsm (Карт)',     gsm: 170, price: 160 },
-    { label: '200gsm',            gsm: 200, price: 200 },
-    { label: '250gsm (Хавтас)',   gsm: 250, price: 280 },
-    { label: '300gsm (Картон)',   gsm: 300, price: 350 },
+    // A3 навчны үнэ (₮) — 2026-12: албан үнийн жагсаалтын брошурын үнэтэй тааруулсан
+    { label: '80gsm (Энгийн)',    gsm: 80,  price: 120 },
+    { label: '100gsm',            gsm: 100, price: 160 },
+    { label: '120gsm',            gsm: 120, price: 200 },
+    { label: '150gsm (Зузаан)',   gsm: 150, price: 260 },
+    { label: '170gsm (Карт)',     gsm: 170, price: 320 },
+    { label: '200gsm',            gsm: 200, price: 400 },
+    { label: '250gsm (Хавтас)',   gsm: 250, price: 560 },
+    { label: '300gsm (Картон)',   gsm: 300, price: 700 },
   ],
 
   paperWaste: 0.05,
 
-  digitalColorPerPage: 120,
-  digitalBwPerPage: 40,
+  digitalColorPerPage: 540,   // A4 нүүр (A5 = хагас, A3 = 2 дахин)
+  digitalBwPerPage: 180,
+  digitalTiers: [
+    { minPages: 0, factor: 1 },
+    { minPages: 1000, factor: 0.85 },
+    { minPages: 5000, factor: 0.7 },
+    { minPages: 20000, factor: 0.6 },
+    { minPages: 50000, factor: 0.5 },
+  ],
 
   pagesPerSignature: {
     'A0': 2,
@@ -243,9 +253,13 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
   const pagesPerSig = custom ? 2 : (C.pagesPerSignature[paperSize] || 4)
   const multiplier = custom ? customMultiplier(input.customW, input.customH) : (C.sizeMultiplier?.[paperSize] || 1)
   const isOffset = input.method ? input.method === 'offset' : quantity >= (C.digitalMaxQty + 1)
+  // Нэг талт хуудас ч цаасны бүтэн навч эзэлнэ (хуудсыг 2 нүүрээр тоолно)
+  const leafPages = totalPages === 1 ? 2 : totalPages
+  // Дижитал нүүрний үнэ A4-тэй харьцуулсан коэффициент (A5 = 0.5, A3 = 2, A2 = 4)
+  const pageFactor = (multiplier * 4) / pagesPerSig
 
-  // Validate pages vs signature
-  if (totalPages % pagesPerSig !== 0) {
+  // Validate pages vs signature (нэг хуудсан хэвлэлд хамаагүй)
+  if (totalPages > 2 && totalPages % pagesPerSig !== 0) {
     warnings.push(`${totalPages} нүүр нь ${paperSize} хэмжээнд ${pagesPerSig}-аар хуваагдахгүй байна. Ойролцоо утга: ${Math.ceil(totalPages / pagesPerSig) * pagesPerSig}`)
   }
 
@@ -266,7 +280,9 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     // ═══ OFFSET CALCULATION ═══
 
     // 1. Plates — color mode determines plate count
-    const platesPerSig = colorMode === 'color' ? C.platesPerSignatureColor : C.platesPerSignatureBw
+    const platesBoth = colorMode === 'color' ? C.platesPerSignatureColor : C.platesPerSignatureBw
+    // Нэг талт хэвлэлд зөвхөн нэг талын хавтан (4+0 = 4, 1+0 = 1)
+    const platesPerSig = totalPages === 1 ? Math.ceil(platesBoth / 2) : platesBoth
     const plateCount = effectiveSignatures * platesPerSig
     const plateCost = plateCount * C.platePrice
     lines.push({
@@ -292,7 +308,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     })
 
     // 3. Paper — sheets also scaled by multiplier
-    const rawSheets = Math.ceil(quantity * totalPages / pagesPerSig)
+    const rawSheets = Math.ceil(quantity * leafPages / pagesPerSig)
     const sheetsNeeded = rawSheets * multiplier
     const sheetsWithWaste = Math.ceil(sheetsNeeded * (1 + C.paperWaste))
     const paperCost = sheetsWithWaste * paperUnitPrice
@@ -341,7 +357,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     // Folding
     if (input.folding) {
       const foldPrice = C.foldingPrices[paperSize] || C.foldingPrices['A3'] || 100
-      const sheetsForFold = Math.ceil(quantity * totalPages / pagesPerSig) * multiplier
+      const sheetsForFold = Math.ceil(quantity * leafPages / pagesPerSig) * multiplier
       const foldCost = sheetsForFold * foldPrice
       lines.push({
         key: 'folding',
@@ -424,7 +440,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       pagesPerSig,
       sizeMultiplier: multiplier,
       effectiveSignatures,
-      sheetsNeeded: Math.ceil(quantity * totalPages / pagesPerSig) * multiplier,
+      sheetsNeeded: Math.ceil(quantity * leafPages / pagesPerSig) * multiplier,
       lines,
       grouped,
       subtotal,
@@ -435,17 +451,21 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
   } else {
     // ═══ DIGITAL CALCULATION ═══
 
-    const pricePerPage = colorMode === 'color' ? C.digitalColorPerPage : C.digitalBwPerPage
+    // Нийт хэвлэх нүүр ихсэх тусам нүүрний үнэ шатлалаар буурна
+    const volume = quantity * totalPages
+    const dTier = [...(C.digitalTiers || [])].sort((a, b) => a.minPages - b.minPages).filter((t) => volume >= t.minPages).pop()
+    const volFactor = dTier && dTier.factor > 0 ? dTier.factor : 1
+    const pricePerPage = Math.round((colorMode === 'color' ? C.digitalColorPerPage : C.digitalBwPerPage) * pageFactor * volFactor)
     const printCost = totalPages * pricePerPage * quantity
     lines.push({
       key: 'print',
       label: `Хэвлэлт (${colorMode === 'color' ? 'Өнгөт' : 'Хар цагаан'})`,
-      detail: `${totalPages} нүүр × ${pricePerPage}₮ × ${quantity}ш`,
+      detail: `${totalPages} нүүр × ${pricePerPage}₮ × ${quantity}ш${volFactor < 1 ? ` (тоо хэмжээний хөнгөлөлт ${Math.round((1 - volFactor) * 100)}%)` : ''}`,
       amount: printCost,
     })
 
     // Paper
-    const sheetsNeeded = Math.ceil(quantity * totalPages / pagesPerSig)
+    const sheetsNeeded = Math.ceil(quantity * leafPages / pagesPerSig) * multiplier
     const paperCost = sheetsNeeded * paperUnitPrice
     lines.push({
       key: 'paper',
@@ -457,7 +477,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     // Cover
     if (input.hasCover) {
       const coverPaper = C.paperPrices.find(p => p.gsm === input.coverGsm) || C.paperPrices[C.paperPrices.length - 1]
-      const coverPrintCost = 2 * (input.coverColorMode === 'color' ? C.digitalColorPerPage : C.digitalBwPerPage) * quantity
+      const coverPrintCost = 2 * Math.round((input.coverColorMode === 'color' ? C.digitalColorPerPage : C.digitalBwPerPage) * pageFactor * volFactor) * quantity
       const coverPaperCost = quantity * coverPaper.price
       lines.push({
         key: 'cover_print',

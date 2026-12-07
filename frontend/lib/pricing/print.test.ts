@@ -68,3 +68,33 @@ describe('Ном, сэтгүүлийн томьёо (дижитал + офсет
     expect(typeFromPrice(t).inc).toBeGreaterThan(0)
   })
 })
+
+describe('Үнийн логик (2026-12 тохируулга)', () => {
+  const C = DEFAULT_CONSTANTS
+  const sheet = { folding: true, uvCoating: false, dieCutting: false, embossing: false, bindingType: '', hasCover: false, coverGsm: 250, coverColorMode: 'color' as const, paperSize: 'A4', paperGsm: 120, colorMode: 'color' as const, totalPages: 2 }
+  const q = (n: number, x: Record<string, unknown> = {}) => quoteBoth(sanitizePrintInput({ ...sheet, ...x, quantity: n }, C), C)
+
+  it('A4 хоёр талт брошур 500 ш офсет албан үнийн түвшинд (220,000₮-өөс дээш)', () => {
+    expect(printRound(q(500).offset.total)).toBeGreaterThanOrEqual(220000)
+  })
+
+  it('тоо ихсэх тусам нэгж үнэ буурна — офсет, дижитал хоёулаа', () => {
+    for (const m of ['offset', 'digital'] as const) {
+      const unit = [100, 500, 1000, 5000].map((n) => q(n)[m].total / n)
+      for (let i = 1; i < unit.length; i++) expect(unit[i]).toBeLessThanOrEqual(unit[i - 1])
+    }
+    expect(q(5000).digital.total / 5000).toBeLessThan(q(100).digital.total / 100)
+  })
+
+  it('нэг талт хэвлэл хоёр талтаас хямд, нүүрний хуваагдлын анхааруулгагүй', () => {
+    const one = q(500, { totalPages: 1 })
+    expect(one.offset.total).toBeLessThan(q(500).offset.total)
+    expect(one.offset.warnings.some((w) => w.includes('хуваагдахгүй'))).toBe(false)
+  })
+
+  it('дижитал нүүрний үнэ хэмжээгээр: A5 нь A4-ийн хагас', () => {
+    const a4 = calculate({ ...sheet, quantity: 10, method: 'digital', paperSize: 'A4' }, C).lines.find((l) => l.key === 'print')!.amount
+    const a5 = calculate({ ...sheet, quantity: 10, method: 'digital', paperSize: 'A5' }, C).lines.find((l) => l.key === 'print')!.amount
+    expect(a5).toBe(a4 / 2)
+  })
+})
