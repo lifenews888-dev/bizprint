@@ -31,14 +31,21 @@ const BTN: React.CSSProperties = { border: '1px solid #E5E7EB', background: '#ff
 const PRIMARY: React.CSSProperties = { ...BTN, background: ORANGE, border: `1px solid ${ORANGE}`, color: '#fff' }
 
 type Tab = 'brand' | 'products' | 'design' | 'contributors' | 'publish' | 'stats'
-const tabsFor = (multi: boolean): { id: Tab; label: string }[] => [
-  { id: 'brand', label: '1. Брэнд' },
-  { id: 'products', label: '2. Бүтээгдэхүүн' },
-  { id: 'design', label: '3. Загвар' },
-  ...(multi ? [{ id: 'contributors' as Tab, label: '4. Оролцогчид' }] : []),
-  { id: 'publish', label: `${multi ? 5 : 4}. Нийтлэх, хэвлүүлэх` },
-  { id: 'stats', label: 'Статистик' },
-]
+interface Step { id: Tab; n: string; label: string; sub: string; done: boolean; icon: string }
+/** Алхам бүрийн нэр, товч тайлбар, төлөв */
+function stepsFor(data: CatalogData, rec: CatalogRecord): Step[] {
+  const multi = data.settings.multi
+  const st = data.settings
+  const secs = st.sections?.length || 0
+  const list: Omit<Step, 'n'>[] = [
+    { id: 'brand', icon: '🏷', label: 'Брэнд', sub: data.brand.name ? data.brand.name : 'Нэр, лого, өнгө', done: !!(data.brand.name && data.brand.logo) },
+    { id: 'products', icon: '📦', label: multi ? 'Бүтээгдэхүүн' : 'Бүтээгдэхүүн', sub: data.products.length ? `${data.products.length} бараа` : multi ? 'Оролцогчдоос ирнэ' : 'Бараа нэмэх', done: data.products.length > 0 },
+    { id: 'design', icon: '🎨', label: 'Загвар', sub: st.design_approved ? 'Батлагдсан' : st.org?.pages?.length ? 'Байгууллагын загвар' : 'Загвар, стандарт', done: !!st.design_approved },
+    ...(multi ? [{ id: 'contributors' as Tab, icon: '👥', label: 'Оролцогчид', sub: secs ? `${secs} газар батлагдсан` : 'Холбоос илгээх, хянах', done: secs > 0 }] : []),
+    { id: 'publish', icon: '🚀', label: 'Нийтлэх, хэвлүүлэх', sub: rec.finalized_at ? `${rec.edition_year || ''} он эцэслэгдсэн` : rec.status === 'published' ? 'Нийтлэгдсэн' : 'Холбоос, PDF, хэвлэл', done: rec.status === 'published' },
+  ]
+  return [...list.map((x, i) => ({ ...x, n: String(i + 1) })), { id: 'stats', icon: '📊', n: '', label: 'Статистик', sub: rec.views ? `${rec.views} үзэлт` : 'Үзэлт, захиалга', done: false }]
+}
 const PALETTES: [string, string][] = [
   ['#d9531f', '#1f2937'], ['#0f766e', '#134e4a'], ['#1d4ed8', '#0f172a'], ['#be123c', '#1c1917'],
   ['#ca8a04', '#292524'], ['#7c3aed', '#1e1b4b'], ['#15803d', '#052e16'], ['#111827', '#d4a373'],
@@ -52,6 +59,7 @@ export default function CatalogEditor() {
   const [tab, setTab] = useState<Tab>('brand')
   const [save, setSave] = useState<'saved' | 'dirty' | 'saving' | 'error'>('saved')
   const [mobilePreview, setMobilePreview] = useState(false)
+  useEffect(() => { document.querySelector('.cat-steps .on')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }, [tab])
   const dirtyRef = useRef(false)
   const lockedRef = useRef(false)
   useEffect(() => { lockedRef.current = !!rec?.finalized_at }, [rec?.finalized_at])
@@ -109,17 +117,42 @@ export default function CatalogEditor() {
 
   if (err && !data) return <div style={{ padding: 24, fontFamily: FONT }}><p style={{ color: '#B91C1C' }}>{err}</p><Link href="/dashboard/customer/catalogs">← Миний каталог</Link></div>
   if (!data || !rec) return <div style={{ padding: 24, fontFamily: FONT, color: '#6B7280' }}>Ачаалж байна…</div>
+  const steps = stepsFor(data, rec)
 
   return (
     <div style={{ fontFamily: FONT }} className="cat-editor">
       <style>{`
-        .cat-editor .cat-grid{display:grid;grid-template-columns:minmax(360px,460px) minmax(0,1fr);gap:16px;align-items:start}
+        .cat-editor .cat-grid{display:grid;grid-template-columns:200px minmax(360px,460px) minmax(0,1fr);gap:16px;align-items:start}
+        .cat-editor .cat-steps{position:sticky;top:12px;display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:8px}
+        .cat-editor .cat-steps button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:transparent;border-radius:10px;padding:9px 8px;cursor:pointer;color:#111827;font-family:inherit;position:relative}
+        .cat-editor .cat-steps button:hover{background:#F9FAFB}
+        .cat-editor .cat-steps button.on{background:#FFF7ED}
+        .cat-editor .cat-steps button.on::before{content:'';position:absolute;left:-8px;top:8px;bottom:8px;width:3px;border-radius:3px;background:#D9531F}
+        .cat-editor .cat-steps button:last-child{margin-top:6px;border-top:1px solid #F3F4F6;border-radius:0 0 10px 10px}
+        .cat-editor .cat-steps .dot{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800}
+        .cat-editor .cat-steps .txt{display:grid;min-width:0}
+        .cat-editor .cat-steps b{font-size:13.5px}
+        .cat-editor .cat-steps small{font-size:11.5px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        @media (max-width: 1280px){
+          .cat-editor .cat-grid{grid-template-columns:96px minmax(360px,460px) minmax(0,1fr)}
+          .cat-editor .cat-steps button{flex-direction:column;gap:4px;padding:8px 2px;text-align:center}
+          .cat-editor .cat-steps .txt{width:100%}
+          .cat-editor .cat-steps b{font-size:10.5px;line-height:1.2;overflow-wrap:anywhere}
+          .cat-editor .cat-steps small{display:none}
+          .cat-editor .cat-steps .dot{flex-basis:30px;width:30px;height:30px}
+        }
         .cat-editor .cat-grid > *{min-width:0}
         .cat-editor .cat-panel{color:#111827}
         .cat-editor .cat-side{position:sticky;top:12px}
         .cat-editor .cat-mobile-toggle{display:none}
         @media (max-width: 980px){
           .cat-editor .cat-grid{grid-template-columns:1fr}
+          .cat-editor .cat-steps{position:static;flex-direction:row;overflow-x:auto;padding:4px}
+          .cat-editor .cat-steps button{flex:0 0 auto;flex-direction:row;padding:6px 8px;justify-content:flex-start;text-align:left}
+          .cat-editor .cat-steps b{font-size:13px}
+          .cat-editor .cat-steps button:last-child{margin-top:0;border-top:0;border-radius:10px}
+          .cat-editor .cat-steps button.on::before{left:8px;right:8px;top:auto;bottom:-4px;width:auto;height:3px}
+          .cat-editor .cat-steps small{display:none}
           .cat-editor .cat-side{position:static}
           .cat-editor .cat-mobile-toggle{display:inline-flex}
           .cat-editor .cat-side.hide-m{display:none}
@@ -142,15 +175,18 @@ export default function CatalogEditor() {
       {err && data && <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 10, borderRadius: 10, marginBottom: 12, fontSize: 13 }}>{err} <button style={{ ...BTN, padding: '2px 8px', marginLeft: 8 }} onClick={() => setErr('')}>Хаах</button></div>}
 
       <div className="cat-grid">
-        <div style={{ display: mobilePreview ? 'none' : 'block' }} className="cat-panel">
-          <div role="tablist" style={{ display: 'flex', gap: 4, background: '#F3F4F6', padding: 4, borderRadius: 12, marginBottom: 12, overflowX: 'auto' }}>
-            {tabsFor(data.settings.multi).map((t) => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                style={{ flex: '1 0 auto', border: 0, borderRadius: 9, padding: '8px 10px', fontSize: 13, fontWeight: 700, cursor: 'pointer', background: tab === t.id ? '#fff' : 'transparent', color: tab === t.id ? '#111827' : '#6B7280', boxShadow: tab === t.id ? '0 1px 3px rgba(0,0,0,.08)' : 'none' }}>
-                {t.label}{t.id === 'products' ? ` (${data.products.length})` : ''}
+        <nav className="cat-steps" role="tablist" aria-label="Каталогийн алхмууд" style={{ display: mobilePreview ? 'none' : undefined }}>
+          {steps.map((t) => {
+            const on = tab === t.id
+            return (
+              <button key={t.id} role="tab" aria-selected={on} onClick={() => setTab(t.id)} className={on ? 'on' : ''} title={`${t.label} — ${t.sub}`}>
+                <span className="dot" style={{ background: on ? ORANGE : t.done ? '#16A34A' : '#E5E7EB', color: on || t.done ? '#fff' : '#6B7280' }}>{t.done && !on ? '✓' : t.n || t.icon}</span>
+                <span className="txt"><b>{t.label}</b><small>{t.sub}</small></span>
               </button>
-            ))}
-          </div>
+            )
+          })}
+        </nav>
+        <div style={{ display: mobilePreview ? 'none' : 'block' }} className="cat-panel">
           <div style={{ background: '#fff', border: '1px solid #E5E7EB', borderRadius: 16, padding: 16 }}>
             {tab === 'brand' && <BrandTab data={data} update={update} onError={setErr} />}
             {tab === 'products' && <ProductsTab catalogId={id} data={data} update={update} onError={setErr} />}
@@ -159,6 +195,10 @@ export default function CatalogEditor() {
               onCatalog={(r) => { setData((d) => (d ? { ...d, products: normalizeCatalog(r).products, settings: { ...d.settings, sections: normalizeCatalog(r).settings.sections } } : d)) }} />}
             {tab === 'stats' && <StatsTab catalogId={id} published={rec.status === 'published'} currency={data.settings.currency} primary={data.brand.primary} />}
             {tab === 'publish' && <PublishTab rec={rec} setRec={setRec} data={data} onError={setErr} flush={flush} />}
+            {(() => { const i = steps.findIndex((x) => x.id === tab), nx = steps[i + 1]; return nx && nx.id !== 'stats' ? (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #F3F4F6', marginTop: 16, paddingTop: 12 }}>
+                <button style={PRIMARY} onClick={() => { setTab(nx.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Дараагийн алхам: {nx.label} →</button>
+              </div>) : null })()}
           </div>
         </div>
         <div className={`cat-side${mobilePreview ? '' : ' hide-m'}`}>
