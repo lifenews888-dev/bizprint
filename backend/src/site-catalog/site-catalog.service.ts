@@ -126,7 +126,8 @@ export function catalogRows(doc: CatalogDoc) {
     }
   })
   const categories = doc.categories.map((c, i) => ({
-    name: doc.categorySlugs[c].replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()),
+    // Ангиллын нэрийг монголоор (англи slug-аас үүсгэхгүй)
+    name: c,
     name_mn: c, slug: doc.categorySlugs[c], sort_order: i + 1, is_active: true, show_in_menu: true,
   }))
   return { products, categories }

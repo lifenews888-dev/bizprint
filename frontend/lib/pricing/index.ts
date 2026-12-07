@@ -29,6 +29,10 @@ export type Item = {
   addon?: boolean
   about: string
   needs: string
+  /** Тухайн сонголтын өөрийн зураг (бэлгийн сет гэх мэт) — байхгүй бол бүтээгдэхүүний зураг */
+  img?: string[]
+  /** Барааны хуудасны slug-ийг тогтмол байлгах (холбоос эвдэхгүй) */
+  slug?: string
 }
 
 export type Book = { code: string; size: string; paper: string; pages: number; binding: string; tiers: BookTier[] }

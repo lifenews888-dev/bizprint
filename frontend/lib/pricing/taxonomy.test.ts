@@ -36,6 +36,23 @@ describe('Vistaprint маягийн каталог', () => {
     }
   })
 
+  it('сонголтын өөрийн зураг, тогтмол slug-ийг ашиглана', async () => {
+    const { applyCatalogPatch } = await import('./index')
+    const { rebuildTaxonomy, findProduct: find } = await import('./taxonomy')
+    const t = catalog.types.find((x) => x.slug === 'tech')!
+    const base = { code: 'ZZ-01', cat: t.cat, type: t.name, option: '', unit: 'pcs' as const, inc: 1000, delivery: 'S' as const, about: '', needs: '' }
+    const items = [
+      { ...base, family: 'Туршилтын бэлэг А', img: ['https://res.cloudinary.com/x/a.jpg'], slug: 'gift-set-zz-01' },
+      { ...base, code: 'ZZ-02', family: 'Туршилтын бэлэг Б' },
+    ]
+    applyCatalogPatch({ items, types: catalog.types.map((x) => (x.slug === 'tech' ? { ...x, codes: [...x.codes, 'ZZ-01', 'ZZ-02'] } : x)) })
+    rebuildTaxonomy()
+    expect(find('gift-set-zz-01')?.img).toEqual(['https://res.cloudinary.com/x/a.jpg'])
+    expect(find('tech-turshiltyn-beleg-b')?.img).toEqual(t.img)
+    applyCatalogPatch(null)
+    rebuildTaxonomy()
+  })
+
   it('салбар, арга хэмжээ бүрт бараа байна', () => {
     for (const u of USE_CASES) expect(productsOfUseCase(u).length).toBeGreaterThan(5)
   })

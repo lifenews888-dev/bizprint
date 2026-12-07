@@ -17,6 +17,7 @@ describe('site catalog', () => {
   it('migration-тай ижил бүтээгдэхүүн үүсгэнэ', () => {
     const { products, categories } = catalogRows(normalizeCatalog(bundled()))
     expect(categories).toHaveLength(12)
+    for (const c of categories) expect(c.name).toBe(c.name_mn)
     const sql = fs.readFileSync(path.join(__dirname, '../../migrations/2026-11-25-04-shop-catalog-v3.sql'), 'utf8')
     const fromSql = [...sql.matchAll(/bp_upsert\('products', \$bp\$(.*?)\$bp\$/g)].map((m) => JSON.parse(m[1]))
     expect(products).toHaveLength(fromSql.length)
