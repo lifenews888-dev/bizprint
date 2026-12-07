@@ -62,6 +62,7 @@ export const DECOS: { id: string; name: string; group: string; draw: Draw }[] = 
   { id: 'band-bottom', name: 'Доод тууз', group: 'Тууз', draw: (x, a, b) => { box(x, a, L, 51, R - L, B - 51); box(x, b, L, 49.8, R - L, 0.6) } },
   { id: 'band-top', name: 'Дээд тууз', group: 'Тууз', draw: (x, a, b) => { box(x, a, L, T, R - L, 6); box(x, b, L, 3.6, R - L, 0.6) } },
   { id: 'band-left', name: 'Хажуу тууз', group: 'Тууз', draw: (x, a, b) => { box(x, a, L, T, 20, B - T); box(x, b, 17, T, 1.2, B - T) } },
+  { id: 'edge-left', name: 'Ирмэгийн зурвас', group: 'Тууз', draw: (x, a, b) => { box(x, a, L, T, 9, B - T); box(x, b, 8.2, T, 0.45, B - T) } },
   { id: 'split', name: 'Хоёр хуваасан', group: 'Тууз', draw: (x, a) => box(x, a, L, T, 29, B - T) },
   { id: 'thin-lines', name: 'Нарийн зураас', group: 'Тууз', draw: (x, a, b) => { box(x, a, L, 50, R - L, 0.8); box(x, b, L, 52, R - L, 0.5); box(x, a, L, 53.6, R - L, 0.3) } },
   /* ── Налуу ── */
@@ -125,8 +126,8 @@ export const DECOS: { id: string; name: string; group: string; draw: Draw }[] = 
     }
   } },
   { id: 'mountains', name: 'Уул нуруу', group: 'Хээ', draw: (x, a, b) => {
-    poly(x, b, [[L, B], [L, 44], [14, 34], [26, 42], [44, 28], [62, 42], [76, 33], [R, 43], [R, B]])
-    poly(x, a, [[L, B], [L, 50], [18, 42], [34, 50], [52, 40], [70, 51], [84, 45], [R, 50], [R, B]])
+    poly(x, b, [[L, B], [L, 48], [12, 42], [24, 47], [40, 38], [56, 47], [72, 40], [R, 47], [R, B]])
+    poly(x, a, [[L, B], [L, 52], [16, 46], [30, 52], [48, 44], [66, 53], [82, 48], [R, 52], [R, B]])
   } },
   { id: 'rays', name: 'Нарны туяа', group: 'Хээ', draw: (x, a) => {
     x.fillStyle = a

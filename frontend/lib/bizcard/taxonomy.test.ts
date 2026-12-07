@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { STARTERS, fromPreset } from './design'
+import { DECO_STARTERS } from './starters'
 import { EMPTY_FILTERS, applyFilters, autoName, classify, designColors, facetCounts, type Row } from './taxonomy'
 
 // анхны 8 эхлэлийн загвар дээр (чимэглэлтэй загварууд тусдаа доор)
-const rows: Row[] = STARTERS.slice(0, 8).map((s, i) => ({ id: s.code, code: s.code, name: s.name, category: s.category, industry: s.industry, style: s.style, colors: [], tags: [], design: s.design(), thumb_url: null, legacy_code: null, is_active: true, sort_order: i }))
+const rows: Row[] = STARTERS.map((s, i) => ({ id: s.code, code: s.code, name: s.name, category: s.category, industry: s.industry, style: s.style, colors: [], tags: [], design: s.design(), thumb_url: null, legacy_code: null, is_active: true, sort_order: i }))
 
 describe('загварын ангилал', () => {
   it('өнгө таних', () => {
@@ -32,7 +33,7 @@ describe('загварын ангилал', () => {
     expect(c.industry.professional).toBe(2)
   })
   it('чимэглэлтэй загварууд: өнгө нь чимэглэлээс тооцогдоно', () => {
-    const st = STARTERS.find((s) => s.code === 'ST-09')!.design()
+    const st = DECO_STARTERS.find((s) => s.code === 'ST-09')!.design()
     expect(st.front.deco?.length).toBe(1)
     expect(designColors(st)).toContain('red')
   })

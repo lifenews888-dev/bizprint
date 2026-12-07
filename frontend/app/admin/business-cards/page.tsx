@@ -13,7 +13,8 @@ import CardThumb from '@/components/bizcard/CardThumb'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import { apiFetch } from '@/lib/api'
 import { uploadFile } from '@/lib/bizcard/api'
-import { FIELDS, PRESETS, SAMPLE, STARTERS, applyPreset, clone, fieldLabel, fromPreset, uid, type Design, type DesignRow, type El, type FieldKey, type Side, type TextEl } from '@/lib/bizcard/design'
+import { DECO_STARTERS } from '@/lib/bizcard/starters'
+import { FIELDS, PRESETS, SAMPLE, STARTERS as BASE_STARTERS, applyPreset, clone, fieldLabel, fromPreset, uid, type Design, type DesignRow, type El, type FieldKey, type Side, type TextEl } from '@/lib/bizcard/design'
 import { BIZCARD_COUNT } from '@/lib/bizcard-templates'
 import { imagePalette, loadImage } from '@/lib/bizcard/render'
 import { COLORS, INDUSTRIES, STYLES, autoName, colorName, designColors, industryName, styleName } from '@/lib/bizcard/taxonomy'
@@ -27,6 +28,8 @@ type Facets = { industry?: string | null; style?: string | null; colors?: string
 type Draft = Omit<DesignRow, 'id'> & Facets & { id?: string }
 type AdminRow = DesignRow & Facets
 const blank = (): Draft => ({ code: '', name: 'Шинэ загвар', category: 'Энгийн', industry: null, style: 'modern', colors: [], tags: [], design: fromPreset('left'), thumb_url: null, legacy_code: null, is_active: false, sort_order: 100 })
+
+const STARTERS = [...BASE_STARTERS, ...DECO_STARTERS]
 
 export default function AdminBizcardDesigns() {
   const [rows, setRows] = useState<AdminRow[]>([])
