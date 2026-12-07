@@ -46,7 +46,7 @@ export default function PrepressPromo({ slug }: { slug: string }) {
             </div>
             <ol className="grid gap-3 sm:grid-cols-2">
               {POINTS.map((p) => (
-                <li key={p.n} className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
+                <li key={p.n} className="rounded-2xl bg-[#1E2128] p-4 ring-1 ring-white/10">
                   <span className="text-[13px] font-bold text-[#F08A5D]">{p.n}</span>
                   <b className="mt-1 block text-[15.5px] leading-snug">{p.t}</b>
                   <span className="mt-1 block text-[13.5px] leading-[1.5] text-white/70">{p.d}</span>
