@@ -88,6 +88,24 @@ describe('бүсчилсэн загвар (ХХҮЕГ v4)', () => {
     expect(r4.pages.filter((p) => p.kind === 'products').length).toBe(10)
     for (const p of r9.pages) for (const e of p.els) if (e.t === 'rect' || e.t === 'image') expect(e.y + e.h).toBeLessThanOrEqual(297.01)
   })
+  it('байгууллагын загварын нүүр дээр талбараар бөглөнө', () => {
+    const d = data([['Баянгол', 'Улаанбаатар хот', 5]])
+    d.settings.org = { ...d.settings.org, pages: [{ url: 'https://x/tpl.jpg', w: 210, h: 297 }, { url: 'https://x/intro.jpg', w: 210, h: 297 }],
+      product_tpl: { page: 0, whiteout: true, cards: [{ x: 0.05, y: 0.1, w: 0.42, h: 0.4 }, { x: 0.53, y: 0.1, w: 0.42, h: 0.4 }],
+        fields: [{ role: 'image', x: 0.05, y: 0.1, w: 0.42, h: 0.28 }, { role: 'name', x: 0.05, y: 0.39, w: 0.3, h: 0.02 }, { role: 'price', x: 0.05, y: 0.45, w: 0.3, h: 0.02 }, { role: 'qr', x: 0.38, y: 0.42, w: 0.08, h: 0.06 }, { role: 'page', x: 0.05, y: 0.95, w: 0.1, h: 0.02 }] },
+      intro_tpl: { page: 1, whiteout: true, cards: [], fields: [{ role: 'r_title', x: 0.1, y: 0.1, w: 0.6, h: 0.05 }, { role: 'r_makers', x: 0.1, y: 0.7, w: 0.8, h: 0.2 }] } }
+    const r = layoutCatalog(d, { measure, url: 'https://b/c/x' })
+    const prod = r.pages.filter((p) => p.kind === 'products')
+    expect(prod).toHaveLength(3) // 5 бараа, нүүрэнд 2 хайрцаг
+    expect((prod[0].els[0] as Extract<El, { t: 'image' }>).src).toBe('https://x/tpl.jpg')
+    expect(prod[0].els.filter((e) => e.t === 'qr')).toHaveLength(2)
+    const second = prod[0].els.filter((e) => e.t === 'image' && e.src === 'https://x/y.jpg') as Extract<El, { t: 'image' }>[]
+    expect(second).toHaveLength(2)
+    expect(Math.round(second[1].x)).toBe(Math.round(0.53 * 210))
+    const intro = r.pages.find((p) => p.title === 'Баянгол дүүрэг' && p.kind === 'intro')!
+    expect((intro.els[0] as Extract<El, { t: 'image' }>).src).toBe('https://x/intro.jpg')
+    expect(intro.els.some((e) => e.t === 'text' && e.lines.join(' ').includes('БАЯНГОЛ'))).toBe(true)
+  })
   it('regionTitle', () => {
     expect(regionTitle('Баянгол', 'Улаанбаатар хот')).toBe('Баянгол дүүрэг')
     expect(regionTitle('Сүхбаатар дүүрэг', 'Улаанбаатар хот')).toBe('Сүхбаатар дүүрэг')

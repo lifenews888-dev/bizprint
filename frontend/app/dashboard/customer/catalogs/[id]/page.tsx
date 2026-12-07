@@ -9,7 +9,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, EMPTY_ORG, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, type OrgDesign, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
+import TemplateMapper from '@/components/catalog/TemplateMapper'
+import { COVER_LABEL, EMPTY_ORG, EMPTY_TPL, INTRO_ROLES, PRODUCT_ROLES, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, type OrgDesign, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
@@ -532,7 +533,7 @@ function OrgDesignCard({ s, set }: { s: CatalogData['settings']; set: <K extends
       setBusy('PDF хуулж байна…')
       const pdf = await uploadPrintFile(f)
       const pages = await pdfToPages(f, (d, t) => setBusy(`Хуудас зураг болгож байна ${d}/${t}…`))
-      if (kind === 'design') put({ pdf: pdf.url, name: f.name, pages, cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1 })
+      if (kind === 'design') put({ pdf: pdf.url, name: f.name, pages, cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1, product_tpl: EMPTY_TPL, intro_tpl: EMPTY_TPL })
       else put({ standard_pdf: pdf.url, standard_name: f.name, standard_pages: pages })
     } catch (e) { setErr((e as Error).message) } finally { setBusy('') }
   }
@@ -552,7 +553,7 @@ function OrgDesignCard({ s, set }: { s: CatalogData['settings']; set: <K extends
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <b>«{o.name}» — {o.pages.length} нүүр. Нүүр бүрийн үүргийг сонгоно уу:</b>
-            <button type="button" style={{ ...BTN, padding: '3px 8px', color: '#B91C1C' }} onClick={() => put({ pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1 })}>Загвар хасах</button>
+            <button type="button" style={{ ...BTN, padding: '3px 8px', color: '#B91C1C' }} onClick={() => put({ pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1, product_tpl: EMPTY_TPL, intro_tpl: EMPTY_TPL })}>Загвар хасах</button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 8, marginTop: 6 }}>
             {o.pages.map((p, i) => (
@@ -565,6 +566,22 @@ function OrgDesignCard({ s, set }: { s: CatalogData['settings']; set: <K extends
             ))}
           </div>
           <div style={{ color: '#6B7280', fontSize: 12, marginTop: 6 }}>Удиртгалын хуудсууд нүүрний дараа, агуулгын өмнө (бүсчилсэн загварт); хавсралт нь индексийн дараа орно. Мастер дэвсгэр — толгой, хөл, хүрээ бүхий хоосон хуудас.</div>
+        </div>
+      )}
+      {o.pages.length > 0 && (
+        <div style={{ display: 'grid', gap: 10, borderTop: '1px dashed #E5E7EB', paddingTop: 10 }}>
+          <div>
+            <b>Загварын нүүр дээр талбар тэмдэглэх</b>
+            <div style={{ color: '#6B7280', fontSize: 12.5 }}>Бүтээгдэхүүн болон аймаг/дүүргийн жишээ нүүрийг <b>«—» үүрэгтэй</b> үлдээгээд энд сонгоно. Систем тэр нүүрийг дэвсгэр болгож, жишээ бичвэр, зургийг цагаанаар дарж, таны зурсан байрлалд бараа бүрийн мэдээллийг бөглөнө — дизайн яг батлагдсанаараа үлдэнэ.</div>
+          </div>
+          <details open={o.product_tpl.page >= 0}>
+            <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Бүтээгдэхүүний нүүрний загвар {o.product_tpl.page >= 0 ? `— ${o.product_tpl.page + 1}-р нүүр, ${o.product_tpl.cards.length} бараа` : ''}</summary>
+            <div style={{ marginTop: 8 }}><TemplateMapper kind="product" pages={o.pages} tpl={o.product_tpl} roles={PRODUCT_ROLES} onChange={(t) => put({ product_tpl: t })} /></div>
+          </details>
+          <details open={o.intro_tpl.page >= 0}>
+            <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Аймаг/дүүргийн танилцуулга нүүрний загвар {o.intro_tpl.page >= 0 ? `— ${o.intro_tpl.page + 1}-р нүүр` : ''}</summary>
+            <div style={{ marginTop: 8 }}><TemplateMapper kind="intro" pages={o.pages} tpl={o.intro_tpl} roles={INTRO_ROLES} onChange={(t) => put({ intro_tpl: t })} /></div>
+          </details>
         </div>
       )}
       {o.standard_pages.length > 0 && (

@@ -9,7 +9,7 @@ import {
   applyMasters, backPage, coverPage, Ctx, orgPage, fmtPrice, footer, groupByCategory, mix, notesPage, onColor, PT, wrap,
   INK, MUTED, SOFT, RULE, type CatalogPage, type Geo, type LayoutOptions, type LayoutResult,
 } from './layout'
-import type { CatalogData, CatalogProduct, CatalogSection } from './types'
+import type { CatalogData, CatalogProduct, CatalogSection, OrgTemplate, TplRect } from './types'
 
 export const ZONE_COLORS = ['#1f3a7a', '#0e7490', '#15803d', '#c2410c', '#7c3aed', '#be185d', '#4d7c0f', '#b45309']
 
@@ -27,7 +27,10 @@ export function regionTitle(name: string, zone?: string) {
 type Group = { title: string; items: CatalogProduct[]; sec?: CatalogSection; zone: string; color: string; zi: number }
 
 export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): LayoutResult {
-  const PER_PAGE: number = [4, 6, 9].includes(data.settings.per_page) ? data.settings.per_page : 4
+  const ptpl = tplOf(data, 'product_tpl')
+  const itpl = tplOf(data, 'intro_tpl')
+  // Байгууллагын загварын нүүрт хэдэн хайрцаг тэмдэглэсэн — тэр тооны бараа нэг нүүрэнд
+  const PER_PAGE: number = ptpl ? ptpl.cards.length : [4, 6, 9].includes(data.settings.per_page) ? data.settings.per_page : 4
   const size = data.settings.size === 'A5' ? 'A5' : 'A4'
   const { W, H } = g
   const secs = new Map((data.settings.sections || []).map((s) => [s.title, s]))
@@ -82,11 +85,11 @@ export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): La
   pages.push(aboutPage(data, g, opt, pages.length + 1, groups, zones))
   if (frontPad) pages.push(notesPage(data, g, opt, pages.length + 1))
   for (const b of blocks) {
-    pages.push(regionIntro(data, g, opt, b.start, b.gr, zones.length))
+    pages.push(itpl ? tplIntroPage(data, g, opt, b.start, b.gr, itpl) : regionIntro(data, g, opt, b.start, b.gr, zones.length))
     for (let i = 0; i < b.prod; i++) {
       const items = b.gr.items.slice(i * PER_PAGE, (i + 1) * PER_PAGE)
       const featured = PER_PAGE === 4 && i % 2 === 1 && items.length >= 2
-      pages.push(productPage(data, g, opt, b.start + 1 + i, b.gr, items, featured, zones.length, PER_PAGE))
+      pages.push(ptpl ? tplProductPage(data, g, opt, b.start + 1 + i, b.gr, items, ptpl) : productPage(data, g, opt, b.start + 1 + i, b.gr, items, featured, zones.length, PER_PAGE))
     }
     if (b.pad) pages.push(notesPage(data, g, opt, pages.length + 1))
   }
@@ -355,7 +358,7 @@ function regionIntro(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, g
     })
   }
   footer(c, data, g, n)
-  return { n, kind: 'intro', title: regionTitle(gr.title, gr.zone), els: c.els, items: gr.items.slice(0, 2).map((x) => x.id) }
+  return { n, kind: 'intro', title: regionTitle(gr.title, gr.zone), els: c.els, items: gr.items.slice(0, 2).map((x) => x.id), org: true }
 }
 
 /* ───────── бүтээгдэхүүний нүүр: 2×2 эсвэл онцлох + 3 ───────── */
@@ -530,3 +533,112 @@ function tablePage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, tit
   return { n, kind: 'notes', title, els: c.els }
 }
 
+
+/* ───────── Байгууллагын батлагдсан загварын нүүр + тэмдэглэсэн талбарууд ───────── */
+function tplOf(data: CatalogData, key: 'product_tpl' | 'intro_tpl'): OrgTemplate | null {
+  const o = data.settings.org
+  const t = o?.[key]
+  if (!t || t.page < 0 || !o.pages[t.page]) return null
+  if (key === 'product_tpl' && !t.cards.length) return null
+  if (key === 'intro_tpl' && !t.fields.length) return null
+  return t
+}
+const PAGE_ROLES = new Set(['region', 'page'])
+
+/** Талбарт текст багтаана: өндрөөс фонтын хэмжээ, мөрийн тоо */
+function fitText(c: Ctx, r: { x: number; y: number; w: number; h: number }, s: string, o: { bold?: boolean; color?: string; lines?: number; max?: number; align?: 'left' | 'center' | 'right'; upper?: boolean } = {}) {
+  if (!s) return
+  const lines = o.lines || 1
+  const size = Math.max(4.5, Math.min(o.max || 12, r.h / (lines * PT * 1.25)))
+  const text = o.upper ? up(s) : s
+  // нэг мөр бол босоо голлуулна
+  const y = lines === 1 ? r.y + Math.max(0, (r.h - size * PT * 1.05) / 2) : r.y
+  c.text(r.x, y, r.w, text, size, { bold: o.bold, color: o.color || INK, max: lines, align: o.align, lh: 1.2 })
+}
+
+function tplBase(data: CatalogData, g: Geo, t: OrgTemplate) {
+  const c = new Ctx(() => 0)
+  c.image(0, 0, g.W, g.H, data.settings.org.pages[t.page].url, 'cover', { bleed: true })
+  return c
+}
+const mm = (g: Geo, r: TplRect, dx = 0, dy = 0) => ({ x: (r.x + dx) * g.W, y: (r.y + dy) * g.H, w: r.w * g.W, h: r.h * g.H })
+
+function tplProductPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Group, items: CatalogProduct[], t: OrgTemplate): CatalogPage {
+  const base = tplBase(data, g, t)
+  const c = new Ctx(opt.measure, data.settings.font)
+  c.els = base.els
+  const accent = data.brand.primary
+  const cur = data.settings.currency || '₮'
+  const white = (r: { x: number; y: number; w: number; h: number }) => { if (t.whiteout) c.rect(r.x, r.y, r.w, r.h, '#ffffff') }
+  for (const f of t.fields.filter((x) => PAGE_ROLES.has(x.role))) {
+    const r = mm(g, f); white(r)
+    fitText(c, r, f.role === 'page' ? two(n) : [gr.sec?.code, up(regionTitle(gr.title, gr.zone))].filter(Boolean).join(' · '), { bold: true, color: f.role === 'page' ? INK : gr.color, max: 10, align: f.role === 'page' ? (n % 2 ? 'right' : 'left') : 'left' })
+  }
+  const c0 = t.cards[0]
+  t.cards.forEach((cd, i) => {
+    const p = items[i]
+    const dx = cd.x - c0.x, dy = cd.y - c0.y
+    if (!p) { if (t.whiteout) { const r = mm(g, cd); c.rect(r.x, r.y, r.w, r.h, '#ffffff') } return }
+    for (const f of t.fields.filter((x) => !PAGE_ROLES.has(x.role))) {
+      const r = mm(g, f, dx, dy)
+      white(r)
+      switch (f.role) {
+        case 'image':
+          if (p.image) c.image(r.x, r.y, r.w, r.h, p.image, data.settings.image_fit === 'cover' ? 'cover' : 'contain', { bg: '#ffffff' })
+          break
+        case 'name': fitText(c, r, p.name, { bold: true, upper: true, lines: r.h > 9 ? 2 : 1, max: 12 }); break
+        case 'code': fitText(c, r, p.sku, { bold: true, color: gr.color, max: 9 }); break
+        case 'maker': fitText(c, r, [p.attrs?.maker, p.attrs?.region].filter(Boolean).join(' · '), { color: MUTED, max: 8 }); break
+        case 'specs': {
+          const sp = specsOf(p)
+          const sz = Math.min(7.5, Math.max(5, r.h / (Math.max(1, sp.length) * PT * 1.3)))
+          sp.forEach(([l, v], j) => { if ((j + 1) * sz * PT * 1.3 <= r.h + 0.5) c.text(r.x, r.y + j * sz * PT * 1.3, r.w, `${l}: ${v}`, sz, { color: '#374151', max: 1 }) })
+          break
+        }
+        case 'desc': c.text(r.x, r.y, r.w, p.description, 7, { color: '#4b5563', max: Math.max(1, Math.floor(r.h / (7 * PT * 1.32))) }); break
+        case 'price': if (data.settings.show_prices) fitText(c, r, priceText(p, cur), { bold: true, color: accent, max: 11 }); break
+        case 'phone': fitText(c, r, p.attrs?.phone ? 'Утас: ' + p.attrs.phone : '', { color: INK, max: 8 }); break
+        case 'qr': { const q = qrOf(opt, p); if (q) { const s2 = Math.min(r.w, r.h); c.els.push({ t: 'qr', x: r.x + (r.w - s2) / 2, y: r.y + (r.h - s2) / 2, size: s2, value: q, color: '#111827', bg: '#ffffff' }) } break }
+      }
+    }
+    const cr = mm(g, cd)
+    c.els.push({ t: 'hot', x: cr.x, y: cr.y, w: cr.w, h: cr.h, id: p.id })
+  })
+  return { n, kind: 'products', title: regionTitle(gr.title, gr.zone), els: c.els, items: items.map((x) => x.id), org: true }
+}
+
+function tplIntroPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Group, t: OrgTemplate): CatalogPage {
+  const base = tplBase(data, g, t)
+  const c = new Ctx(opt.measure, data.settings.font)
+  c.els = base.els
+  const sec = gr.sec
+  const makers = [...new Map(gr.items.filter((x) => x.attrs?.maker).map((x) => [x.attrs!.maker!, x])).values()]
+  const [a, b] = gr.items
+  const cur = data.settings.currency || '₮'
+  for (const f of t.fields) {
+    const r = mm(g, f)
+    if (t.whiteout) c.rect(r.x, r.y, r.w, r.h, '#ffffff')
+    switch (f.role) {
+      case 'r_kicker': fitText(c, r, [gr.zone, sec?.code].filter(Boolean).join(' · '), { bold: true, color: data.brand.primary, upper: true, max: 9 }); break
+      case 'r_title': fitText(c, r, regionTitle(gr.title, gr.zone), { bold: true, upper: true, color: gr.color, lines: r.h > 16 ? 2 : 1, max: 30 }); break
+      case 'r_office': c.text(r.x, r.y, r.w, [sec?.name, sec?.phone && 'Утас: ' + sec.phone, sec?.address].filter(Boolean).join('\n'), 7.5, { color: '#374151', max: Math.max(1, Math.floor(r.h / (7.5 * PT * 1.3))) }); break
+      case 'r_count': fitText(c, r, `${makers.length || gr.items.length} ${makers.length ? 'үйлдвэрлэгч' : 'бүтээгдэхүүн'} · ${gr.items.length} бараа, үйлчилгээ`, { bold: true, color: data.brand.primary, max: 14 }); break
+      case 'r_img1': if (a?.image) c.image(r.x, r.y, r.w, r.h, a.image, 'contain', { bg: '#ffffff' }); break
+      case 'r_img2': if (b?.image) c.image(r.x, r.y, r.w, r.h, b.image, 'contain', { bg: '#ffffff' }); break
+      case 'r_feat': if (a) { const lh = Math.min(10, r.h / 3.6 / PT); let y = r.y; y += c.text(r.x, y, r.w, up(a.name), lh, { bold: true, max: 1 }) + 0.8; if (a.attrs?.maker) y += c.text(r.x, y, r.w, a.attrs.maker, lh * 0.75, { color: MUTED, max: 1 }) + 0.8; const pt = priceText(a, cur); if (pt && data.settings.show_prices) c.text(r.x, y, r.w, pt, lh * 0.9, { bold: true, color: data.brand.primary, max: 1 }) } break
+      case 'r_makers': {
+        const sz = 6.8, rh = sz * PT * 1.5
+        const per = Math.max(1, Math.floor(r.h / rh)), cols = makers.length > per ? 2 : 1
+        const cw = r.w / cols
+        makers.slice(0, per * cols).forEach((m, i) => {
+          const x = r.x + Math.floor(i / per) * cw, y = r.y + (i % per) * rh
+          c.text(x, y, cw - 2, `${i + 1}. ${m.attrs!.maker} — ${gr.items.filter((q) => q.attrs?.maker === m.attrs!.maker).map((q) => q.name).join(', ')}`, sz, { color: INK, max: 1 })
+        })
+        break
+      }
+      case 'r_about': c.text(r.x, r.y, r.w, sec?.about || '', 8, { color: '#374151', max: Math.max(1, Math.floor(r.h / (8 * PT * 1.4))), lh: 1.4 }); break
+      case 'page': fitText(c, r, two(n), { bold: true, max: 10, align: n % 2 ? 'right' : 'left' }); break
+    }
+  }
+  return { n, kind: 'intro', title: regionTitle(gr.title, gr.zone), els: c.els, items: gr.items.slice(0, 2).map((x) => x.id), org: true }
+}

@@ -188,3 +188,14 @@ describe('үйлчилгээ', () => {
     expect(cleanProducts([{ name: 'a' }])[0].kind).toBe('product')
   })
 })
+
+import { cleanOrg } from './catalogs.service'
+describe('байгууллагын загварын талбар', () => {
+  it('cleanTpl keeps valid fractions and roles', () => {
+    const o = cleanOrg({ pages: [{ url: '/uploads/a.jpg' }], product_tpl: { page: 0, cards: [{ x: 0.1, y: 0.1, w: 0.4, h: 0.4 }, { x: 2, y: -1, w: 0.4, h: 0.4 }], fields: [{ role: 'name', x: 0.1, y: 0.4, w: 0.3, h: 0.03 }, { role: 'hack', x: 0, y: 0, w: 1, h: 1 }] }, intro_tpl: { page: 5 } })
+    expect(o.product_tpl.page).toBe(0)
+    expect(o.product_tpl.cards[1]).toEqual({ x: 1, y: 0, w: 0.4, h: 0.4 })
+    expect(o.product_tpl.fields).toEqual([{ role: 'name', x: 0.1, y: 0.4, w: 0.3, h: 0.03 }])
+    expect(o.intro_tpl.page).toBe(-1)
+  })
+})

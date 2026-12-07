@@ -166,8 +166,30 @@ export interface OrgDesign {
   /** хуудасны индекс (−1 — ашиглахгүй) */
   cover: number; back: number; front: number[]; end: number[]; master_odd: number; master_even: number
   standard_pdf: string; standard_name: string; standard_pages: OrgPage[]
+  /** Батлагдсан загварын жишээ нүүр дээр тэмдэглэсэн талбарууд — систем яг тэр байрлалд мэдээллийг бөглөнө */
+  product_tpl: OrgTemplate
+  intro_tpl: OrgTemplate
 }
-export const EMPTY_ORG: OrgDesign = { pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1, standard_pdf: '', standard_name: '', standard_pages: [] }
+/** Талбар — хуудасны өргөн/өндрийн хувиар (0–1) */
+export interface TplRect { x: number; y: number; w: number; h: number }
+export interface TplField extends TplRect { role: string }
+/**
+ * page — загвар болгох нүүр (org.pages индекс), whiteout — талбарын доорх жишээ агуулгыг цагаанаар дарах,
+ * cards — бараа бүрийн хайрцаг (бүтээгдэхүүний нүүрэнд), fields — 1-р барааны (эсвэл нүүрийн) талбарууд
+ */
+export interface OrgTemplate { page: number; whiteout: boolean; cards: TplRect[]; fields: TplField[] }
+export const EMPTY_TPL: OrgTemplate = { page: -1, whiteout: true, cards: [], fields: [] }
+export const PRODUCT_ROLES: [string, string][] = [
+  ['card', 'Барааны хайрцаг (бараа бүрт нэг)'], ['image', 'Зураг'], ['name', 'Нэр'], ['code', 'Код'], ['maker', 'Үйлдвэрлэгч · байршил'],
+  ['specs', 'Үзүүлэлт (материал, хэмжээ / үйлчилгээ)'], ['desc', 'Тайлбар'], ['price', 'Үнэ'], ['phone', 'Утас'], ['qr', 'QR'],
+  ['region', 'Аймаг/дүүргийн нэр (нүүрт нэг)'], ['page', 'Хуудасны дугаар (нүүрт нэг)'],
+]
+export const INTRO_ROLES: [string, string][] = [
+  ['r_kicker', 'Бүс · код'], ['r_title', 'Аймаг/дүүргийн нэр'], ['r_office', 'ХХҮГ: нэр, утас, хаяг'], ['r_count', 'Үйлдвэрлэгчийн тоо'],
+  ['r_img1', 'Онцлох зураг 1'], ['r_img2', 'Онцлох зураг 2'], ['r_feat', 'Онцлох бараа: нэр, үйлдвэрлэгч, үнэ'], ['r_makers', 'Үйлдвэрлэгчдийн жагсаалт'],
+  ['r_about', 'Танилцуулга'], ['page', 'Хуудасны дугаар'],
+]
+export const EMPTY_ORG: OrgDesign = { pdf: '', name: '', pages: [], cover: -1, back: -1, front: [], end: [], master_odd: -1, master_even: -1, standard_pdf: '', standard_name: '', standard_pages: [], product_tpl: EMPTY_TPL, intro_tpl: EMPTY_TPL }
 export interface CatalogExtraPage { title: string; body: string; image: string; caption: string }
 
 export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string; code?: string; zone?: string; email?: string; makers?: { name: string; region: string; phone: string }[] }
