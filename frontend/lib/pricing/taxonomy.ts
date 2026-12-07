@@ -82,6 +82,8 @@ function build(): CatalogProduct[] {
 }
 
 let ALL: CatalogProduct[] = build()
+/** Багцалсан catalog.json-ийн анхны нэрс — Prinity-д импортоор ирсэн өөрчлөгдөөгүй нэр админы шинэ нэршлийг дарахгүй */
+const BASE_NAMES = new Set(ALL.map((p) => p.name))
 /** Харагдах бараа (Prinity дээр нуусныг хасна) — live binding, applyOverrides шинэчилнэ */
 export let products: CatalogProduct[] = ALL
 let bySlug = new Map(ALL.map((p) => [p.slug, p]))
@@ -114,7 +116,8 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
     if (!orig.has(p.slug)) orig.set(p.slug, { name: p.name, about: p.about || '', img: p.img })
     const o0 = orig.get(p.slug)!
     const o = by.get(p.slug)
-    p.name = (o?.name || '').trim() || o0.name
+    const on = (o?.name || '').trim()
+    p.name = on && !(BASE_NAMES.has(on) && on !== o0.name) ? on : o0.name
     // импортын үед нэмэгдсэн « · Ангилал: …» дагаврыг хасна
     p.about = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:[\s\S]*$/, '').trim() || o0.about || ''
     p.img = o?.images?.length ? o.images : o0.img

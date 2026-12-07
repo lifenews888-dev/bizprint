@@ -53,6 +53,22 @@ describe('Vistaprint маягийн каталог', () => {
     rebuildTaxonomy()
   })
 
+  it('Prinity-ийн импортын хуучин нэр админы шинэ нэршлийг дарахгүй, бодит засвар дарна', async () => {
+    const { applyCatalogPatch } = await import('./index')
+    const { rebuildTaxonomy, applyOverrides, findProduct: find } = await import('./taxonomy')
+    const p0 = products.find((p) => p.family && p.sub !== 'tech')!
+    const it0 = getItem(p0.codes[0])!
+    applyCatalogPatch({ items: [{ ...it0, family: 'Шинэ нэр', slug: p0.slug }] })
+    rebuildTaxonomy()
+    applyOverrides([{ sku: p0.slug, name: p0.name }])
+    expect(find(p0.slug)?.name).toBe('Шинэ нэр')
+    applyOverrides([{ sku: p0.slug, name: 'Prinity дээр зассан нэр' }])
+    expect(find(p0.slug)?.name).toBe('Prinity дээр зассан нэр')
+    applyCatalogPatch(null)
+    rebuildTaxonomy()
+    applyOverrides([])
+  })
+
   it('салбар, арга хэмжээ бүрт бараа байна', () => {
     for (const u of USE_CASES) expect(productsOfUseCase(u).length).toBeGreaterThan(5)
   })
