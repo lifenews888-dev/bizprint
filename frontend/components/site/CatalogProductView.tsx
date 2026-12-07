@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'lucide-react'
 import ItemBuilder from './ItemBuilder'
 import PrintBuilder from './PrintBuilder'
+import PrepressPromo from './PrepressPromo'
 import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
@@ -275,6 +276,8 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
           </div>
         </div>
       </div>
+
+      {type.print && <PrepressPromo slug={type.slug} />}
 
       <section className="border-t border-gray-200 bg-gray-50">
         <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
