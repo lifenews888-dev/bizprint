@@ -84,6 +84,8 @@ function build(): CatalogProduct[] {
 let ALL: CatalogProduct[] = build()
 /** Багцалсан catalog.json-ийн анхны нэрс — Prinity-д импортоор ирсэн өөрчлөгдөөгүй нэр админы шинэ нэршлийг дарахгүй */
 const BASE_NAMES = new Set(ALL.map((p) => p.name))
+const BASE_ABOUT = new Map(ALL.map((p) => [p.slug, (p.about || '').trim()]))
+const BASE_IMG = new Map(ALL.map((p) => [p.slug, JSON.stringify(p.img || [])]))
 /** Харагдах бараа (Prinity дээр нуусныг хасна) — live binding, applyOverrides шинэчилнэ */
 export let products: CatalogProduct[] = ALL
 let bySlug = new Map(ALL.map((p) => [p.slug, p]))
@@ -119,8 +121,10 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
     const on = (o?.name || '').trim()
     p.name = on && !(BASE_NAMES.has(on) && on !== o0.name) ? on : o0.name
     // импортын үед нэмэгдсэн « · Ангилал: …» дагаврыг хасна
-    p.about = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:[\s\S]*$/, '').trim() || o0.about || ''
-    p.img = o?.images?.length ? o.images : o0.img
+    const oa = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:[\s\S]*$/, '').trim()
+    p.about = oa && !(oa === BASE_ABOUT.get(p.slug) && oa !== (o0.about || '').trim()) ? oa : o0.about || ''
+    const oi = o?.images?.length ? JSON.stringify(o.images) : ''
+    p.img = oi && !(oi === BASE_IMG.get(p.slug) && oi !== JSON.stringify(o0.img || [])) ? o!.images! : o0.img
     if (o && o.active === false) hidden.add(p.slug)
   }
   products = ALL.filter((p) => !hidden.has(p.slug))
