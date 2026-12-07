@@ -35,7 +35,7 @@ function Cmyk({ color, onChange }: { color: string; onChange: (hex: string) => v
   )
 }
 
-export default function ElementPanel({ el, onChange, onDelete, admin = false, spot = false }: { el: El; onChange: (el: El) => void; onDelete?: () => void; admin?: boolean; spot?: boolean }) {
+export default function ElementPanel({ el, onChange, onDelete, admin = false, spot = false }: { el: El; onChange: (el: El) => void; onDelete?: () => void; admin?: boolean; spot?: boolean | string }) {
   const set = (p: Partial<El>) => onChange({ ...el, ...p } as El)
   const round = (n: number) => Math.round(n * 10) / 10
   return (
@@ -115,7 +115,7 @@ export default function ElementPanel({ el, onChange, onDelete, admin = false, sp
       {(spot || admin) && (
         <label className="flex items-center gap-2 text-[12px] text-gray-700">
           <input type="checkbox" checked={!!el.spot} onChange={(e) => set({ spot: e.target.checked || undefined })} />
-          Цэгэн лак (гялгар тодруулга) түрхэх
+          {typeof spot === 'string' ? spot : 'Цэгэн лак (гялгар тодруулга) түрхэх'}
         </label>
       )}
 

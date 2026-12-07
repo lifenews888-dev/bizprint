@@ -20,8 +20,12 @@ describe('site catalog', () => {
     for (const c of categories) expect(c.name).toBe(c.name_mn)
     const sql = fs.readFileSync(path.join(__dirname, '../../migrations/2026-11-25-04-shop-catalog-v3.sql'), 'utf8')
     const fromSql = [...sql.matchAll(/bp_upsert\('products', \$bp\$(.*?)\$bp\$/g)].map((m) => JSON.parse(m[1]))
-    expect(products).toHaveLength(fromSql.length)
-    for (const p of fromSql) {
+    // 2026-12: нэрийн хуудас ширхгийн (материалаар) үнэд шилжиж, хуучин 200/500/1000 багц «bizcard-pack» болсон
+    expect(products).toHaveLength(fromSql.length + 1)
+    const oldCard = fromSql.find((p) => p.slug === 'bizcard')
+    expect(products.find((x) => x.slug === 'bizcard-pack')!.price_formula.variants).toEqual(oldCard.price_formula.variants)
+    expect(products.find((x) => x.slug === 'bizcard')!.base_price).toBe(450)
+    for (const p of fromSql.filter((x) => x.slug !== 'bizcard')) {
       const mine = products.find((x) => x.slug === p.slug)!
       expect(mine.base_price).toBe(p.base_price)
       expect(mine.price_formula.variants).toEqual(p.price_formula.variants)

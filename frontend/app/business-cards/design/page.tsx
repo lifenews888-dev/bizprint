@@ -20,25 +20,44 @@ import {
 import { imageSize, loadImage, measureText } from '@/lib/bizcard/render'
 import { getDesign, uploadFile } from '@/lib/bizcard/api'
 import { apiFetch, getToken } from '@/lib/api'
-import { fmt, getType, priceLine, type Line } from '@/lib/pricing'
+import { fmt, getItem, getType, priceLine, type Line } from '@/lib/pricing'
 import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
 import { useStore } from '@/lib/store'
 
 const DRAFT = 'bp_bizcard_draft_v2'
 const MAX_FILE = 10 * 1024 * 1024
 
-const PAPERS = [
-  { id: 'standard', name: 'Энгийн', note: '300гр, өнгөлгөөгүй', codes: ['BP-076', 'BP-077', 'BP-078'] },
-  { id: 'laminated', name: 'Бүрэлттэй', note: 'Ламинат, удаан эдэлгээтэй', codes: ['BP-079', 'BP-080', 'BP-081'] },
-  { id: 'lacquer', name: 'Лактай', note: 'Гялгар лак', codes: ['BP-082', 'BP-083', 'BP-084'] },
-] as const
-const QTYS = [200, 500, 1000, 2000, 3000, 5000]
+/** Материал — үнэ нь каталогоос (BC-*, ширхгийн шатлалтай үнэ) */
+type Material = { code: string; name: string; note: string; spot?: 'foil' | 'uv' }
+const MATERIALS: Material[] = [
+  { code: 'BC-01', name: 'Энгийн', note: '300гр, өнгөлгөөгүй' },
+  { code: 'BC-02', name: 'Бүрэлттэй', note: 'Матт/гялгар ламинат' },
+  { code: 'BC-03', name: 'Лактай', note: 'Бүтэн гялгар лак' },
+  { code: 'BC-04', name: 'Крафт', note: 'Эко бор цаас' },
+  { code: 'BC-05', name: 'Дизайны цаас', note: 'Бүтэцтэй, тансаг' },
+  { code: 'BC-06', name: 'Зузаан 600гр', note: 'Давхар, хатуу' },
+  { code: 'BC-07', name: 'Алт/мөнгөн фойл', note: 'Дарамал гялалзуур', spot: 'foil' },
+  { code: 'BC-08', name: 'Товгор UV', note: '3D гялгар лак', spot: 'uv' },
+  { code: 'BC-09', name: 'Пластик', note: 'PVC 0.76мм, цагаан' },
+  { code: 'BC-10', name: 'Тунгалаг пластик', note: 'Тунгалаг/хөлдүү PVC' },
+]
+/** Картын төрөл бүрийн санал болгох материал, дугаарлалт */
+const KIND_DEFAULT: Record<string, { code: string; numbering?: boolean }> = {
+  business: { code: 'BC-02' }, gift: { code: 'BC-02', numbering: true }, loyalty: { code: 'BC-01' },
+  discount: { code: 'BC-09', numbering: true }, appointment: { code: 'BC-01' }, promo: { code: 'BC-01' }, thanks: { code: 'BC-01' },
+}
+const QTYS = [100, 200, 300, 500, 1000, 2000]
+const MIN_QTY = 100
+const ADDON_CORNER = 'BC-A1'
+const ADDON_NUMBER = 'BC-A2'
+const SPOT_LABEL = { foil: 'Алт/мөнгөн фойлоор дарах', uv: 'Товгор UV лакаар тодруулах' } as const
 
-function lineFor(paper: (typeof PAPERS)[number], qty: number, id: string): Line {
-  const [c200, c500, c1000] = paper.codes
-  if (qty <= 200) return { id, kind: 'item', code: c200, qty: 1 }
-  if (qty <= 500) return { id, kind: 'item', code: c500, qty: 1 }
-  return { id, kind: 'item', code: c1000, qty: Math.ceil(qty / 1000) }
+function lineFor(code: string, qty: number, id: string, corners = false, numbering = false): Line {
+  const q = Math.max(MIN_QTY, Math.round(qty || MIN_QTY))
+  const addons: Record<string, number> = {}
+  if (corners) addons[ADDON_CORNER] = q
+  if (numbering) addons[ADDON_NUMBER] = q
+  return { id, kind: 'item', code, qty: q, ...(corners || numbering ? { addons } : {}) }
 }
 
 const input = 'w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-[14px] text-gray-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100'
@@ -60,7 +79,7 @@ const TABS: { id: TabId; label: string; title: string; Icon: typeof Type }[] = [
   { id: 'layout', label: 'Загвар', title: 'Байрлал, фонт', Icon: LayoutTemplate },
 ]
 const BG_COLORS = ['#ffffff', '#f8fafc', '#fbf7ef', '#f5efe6', '#fdf2f8', '#f0fdf4', '#eff6ff', '#111827', '#0f172a', '#1e3a8a', '#14532d', '#7a1f1f']
-type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; qrMode?: QrMode; qrExtra?: string }
+type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; corners?: boolean; numbering?: boolean; qrMode?: QrMode; qrExtra?: string }
 type Program = { id: string; name: string; required_stamps?: number; reward_description?: string }
 
 function Editor() {
@@ -83,8 +102,11 @@ function Editor() {
   const [sideKey, setSideKey] = useState<'front' | 'back'>('front')
   const [selected, setSelected] = useState<string | null>(null)
   const [guides, setGuides] = useState(true)
-  const [paperId, setPaperId] = useState<string>('standard')
-  const [qty, setQty] = useState(500)
+  const kd = KIND_DEFAULT[kind.id] || KIND_DEFAULT.business
+  const [paperId, setPaperId] = useState<string>(kd.code)
+  const [qty, setQty] = useState(kind.id === 'business' ? 200 : 500)
+  const [corners, setCorners] = useState(false)
+  const [numbering, setNumbering] = useState(!!kd.numbering)
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -105,7 +127,7 @@ function Editor() {
         const raw = localStorage.getItem(DRAFT)
         const d: Draft | null = raw ? JSON.parse(raw) : null
         if (d && d.code === code && d.design) {
-          setDesign(d.design); setData(d.data || {}); setPaperId(d.paper || 'standard'); setQty(d.qty || 500); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || '')
+          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || '')
           setName(code === 'OWN' ? 'Өөрийн дэвсгэр' : code === 'FULL' ? 'Бэлэн дизайн' : '')
           if (code !== 'OWN' && code !== 'FULL') getDesign(code).then((r) => alive && r && setName(r.name))
           return
@@ -135,11 +157,11 @@ function Editor() {
       try {
         const safe = { ...data, logo: data.logo?.startsWith('blob:') ? undefined : data.logo }
         const des = JSON.parse(JSON.stringify(design, (_k, v) => (typeof v === 'string' && v.startsWith('blob:') ? null : v)))
-        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, qrMode, qrExtra } satisfies Draft))
+        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, corners, numbering, qrMode, qrExtra } satisfies Draft))
       } catch { /* хэт том (лого) — алгасна */ }
     }, 400)
     return () => clearTimeout(t)
-  }, [design, data, paperId, qty, code, mode, qrMode, qrExtra])
+  }, [design, data, paperId, qty, corners, numbering, code, mode, qrMode, qrExtra])
 
 
   /* ---------- Буцаах / дахих ---------- */
@@ -209,10 +231,13 @@ function Editor() {
   }, [design, view, mode])
   const errors = issues.filter((i) => i.level === 'error')
 
-  const paper = PAPERS.find((p) => p.id === paperId) || PAPERS[0]
-  const line = lineFor(paper, qty, 'bizcard')
+  const paper = MATERIALS.find((p) => p.code === paperId) || MATERIALS[0]
+  const pieces = Math.max(MIN_QTY, Math.round(qty || MIN_QTY))
+  const line = lineFor(paper.code, pieces, 'bizcard', corners, numbering)
   const priced = priceLine(line)
-  const pieces = qty <= 200 ? 200 : qty <= 500 ? 500 : Math.ceil(qty / 1000) * 1000
+  const perPiece = priced ? Math.round(priced.inc / pieces) : 0
+  const spotLabel = paper.spot ? SPOT_LABEL[paper.spot] : ''
+  const fromPrice = (c: string) => { const it = getItem(c); return it ? (it.tiers?.[0]?.inc ?? it.inc) : 0 }
 
   /* ---------- Мэдээлэл ---------- */
   const keys = design ? usedKeys(design) : new Set<string>()
@@ -377,7 +402,7 @@ function Editor() {
 
       setBusy('Сагсанд нэмж байна…')
       const type = getType('bizcard')
-      const l = lineFor(paper, qty, `bizcard-${tag}`)
+      const l = lineFor(paper.code, pieces, `bizcard-${tag}`, corners, numbering)
       const p = priceLine(l)
       if (!type || !p) throw new Error('Үнийн мэдээлэл олдсонгүй.')
       const product = await apiFetch<{ id?: string; data?: { id: string } }>('/products/bizcard', { auth: false }).catch(() => null)
@@ -390,8 +415,9 @@ function Editor() {
         artwork: { mode: 'ready', note: '', files: [{ url: printUrl, name: `Нэрийн хуудас ${tag}.pdf`, size: 0 }, ...(backUrl ? [{ url: backUrl, name: `Нэрийн хуудас ${tag} — ар.pdf`, size: 0 }] : [])] },
         product_name: kind.name,
         business_card: {
-          source: 'designer-v2', kind: kind.id, template: code, template_name: name, mode, paper: paper.name, pieces, qr_mode: qrMode,
-          spot_lacquer: [design.front, design.back].some((x) => x?.els.some((e) => e.spot)),
+          source: 'designer-v2', kind: kind.id, template: code, template_name: name, mode, paper: `${paper.name} (${paper.note})`, material_code: paper.code, pieces, corners, numbering, qr_mode: qrMode,
+          spot_lacquer: !!paper.spot && [design.front, design.back].some((x) => x?.els.some((e) => e.spot)),
+          spot_kind: paper.spot || null,
           data: cleanData, design: { ...done, front: { ...done.front }, back: done.back },
           print_file_url: printUrl, back_file_url: backUrl || null, thumb_url: thumbUrl || null, logo_url: logoUrl || null,
           size: `${TRIM.w}×${TRIM.h} мм, bleed 3 мм`,
@@ -646,9 +672,9 @@ function Editor() {
 
         {/* ---------- Ажлын талбар ---------- */}
         <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          {selectedEl && mode !== 'full' && (selectedEl.kind === 'text' || selectedEl.kind === 'logo' || selectedEl.kind === 'qr' || selectedEl.kind === 'stamps' || (paperId === 'lacquer' && selectedEl.kind !== 'line')) && (
+          {selectedEl && mode !== 'full' && (selectedEl.kind === 'text' || selectedEl.kind === 'logo' || selectedEl.kind === 'qr' || selectedEl.kind === 'stamps' || (!!paper.spot && selectedEl.kind !== 'line')) && (
             <div className="absolute left-1/2 top-3 z-10 w-[min(560px,92%)] -translate-x-1/2 rounded-xl bg-white shadow-lg ring-1 ring-black/5">
-              <ElementPanel el={selectedEl} spot={paperId === 'lacquer'} onChange={changeEl} onDelete={() => deleteEl(selectedEl.id)} />
+              <ElementPanel el={selectedEl} spot={spotLabel || false} onChange={changeEl} onDelete={() => deleteEl(selectedEl.id)} />
             </div>
           )}
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3 md:p-6 md:pt-24" onClick={(e) => { if (e.target === e.currentTarget) setSelected(null) }}>
@@ -728,36 +754,57 @@ function Editor() {
               )}
               <p className="mt-2 text-[12px] text-gray-500">Нэр, утас, имэйлийн үсгийн алдааг дахин нягтлаарай — хэвлэсний дараа засах боломжгүй.</p>
             </div>
-            <h3 className="mt-5 text-[14px] font-semibold">Цаас, тоо ширхэг</h3>
-              <div className="mt-3 grid gap-2 grid-cols-3">
-                {PAPERS.map((p) => (
-                  <button key={p.id} onClick={() => setPaperId(p.id)} className={`rounded-xl border p-3 text-left ${paperId === p.id ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
-                    <span className="block text-[14px] font-medium text-gray-900">{p.name}</span>
-                    <span className="block text-[12px] text-gray-500">{p.note}</span>
+            <h3 className="mt-5 text-[14px] font-semibold">Материал</h3>
+              <p className="mt-0.5 text-[12px] text-gray-500">Үнэ материалаас хамаарна · 90×55 мм · 2 тал өнгөт хэвлэл · ширхгийн үнэ</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {MATERIALS.map((p) => (
+                  <button key={p.code} onClick={() => setPaperId(p.code)} className={`rounded-xl border p-2.5 text-left ${paperId === p.code ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                    <span className="flex items-baseline justify-between gap-1">
+                      <span className="text-[13.5px] font-medium text-gray-900">{p.name}</span>
+                      <span className="whitespace-nowrap text-[12px] font-semibold text-blue-700">{fmt(fromPrice(p.code))}</span>
+                    </span>
+                    <span className="block text-[11.5px] text-gray-500">{p.note}{p.code === kd.code ? ' · санал болгох' : ''}</span>
                   </button>
                 ))}
               </div>
-              {paperId === 'lacquer' && (
+              {paper.spot && (
                 <p className="mt-2 rounded-xl bg-amber-50 p-3 text-[12.5px] leading-5 text-amber-800">
-                  Цэгэн лак: нэрийн хуудас дээрх нэр, лого зэргийг сонгоод «Цэгэн лак түрхэх»-ийг тэмдэглэвэл зөвхөн тэр хэсэг гялалзана.
-                  Юу ч сонгохгүй бол бүтэн гадаргууд лак түрхэнэ.
-                  {[design.front, design.back].some((x) => x?.els.some((e) => e.spot)) && <b className="block">Сонгосон: {[design.front, design.back].flatMap((x) => x?.els.filter((e) => e.spot) || []).length} хэсэг</b>}
+                  {paper.spot === 'foil' ? 'Фойл' : 'Товгор UV'}: нэр, лого зэрэг тодруулах хэсгийг сонгоод «{spotLabel}»-ийг тэмдэглээрэй.
+                  {[design.front, design.back].some((x) => x?.els.some((e) => e.spot))
+                    ? <b className="block">Сонгосон: {[design.front, design.back].flatMap((x) => x?.els.filter((e) => e.spot) || []).length} хэсэг</b>
+                    : <b className="block">Одоогоор сонгоогүй — хэсгээ сонгоогүй бол дизайнер лого, нэрийг тодруулна.</b>}
                 </p>
               )}
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <h3 className="mt-4 text-[14px] font-semibold">Тоо ширхэг</h3>
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {QTYS.map((q) => {
-                  const pr = priceLine(lineFor(paper, q, 'x'))
+                  const pr = priceLine(lineFor(paper.code, q, 'x', corners, numbering))
                   return (
-                    <button key={q} onClick={() => setQty(q)} className={`rounded-xl border px-3 py-2 text-left ${qty === q ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                    <button key={q} onClick={() => setQty(q)} className={`rounded-xl border px-3 py-2 text-left ${pieces === q ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
                       <span className="block text-[13.5px] font-medium text-gray-900">{q.toLocaleString('en-US')}ш</span>
                       {pr && <span className="block text-[11.5px] text-gray-500">{fmt(pr.inc)}</span>}
                     </button>
                   )
                 })}
+                <label className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 ${QTYS.includes(pieces) ? 'border-gray-200' : 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'}`}>
+                  <span className="text-[12px] text-gray-500">Бусад:</span>
+                  <input type="number" min={MIN_QTY} step={50} value={qty} onChange={(e) => setQty(Number(e.target.value) || 0)} onBlur={() => setQty(pieces)} className="w-20 bg-transparent text-[13.5px] font-medium text-gray-900 outline-none" />
+                </label>
+              </div>
+              {qty > 0 && qty < MIN_QTY && <p className="mt-1 text-[12px] text-amber-700">Хамгийн бага захиалга {MIN_QTY} ширхэг.</p>}
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+                <label className="flex items-center gap-2 text-[12.5px] text-gray-700">
+                  <input type="checkbox" checked={corners} onChange={(e) => setCorners(e.target.checked)} />
+                  Булан бөөрөнхийлөх <span className="text-gray-500">+{fmt(getItem(ADDON_CORNER)?.inc || 0)}/ш</span>
+                </label>
+                <label className="flex items-center gap-2 text-[12.5px] text-gray-700">
+                  <input type="checkbox" checked={numbering} onChange={(e) => setNumbering(e.target.checked)} />
+                  Дугаарлалт (№ 0001…) <span className="text-gray-500">+{fmt(getItem(ADDON_NUMBER)?.inc || 0)}/ш</span>
+                </label>
               </div>
               <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-gray-100 pt-4">
                 <div>
-                  <p className="text-[12.5px] text-gray-500">{paper.name} · {pieces.toLocaleString('en-US')} ширхэг · 2 тал өнгөт</p>
+                  <p className="text-[12.5px] text-gray-500">{paper.name} · {pieces.toLocaleString('en-US')} ширхэг{corners ? ' · бөөрөнхий булан' : ''}{numbering ? ' · дугаартай' : ''} · 1ш ≈ {fmt(perPiece)}</p>
                   <p className="text-[26px] font-semibold tracking-tight text-gray-900">{priced ? fmt(priced.inc) : '—'}</p>
                   <p className="text-[11.5px] text-gray-500">НӨАТ орсон · хүргэлтийг дараагийн алхамд сонгоно</p>
                 </div>
