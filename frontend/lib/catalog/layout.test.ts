@@ -89,6 +89,21 @@ describe('layoutCatalog', () => {
       for (const im of imgs) expect(im.w / im.h, `${template} ${ratio}`).toBeCloseTo({ '1:1': 1, '3:4': 0.75, '4:3': 4 / 3 }[ratio], 2)
     }
   })
+  it('нээлтийн хуудас ангилал бүрт, агуулга түүнийг заана', () => {
+    const d = data(6, { openers: true }, ['Цай', 'Кофе'])
+    const r = layoutCatalog(d, { measure })
+    const kinds = r.pages.map((p) => p.title)
+    expect(r.toc).toEqual([{ title: 'Цай', page: 3 }, { title: 'Кофе', page: 5 }])
+    expect(kinds.slice(2, 6)).toEqual(['Цай', 'Цай', 'Кофе', 'Кофе'])
+    expect(r.pages[2].items).toEqual([])
+    expect(r.pages.flatMap((p) => p.items || [])).toHaveLength(6)
+  })
+  it('гарчгийн фонт тэмдэглэгдэнэ', () => {
+    const r = layoutCatalog(data(3, { font: 'oswald' }), { measure })
+    const fonts = r.pages.flatMap((p) => p.els).filter((e) => e.t === 'text' && (e as { font?: string }).font === 'oswald')
+    expect(fonts.length).toBeGreaterThan(3)
+    expect(layoutCatalog(data(3), { measure }).pages.flatMap((p) => p.els).some((e) => e.t === 'text' && (e as { font?: string }).font)).toBe(false)
+  })
   it('ангилалгүй бол «Бүтээгдэхүүн» гэсэн нэг бүлэг', () => {
     const r = layoutCatalog(data(3, {}, ['']), { measure })
     expect(r.toc).toEqual([{ title: 'Бүтээгдэхүүн', page: 3 }])

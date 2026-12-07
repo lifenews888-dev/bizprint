@@ -16,14 +16,15 @@ export const BLEED = 3
 export const ASCENT = 0.8
 
 /** Текстийн өргөн (мм): text, фонтын хэмжээ (pt), тод эсэх */
-export type Measure = (text: string, pt: number, bold: boolean) => number
+/** font — гарчгийн фонт (lora, oswald…); байхгүй бол үндсэн Montserrat */
+export type Measure = (text: string, pt: number, bold: boolean, font?: string) => number
 
 export type El =
   | { t: 'rect'; x: number; y: number; w: number; h: number; fill: string; r?: number; opacity?: number; stroke?: string; sw?: number; bleed?: boolean }
   | { t: 'circle'; cx: number; cy: number; r: number; fill: string; opacity?: number }
   | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; w: number; dash?: boolean }
   /** rot — (cx, cy) цэгийг тойруулан −90° (доороос дээш уншигдах босоо бичиг); x, y, w нь эргүүлэхээс өмнөх координат */
-  | { t: 'text'; x: number; y: number; w: number; lines: string[]; size: number; lh: number; bold: boolean; color: string; align: 'left' | 'center' | 'right'; rot?: { cx: number; cy: number } }
+  | { t: 'text'; x: number; y: number; w: number; lines: string[]; size: number; lh: number; bold: boolean; color: string; align: 'left' | 'center' | 'right'; rot?: { cx: number; cy: number }; font?: string }
   | { t: 'image'; x: number; y: number; w: number; h: number; src: string; fit: 'cover' | 'contain'; bg?: string; r?: number; bleed?: boolean }
   | { t: 'qr'; x: number; y: number; size: number; value: string; color: string; bg: string }
   /** Дарж болох талбай (вэб дээр бүтээгдэхүүнийг нээнэ, PDF-д зурахгүй) */
@@ -54,7 +55,7 @@ export const onColor = (bg: string) => (luminance(bg) > 0.45 ? '#111827' : '#fff
 /** Цагаан дэвсгэр дээр текстэд хэрэглэхэд хэт цайвар бол бараан болгоно */
 export const inkOf = (c: string) => (luminance(c) > 0.55 ? mix(c, '#000000', 0.45) : c)
 
-const INK = '#111827', MUTED = '#6b7280', SOFT = '#9ca3af', RULE = '#e5e7eb', CARD = '#f4f5f7'
+const INK = '#111827', MUTED = '#6b7280', SOFT = '#9ca3af', RULE = '#e5e7eb'
 
 /* ───────────── үнэ ───────────── */
 export function fmtPrice(n: number | null | undefined, cur = '₮') {
@@ -66,9 +67,9 @@ export function fmtPrice(n: number | null | undefined, cur = '₮') {
 
 /* ───────────── текст таслах ───────────── */
 /** Үгээр таслаж, maxLines-аас хэтэрвэл сүүлийн мөрийг «…»-гээр төгсгөнө */
-export function wrap(text: string, w: number, pt: number, bold: boolean, maxLines: number, measure: Measure): string[] {
+export function wrap(text: string, w: number, pt: number, bold: boolean, maxLines: number, measure: Measure, font?: string): string[] {
   if (maxLines <= 0 || !text || !String(text).trim()) return []
-  const fits = (s: string) => measure(s, pt, bold) <= w + 0.01
+  const fits = (s: string) => measure(s, pt, bold, font) <= w + 0.01
   const all: string[] = []
   for (const para of String(text).replace(/\r/g, '').split('\n')) {
     if (all.length > maxLines) break
@@ -107,7 +108,8 @@ export function wrap(text: string, w: number, pt: number, bold: boolean, maxLine
 /* ───────────── туслах ───────────── */
 class Ctx {
   els: El[] = []
-  constructor(public m: Measure) {}
+  /** hf — каталогийн гарчгийн фонт */
+  constructor(public m: Measure, public hf: string = 'montserrat') {}
   rect(x: number, y: number, w: number, h: number, fill: string, o: Partial<Extract<El, { t: 'rect' }>> = {}) { this.els.push({ t: 'rect', x, y, w, h, fill, ...o }) }
   circle(cx: number, cy: number, r: number, fill: string, opacity?: number) { this.els.push({ t: 'circle', cx, cy, r, fill, opacity }) }
   line(x1: number, y1: number, x2: number, y2: number, color: string, w = 0.25, dash = false) { this.els.push({ t: 'line', x1, y1, x2, y2, color, w, dash }) }
@@ -115,12 +117,13 @@ class Ctx {
     if (src) this.els.push({ t: 'image', x, y, w, h, src, fit, ...o })
   }
   /** Текст тавьж, эзэлсэн өндрийг (мм) буцаана. y — текстийн дээд зах. */
-  text(x: number, y: number, w: number, s: string, size: number, o: { bold?: boolean; color?: string; align?: 'left' | 'center' | 'right'; max?: number; lh?: number; strike?: boolean; rot?: { cx: number; cy: number } } = {}) {
-    const bold = !!o.bold
-    const lines = wrap(s, w, size, bold, o.max ?? 99, this.m)
+  text(x: number, y: number, w: number, s: string, size: number, o: { bold?: boolean; color?: string; align?: 'left' | 'center' | 'right'; max?: number; lh?: number; strike?: boolean; rot?: { cx: number; cy: number }; h?: boolean } = {}) {
+    const font = o.h && this.hf && this.hf !== 'montserrat' ? this.hf : undefined
+    const bold = !!o.bold || !!o.h
+    const lines = wrap(s, w, size, bold, o.max ?? 99, this.m, font)
     const lh = size * PT * (o.lh ?? 1.32)
     const align = o.align || 'left'
-    if (lines.length) this.els.push({ t: 'text', x, y, w, lines, size, lh, bold, color: o.color || INK, align, ...(o.rot ? { rot: o.rot } : {}) })
+    if (lines.length) this.els.push({ t: 'text', x, y, w, lines, size, lh, bold, color: o.color || INK, align, ...(o.rot ? { rot: o.rot } : {}), ...(font ? { font } : {}) })
     if (o.strike) lines.forEach((l, i) => {
       const lw = this.m(l, size, bold)
       const x0 = align === 'right' ? x + w - lw : align === 'center' ? x + (w - lw) / 2 : x
@@ -129,7 +132,7 @@ class Ctx {
     })
     return lines.length ? (lines.length - 1) * lh + size * PT * 1.05 : 0
   }
-  width(s: string, size: number, bold = false) { return this.m(s, size, bold) }
+  width(s: string, size: number, bold = false, h = false) { return this.m(s, size, bold || h, h && this.hf !== 'montserrat' ? this.hf : undefined) }
 }
 
 interface Geo { W: number; H: number; m: number; k: number } // k — фонтын масштаб
@@ -202,8 +205,8 @@ export function coverTexts(data: CatalogData) {
 }
 
 /** Тухайн өргөнд текст хэдэн мм өндөр эзлэхийг (байрлуулахаас өмнө) */
-function textH(m: Measure, s: string, w: number, size: number, max: number, lh = 1.32, bold = true) {
-  const n = wrap(s, w, size, bold, max, m).length
+function textH(m: Measure, s: string, w: number, size: number, max: number, lh = 1.32, bold = true, font?: string) {
+  const n = wrap(s, w, size, bold, max, m, font && font !== 'montserrat' ? font : undefined).length
   return n ? (n - 1) * size * PT * lh + size * PT * 1.05 : 0
 }
 
@@ -231,7 +234,7 @@ export function layoutCover(data: CatalogData, opt: LayoutOptions) {
 
 /* ── Нүүр — 5 загвар ── */
 function coverPage(data: CatalogData, g: Geo, opt: LayoutOptions): CatalogPage {
-  const c = new Ctx(opt.measure)
+  const c = new Ctx(opt.measure, data.settings.font)
   const style = data.settings.cover || 'split'
   const fn = { split: coverSplit, full: coverFull, frame: coverFrame, bold: coverBold, side: coverSide }[style] || coverSplit
   fn(c, data, g, opt)
@@ -263,7 +266,7 @@ function coverSplit(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
   logoBox(c, brand.logo, m, m, 34 * k, 22 * k)
   let y = brand.cover ? H * 0.6 + 12 * k : H * 0.46
   y += c.text(m, y, W - 2 * m, kicker.toUpperCase(), 10 * k, { bold: true, color: fg === '#ffffff' ? mix(p, '#ffffff', 0.75) : mix(p, '#000000', 0.6), max: 2 }) + 4 * k
-  y += c.text(m, y, W - 2 * m, headline, 42 * k, { bold: true, color: fg, max: 3, lh: 1.05 }) + 6 * k
+  y += c.text(m, y, W - 2 * m, headline, 42 * k, { h: true, bold: true, color: fg, max: 3, lh: 1.05 }) + 6 * k
   c.rect(m, y, 22 * k, 1.8, brand.cover ? s : fg === '#ffffff' ? '#ffffff' : s)
   y += 6 * k
   if (brand.tagline) c.text(m, y, W - 2 * m - 20, brand.tagline, 14 * k, { color: fg, max: 3, lh: 1.35 })
@@ -292,11 +295,11 @@ function coverFull(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
   const info = infoOf(data)
   let y = H - m - (info ? 10 * k : 0)
   const tagH = brand.tagline ? textH(c.m, brand.tagline, tw * 0.85, 12 * k, 2, 1.35, false) + 6 * k : 0
-  const headH = textH(c.m, headline, tw, 50 * k, 3, 1.0)
+  const headH = textH(c.m, headline, tw, 50 * k, 3, 1.0, true, c.hf)
   y -= tagH + headH + 8 * k + 12 * k
   c.text(m, y, tw, kicker.toUpperCase(), 10 * k, { bold: true, color: '#ffffff', max: 1 })
   y += 8 * k
-  y += c.text(m, y, tw, headline, 50 * k, { bold: true, color: '#ffffff', max: 3, lh: 1.0 }) + 4 * k
+  y += c.text(m, y, tw, headline, 50 * k, { h: true, bold: true, color: '#ffffff', max: 3, lh: 1.0 }) + 4 * k
   c.rect(m, y, 26 * k, 2.2, p)
   y += 8 * k
   if (brand.tagline) c.text(m, y, tw * 0.85, brand.tagline, 12 * k, { color: '#e5e7eb', max: 2, lh: 1.35 })
@@ -315,7 +318,7 @@ function coverFrame(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
   let y = m + 6 * k
   c.text(m, y, W - 2 * m, kicker.toUpperCase(), 9 * k, { bold: true, color: inkOf(p), align: 'center', max: 1 })
   y += 8 * k
-  y += c.text(m, y, W - 2 * m, headline, 40 * k, { bold: true, color: ink, align: 'center', max: 2, lh: 1.02 }) + 3 * k
+  y += c.text(m, y, W - 2 * m, headline, 40 * k, { h: true, bold: true, color: ink, align: 'center', max: 2, lh: 1.02 }) + 3 * k
   if (brand.tagline) y += c.text(m + 12, y, W - 2 * m - 24, brand.tagline, 10.5 * k, { color: MUTED, align: 'center', max: 2 }) + 2 * k
   y += 8 * k
   const fx = m + 10 * k, fw = W - 2 * fx
@@ -345,7 +348,7 @@ function coverBold(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
   c.text(m, y, W - 2 * m - 30, kicker.toUpperCase(), 10 * k, { bold: true, color: fg === '#ffffff' ? mix(p, '#ffffff', 0.7) : mix(p, '#000000', 0.6), max: 1 })
   c.text(W - m - 30, y, 30, yearOf(opt), 10 * k, { bold: true, color: fg, align: 'right', max: 1 })
   y += 9 * k
-  y += c.text(m, y, W - 2 * m, headline.toUpperCase(), 46 * k, { bold: true, color: fg, max: 3, lh: 0.98 }) + 4 * k
+  y += c.text(m, y, W - 2 * m, headline.toUpperCase(), 46 * k, { h: true, bold: true, color: fg, max: 3, lh: 0.98 }) + 4 * k
   if (brand.tagline) y += c.text(m, y, W - 2 * m - 30, brand.tagline, 11 * k, { color: fg, max: 2, lh: 1.35 }) + 4 * k
   const iy = Math.max(y + 6 * k, H * 0.42)
   const ih = H - m - 22 * k - iy
@@ -383,11 +386,11 @@ function coverSide(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
   const len = H - 2 * m - 30 * k
   const cx = m + 2, cy = H - m
   const size = Math.min(60 * k, (bw - 2 * m) / PT / 1.05)
-  const lines = Math.max(1, wrap(headline.toUpperCase(), len, size, true, 2, c.m).length)
+  const lines = Math.max(1, wrap(headline.toUpperCase(), len, size, true, 2, c.m, c.hf === 'montserrat' ? undefined : c.hf).length)
   const blockH = (lines - 1) * size * PT * 0.95 + size * PT * 1.05
   // −90° эргэлтийн дараа «y» тэнхлэг нь баруун тийш болно → текстийг туузны баруун ирмэг рүү түлхэнэ
   const yLocal = cy + (bw - m - 2 - cx) - blockH
-  c.text(cx, yLocal, len, headline.toUpperCase(), size, { bold: true, color: fg, max: 2, lh: 0.95, rot: { cx, cy } })
+  c.text(cx, yLocal, len, headline.toUpperCase(), size, { h: true, bold: true, color: fg, max: 2, lh: 0.95, rot: { cx, cy } })
   logoBox(c, brand.logo, m, m, bw - 2 * m, 18 * k)
   if (!brand.logo) c.text(m, m + 2, bw - 2 * m, brand.name, 10 * k, { bold: true, color: fg, max: 2 })
   // баруун доод картанд мэдээлэл
@@ -405,14 +408,14 @@ function coverSide(c: Ctx, data: CatalogData, g: Geo, opt: LayoutOptions) {
 
 /* ── Танилцуулга + агуулга ── */
 function introPage(data: CatalogData, g: Geo, opt: LayoutOptions, toc: { title: string; page: number }[], accent: string): CatalogPage {
-  const c = new Ctx(opt.measure)
+  const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   const { brand } = data
   const bottom = H - m - 6
   c.rect(0, 0, W, 4, brand.primary, { bleed: true })
   let y = m + 4
   if (brand.about) {
-    y += c.text(m, y, W - 2 * m, 'Бидний тухай', 20 * k, { bold: true, color: INK, max: 1 }) + 2
+    y += c.text(m, y, W - 2 * m, 'Бидний тухай', 20 * k, { h: true, color: INK, max: 1 }) + 2
     c.rect(m, y, 14 * k, 1.2, brand.primary); y += 6
     const maxLines = Math.max(3, Math.floor(((bottom - y) * 0.45) / (10 * k * PT * 1.5)))
     y += c.text(m, y, W - 2 * m, brand.about, 10 * k, { color: '#374151', max: maxLines, lh: 1.5 }) + 7
@@ -437,7 +440,7 @@ function introPage(data: CatalogData, g: Geo, opt: LayoutOptions, toc: { title: 
   }
   // агуулга
   if (toc.length) {
-    y += c.text(m, y, W - 2 * m, 'Агуулга', 16 * k, { bold: true, color: INK, max: 1 }) + 2
+    y += c.text(m, y, W - 2 * m, 'Агуулга', 16 * k, { h: true, color: INK, max: 1 }) + 2
     c.rect(m, y, 14 * k, 1.2, brand.primary); y += 6
     const rowH = 7.2 * k
     const room = Math.max(1, Math.floor((bottom - y) / rowH))
@@ -490,7 +493,7 @@ function productPages(data: CatalogData, g: Geo, opt: LayoutOptions, groups: { t
   }
   const newPage = () => {
     flush()
-    c = new Ctx(opt.measure)
+    c = new Ctx(opt.measure, data.settings.font)
     items = []; titles = []
     c.rect(0, 0, W, 4, brand.primary, { bleed: true })
     c.text(W - m - 60, m - 6.5, 60, brand.name, 6.5 * k, { color: SOFT, align: 'right', max: 1, bold: true })
@@ -506,13 +509,20 @@ function productPages(data: CatalogData, g: Geo, opt: LayoutOptions, groups: { t
     const contact = info ? [info.phone, info.address].filter(Boolean).join(' · ') : ''
     const aboutLines = info?.about ? Math.min(2, wrap(info.about, W - 2 * m, infoSize, false, 2, opt.measure).length) : 0
     const infoH = (contact ? infoLh : 0) + aboutLines * infoLh + (contact || aboutLines ? 3 * k : 0)
+    // Нээлтийн хуудас: ангилал шинэ хуудаснаас, том зурагтай
+    if (settings.openers) {
+      flush()
+      const n = 3 + pages.length
+      toc.push({ title: gr.title, page: n })
+      pages.push(openerPage(data, g, opt, gr.title, gr.items, groups.indexOf(gr) + 1, n, info))
+    }
     while (rest.length) {
       const extra = first ? infoH : 0
       if (!c || y + secH + extra + ch > bottom + 0.01) newPage()
       const cc = c as unknown as Ctx
-      if (first) toc.push({ title: gr.title, page: 3 + pages.length })
+      if (first && !settings.openers) toc.push({ title: gr.title, page: 3 + pages.length })
       titles.push(gr.title)
-      const th = cc.text(m, y, W - 2 * m, gr.title + (first ? '' : ' (үргэлжлэл)'), 15 * k, { bold: true, color: INK, max: 1 })
+      const th = cc.text(m, y, W - 2 * m, gr.title + (first ? '' : ' (үргэлжлэл)'), 15 * k, { h: true, color: INK, max: 1 })
       cc.rect(m, y + th + 1.4, 12 * k, 1.1, brand.primary)
       y += secH
       if (first && extra) {
@@ -539,6 +549,49 @@ function productPages(data: CatalogData, g: Geo, opt: LayoutOptions, groups: { t
   }
   flush()
   return { pages, toc }
+}
+
+/** Ангиллын нээлтийн хуудас: барааны зургийн коллаж, дугаар, том гарчиг, тоо, танилцуулга */
+function openerPage(data: CatalogData, g: Geo, opt: LayoutOptions, title: string, items: CatalogProduct[], idx: number, n: number,
+  info?: { about: string; phone: string; address: string; logo: string }): CatalogPage {
+  const c = new Ctx(opt.measure, data.settings.font)
+  const { W, H, m, k } = g
+  const p = data.brand.primary, s = data.brand.secondary
+  const tint = mix(p, '#ffffff', 0.9)
+  const heroH = H * 0.58
+  c.rect(0, 0, W, H, '#ffffff', { bleed: true })
+  c.rect(0, 0, W, heroH, tint, { bleed: true })
+  // Дээрх коллаж: 3 хүртэлх барааны зураг (эсвэл хэсгийн лого)
+  const imgs = items.map((x) => x.image).filter(Boolean).slice(0, 3)
+  if (!imgs.length && info?.logo) imgs.push(info.logo)
+  if (imgs.length) {
+    const pad = m + 4
+    const gap = 6 * k
+    const cw = (W - 2 * pad - gap * (imgs.length - 1)) / imgs.length
+    const ch = heroH - 2 * pad
+    imgs.forEach((src, i) => {
+      const x = pad + i * (cw + gap)
+      c.rect(x, pad, cw, ch, '#ffffff', { r: 4 })
+      c.image(x + 4, pad + 4, cw - 8, ch - 8, src, 'contain')
+    })
+  } else {
+    c.circle(W * 0.7, heroH * 0.45, W * 0.32, mix(p, '#ffffff', 0.7), 1)
+    c.circle(W * 0.3, heroH * 0.7, W * 0.16, mix(p, '#ffffff', 0.5), 1)
+  }
+  c.rect(0, heroH - 1.4, W, 1.4, p, { bleed: true })
+  let y = heroH + 12 * k
+  const num = String(idx).padStart(2, '0')
+  c.text(m, y, 40, num, 30 * k, { h: true, color: p, max: 1 })
+  y += 30 * k * PT * 1.2 + 4 * k
+  y += c.text(m, y, W - 2 * m, title, 34 * k, { h: true, color: luminance(s) < 0.35 ? s : INK, max: 3, lh: 1.05 }) + 5 * k
+  c.rect(m, y, 18 * k, 1.6, p)
+  y += 7 * k
+  y += c.text(m, y, W - 2 * m, `${items.length} бүтээгдэхүүн`, 10 * k, { bold: true, color: MUTED, max: 1 }) + 4 * k
+  const contact = info ? [info.phone, info.address].filter(Boolean).join(' · ') : ''
+  if (contact) y += c.text(m, y, W - 2 * m, contact, 10 * k, { bold: true, color: inkOf(p), max: 2 }) + 3 * k
+  if (info?.about) c.text(m, y, W - 2 * m, info.about, 10 * k, { color: '#374151', max: Math.max(1, Math.floor((H - m - 10 - y) / (10 * k * PT * 1.5))), lh: 1.5 })
+  footer(c, data, g, n)
+  return { n, kind: 'products', title, els: c.els, items: [] }
 }
 
 function priceBlock(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: number, w: number, size: number, color: string, align: 'left' | 'right' = 'left') {
@@ -573,7 +626,8 @@ function imgBox(data: CatalogData, x: number, _y: number, w: number, h: number, 
 function classicCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: number, w: number, h: number, k: number, accent: string) {
   const b = imgBox(data, x, y, w, h, 1 / 0.82, 0.58)
   const imgH = b.h
-  c.rect(b.x, y, b.w, imgH, CARD, { r: 2 })
+  // Цагаан хүрээ: ихэнх барааны зураг цагаан дэвсгэртэй тул «дөрвөлжин толбо» үүсэхгүй
+  c.rect(b.x, y, b.w, imgH, '#ffffff', { r: 2, stroke: RULE, sw: 0.3 })
   if (p.image) {
     const cover = data.settings.image_fit === 'cover'
     c.image(b.x + (cover ? 0 : 1.5), y + (cover ? 0 : 1.5), b.w - (cover ? 0 : 3), imgH - (cover ? 0 : 3), p.image, cover ? 'cover' : 'contain', { r: cover ? 2 : 1.5 })
@@ -596,7 +650,6 @@ function modernCard(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: 
   c.rect(x, y, w, h, '#ffffff', { r: 3, stroke: RULE, sw: 0.3 })
   const b = imgBox(data, x, y, w, h, 1 / 0.78, 0.62)
   const imgH = b.h
-  c.rect(x, y, w, imgH, CARD, { r: 3 })
   if (p.image) {
     if (data.settings.image_fit === 'cover') c.image(b.x, y, b.w, imgH, p.image, 'cover', { r: 3 })
     else c.image(b.x + 3, y + 3, b.w - 6, imgH - 6, p.image, 'contain')
@@ -650,10 +703,10 @@ function listRow(c: Ctx, data: CatalogData, p: CatalogProduct, x: number, y: num
 
 /* ── Тэмдэглэл ── */
 function notesPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
-  const c = new Ctx(opt.measure)
+  const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   c.rect(0, 0, W, 4, data.brand.primary, { bleed: true })
-  const y0 = m + c.text(m, m, W - 2 * m, 'Тэмдэглэл', 16 * k, { bold: true, max: 1 }) + 8
+  const y0 = m + c.text(m, m, W - 2 * m, 'Тэмдэглэл', 16 * k, { h: true, max: 1 }) + 8
   for (let y = y0; y < H - m - 10; y += 9 * k) c.line(m, y, W - m, y, RULE, 0.3)
   footer(c, data, g, n)
   return { n, kind: 'notes', title: 'Тэмдэглэл', els: c.els }
@@ -661,7 +714,7 @@ function notesPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): Ca
 
 /* ── Ар нүүр ── */
 function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): CatalogPage {
-  const c = new Ctx(opt.measure)
+  const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   const { brand } = data
   const bg = brand.secondary || '#1f2937'
@@ -676,7 +729,7 @@ function backPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number): Cat
     c.image(W / 2 - lw / 2 + 3, y + 3, lw - 6, lh - 6, brand.logo, 'contain')
     y += lh + 9
   }
-  y += c.text(m, y, W - 2 * m, brand.name || data.title, 20 * k, { bold: true, color: fg, align: 'center', max: 2, lh: 1.15 }) + 3
+  y += c.text(m, y, W - 2 * m, brand.name || data.title, 20 * k, { h: true, color: fg, align: 'center', max: 2, lh: 1.15 }) + 3
   if (brand.tagline) y += c.text(m + 10, y, W - 2 * m - 20, brand.tagline, 9.5 * k, { color: dim, align: 'center', max: 2 }) + 4
   y += 4
   for (const v of [brand.phone, brand.email, brand.website, brand.address, brand.facebook].filter(Boolean)) {

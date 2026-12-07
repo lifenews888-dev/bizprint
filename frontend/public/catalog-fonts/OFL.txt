@@ -91,3 +91,6 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+---
+Каталогийн гарчгийн фонтууд (SIL Open Font License 1.1): Lora (Cyreal), Oswald (Vernon Adams),
+Comfortaa (Johan Aakerlund), Rubik (Hubert & Fischer) — Google Fonts-оос (@expo-google-fonts).

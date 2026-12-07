@@ -6,7 +6,7 @@
  *   • Зургийг хайрцгийн хэмжээгээр ~200 dpi болгож шахна (файл хөнгөн)
  */
 import { ASCENT, BLEED, PT, layoutCatalog, type El, type LayoutResult } from './layout'
-import { FONT_FILES, canvasMeasure, loadCatalogFonts } from './fonts'
+import { FONT_FILES, HEADING_FONTS, canvasMeasure, loadCatalogFonts } from './fonts'
 import type { CatalogData } from './types'
 
 export interface PdfOptions {
@@ -39,7 +39,7 @@ function loadImage(src: string) {
 }
 
 /** Зургийг хайрцагт тааруулж (cover/contain) canvas-аар бэлтгэнэ → dataURL */
-async function boxImage(e: Extract<El, { t: 'image' }>, w: number, h: number): Promise<{ data: string; fmt: 'JPEG' | 'PNG' } | null> {
+async function boxImage(e: Extract<El, { t: 'image' }>, w: number, h: number): Promise<{ data: string; fmt: 'JPEG' } | null> {
   const im = await loadImage(e.src)
   if (!im || !im.naturalWidth) return null
   const dpi = 200
@@ -50,9 +50,9 @@ async function boxImage(e: Extract<El, { t: 'image' }>, w: number, h: number): P
   const g = cv.getContext('2d')
   if (!g) return null
   const iw = im.naturalWidth, ih = im.naturalHeight
-  const png = e.fit === 'contain' && !e.bg
-  if (e.bg) { g.fillStyle = e.bg; g.fillRect(0, 0, cw, ch) }
-  else if (!png) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch) }
+  // Каталогт «contain» зураг бүр цагаан хүрээн дотор байрладаг тул цагаан дэвсгэртэй JPEG болгоно —
+  // тунгалаг PNG-ийн зөөлөн маск зарим PDF уншигчид захдаа саарал шугам үүсгэдэг
+  g.fillStyle = e.bg || '#ffffff'; g.fillRect(0, 0, cw, ch)
   g.imageSmoothingQuality = 'high'
   if (e.fit === 'cover') {
     const s = Math.max(cw / iw, ch / ih)
@@ -60,11 +60,12 @@ async function boxImage(e: Extract<El, { t: 'image' }>, w: number, h: number): P
     g.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, cw, ch)
   } else {
     const s = Math.min(cw / iw, ch / ih)
-    const dw = iw * s, dh = ih * s
-    g.drawImage(im, (cw - dw) / 2, (ch - dh) / 2, dw, dh)
+    // Бүхэл пикселд байрлуулна — бутархай ирмэг PDF-д нарийн шугам болж харагддаг
+    const dw = Math.round(iw * s), dh = Math.round(ih * s)
+    g.drawImage(im, Math.round((cw - dw) / 2), Math.round((ch - dh) / 2), dw, dh)
   }
   try {
-    return png ? { data: cv.toDataURL('image/png'), fmt: 'PNG' } : { data: cv.toDataURL('image/jpeg', 0.86), fmt: 'JPEG' }
+    return { data: cv.toDataURL('image/jpeg', 0.86), fmt: 'JPEG' }
   } catch { return null } // CORS-оор бохирдсон canvas
 }
 
@@ -86,7 +87,8 @@ function rgb(hex: string): [number, number, number] {
 }
 
 export async function buildCatalogPdf(data: CatalogData, opt: PdfOptions = {}): Promise<{ blob: Blob; pages: number; layout: LayoutResult }> {
-  await loadCatalogFonts()
+  const hfont = data.settings.font && HEADING_FONTS[data.settings.font] ? data.settings.font : ''
+  await loadCatalogFonts(hfont ? [hfont] : [])
   const layout = layoutCatalog(data, { measure: canvasMeasure, pad4: !!opt.print, url: opt.url })
   const { w: W, h: H } = layout
   const b = opt.print ? BLEED : 0
@@ -100,6 +102,10 @@ export async function buildCatalogPdf(data: CatalogData, opt: PdfOptions = {}): 
   doc.addFont('Montserrat-Regular.ttf', 'Montserrat', 'normal')
   doc.addFileToVFS('Montserrat-Bold.ttf', bold)
   doc.addFont('Montserrat-Bold.ttf', 'Montserrat', 'bold')
+  if (hfont) {
+    doc.addFileToVFS(`H-${hfont}.ttf`, await fontBase64(HEADING_FONTS[hfont].file))
+    doc.addFont(`H-${hfont}.ttf`, `H-${hfont}`, 'bold')
+  }
   doc.setProperties({ title: data.title || data.brand.name || 'Каталог', creator: 'BizPrint каталог үүсгэгч', author: data.brand.name || '' })
 
   // Хуудсанд хүрсэн ирмэгийг bleed руу сунгана
@@ -161,13 +167,14 @@ export async function buildCatalogPdf(data: CatalogData, opt: PdfOptions = {}): 
           break
         }
         case 'text': {
-          doc.setFont('Montserrat', e.bold ? 'bold' : 'normal')
+          if (e.font && hfont && e.font === hfont) doc.setFont(`H-${hfont}`, 'bold')
+          else doc.setFont('Montserrat', e.bold ? 'bold' : 'normal')
           doc.setFontSize(e.size)
           doc.setTextColor(...rgb(e.color))
           const fs = e.size * PT
           e.lines.forEach((l, j) => {
             if (!l) return
-            const lw = canvasMeasure(l, e.size, e.bold)
+            const lw = canvasMeasure(l, e.size, e.bold, e.font)
             const x = e.align === 'center' ? e.x + (e.w - lw) / 2 : e.align === 'right' ? e.x + e.w - lw : e.x
             const y = e.y + fs * ASCENT + j * e.lh
             if (e.rot) {

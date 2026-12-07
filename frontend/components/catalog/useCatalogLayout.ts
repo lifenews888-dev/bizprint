@@ -6,11 +6,14 @@ import type { CatalogData } from '@/lib/catalog/types'
 
 /** Фонт ачаалагдсаны дараа каталогийг хуудаслана (хэмжилт фонтоос хамаарна) */
 export function useCatalogLayout(data: CatalogData | null, opts: { url?: string; pad4?: boolean } = {}): LayoutResult | null {
-  const [ready, setReady] = useState(false)
+  const font = data?.settings.font || 'montserrat'
+  const [ready, setReady] = useState('')
   useEffect(() => {
     let on = true
-    loadCatalogFonts().then(() => on && setReady(true)).catch(() => on && setReady(true))
+    const done = () => on && setReady(font)
+    loadCatalogFonts([font]).then(done).catch(done)
     return () => { on = false }
-  }, [])
-  return useMemo(() => (ready && data ? layoutCatalog(data, { measure: canvasMeasure, url: opts.url, pad4: opts.pad4 }) : null), [ready, data, opts.url, opts.pad4])
+  }, [font])
+  // Фонт ачаалагдаагүй байхад хэмжвэл мөр таслалт буруу болох тул хүлээнэ
+  return useMemo(() => (ready === font && data ? layoutCatalog(data, { measure: canvasMeasure, url: opts.url, pad4: opts.pad4 }) : null), [ready, font, data, opts.url, opts.pad4])
 }

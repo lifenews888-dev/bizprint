@@ -2,6 +2,7 @@
 export type CatalogTemplate = 'classic' | 'modern' | 'list'
 export type CatalogSize = 'A4' | 'A5'
 export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
+export type CatalogFont = 'montserrat' | 'lora' | 'oswald' | 'comfortaa' | 'rubik'
 
 export interface CatalogBrand {
   name: string
@@ -54,6 +55,10 @@ export interface CatalogSettings {
   image_ratio: 'auto' | '1:1' | '3:4' | '4:3'
   /** contain — бүтэн харуулна (тайрахгүй), cover — хүрээг дүүргэнэ (ирмэг тайрагдана) */
   image_fit: 'contain' | 'cover'
+  /** Гарчгийн фонт (үндсэн текст Montserrat хэвээр) */
+  font: CatalogFont
+  /** Ангилал бүрийн өмнө том зурагтай нээлтийн хуудас */
+  openers: boolean
 }
 
 export interface CatalogSection { title: string; name: string; about: string; phone: string; address: string; logo: string }
@@ -89,11 +94,19 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain',
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
   split: 'Хуваасан', full: 'Бүтэн зураг', frame: 'Жаазтай', bold: 'Зоримог', side: 'Босоо гарчиг',
+}
+
+export const FONT_LABEL: Record<CatalogFont, { name: string; hint: string }> = {
+  montserrat: { name: 'Montserrat', hint: 'Цэвэр, орчин үеийн' },
+  lora: { name: 'Lora', hint: 'Сериф — тансаг, уламжлалт' },
+  oswald: { name: 'Oswald', hint: 'Нарийн, зоримог — барилга, спорт' },
+  comfortaa: { name: 'Comfortaa', hint: 'Дугуй — хүнс, хүүхэд' },
+  rubik: { name: 'Rubik', hint: 'Найрсаг, бүдүүн' },
 }
 
 export const TEMPLATE_LABEL: Record<CatalogTemplate, { name: string; hint: string }> = {

@@ -3,7 +3,7 @@
 import { memo, useId } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ASCENT, PT, type CatalogPage } from '@/lib/catalog/layout'
-import { CATALOG_FONT } from '@/lib/catalog/fonts'
+import { CATALOG_FONT, familyOf } from '@/lib/catalog/fonts'
 
 function CatalogPageViewInner({ page, w, h, className, style, onProduct }: { page: CatalogPage; w: number; h: number; className?: string; style?: React.CSSProperties; onProduct?: (id: string) => void }) {
   const uid = useId().replace(/:/g, '')
@@ -36,7 +36,7 @@ function CatalogPageViewInner({ page, w, h, className, style, onProduct }: { pag
               const ax = e.align === 'center' ? e.x + e.w / 2 : e.align === 'right' ? e.x + e.w : e.x
               const anchor = e.align === 'center' ? 'middle' : e.align === 'right' ? 'end' : 'start'
               return (
-                <text key={i} fontSize={fs} fontWeight={e.bold ? 700 : 400} fill={e.color} textAnchor={anchor} transform={e.rot ? `rotate(-90 ${e.rot.cx} ${e.rot.cy})` : undefined}>
+                <text key={i} fontSize={fs} fontWeight={e.bold ? 700 : 400} fill={e.color} textAnchor={anchor} fontFamily={e.font ? `${familyOf(e.font)}, ${CATALOG_FONT}, sans-serif` : undefined} transform={e.rot ? `rotate(-90 ${e.rot.cx} ${e.rot.cy})` : undefined}>
                   {e.lines.map((l, j) => <tspan key={j} x={ax} y={e.y + fs * ASCENT + j * e.lh}>{l}</tspan>)}
                 </text>
               )

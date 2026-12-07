@@ -86,6 +86,8 @@ export function cleanSettings(s: any) {
     /** Зургийн стандарт харьцаа ба багтаах арга */
     image_ratio: ['auto', '1:1', '3:4', '4:3'].includes(s.image_ratio) ? s.image_ratio : 'auto',
     image_fit: s.image_fit === 'cover' ? 'cover' : 'contain',
+    font: ['montserrat', 'lora', 'oswald', 'comfortaa', 'rubik'].includes(s.font) ? s.font : 'montserrat',
+    openers: s.openers === true,
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }

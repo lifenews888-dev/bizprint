@@ -9,9 +9,9 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
-import { COVER_LABEL, normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogTemplate } from '@/lib/catalog/types'
+import { COVER_LABEL, FONT_LABEL, normalizeCatalog, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
-import { canvasMeasure, loadCatalogFonts } from '@/lib/catalog/fonts'
+import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
 import { uploadCatalogImage } from '@/lib/catalog/images'
 import ProductsEditor from '@/components/catalog/ProductsEditor'
@@ -281,6 +281,11 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
       <MultiCard data={data} set={set} goContributors={goContributors} />
       <div style={{ display: 'grid', gap: 16, ...(s.design_approved ? LOCKED : {}) }}>
       <CoverPicker data={data} value={s.cover} onChange={(v) => set('cover', v)} />
+      <FontPicker value={s.font} onChange={(v) => set('font', v)} />
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+        <input type="checkbox" checked={s.openers} onChange={(e) => set('openers', e.target.checked)} style={{ marginTop: 3 }} />
+        <span>Ангилал бүрийн өмнө нээлтийн хуудас<br /><span style={{ fontSize: 12.5, color: '#6B7280' }}>Барааны зургуудын коллаж, дугаар, том гарчигтай бүтэн хуудас — сэтгүүл маягийн каталог.</span></span>
+      </label>
       <div>
         <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>
         <div style={{ display: 'grid', gap: 8 }}>
@@ -323,6 +328,25 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
         <label><span style={LBL}>Мөнгөн тэмдэгт</span><input value={s.currency} maxLength={6} onChange={(e) => set('currency', e.target.value)} style={INP} /></label>
         <label><span style={LBL}>Хуудасны доод бичиг</span><input value={s.footer} maxLength={160} onChange={(e) => set('footer', e.target.value)} placeholder="ж: Үнэ 2026 оны 12-р сарын байдлаар" style={INP} /></label>
       </div>
+    </div>
+  )
+}
+
+/** Гарчгийн фонт — үндсэн текст Montserrat хэвээр */
+function FontPicker({ value, onChange }: { value: CatalogFont; onChange: (v: CatalogFont) => void }) {
+  return (
+    <div>
+      <span style={LBL}>Гарчгийн фонт</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+        {(Object.keys(FONT_LABEL) as CatalogFont[]).map((f) => (
+          <button key={f} type="button" onClick={() => onChange(f)} aria-pressed={value === f} title={FONT_LABEL[f].hint}
+            style={{ border: value === f ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: value === f ? '#FFF7ED' : '#fff', borderRadius: 10, padding: '8px 4px', cursor: 'pointer' }}>
+            <span style={{ display: 'block', fontFamily: `${familyOf(f)}, sans-serif`, fontWeight: 700, fontSize: 20, color: '#111827', lineHeight: 1.1 }}>Үө</span>
+            <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: '#374151', marginTop: 3 }}>{FONT_LABEL[f].name}</span>
+          </button>
+        ))}
+      </div>
+      <p style={{ fontSize: 12, color: '#6B7280', margin: '6px 0 0' }}>{FONT_LABEL[value]?.hint}. Нүүр, хэсгийн гарчигт хэрэглэгдэнэ.</p>
     </div>
   )
 }
@@ -396,7 +420,7 @@ function MultiCard({ data, set, goContributors }: { data: CatalogData; set: <K e
 /** Нүүрний 5 загвар — хэрэглэгчийн өөрийн лого, зураг, өнгөөр жинхэнэ жижиг зураг */
 function CoverPicker({ data, value, onChange }: { data: CatalogData; value: CatalogCover; onChange: (v: CatalogCover) => void }) {
   const [ready, setReady] = useState(false)
-  useEffect(() => { loadCatalogFonts().catch(() => {}).finally(() => setReady(true)) }, [])
+  useEffect(() => { loadCatalogFonts('all').catch(() => {}).finally(() => setReady(true)) }, [])
   const covers = useMemo(() => (ready ? COVER_STYLES.map((cv) => ({ cv, ...layoutCover({ ...data, settings: { ...data.settings, cover: cv } }, { measure: canvasMeasure }) })) : []), [ready, data])
   return (
     <div>
@@ -442,7 +466,7 @@ function PublishTab({ rec, setRec, data, onError, flush }: { rec: CatalogRecord;
   useEffect(() => {
     let on = true
     Promise.all([import('@/lib/catalog/layout'), import('@/lib/catalog/fonts')]).then(async ([L, F]) => {
-      await F.loadCatalogFonts().catch(() => {})
+      await F.loadCatalogFonts([data.settings.font]).catch(() => {})
       if (on) setPages(L.layoutCatalog(data, { measure: F.canvasMeasure, pad4: true, url }).pages.length)
     })
     return () => { on = false }
