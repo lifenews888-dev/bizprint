@@ -9,7 +9,7 @@ import {
   applyMasters, backPage, coverPage, Ctx, footer, mix, notesPage, orgPage, PT, wrap,
   INK, MUTED, RULE, type CatalogPage, type Geo, type LayoutOptions, type LayoutResult,
 } from './layout'
-import type { BookType, CatalogData, CatalogGroup, CatalogProduct } from './types'
+import type { BookStyle, BookType, CatalogData, CatalogGroup, CatalogProduct } from './types'
 
 /* ───────────── Номын төрлүүд ───────────── */
 type Kind = 'article' | 'person' | 'album'
@@ -76,6 +76,22 @@ const imagesOf = (p: CatalogProduct) => [p.image, ...(p.images || [])].map((src,
 const up = (s: string) => (s || '').toLocaleUpperCase('mn-MN')
 export const normName = (s: string) => (s || '').toLowerCase().replace(/[.\s·-]+/g, '')
 
+/* ───────────── Хэв маяг ───────────── */
+export const BOOK_STYLES: Record<BookStyle, { name: string; hint: string; font: 'lora' | 'montserrat' | 'oswald' }> = {
+  classic: { name: 'Сонгодог', hint: 'Цэвэр цагаан хуудас, сериф гарчиг, хагас нүүрний зураг', font: 'lora' },
+  modern: { name: 'Орчин үеийн', hint: 'Бүтэн нүүрний зураг, том дугаар, зоримог гарчиг', font: 'montserrat' },
+  heritage: { name: 'Дурсгалт', hint: 'Хуучны цаасан өнгө, жаазтай зураг, голлосон гарчиг — ой, ураг удамд', font: 'lora' },
+}
+export const PAPER = '#f6efdf'
+const styleOf = (d: CatalogData): BookStyle => d.settings.book_style || 'classic'
+/** Дурсгалт хэв маягт хуудас бүрт хуучны цаасан дэвсгэр */
+function paper(c: Ctx, d: CatalogData, g: Geo) { if (styleOf(d) === 'heritage') c.rect(0, 0, g.W, g.H, PAPER, { bleed: true }) }
+/** Голлосон чимэглэлийн зураас: ── ◆ ── */
+function ornament(c: Ctx, cx: number, y: number, w: number, color: string) {
+  c.line(cx - w / 2, y, cx - 3, y, color, 0.35); c.line(cx + 3, y, cx + w / 2, y, color, 0.35)
+  c.rect(cx - 1.1, y - 1.1, 2.2, 2.2, color, { r: 0.3 })
+}
+
 /* ───────────── Урсгал: хуудас дамжин бичих ───────────── */
 class Flow {
   pages: CatalogPage[] = []
@@ -91,6 +107,7 @@ class Flow {
     const c = new Ctx(this.opt.measure, this.data.settings.font)
     this.pages.push({ n: this.n, kind: 'products', title: this.head, els: c.els })
     this.c = c
+    paper(c, this.data, this.g)
     const { m, W } = this.g
     if (running && this.head) {
       c.text(m, m - 6, this.w, up(this.head), 6.5 * this.g.k, { bold: true, color: MUTED, max: 1, align: this.pages[this.pages.length - 1].n % 2 ? 'right' : 'left' })
@@ -130,10 +147,15 @@ class Flow {
   }
   /** Зураг + тайлбар (contain, саарал дэвсгэртэй) — эзэлсэн өндрийг буцаана */
   photo(x: number, w: number, h: number, src: string, cap: string) {
-    const c = this.c, k = this.g.k
-    c.image(x, this.y, w, h, src, 'contain', { bg: '#f3f4f6' })
+    const c = this.c, k = this.g.k, st = styleOf(this.data)
+    if (st === 'heritage') {
+      // цагаан хүрээтэй хуучны гэрэл зураг
+      c.rect(x, this.y, w, h, '#ffffff', { stroke: '#d9ccb0', sw: 0.3 })
+      c.image(x + 2.2, this.y + 2.2, w - 4.4, h - 4.4, src, 'cover')
+    } else if (st === 'modern') c.image(x, this.y, w, h, src, 'cover')
+    else c.image(x, this.y, w, h, src, 'contain', { bg: '#f3f4f6' })
     let hh = h + 1.6
-    if (cap) hh += c.text(x, this.y + h + 1.6, w, cap, 7 * k, { color: MUTED, max: 2 }) + 1
+    if (cap) hh += c.text(x, this.y + h + 1.6, w, cap, 7 * k, { color: MUTED, max: 2, align: st === 'heritage' ? 'center' : 'left' }) + 1
     return hh
   }
   /** Зургуудыг 2 баганаар (тайлбартай) */
@@ -157,12 +179,24 @@ function article(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   // гарчиг ганцаараа хуудасны доод талд үлдэхгүй: гарчиг + гол зураг (эсвэл бичвэрийн эхлэл) багтах зай
   f.ensure(imgs[0] ? Math.min(f.w * 0.56, 120 * k) + 45 * k : 60 * k)
   const c = f.c
-  c.rect(f.g.m, f.y, 14 * k, 1.1, accent)
-  f.y += 4
-  f.y += c.text(f.g.m, f.y, f.w, p.name, 17 * k, { h: true, max: 3, lh: 1.18 }) + 2
+  const st = styleOf(f.data)
   const meta = entryMeta(p)
-  if (meta) f.y += c.text(f.g.m, f.y, f.w, meta, 8.5 * k, { bold: true, color: accent, max: 2 }) + 4
-  else f.y += 2
+  if (st === 'heritage') {
+    f.y += 2
+    f.y += c.text(f.g.m, f.y, f.w, p.name, 18 * k, { h: true, max: 3, lh: 1.18, align: 'center' }) + 3
+    ornament(c, f.g.m + f.w / 2, f.y, 40 * k, accent); f.y += 4
+    if (meta) f.y += c.text(f.g.m, f.y, f.w, meta, 8.5 * k, { color: MUTED, max: 2, align: 'center' }) + 5
+  } else if (st === 'modern') {
+    f.y += c.text(f.g.m, f.y, f.w, up(f.head), 7.5 * k, { bold: true, color: accent, max: 1 }) + 1.5
+    f.y += c.text(f.g.m, f.y, f.w, p.name, 21 * k, { h: true, max: 3, lh: 1.1 }) + 2.5
+    if (meta) { c.rect(f.g.m, f.y + 0.4, 1.2, 8.5 * k * PT, accent); f.y += c.text(f.g.m + 3, f.y, f.w - 3, meta, 8.5 * k, { bold: true, color: INK, max: 2 }) + 4 }
+  } else {
+    c.rect(f.g.m, f.y, 14 * k, 1.1, accent)
+    f.y += 4
+    f.y += c.text(f.g.m, f.y, f.w, p.name, 17 * k, { h: true, max: 3, lh: 1.18 }) + 2
+    if (meta) f.y += c.text(f.g.m, f.y, f.w, meta, 8.5 * k, { bold: true, color: accent, max: 2 }) + 4
+    else f.y += 2
+  }
   if (imgs[0]) f.y += f.photo(f.g.m, f.w, Math.max(40 * k, Math.min(f.w * 0.56, f.room() - 30)), imgs[0].src, imgs[0].cap) + 4
   if (p.body) f.body(p.body, 9.4 * k, cols)
   if (imgs.length > 1) f.gallery(imgs.slice(1), Math.min(62 * k, f.w * 0.36))
@@ -179,7 +213,8 @@ function person(f: Flow, p: CatalogProduct, accent: string, cols: number) {
   const x0 = f.g.m, tx = x0 + (imgs[0] ? pw + 6 * k : 0), tw = f.w - (tx - x0)
   const y0 = f.y
   if (imgs[0]) {
-    c.image(x0, y0, pw, ph, imgs[0].src, 'cover', { bg: '#f3f4f6', r: 1.5 })
+    if (styleOf(f.data) === 'heritage') { c.rect(x0 - 1.6, y0 - 1.6, pw + 3.2, ph + 3.2, '#ffffff', { stroke: '#d9ccb0', sw: 0.3 }); c.image(x0, y0, pw, ph, imgs[0].src, 'cover') }
+    else c.image(x0, y0, pw, ph, imgs[0].src, 'cover', { bg: '#f3f4f6', r: styleOf(f.data) === 'modern' ? 0 : 1.5 })
     if (imgs[0].cap) c.text(x0, y0 + ph + 1.2, pw, imgs[0].cap, 6.3 * k, { color: MUTED, max: 2 })
   }
   let y = y0
@@ -253,6 +288,7 @@ function treePages(data: CatalogData, g: Geo, opt: LayoutOptions, persons: Catal
   if (cur.length) groups.push(cur)
   for (const grp of groups) {
     const c = new Ctx(opt.measure, data.settings.font)
+    paper(c, data, g)
     const n = start + pages.length
     let y = m
     y += c.text(m, y, W - 2 * m, 'Ургийн мод', 20 * k, { h: true, max: 1 }) + 2
@@ -370,6 +406,9 @@ export function layoutBook(data: CatalogData, g: Geo, opt: LayoutOptions): Layou
 }
 
 function opener(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: CatalogGroup, ci: number, items: CatalogProduct[], accent: string): CatalogPage {
+  const st = styleOf(data)
+  if (st === 'modern') return openerModern(data, g, opt, n, gr, ci, items, accent)
+  if (st === 'heritage') return openerHeritage(data, g, opt, n, gr, ci, items, accent)
   const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   const imgs = items.flatMap(imagesOf).slice(0, 3)
@@ -395,11 +434,66 @@ function opener(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Ca
   return { n, kind: 'intro', title: gr.name, els: c.els }
 }
 
+/** Нээлтийн зураг: хөрөг биш (нийтлэл, цомгийн) зургийг түрүүлж */
+const openerImg = (items: CatalogProduct[]) => [...items.filter((p) => p.kind !== 'person'), ...items.filter((p) => p.kind === 'person')].flatMap(imagesOf)[0]
+const countText = (items: CatalogProduct[]) => { const kd = items[0]?.kind; return `${items.length} ${kd === 'person' ? 'хүний намтар' : kd === 'album' ? 'цомог' : 'нийтлэл, дурсамж'}` }
+
+/** Орчин үеийн: бүтэн нүүрний зураг, доороо бараан, том цагаан дугаар */
+function openerModern(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: CatalogGroup, ci: number, items: CatalogProduct[], accent: string): CatalogPage {
+  const c = new Ctx(opt.measure, data.settings.font)
+  const { W, H, m, k } = g
+  const img = openerImg(items)
+  if (img) c.image(0, 0, W, H, img.src, 'cover', { bleed: true })
+  else c.rect(0, 0, W, H, accent, { bleed: true })
+  // доороос дээш бараан болох давхарга
+  const steps = 36, y0 = H * 0.38
+  for (let i = 0; i < steps; i++) c.rect(0, y0 + (i * (H - y0)) / steps, W, H - (y0 + (i * (H - y0)) / steps), '#000000', { opacity: 0.045, bleed: true })
+  let y = H * 0.58
+  c.text(m, y, W - 2 * m, String(ci + 1).padStart(2, '0'), 88 * k, { h: true, color: '#ffffff', max: 1 })
+  y += 88 * k * PT * 1.0
+  c.rect(m, y, 22 * k, 1.6, accent); y += 6
+  y += c.text(m, y, W - 2 * m, up(gr.name), 30 * k, { h: true, color: '#ffffff', max: 2, lh: 1.08 }) + 4
+  if (gr.about) y += c.text(m, y, W * 0.72, gr.about, 11 * k, { color: '#e5e7eb', max: 3, lh: 1.4 }) + 4
+  c.text(m, y, W - 2 * m, countText(items), 9 * k, { bold: true, color: '#ffffff', max: 1 })
+  c.text(W - m - 20, H - m + 0.4, 20, String(n), 7.5 * k, { color: '#ffffff', align: 'right', bold: true, max: 1 })
+  return { n, kind: 'intro', title: gr.name, els: c.els }
+}
+
+/** Дурсгалт: хуучны цаас, голлосон гарчиг, чимэглэл, жаазтай зураг */
+function openerHeritage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: CatalogGroup, ci: number, items: CatalogProduct[], accent: string): CatalogPage {
+  const c = new Ctx(opt.measure, data.settings.font)
+  const { W, H, m, k } = g
+  paper(c, data, g)
+  // давхар хүрээ
+  c.rect(m - 6, m - 6, W - 2 * m + 12, H - 2 * m + 12, PAPER, { stroke: mix(accent, PAPER, 0.35), sw: 0.6 })
+  c.rect(m - 4, m - 4, W - 2 * m + 8, H - 2 * m + 8, PAPER, { stroke: mix(accent, PAPER, 0.6), sw: 0.25 })
+  const cx = W / 2
+  let y = H * 0.14
+  c.text(m, y, W - 2 * m, `БҮЛЭГ ${String(ci + 1).padStart(2, '0')}`, 9 * k, { bold: true, color: accent, align: 'center', max: 1 })
+  y += 9
+  ornament(c, cx, y, 60 * k, accent); y += 8
+  y += c.text(m + 8, y, W - 2 * m - 16, gr.name, 30 * k, { h: true, align: 'center', max: 2, lh: 1.12 }) + 4
+  if (gr.about) y += c.text(m + 16, y, W - 2 * m - 32, gr.about, 11 * k, { color: MUTED, align: 'center', max: 3, lh: 1.45 }) + 6
+  const img = openerImg(items)
+  if (img) {
+    const pw = (W - 2 * m) * 0.72, ph = Math.min(pw * 0.72, H - m - 30 - y)
+    const px = cx - pw / 2
+    c.rect(px - 3, y + 2, pw + 6, ph + 6, '#ffffff', { stroke: '#d9ccb0', sw: 0.35 })
+    c.image(px, y + 5, pw, ph, img.src, 'cover')
+    y += ph + 12
+    if (img.cap) y += c.text(m, y, W - 2 * m, img.cap, 8 * k, { color: MUTED, align: 'center', max: 1 }) + 4
+  }
+  ornament(c, cx, H - m - 14, 30 * k, accent)
+  c.text(m, H - m - 10, W - 2 * m, countText(items), 8.5 * k, { color: accent, bold: true, align: 'center', max: 1 })
+  return { n, kind: 'intro', title: gr.name, els: c.els }
+}
+
 function contentsPages(data: CatalogData, g: Geo, opt: LayoutOptions, start: number, toc: { title: string; page: number; sub?: boolean }[], rowsPer: number, accent: string): CatalogPage[] {
   const out: CatalogPage[] = []
   const { W, m, k } = g
   for (let p = 0; p * rowsPer < toc.length || p === 0; p++) {
     const c = new Ctx(opt.measure, data.settings.font)
+    paper(c, data, g)
     let y = m
     if (p === 0) { y += c.text(m, y, W - 2 * m, 'Агуулга', 22 * k, { h: true, max: 1 }) + 2; c.rect(m, y, 16 * k, 1.1, accent); y += 8 }
     for (const t of toc.slice(p * rowsPer, (p + 1) * rowsPer)) {
@@ -425,6 +519,7 @@ function indexPages(data: CatalogData, g: Geo, opt: LayoutOptions, start: number
   let i = 0
   while (i < rows.length || !out.length) {
     const c = new Ctx(opt.measure, data.settings.font)
+    paper(c, data, g)
     let y0 = m
     if (!out.length) { y0 += c.text(m, y0, W - 2 * m, 'Нэрийн индекс', 20 * k, { h: true, max: 1 }) + 2; c.rect(m, y0, 16 * k, 1.1, accent); y0 += 7 }
     const per = Math.floor((H - m - 12 - y0) / lh)

@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { catalogsApi, publicUrl } from '@/lib/catalog/api'
 import type { BookType, CatalogRecord } from '@/lib/catalog/types'
 import { BOOK_TYPES } from '@/lib/catalog/book'
-import { bookPresetSettings } from '@/components/catalog/BookSettings'
+import { StylePicker, bookPresetSettings } from '@/components/catalog/BookSettings'
+import { SAMPLE_COVER, sampleEntries } from '@/lib/catalog/bookSamples'
+import type { BookStyle } from '@/lib/catalog/types'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const ORANGE = '#D9531F'
@@ -16,16 +18,23 @@ export default function CatalogsPage() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [pick, setPick] = useState(false)
+  const [kind, setKind] = useState<BookType | null>(null)
+  const [style, setStyle] = useState<BookStyle>('heritage')
+  const [withSample, setWithSample] = useState(true)
 
   useEffect(() => { catalogsApi.mine().then(setList).catch((e) => { setErr(e.message); setList([]) }) }, [])
 
   const create = async (t: BookType = 'catalog') => {
-    setBusy(true); setPick(false)
+    setBusy(true); setPick(false); setKind(null)
     try {
       let u: { full_name?: string; company_name?: string; phone?: string; email?: string } = {}
       try { u = JSON.parse(localStorage.getItem('user') || '{}') } catch {}
       const title = t === 'catalog' ? '' : `${u.company_name ? u.company_name + ' — ' : ''}${BOOK_TYPES[t].name}`
-      const c = await catalogsApi.create({ title, brand: { name: u.company_name || '', phone: u.phone || '', email: u.email || '' } as CatalogRecord['brand'], settings: bookPresetSettings(t) as CatalogRecord['settings'] })
+      const sample = t !== 'catalog' && withSample
+      const c = await catalogsApi.create({
+        title, brand: { name: u.company_name || '', phone: u.phone || '', email: u.email || '', cover: sample ? SAMPLE_COVER[t] || '' : '', ...(t !== 'catalog' ? { primary: { classic: '#1f3a7a', modern: '#b91c1c', heritage: '#7c2d12' }[style], secondary: '#111827' } : {}) } as CatalogRecord['brand'],
+        settings: bookPresetSettings(t, style) as CatalogRecord['settings'], products: sample ? sampleEntries(t) : [],
+      })
       router.push(`/dashboard/customer/catalogs/${c.id}`)
     } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
@@ -56,16 +65,30 @@ export default function CatalogsPage() {
           <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', color: '#111827', borderRadius: 16, padding: 18, maxWidth: 720, width: '100%', display: 'grid', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <b style={{ fontSize: 18 }}>Юу бүтээх вэ?</b>
-              <button onClick={() => setPick(false)} aria-label="Хаах" style={{ border: 0, background: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
+              <button onClick={() => { setPick(false); setKind(null) }} aria-label="Хаах" style={{ border: 0, background: 'none', fontSize: 20, cursor: 'pointer' }}>✕</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
-              {(Object.keys(BOOK_TYPES) as BookType[]).map((t) => (
-                <button key={t} onClick={() => create(t)} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'left', border: '1px solid #E5E7EB', borderRadius: 14, padding: 14, background: '#fff', cursor: 'pointer', fontFamily: FONT, color: '#111827' }}>
+              {!kind && (Object.keys(BOOK_TYPES) as BookType[]).map((t) => (
+                <button key={t} onClick={() => (t === 'catalog' ? create(t) : setKind(t))} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', textAlign: 'left', border: '1px solid #E5E7EB', borderRadius: 14, padding: 14, background: '#fff', cursor: 'pointer', fontFamily: FONT, color: '#111827' }}>
                   <span style={{ fontSize: 30 }}>{BOOK_TYPES[t].icon}</span>
                   <span><b style={{ display: 'block', fontSize: 15 }}>{BOOK_TYPES[t].name}</b><span style={{ fontSize: 12.5, color: '#6B7280' }}>{BOOK_TYPES[t].hint}</span></span>
                 </button>
               ))}
             </div>
+            {kind && (
+              <div style={{ display: 'grid', gap: 10 }}>
+                <b>{BOOK_TYPES[kind].icon} {BOOK_TYPES[kind].name} — дизайны хэв маягаа сонгоно уу</b>
+                <StylePicker value={style} onChange={setStyle} />
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13.5 }}>
+                  <input type="checkbox" checked={withSample} onChange={(e) => setWithSample(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span><b>Жишээ агуулгатай эхлэх</b><br /><span style={{ color: '#6B7280', fontSize: 12.5 }}>Бүлэг бүрт жишээ бичвэр, зураг орсон бүтэн номыг шууд харна — хэрэглэгч, оролцогчдод юу оруулахыг ойлгуулахад тохиромжтой. Дараа нь устгана.</span></span>
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button onClick={() => setKind(null)} style={{ border: '1px solid #E5E7EB', background: '#fff', borderRadius: 10, padding: '10px 14px', fontWeight: 700, cursor: 'pointer' }}>← Буцах</button>
+                  <button onClick={() => create(kind)} style={{ background: ORANGE, color: '#fff', border: 0, borderRadius: 10, padding: '10px 16px', fontWeight: 800, cursor: 'pointer' }}>Ном үүсгэх →</button>
+                </div>
+              </div>
+            )}
             <div style={{ fontSize: 12.5, color: '#6B7280' }}>Ном: оролцогч бүрт холбоос өгч бичвэр, зургаа стандартын дагуу оруулуулна — систем бүлэг, агуулга, ургийн мод, индексийг өөрөө хуудаслаж хэвлэлд бэлэн PDF гаргана.</div>
           </div>
         </div>

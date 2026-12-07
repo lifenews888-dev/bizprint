@@ -2,6 +2,7 @@
 export type CatalogTemplate = 'classic' | 'modern' | 'list' | 'regions' | 'book'
 /** Хамтын бүтээлийн төрөл */
 export type BookType = 'catalog' | 'anniversary' | 'genealogy' | 'anthology'
+export type BookStyle = 'classic' | 'modern' | 'heritage'
 export type CatalogSize = 'A4' | 'A5'
 export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
 export type CatalogFont = 'montserrat' | 'lora' | 'oswald' | 'comfortaa' | 'rubik'
@@ -168,6 +169,8 @@ export interface CatalogSettings {
   words_min: number
   words_max: number
   caption_required: boolean
+  /** Номын дизайны хэв маяг */
+  book_style: BookStyle
 }
 /** PDF-ийн нэг хуудас — зураг (≈300 dpi), хэмжээ мм */
 export type OrgPageHint = 'plan' | 'cover' | 'front' | 'contents' | 'about' | 'intro' | 'product' | 'featured' | 'index' | 'back' | 'other'
@@ -258,7 +261,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
   template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, per_page: 4, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
-  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true,
+  book: 'catalog', words_min: 80, words_max: 1500, caption_required: true, book_style: 'classic',
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {

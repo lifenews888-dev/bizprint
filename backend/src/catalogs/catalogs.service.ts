@@ -21,7 +21,8 @@ const color = (v: unknown, d: string) => (/^#[0-9a-f]{6}$/i.test(String(v || '')
 /** Зөвхөн http(s) эсвэл манай /uploads/ зам */
 const url = (v: unknown) => {
   const s = str(v, 600)
-  return /^https?:\/\/[^\s"'<>]+$/i.test(s) || /^\/uploads\/[\w\-./%]+$/.test(s) ? s : ''
+  // /book-samples/ — номын жишээ зураглал (frontend/public)
+  return /^https?:\/\/[^\s"'<>]+$/i.test(s) || /^\/uploads\/[\w\-./%]+$/.test(s) || /^\/book-samples\/[\w\-.]+$/.test(s) ? s : ''
 }
 const num = (v: unknown) => {
   if (v === '' || v == null) return null
@@ -186,6 +187,8 @@ export function cleanSettings(s: any) {
     words_min: Math.max(0, Math.min(5000, Math.floor(Number(s.words_min ?? 80) || 0))),
     words_max: Math.max(50, Math.min(5000, Math.floor(Number(s.words_max ?? 1500) || 1500))),
     caption_required: s.caption_required !== false,
+    /** Номын дизайны хэв маяг: сонгодог, орчин үеийн, дурсгалт (хуучны цаас) */
+    book_style: ['classic', 'modern', 'heritage'].includes(s.book_style) ? s.book_style : 'classic',
     /** Хэсгийн (оролцогчийн) танилцуулга — ангиллын гарчгийн доор гарна */
     sections: cleanSections(s.sections),
   }

@@ -352,7 +352,8 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
   const set = <K extends keyof CatalogData['settings']>(k: K, v: CatalogData['settings'][K]) => update((d) => ({ ...d, settings: { ...d.settings, [k]: v } }))
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      {isBook(data) && <BookSettings s={s} set={set} setMany={(p) => update((d) => ({ ...d, settings: { ...d.settings, ...p } }))} locked={s.design_approved} />}
+      {isBook(data) && <BookSettings s={s} set={set} setMany={(p) => update((d) => ({ ...d, settings: { ...d.settings, ...p } }))} locked={s.design_approved} empty={!data.products.length}
+        addSample={(list, cover) => update((d) => ({ ...d, products: [...d.products, ...list.map((p) => ({ ...p, id: p.id + '-' + Date.now().toString(36) }))], brand: { ...d.brand, cover: d.brand.cover || cover || '' } }))} />}
       <OrgDesignCard s={s} set={set} />
       <MultiCard data={data} set={set} goContributors={goContributors} />
       <div style={{ display: 'grid', gap: 16, ...(s.design_approved ? LOCKED : {}) }}>
