@@ -244,6 +244,14 @@ export default function PrintCalculatorPage() {
               <span className="opacity-80">Тираж:</span>
               <span className="font-bold">{input.quantity} ширхэг</span>
             </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="opacity-80">Үйлдвэрийн үнэ:</span>
+              <span className="font-bold">{fmt(result.factoryPrice)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="opacity-80">Бидний ашиг (түншийн {Math.round((constants.partnerRebatePercent || 0) * 100)}% орсон):</span>
+              <span className="font-bold">{fmt(result.profit)} · {finalTotal > 0 ? Math.round((result.profit / result.total) * 100) : 0}%</span>
+            </div>
             {Object.keys(overrides).length > 0 && (
               <div className="mt-2 text-[11px] opacity-70 flex items-center gap-1">
                 <PenLine className="w-3 h-3" /> {Object.keys(overrides).length} зүйл гараар засагдсан
@@ -384,7 +392,9 @@ function AdminSettings({ constants, setConstants }: {
         Тогтмол үнүүд (Constants)
       </h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-        <SettingInput label="Ашгийн хувь (%)" value={Math.round(constants.marginPercent * 100)} onChange={v => upd('marginPercent', +v / 100)} />
+        <SettingInput label="Бидний ашиг, доод (%)" value={Math.round(constants.marginPercent * 100)} onChange={v => upd('marginPercent', +v / 100)} />
+        <SettingInput label="Үйлдвэрийн ашиг (%)" value={Math.round((constants.factoryMarginPercent || 0) * 100)} onChange={v => upd('factoryMarginPercent', +v / 100)} />
+        <SettingInput label="Түншээс авах (%)" value={Math.round((constants.partnerRebatePercent || 0) * 100)} onChange={v => upd('partnerRebatePercent', +v / 100)} />
         <SettingInput label="Хавтан (₮)" value={constants.platePrice} onChange={v => upd('platePrice', +v)} />
         <SettingInput label="Хавтан/багц (Өнгөт)" value={constants.platesPerSignatureColor} onChange={v => upd('platesPerSignatureColor', +v)} />
         <SettingInput label="Хавтан/багц (ХЦ)" value={constants.platesPerSignatureBw} onChange={v => upd('platesPerSignatureBw', +v)} />

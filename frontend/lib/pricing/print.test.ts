@@ -98,3 +98,23 @@ describe('Үнийн логик (2026-12 тохируулга)', () => {
     expect(a5).toBe(a4 / 2)
   })
 })
+
+describe('Ашгийн бүтэц: түнш үйлдвэр + бидний ашиг', () => {
+  const C = DEFAULT_CONSTANTS
+  const sheet = { folding: true, uvCoating: false, dieCutting: false, embossing: false, bindingType: '', hasCover: false, coverGsm: 250, coverColorMode: 'color' as const, paperSize: 'A4', paperGsm: 120, colorMode: 'color' as const, totalPages: 2 }
+  it('бидний ашиг хэзээ ч 20%-аас доош орохгүй, их тиражид буурна', () => {
+    for (const n of [10, 300, 1000, 3000, 50000]) {
+      for (const m of ['offset', 'digital'] as const) {
+        const r = calculate({ ...sheet, quantity: n, method: m }, C)
+        expect(r.total / r.factoryPrice - 1).toBeGreaterThanOrEqual(0.2 - 1e-6)
+      }
+    }
+    const small = calculate({ ...sheet, quantity: 100, method: 'offset' }, C)
+    const big = calculate({ ...sheet, quantity: 5000, method: 'offset' }, C)
+    expect(small.total / small.factoryPrice).toBeGreaterThan(big.total / big.factoryPrice)
+  })
+  it('ашгийн тооцоонд түншээс авах 10% орно', () => {
+    const r = calculate({ ...sheet, quantity: 500, method: 'offset' }, C)
+    expect(r.profit).toBe(r.total - Math.round(r.factoryPrice * 0.9))
+  })
+})

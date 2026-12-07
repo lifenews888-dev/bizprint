@@ -21,8 +21,14 @@ export interface PricingConstants {
   // Offset press fee tiers (per signature) — BW (cheaper)
   pressFeeBw: { min: number; max: number; price: number }[]
 
-  // Profit margin (ашгийн хувь)
-  marginPercent: number           // e.g. 0.25 = 25%
+  // Бидний ашиг: хамгийн багадаа marginPercent (жишээ 0.20 = 20%)
+  marginPercent: number
+  // Бидний ашиг тоо ширхгээр: их тиражид бага хувь (marginPercent-ээс доош орохгүй)
+  marginTiers: { minQty: number; percent: number }[]
+  // Түнш үйлдвэрийн ашиг (офсет): өртөг дээр нэмэгдэж үйлдвэрийн үнэ болно
+  factoryMarginPercent: number
+  // Түнш үйлдвэрээс бидэнд буцаах хувь (үнэд нөлөөлөхгүй — ашгийн тооцоонд)
+  partnerRebatePercent: number
 
   // Paper prices per sheet by GSM range
   paperPrices: { label: string; gsm: number; price: number }[]
@@ -67,39 +73,49 @@ export interface PricingConstants {
 }
 
 export const DEFAULT_CONSTANTS: PricingConstants = {
-  platePrice: 9500,
+  // 2026-12: цаас — Улаанбаатар Принтийн бөөний үнэ (A3 навч), хавтан/машин/үйлдвэрийн ашиг —
+  // албан үнийн жагсаалтын брошурын үнэтэй (300, 500 ш) тааруулсан
+  platePrice: 3250,
   platesPerSignatureColor: 8,  // 4+4 CMYK
   platesPerSignatureBw: 2,     // 1+1 Black
 
   pressFee: [
-    { min: 300,  max: 500,  price: 35000 },
-    { min: 501,  max: 1000, price: 30000 },
-    { min: 1001, max: 2000, price: 25000 },
-    { min: 2001, max: 999999, price: 20000 },
+    { min: 300,  max: 500,  price: 52500 },
+    { min: 501,  max: 1000, price: 45000 },
+    { min: 1001, max: 2000, price: 37500 },
+    { min: 2001, max: 999999, price: 30000 },
   ],
 
   pressFeeBw: [
-    { min: 300,  max: 500,  price: 20000 },
-    { min: 501,  max: 1000, price: 17000 },
-    { min: 1001, max: 2000, price: 14000 },
-    { min: 2001, max: 999999, price: 11000 },
+    { min: 300,  max: 500,  price: 30000 },
+    { min: 501,  max: 1000, price: 25500 },
+    { min: 1001, max: 2000, price: 21000 },
+    { min: 2001, max: 999999, price: 16500 },
   ],
 
-  marginPercent: 0.35,  // 35% ашгийн хувь
+  marginPercent: 0.2,  // бидний ашиг хамгийн багадаа 20%
+  marginTiers: [
+    { minQty: 0, percent: 0.35 },
+    { minQty: 300, percent: 0.3 },
+    { minQty: 1000, percent: 0.25 },
+    { minQty: 3000, percent: 0.2 },
+  ],
+  factoryMarginPercent: 0.3,
+  partnerRebatePercent: 0.1,
 
   paperPrices: [
-    // A3 навчны үнэ (₮) — 2026-12: албан үнийн жагсаалтын брошурын үнэтэй тааруулсан
-    { label: '80gsm (Энгийн)',    gsm: 80,  price: 120 },
-    { label: '100gsm',            gsm: 100, price: 160 },
-    { label: '120gsm',            gsm: 120, price: 200 },
-    { label: '150gsm (Зузаан)',   gsm: 150, price: 260 },
-    { label: '170gsm (Карт)',     gsm: 170, price: 320 },
-    { label: '200gsm',            gsm: 200, price: 400 },
-    { label: '250gsm (Хавтас)',   gsm: 250, price: 560 },
-    { label: '300gsm (Картон)',   gsm: 300, price: 700 },
+    // A3 навчны үнэ (₮) — Улаанбаатар Принтийн бөөний үнэ (том хуудаснаас 8 A3); 250, 300 гр тооцоолсон
+    { label: '80gsm (Энгийн)',    gsm: 80,  price: 66 },
+    { label: '100gsm',            gsm: 100, price: 84 },
+    { label: '120gsm (Арт 128)',  gsm: 120, price: 159 },
+    { label: '150gsm (Арт 157)',  gsm: 150, price: 220 },
+    { label: '170gsm',            gsm: 170, price: 245 },
+    { label: '200gsm',            gsm: 200, price: 280 },
+    { label: '250gsm (Хавтас)',   gsm: 250, price: 330 },
+    { label: '300gsm (Картон)',   gsm: 300, price: 400 },
   ],
 
-  paperWaste: 0.05,
+  paperWaste: 0.12,
 
   digitalColorPerPage: 540,   // A4 нүүр (A5 = хагас, A3 = 2 дахин)
   digitalBwPerPage: 180,
@@ -238,6 +254,10 @@ export interface CalcResult {
   total: number
   unitPrice: number
   warnings: string[]
+  /** Түнш үйлдвэрийн (гүйцэтгэгчийн) үнэ — бидний ашиггүй */
+  factoryPrice: number
+  /** Бидний ашиг = үнэ − үйлдвэрийн үнэ × (1 − түншээс авах хувь) */
+  profit: number
 }
 
 // ─── Calculation engine ──────────────────────────────────────────
@@ -419,17 +439,17 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
 
     const subtotal = lines.reduce((s, l) => s + l.amount, 0)
 
-    // Margin (ашгийн хувь)
-    const marginAmount = Math.round(subtotal * C.marginPercent)
-    if (C.marginPercent > 0) {
-      lines.push({
-        key: 'margin',
-        label: `Ашиг (${(C.marginPercent * 100).toFixed(0)}%)`,
-        detail: `${subtotal.toLocaleString()}₮ × ${(C.marginPercent * 100).toFixed(0)}%`,
-        amount: marginAmount,
-      })
+    // Түнш үйлдвэрийн ашиг → үйлдвэрийн үнэ, дээр нь бидний ашиг (тоо ширхгээр, багадаа marginPercent)
+    const fm = C.factoryMarginPercent || 0
+    const factoryAmount = Math.round(subtotal * fm)
+    if (fm > 0) {
+      lines.push({ key: 'factory_margin', label: `Үйлдвэрийн ашиг (${(fm * 100).toFixed(0)}%)`, detail: `${subtotal.toLocaleString()}₮ × ${(fm * 100).toFixed(0)}%`, amount: factoryAmount })
     }
-    const total = subtotal + marginAmount
+    const factoryPrice = subtotal + factoryAmount
+    const mp = marginFor(quantity, C)
+    const marginAmount = Math.round(factoryPrice * mp)
+    lines.push({ key: 'margin', label: `Бидний ашиг (${(mp * 100).toFixed(0)}%)`, detail: `${factoryPrice.toLocaleString()}₮ × ${(mp * 100).toFixed(0)}%`, amount: marginAmount })
+    const total = factoryPrice + marginAmount
 
     // ── Grouped lines for customer view ──
     const grouped = buildGroupedLines(lines)
@@ -447,6 +467,8 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       total,
       unitPrice: Math.round(total / quantity),
       warnings,
+      factoryPrice,
+      profit: total - Math.round(factoryPrice * (1 - (C.partnerRebatePercent || 0))),
     }
   } else {
     // ═══ DIGITAL CALCULATION ═══
@@ -507,16 +529,11 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
 
     const subtotal = lines.reduce((s, l) => s + l.amount, 0)
 
-    // Margin (ашгийн хувь)
-    const marginAmount = Math.round(subtotal * C.marginPercent)
-    if (C.marginPercent > 0) {
-      lines.push({
-        key: 'margin',
-        label: `Ашиг (${(C.marginPercent * 100).toFixed(0)}%)`,
-        detail: `${subtotal.toLocaleString()}₮ × ${(C.marginPercent * 100).toFixed(0)}%`,
-        amount: marginAmount,
-      })
-    }
+    // Дижитал: нүүрний үнэ нь гүйцэтгэгчийн үнэ — дээр нь бидний ашиг (тоо ширхгээр)
+    const mp = marginFor(quantity, C)
+    const factoryPrice = subtotal
+    const marginAmount = Math.round(subtotal * mp)
+    lines.push({ key: 'margin', label: `Бидний ашиг (${(mp * 100).toFixed(0)}%)`, detail: `${subtotal.toLocaleString()}₮ × ${(mp * 100).toFixed(0)}%`, amount: marginAmount })
     const total = subtotal + marginAmount
     const grouped = buildGroupedLines(lines)
 
@@ -533,6 +550,8 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       total,
       unitPrice: Math.round(total / quantity),
       warnings,
+      factoryPrice,
+      profit: total - Math.round(factoryPrice * (1 - (C.partnerRebatePercent || 0))),
     }
   }
 }
@@ -632,4 +651,10 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
     customW: size === 'custom' ? int(r.customW, 50, 1200, 210) : undefined,
     customH: size === 'custom' ? int(r.customH, 50, 1200, 297) : undefined,
   }
+}
+
+/** Бидний ашгийн хувь тоо ширхгээр (их тиражид бага), хамгийн багадаа marginPercent */
+export function marginFor(quantity: number, C: PricingConstants) {
+  const t = [...(C.marginTiers || [])].sort((a, b) => a.minQty - b.minQty).filter((x) => quantity >= x.minQty).pop()
+  return Math.max(C.marginPercent || 0, t ? t.percent : C.marginPercent || 0)
 }
