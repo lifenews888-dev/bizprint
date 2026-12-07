@@ -8,7 +8,8 @@ import DecoPanel from '@/components/bizcard/DecoPanel'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertTriangle, ArrowLeft, Check, FileUp, ImagePlus, Layers, Loader2, Plus, QrCode, RotateCcw, ShoppingCart, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, Eye, FileUp, ImagePlus, LayoutTemplate, Loader2, Minus, PaintBucket, Palette, Plus, QrCode, Redo2, RotateCcw, Shapes, ShoppingCart, Trash2, Type, Undo2, Upload, X } from 'lucide-react'
+import CardThumb from '@/components/bizcard/CardThumb'
 import CardCanvas from '@/components/bizcard/CardCanvas'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import {
@@ -45,6 +46,19 @@ const usedKeys = (d: Design) => new Set([d.front, d.back].flatMap((s) => s?.els 
 const readAsDataUrl = (f: Blob) => new Promise<string>((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(f) })
 
 type Mode = 'template' | 'own' | 'full'
+type TabId = 'file' | 'text' | 'logo' | 'qr' | 'graphics' | 'color' | 'bg' | 'layout'
+/** Vistaprint Studio маягийн хэрэгслийн багана */
+const TABS: { id: TabId; label: string; title: string; Icon: typeof Type }[] = [
+  { id: 'file', label: 'Файл', title: 'Бэлэн дизайнаа оруулах', Icon: FileUp },
+  { id: 'text', label: 'Текст', title: 'Таны мэдээлэл', Icon: Type },
+  { id: 'logo', label: 'Лого', title: 'Лого', Icon: ImagePlus },
+  { id: 'qr', label: 'QR код', title: 'QR код', Icon: QrCode },
+  { id: 'graphics', label: 'Чимэглэл', title: 'Чимэглэл, хээ', Icon: Shapes },
+  { id: 'color', label: 'Өнгө', title: 'Загварын өнгө', Icon: Palette },
+  { id: 'bg', label: 'Дэвсгэр', title: 'Дэвсгэр', Icon: PaintBucket },
+  { id: 'layout', label: 'Загвар', title: 'Байрлал, фонт', Icon: LayoutTemplate },
+]
+const BG_COLORS = ['#ffffff', '#f8fafc', '#fbf7ef', '#f5efe6', '#fdf2f8', '#f0fdf4', '#eff6ff', '#111827', '#0f172a', '#1e3a8a', '#14532d', '#7a1f1f']
 type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; qrMode?: QrMode; qrExtra?: string }
 type Program = { id: string; name: string; required_stamps?: number; reward_description?: string }
 
@@ -76,6 +90,10 @@ function Editor() {
   const [, force] = useState(0)
   const files = useRef<{ logo?: File; front?: File; back?: File; fullFront?: File; fullBack?: File }>({})
   const [fullNames, setFullNames] = useState<{ front?: string; back?: string }>({})
+  const [tab, setTab] = useState<TabId>('text')
+  const [zoom, setZoom] = useState(1)
+  const [preview, setPreview] = useState(false)
+  const [review, setReview] = useState(false)
 
   /* ---------- Эхлүүлэх: ноорог → загвар ---------- */
   useEffect(() => {
@@ -118,6 +136,43 @@ function Editor() {
     }, 400)
     return () => clearTimeout(t)
   }, [design, data, paperId, qty, code, mode, qrMode, qrExtra])
+
+
+  /* ---------- Буцаах / дахих ---------- */
+  const hist = useRef<{ past: Design[]; future: Design[]; last: Design | null; skip: boolean }>({ past: [], future: [], last: null, skip: false })
+  useEffect(() => {
+    if (!design) return
+    const h = hist.current
+    if (h.skip) { h.skip = false; h.last = design; return }
+    const t = setTimeout(() => {
+      if (h.last && h.last !== design) { h.past = [...h.past.slice(-49), h.last]; h.future = []; force((n) => n + 1) }
+      h.last = design
+    }, 350)
+    return () => clearTimeout(t)
+  }, [design])
+  const undo = useCallback(() => {
+    const h = hist.current
+    const prev = h.past.pop()
+    if (!prev || !h.last) return
+    h.future.push(h.last); h.skip = true; h.last = prev; setDesign(prev); setSelected(null); force((n) => n + 1)
+  }, [])
+  const redo = useCallback(() => {
+    const h = hist.current
+    const next = h.future.pop()
+    if (!next || !h.last) return
+    h.past.push(h.last); h.skip = true; h.last = next; setDesign(next); setSelected(null); force((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement)?.closest('input,textarea,select')) return
+      if (e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo() }
+      else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) { e.preventDefault(); redo() }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [undo, redo])
+  const canUndo = hist.current.past.length > 0
+  const canRedo = hist.current.future.length > 0
 
   const side: Side | null = design ? (sideKey === 'back' ? design.back : design.front) : null
   const setSide = useCallback((fn: (s: Side) => Side) => {
@@ -366,30 +421,47 @@ function Editor() {
   const textColor = (design.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'name') || design.front.els.find((e): e is TextEl => e.kind === 'text'))?.color || '#1f2937'
   const accent = design.front.els.find((e): e is TextEl => e.kind === 'text' && e.key === 'title')?.color || '#0b5cff'
   const font = design.front.els.find((e): e is TextEl => e.kind === 'text')?.font || 'Montserrat'
+  const tabs = mode === 'full' ? TABS.filter((t) => t.id === 'file') : TABS.filter((t) => t.id !== 'file')
+  const cur = tabs.find((t) => t.id === tab) ? tab : tabs[0].id
+  const canvasW = Math.round(640 * zoom)
 
   return (
-    <main className="min-h-screen bg-[#F4F6FA] pb-16">
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <Link href="/business-cards" className="inline-flex items-center gap-1 text-[13px] text-gray-500 hover:text-gray-900"><ArrowLeft className="h-4 w-4" /> Бүх загвар</Link>
-            <h1 className="mt-1 text-[22px] font-semibold tracking-[-0.01em] text-gray-900 sm:text-[26px]">Нэрийн хуудас бүтээх</h1>
-            <p className="text-[13px] text-gray-500">{name} · {TRIM.w}×{TRIM.h} мм · харагдаж буй нь яг хэвлэгдэнэ</p>
-          </div>
-          <ol className="hidden items-center gap-2 text-[12.5px] text-gray-500 md:flex">
-            {['Мэдээлэл', 'Шалгах', 'Захиалах'].map((s, i) => (
-              <li key={s} className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white font-semibold text-blue-700 shadow-sm">{i + 1}</span>{s}{i < 2 && <span className="text-gray-300">—</span>}</li>
-            ))}
-          </ol>
+    <main className="fixed inset-0 z-[2200] flex flex-col bg-[#eef0f4] text-gray-900">
+      {/* ---------- Дээд мөр ---------- */}
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-3 sm:px-4">
+        <Link href="/business-cards" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[13px] text-gray-600 hover:bg-gray-100"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Загварууд</span></Link>
+        <div className="min-w-0 border-l border-gray-200 pl-3">
+          <p className="truncate text-[14px] font-semibold">Нэрийн хуудас{name ? ` · ${name}` : ''}</p>
+          <p className="text-[11.5px] text-gray-500">{TRIM.w}×{TRIM.h} мм · харагдаж буй нь яг хэвлэгдэнэ</p>
         </div>
+        <div className="ml-2 hidden items-center gap-0.5 md:flex">
+          <button title="Буцаах (Ctrl+Z)" disabled={!canUndo} onClick={undo} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-30"><Undo2 className="h-4 w-4" /></button>
+          <button title="Дахих (Ctrl+Y)" disabled={!canRedo} onClick={redo} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-30"><Redo2 className="h-4 w-4" /></button>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <label className="hidden items-center gap-1.5 text-[12.5px] text-gray-600 lg:flex"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> Аюулгүй бүс, тайралт</label>
+          <button onClick={() => setPreview(true)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] text-gray-700 hover:bg-gray-100"><Eye className="h-4 w-4" /><span className="hidden sm:inline">Урьдчилан харах</span></button>
+          <span className="hidden text-[13px] font-semibold text-gray-900 sm:inline">{priced ? fmt(priced.inc) : ''}</span>
+          <button onClick={() => setReview(true)} className="rounded-full bg-blue-700 px-5 py-2 text-[14px] font-medium text-white hover:bg-blue-800">Дараах</button>
+        </div>
+      </header>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[380px_1fr]">
-          {/* ---------- Зүүн: мэдээлэл ---------- */}
-          <aside className="space-y-4">
-            {mode === 'full' ? (
-              <section className="rounded-2xl bg-white p-5 shadow-sm">
-                <h2 className="text-[15px] font-semibold text-gray-900">Бэлэн дизайнаа оруулах</h2>
-                <p className="mt-1 text-[12.5px] leading-5 text-gray-500">96×61 мм (тал бүр 3 мм нэмэлт дэвсгэртэй), CMYK, 300 dpi. Текст, логоо ирмэгээс 4 мм дотор байрлуулаарай. PDF, PNG, JPG — 10MB хүртэл.</p>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        {/* ---------- Хэрэгслийн багана ---------- */}
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1.5 md:w-[76px] md:flex-col md:overflow-visible md:border-b-0 md:border-r md:px-1.5 md:py-3">
+          {tabs.map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)} className={`flex min-w-[60px] flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10.5px] leading-tight ${cur === t.id ? 'bg-blue-50 font-semibold text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+              <t.Icon className="h-5 w-5" />{t.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* ---------- Хэрэгслийн самбар ---------- */}
+        <aside className="max-h-[38vh] shrink-0 overflow-y-auto border-b border-gray-200 bg-white p-4 md:max-h-none md:w-[320px] md:border-b-0 md:border-r">
+          <h2 className="mb-3 text-[15px] font-semibold">{tabs.find((t) => t.id === cur)?.title}</h2>
+          {cur === 'file' && (
+              <section>
+                                <p className="mt-1 text-[12.5px] leading-5 text-gray-500">96×61 мм (тал бүр 3 мм нэмэлт дэвсгэртэй), CMYK, 300 dpi. Текст, логоо ирмэгээс 4 мм дотор байрлуулаарай. PDF, PNG, JPG — 10MB хүртэл.</p>
                 {(['front', 'back'] as const).map((w) => (
                   <label key={w} className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-gray-300 p-3 hover:border-blue-500">
                     <FileUp className="h-5 w-5 text-blue-700" />
@@ -401,52 +473,52 @@ function Editor() {
                   </label>
                 ))}
               </section>
-            ) : (
-              <>
-                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                  <h2 className="text-[15px] font-semibold text-gray-900">1. Таны мэдээлэл</h2>
-                  <div className="mt-3 space-y-2.5">
-                    {dataKeys.map((f) => (
-                      <label key={f.key} className="block">
-                        <span className="mb-1 block text-[12.5px] text-gray-600">{f.label}{f.req && <span className="text-red-500"> *</span>}</span>
-                        {f.key === 'address'
-                          ? <textarea rows={2} className={input} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />
-                          : <input className={input} type={f.type || 'text'} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />}
-                      </label>
-                    ))}
+          )}
+          {cur === 'text' && (
+            <div className="space-y-2.5">
+              {dataKeys.map((f) => (
+                <label key={f.key} className="block">
+                  <span className="mb-1 block text-[12px] text-gray-600">{f.label}{f.req && <span className="text-red-500"> *</span>}</span>
+                  {f.key === 'address'
+                    ? <textarea rows={2} className={input} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />
+                    : <input className={input} type={f.type || 'text'} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />}
+                </label>
+              ))}
+              {missing.length > 0 && (
+                <div className="pt-1">
+                  <p className="mb-1 text-[12px] text-gray-500">Мөр нэмэх</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {missing.map((f) => <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>)}
                   </div>
-                  {missingSocial.length > 0 && (
-                    <div className="mt-3">
-                      <p className="mb-1 text-[12px] text-gray-500">Сошиал хаяг нэмэх</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {missingSocial.map((f) => (
-                          <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {missing.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {missing.map((f) => (
-                        <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                  <h2 className="text-[15px] font-semibold text-gray-900">2. Лого, QR код</h2>
-                  <div className="mt-3 flex items-center gap-3">
-                    <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-gray-300 p-3 hover:border-blue-500">
-                      {data.logo
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={data.logo} alt="" className="h-10 w-14 object-contain" />
-                        : <ImagePlus className="h-5 w-5 text-blue-700" />}
-                      <span className="text-[13px] text-gray-700">{data.logo ? 'Лого солих' : 'Лого оруулах'}<span className="block text-[11.5px] text-gray-500">Тунгалаг дэвсгэртэй PNG хамгийн сайн</span></span>
-                      <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onLogo(e.target.files?.[0])} />
-                    </label>
-                    {data.logo && <button className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-600" title="Лого хасах" onClick={() => { files.current.logo = undefined; setData((d) => ({ ...d, logo: undefined })) }}><Trash2 className="h-4 w-4" /></button>}
+                </div>
+              )}
+              {missingSocial.length > 0 && (
+                <div className="pt-1">
+                  <p className="mb-1 text-[12px] text-gray-500">Сошиал хаяг</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {missingSocial.map((f) => <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>)}
                   </div>
+                </div>
+              )}
+              <p className="pt-1 text-[11.5px] leading-5 text-gray-500">Карт дээрх текстийг дарж хэмжээ, өнгө, тэгшлэлийг өөрчилнө. Чирж байрлалыг нь зөөнө.</p>
+            </div>
+          )}
+          {cur === 'logo' && (
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-gray-300 p-3 hover:border-blue-500">
+                {data.logo
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={data.logo} alt="" className="h-12 w-16 object-contain" />
+                  : <ImagePlus className="h-6 w-6 text-blue-700" />}
+                <span className="text-[13px] text-gray-700">{data.logo ? 'Лого солих' : 'Лого оруулах'}<span className="block text-[11.5px] text-gray-500">PNG (тунгалаг дэвсгэртэй), JPG, WEBP · 10MB хүртэл</span></span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onLogo(e.target.files?.[0])} />
+              </label>
+              {data.logo && <button className="inline-flex items-center gap-1 text-[12.5px] text-red-600" onClick={() => { files.current.logo = undefined; setData((d) => ({ ...d, logo: undefined })) }}><Trash2 className="h-3.5 w-3.5" /> Лого хасах</button>}
+              <p className="text-[11.5px] leading-5 text-gray-500">Бараан дэвсгэр дээр цайвар (цагаан) хувилбараа оруулбал тод харагдана. AI, PDF, SVG эх файлаа захиалгын тэмдэглэлд илгээж болно.</p>
+            </div>
+          )}
+          {cur === 'qr' && (
+            <div>
                   <p className="mt-4 flex items-center gap-1 text-[12.5px] text-gray-600"><QrCode className="h-3.5 w-3.5" /> QR код уншуулахад юу нээгдэх вэ?</p>
                   <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                     {([['link', 'Холбоос', 'Вэб, Facebook…'], ['vcard', 'Утсанд хадгалах', 'Контакт шууд хадгална'], ['digital', 'Дижитал нэрийн хуудас', 'bizprint.mn/u/…'], ['loyalty', 'Урамшууллын карт', 'Тамга цуглуулах']] as [QrMode, string, string][]).map(([m, t, d]) => (
@@ -495,140 +567,155 @@ function Editor() {
                       )}
                     </div>
                   )}
-                </section>
-
-                <section className="rounded-2xl bg-white p-5 shadow-sm">
-                  <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-gray-900"><Layers className="h-4 w-4" /> 3. Загвар, өнгө, чимэглэл</h2>
-                  <p className="mt-3 text-[12.5px] text-gray-600">Байрлал</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {PRESETS.map((p) => (
-                      <button key={p.id} onClick={() => { setDesign(applyPreset(design, p.id)); setSelected(null) }} className={`${chip} border-gray-200 text-gray-700 hover:border-blue-500`}>{p.name}</button>
-                    ))}
+            </div>
+          )}
+          {cur === 'graphics' && <DecoPanel design={design} setDesign={setDesign} sideKey={sideKey} show="deco" />}
+          {cur === 'color' && (
+            <div className="space-y-4">
+              <DecoPanel design={design} setDesign={setDesign} sideKey={sideKey} show="palette" />
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-[12.5px] text-gray-600">Текстийн өнгө
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {['#111827', '#ffffff', '#1e3a8a', '#7c2d12'].map((c) => <button key={c} onClick={() => setDesign(restyle(design, { ink: c }))} className={`h-7 w-7 rounded-full border ${textColor === c ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-gray-300'}`} style={{ background: c }} />)}
+                    <input type="color" className="h-7 w-7 cursor-pointer rounded-full" value={textColor} onChange={(e) => setDesign(restyle(design, { ink: e.target.value }))} />
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <label className="text-[12.5px] text-gray-600">Текстийн өнгө
-                      <div className="mt-1 flex gap-1.5">
-                        {['#111827', '#ffffff', '#1e3a8a', '#7c2d12'].map((c) => (
-                          <button key={c} onClick={() => setDesign(restyle(design, { ink: c }))} className={`h-7 w-7 rounded-full border ${textColor === c ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-gray-300'}`} style={{ background: c }} />
-                        ))}
-                        <input type="color" className="h-7 w-7 cursor-pointer rounded-full" value={textColor} onChange={(e) => setDesign(restyle(design, { ink: e.target.value }))} />
-                      </div>
-                    </label>
-                    <label className="text-[12.5px] text-gray-600">Онцлох өнгө
-                      <div className="mt-1 flex gap-1.5">
-                        {['#0b5cff', '#dc2626', '#059669', '#d4af37'].map((c) => (
-                          <button key={c} onClick={() => setDesign(restyle(design, { accent: c }))} className={`h-7 w-7 rounded-full border ${accent === c ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-gray-300'}`} style={{ background: c }} />
-                        ))}
-                        <input type="color" className="h-7 w-7 cursor-pointer rounded-full" value={accent} onChange={(e) => setDesign(restyle(design, { accent: e.target.value }))} />
-                      </div>
-                    </label>
+                </label>
+                <label className="text-[12.5px] text-gray-600">Онцлох өнгө
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {['#0b5cff', '#dc2626', '#059669', '#d4af37'].map((c) => <button key={c} onClick={() => setDesign(restyle(design, { accent: c }))} className={`h-7 w-7 rounded-full border ${accent === c ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-gray-300'}`} style={{ background: c }} />)}
+                    <input type="color" className="h-7 w-7 cursor-pointer rounded-full" value={accent} onChange={(e) => setDesign(restyle(design, { accent: e.target.value }))} />
                   </div>
-                  <label className="mt-3 block text-[12.5px] text-gray-600">Фонт
-                    <select className={`${input} mt-1`} value={font} onChange={(e) => setDesign(restyle(design, { font: e.target.value }))}>
-                      {FONTS.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
-                    </select>
-                  </label>
-                  <DecoPanel design={design} setDesign={setDesign} sideKey={sideKey} />
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {(['front', 'back'] as const).map((w) => (
-                      <label key={w} className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-[12.5px] hover:border-blue-500 ${mode === 'own' && w === 'front' && !design.front.bg ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-gray-200 text-gray-700'}`}>
-                        <Upload className="h-4 w-4 shrink-0" />
-                        {w === 'front' ? 'Нүүр дэвсгэр' : 'Ар дэвсгэр'}
-                        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onBg(w, e.target.files?.[0])} />
-                      </label>
-                    ))}
-                  </div>
-                  <div className="mt-2 flex items-center gap-2 text-[12.5px] text-gray-600">
-                    Дэвсгэр өнгө ({sideKey === 'front' ? 'нүүр' : 'ар'})
-                    <input type="color" value={side.bgColor} onChange={(e) => setSide((s) => ({ ...s, bgColor: e.target.value }))} />
-                    {side.bg && <button className="text-red-600 underline" onClick={() => setSide((s) => ({ ...s, bg: null }))}>зургийг хасах</button>}
-                  </div>
-                  <p className="mt-2 text-[11.5px] leading-5 text-gray-500">Өөрийн дэвсгэр: 1150×720 px-ээс том, текстгүй зураг. Ирмэгийн 3 мм тайрагдана.</p>
-                </section>
-              </>
-            )}
-          </aside>
-
-          {/* ---------- Баруун: харагдац, шалгалт, захиалга ---------- */}
-          <section className="space-y-4">
-            <div className="rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex rounded-full bg-gray-100 p-1 text-[13px]">
-                  {(['front', 'back'] as const).map((w) => (
-                    <button key={w} onClick={() => { setSideKey(w); setSelected(null) }} className={`rounded-full px-4 py-1.5 ${sideKey === w ? 'bg-white font-medium text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-                      {w === 'front' ? 'Нүүр' : 'Ар'}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-3 text-[12.5px] text-gray-600">
-                  {sideKey === 'back' && mode !== 'full' && (
-                    design.back
-                      ? <button className="text-gray-500 underline" onClick={() => { setDesign({ ...design, back: null }); setSideKey('front') }}>Ар талыг хоосон үлдээх</button>
-                      : null
-                  )}
-                  <label className="flex items-center gap-1.5"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> Тайралтын шугам</label>
+                </label>
+              </div>
+            </div>
+          )}
+          {cur === 'bg' && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-[12.5px] text-gray-600">Дэвсгэр өнгө ({sideKey === 'front' ? 'нүүр' : 'ар'} тал)</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {BG_COLORS.map((c) => <button key={c} onClick={() => setSide((x) => ({ ...x, bgColor: c }))} className={`h-8 w-8 rounded-full border ${side.bgColor === c ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-gray-300'}`} style={{ background: c }} />)}
+                  <input type="color" title="Өөр өнгө" className="h-8 w-8 cursor-pointer rounded-full" value={side.bgColor} onChange={(e) => setSide((x) => ({ ...x, bgColor: e.target.value }))} />
                 </div>
               </div>
-              {sideKey === 'back' && !design.back ? (
-                <div className="flex aspect-[96/61] w-full flex-col items-center justify-center gap-3 rounded-md border border-dashed border-gray-300 bg-gray-50 text-[13px] text-gray-500">
-                  Ар тал хоосон (зөвхөн нүүр хэвлэнэ)
-                  <button className="inline-flex items-center gap-1 rounded-full bg-blue-700 px-4 py-2 text-white" onClick={() => setDesign({ ...design, back: fromPreset('left', { tone: isDark(design.front.bgColor) ? 'dark' : 'light', bgColor: design.front.bgColor }).back })}><Plus className="h-4 w-4" /> Ар тал нэмэх</button>
-                </div>
-              ) : mode === 'full' && !side.bg ? (
-                <div className="flex aspect-[96/61] w-full items-center justify-center rounded-md border border-dashed border-gray-300 bg-gray-50 px-6 text-center text-[13px] text-gray-500">
-                  {fullNames[sideKey] ? `${fullNames[sideKey]} — PDF файлыг манай эх бэлтгэлийн ажилтан шалгаж, асуудал байвал холбогдоно.` : 'Зүүн талаас файлаа оруулна уу.'}
-                </div>
-              ) : (
-                <div className="mx-auto max-w-[760px]">
-                  <CardCanvas
-                    side={side}
-                    data={view}
-                    selected={selected}
-                    onSelect={mode === 'full' ? undefined : setSelected}
-                    onChange={changeEl}
-                    movable={(e) => e.kind === 'text' || e.kind === 'logo' || e.kind === 'qr' || e.kind === 'stamps'}
-                    guides={guides}
-                  />
-                  {guides && (
-                    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-gray-500">
-                      <span><span className="mr-1 inline-block h-2 w-3 border border-red-500 align-middle" />Тайралт</span>
-                      <span><span className="mr-1 inline-block h-2 w-3 border border-dashed border-sky-500 align-middle" />Текст, лого энэ дотор</span>
-                      <span>Цайвар хүрээ тайрагдаж хаягдана</span>
-                    </p>
-                  )}
-                </div>
-              )}
-              {selectedEl && (selectedEl.kind === 'text' || selectedEl.kind === 'logo' || selectedEl.kind === 'qr' || selectedEl.kind === 'stamps' || (paperId === 'lacquer' && selectedEl.kind !== 'line')) && (
-                <div className="mx-auto mt-4 max-w-[760px]">
-                  <ElementPanel el={selectedEl} spot={paperId === 'lacquer'} onChange={changeEl} onDelete={() => deleteEl(selectedEl.id)} />
-                </div>
-              )}
+              <div className="grid grid-cols-2 gap-2">
+                {(['front', 'back'] as const).map((w) => (
+                  <label key={w} className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 p-2.5 text-[12.5px] text-gray-700 hover:border-blue-500">
+                    <Upload className="h-4 w-4 shrink-0" />{w === 'front' ? 'Нүүр дэвсгэр зураг' : 'Ар дэвсгэр зураг'}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => onBg(w, e.target.files?.[0])} />
+                  </label>
+                ))}
+              </div>
+              {side.bg && <button className="text-[12.5px] text-red-600 underline" onClick={() => setSide((x) => ({ ...x, bg: null }))}>Дэвсгэр зургийг хасах</button>}
+              <p className="text-[11.5px] leading-5 text-gray-500">Өөрийн зураг: 1150×720 px-ээс том, текстгүй. Ирмэгийн 3 мм тайрагдана. Хээ, дүрс нэмэх бол «Чимэглэл».</p>
             </div>
+          )}
+          {cur === 'layout' && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-[12.5px] text-gray-600">Байрлал</p>
+                <div className="mt-1.5 grid gap-1.5">
+                  {PRESETS.map((p) => <button key={p.id} onClick={() => { setDesign(applyPreset(design, p.id)); setSelected(null) }} className="rounded-xl border border-gray-200 px-3 py-2 text-left text-[13px] text-gray-700 hover:border-blue-500">{p.name}</button>)}
+                </div>
+              </div>
+              <label className="block text-[12.5px] text-gray-600">Фонт
+                <select className={`${input} mt-1`} value={font} onChange={(e) => setDesign(restyle(design, { font: e.target.value }))}>
+                  {FONTS.map((f) => <option key={f.name} value={f.name} style={{ fontFamily: f.name }}>{f.name}</option>)}
+                </select>
+              </label>
+              <Link href="/business-cards" className="block rounded-xl border border-gray-200 px-3 py-2.5 text-center text-[13px] font-medium text-blue-700 hover:border-blue-500">Өөр загвар сонгох</Link>
+              <button className="inline-flex items-center gap-1 text-[12.5px] text-gray-500 underline" onClick={() => { try { localStorage.removeItem(DRAFT) } catch { /* */ } window.location.reload() }}><RotateCcw className="h-3.5 w-3.5" /> Эхнээс нь эхлэх</button>
+            </div>
+          )}
+          {error && !review && <p className="mt-3 rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{error}</p>}
+        </aside>
 
-            {/* Шалгалт */}
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <h2 className="text-[15px] font-semibold text-gray-900">Хэвлэхээс өмнө шалгах</h2>
+        {/* ---------- Ажлын талбар ---------- */}
+        <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {selectedEl && mode !== 'full' && (selectedEl.kind === 'text' || selectedEl.kind === 'logo' || selectedEl.kind === 'qr' || selectedEl.kind === 'stamps' || (paperId === 'lacquer' && selectedEl.kind !== 'line')) && (
+            <div className="absolute left-1/2 top-3 z-10 w-[min(560px,92%)] -translate-x-1/2 rounded-xl bg-white shadow-lg ring-1 ring-black/5">
+              <ElementPanel el={selectedEl} spot={paperId === 'lacquer'} onChange={changeEl} onDelete={() => deleteEl(selectedEl.id)} />
+            </div>
+          )}
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3 md:p-6 md:pt-24" onClick={(e) => { if (e.target === e.currentTarget) setSelected(null) }}>
+            {sideKey === 'back' && !design.back ? (
+              <div className="flex aspect-[96/61] flex-col items-center justify-center gap-3 rounded-md border border-dashed border-gray-300 bg-white text-[13px] text-gray-500" style={{ width: canvasW }}>
+                Ар тал хоосон (зөвхөн нүүр хэвлэнэ)
+                <button className="inline-flex items-center gap-1 rounded-full bg-blue-700 px-4 py-2 text-white" onClick={() => setDesign({ ...design, back: fromPreset('left', { tone: isDark(design.front.bgColor) ? 'dark' : 'light', bgColor: design.front.bgColor }).back })}><Plus className="h-4 w-4" /> Ар тал нэмэх</button>
+              </div>
+            ) : mode === 'full' && !side.bg ? (
+              <div className="flex aspect-[96/61] items-center justify-center rounded-md border border-dashed border-gray-300 bg-white px-6 text-center text-[13px] text-gray-500" style={{ width: canvasW }}>
+                {fullNames[sideKey] ? `${fullNames[sideKey]} — PDF файлыг манай эх бэлтгэлийн ажилтан шалгаж, асуудал байвал холбогдоно.` : 'Зүүн талаас файлаа оруулна уу.'}
+              </div>
+            ) : (
+              <div style={{ width: canvasW, maxWidth: '100%' }} className="shrink-0">
+                <CardCanvas side={side} data={view} selected={selected} onSelect={mode === 'full' ? undefined : setSelected} onChange={changeEl} movable={(e) => e.kind === 'text' || e.kind === 'logo' || e.kind === 'qr' || e.kind === 'stamps'} guides={guides} />
+                {guides && (
+                  <p className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px] text-gray-500">
+                    <span><span className="mr-1 inline-block h-2 w-3 border border-red-500 align-middle" />Тайралт</span>
+                    <span><span className="mr-1 inline-block h-2 w-3 border border-dashed border-sky-500 align-middle" />Аюулгүй бүс — текст, лого дотор нь</span>
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          {/* Томруулалт */}
+          <div className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex rounded-full bg-white px-2 py-1 text-[12.5px] shadow ring-1 ring-black/5">
+            <button className="rounded-full p-1.5 hover:bg-gray-100" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))}><Minus className="h-3.5 w-3.5" /></button>
+            <button className="w-12 text-center" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+            <button className="rounded-full p-1.5 hover:bg-gray-100" onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(1)))}><Plus className="h-3.5 w-3.5" /></button>
+          </div>
+        </section>
+
+        {/* ---------- Нүүр / ар ---------- */}
+        <div className="flex shrink-0 justify-center gap-3 border-t border-gray-200 bg-white p-2 md:w-[112px] md:flex-col md:justify-start md:border-l md:border-t-0 md:p-3">
+          {(['front', 'back'] as const).map((w) => {
+            const s = w === 'front' ? design.front : design.back
+            return (
+              <button key={w} onClick={() => { setSideKey(w); setSelected(null) }} className="w-[88px] text-center text-[11.5px] text-gray-600">
+                <span className={`block overflow-hidden rounded-md ${sideKey === w ? 'ring-2 ring-blue-600 ring-offset-2' : 'ring-1 ring-gray-200'}`}>
+                  {s ? <CardThumb side={s} data={view} className="!rounded-none !shadow-none" /> : <span className="flex aspect-[90/55] items-center justify-center bg-gray-50 text-gray-400"><Plus className="h-4 w-4" /></span>}
+                </span>
+                <span className={`mt-1 block ${sideKey === w ? 'font-semibold text-blue-700' : ''}`}>{w === 'front' ? 'Нүүр' : 'Ар'}</span>
+              </button>
+            )
+          })}
+          {sideKey === 'back' && design.back && mode !== 'full' && <button className="text-[11px] text-gray-500 underline" onClick={() => { setDesign({ ...design, back: null }); setSideKey('front') }}>Ар талыг хоосон үлдээх</button>}
+        </div>
+      </div>
+
+      {/* ---------- Урьдчилан харах ---------- */}
+      {preview && (
+        <div className="fixed inset-0 z-[2300] flex items-center justify-center bg-black/60 p-4" onClick={() => setPreview(false)}>
+          <div className="w-full max-w-3xl rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between"><b>Урьдчилан харах</b><button onClick={() => setPreview(false)} className="rounded-lg p-1.5 hover:bg-gray-100"><X className="h-4 w-4" /></button></div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb side={s} data={view} /><p className="mt-1 text-center text-[12px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ---------- Дараах: шалгах, цаас, захиалах ---------- */}
+      {review && (
+        <div className="fixed inset-0 z-[2300] flex justify-end bg-black/40" onClick={() => setReview(false)}>
+          <div className="h-full w-full max-w-[460px] overflow-y-auto bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between"><b className="text-[16px]">Шалгаад захиалах</b><button onClick={() => setReview(false)} className="rounded-lg p-1.5 hover:bg-gray-100"><X className="h-4 w-4" /></button></div>
+            <div className="grid grid-cols-2 gap-3">
+              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb side={s} data={view} /><p className="mt-1 text-center text-[11.5px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
+            </div>
+            <div className="mt-4">
               {issues.length === 0 ? (
-                <p className="mt-2 flex items-center gap-2 text-[13px] text-green-700"><Check className="h-4 w-4" /> Асуудал илрээгүй.</p>
+                <p className="flex items-center gap-2 text-[13px] text-green-700"><Check className="h-4 w-4" /> Асуудал илрээгүй.</p>
               ) : (
-                <ul className="mt-2 space-y-1.5">
-                  {issues.map((i, n) => (
-                    <li key={n} className={`flex gap-2 text-[13px] ${i.level === 'error' ? 'text-red-700' : 'text-amber-700'}`}>
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{i.text}
-                    </li>
-                  ))}
+                <ul className="space-y-1.5">
+                  {issues.map((i, n) => <li key={n} className={`flex gap-2 text-[13px] ${i.level === 'error' ? 'text-red-700' : 'text-amber-700'}`}><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{i.text}</li>)}
                 </ul>
               )}
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-[12.5px] text-gray-500">
-                <li>Нэр, утас, имэйлийн үсгийн алдааг дахин нягтлаарай — хэвлэсний дараа засах боломжгүй.</li>
-                <li>Дэлгэцийн өнгө хэвлэлээс бага зэрэг ялгаатай байж болно.</li>
-              </ul>
+              <p className="mt-2 text-[12px] text-gray-500">Нэр, утас, имэйлийн үсгийн алдааг дахин нягтлаарай — хэвлэсний дараа засах боломжгүй.</p>
             </div>
-
-            {/* Захиалга */}
-            <div className="rounded-2xl bg-white p-5 shadow-sm">
-              <h2 className="text-[15px] font-semibold text-gray-900">Цаас, тоо ширхэг</h2>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <h3 className="mt-5 text-[14px] font-semibold">Цаас, тоо ширхэг</h3>
+              <div className="mt-3 grid gap-2 grid-cols-3">
                 {PAPERS.map((p) => (
                   <button key={p.id} onClick={() => setPaperId(p.id)} className={`rounded-xl border p-3 text-left ${paperId === p.id ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
                     <span className="block text-[14px] font-medium text-gray-900">{p.name}</span>
@@ -676,15 +763,9 @@ function Editor() {
                 </div>
               </div>
               {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{error}</p>}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-gray-500">
-              <span>Өөрөө хийхэд хэцүү байна уу? <Link href="/dashboard/customer/catalogs?new=prepress&kind=card" className="font-medium text-blue-700 underline">Манай дизайнераар хийлгэх</Link></span>
-              <button className="inline-flex items-center gap-1 underline" onClick={() => { try { localStorage.removeItem(DRAFT) } catch { /* */ } window.location.reload() }}><RotateCcw className="h-3.5 w-3.5" /> Эхнээс нь эхлэх</button>
-            </div>
-          </section>
+          </div>
         </div>
-      </div>
+      )}
     </main>
   )
 }
