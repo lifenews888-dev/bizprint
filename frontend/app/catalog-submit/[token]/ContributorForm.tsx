@@ -15,7 +15,7 @@ import { contribGroup, normalizeCatalog, productIssues, REGIONS, type CatalogPro
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const INP: React.CSSProperties = { width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #E5E7EB', fontSize: 14, background: '#fff', color: '#111827', boxSizing: 'border-box', fontFamily: FONT }
 const LBL: React.CSSProperties = { fontSize: 12.5, fontWeight: 600, color: '#4B5563', display: 'block', marginBottom: 4 }
-const MAX = 300
+const MAX = 1000
 
 /** Олгосон код бүрт нэг бараа (хоосон бол бөглөх мөр) — кодын дарааллаар */
 function ensureSlots(list: CatalogProduct[], codes: string[]): CatalogProduct[] {

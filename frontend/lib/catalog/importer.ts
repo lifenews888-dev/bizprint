@@ -126,7 +126,7 @@ export function mergeProducts(cur: CatalogProduct[], inc: CatalogProduct[]) {
     const n = { ...p, id: o.id, image: p.image || o.image, images: p.images?.length ? p.images : o.images, badge: p.badge || o.badge }
     if (JSON.stringify(n) !== JSON.stringify(o)) { out[i] = n; updated++ }
   }
-  return { products: out.slice(0, 1000), updated, added, untouched: cur.filter((p) => !seen.has(key(p))).length }
+  return { products: out.slice(0, 5000), updated, added, untouched: cur.filter((p) => !seen.has(key(p))).length }
 }
 
 /** Excel-ийн «Салбар» нүдийг (код «01», «1» эсвэл нэр) салбарын код болгоно */

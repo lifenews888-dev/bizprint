@@ -142,6 +142,8 @@ export interface CatalogSettings {
   group_by: 'product' | 'region'
   /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */
   quota: number
+  /** Бүсчилсэн загвар: нэг нүүрэнд хэдэн бараа (4 — том, онцлохтой; 6; 9 — нягт) */
+  per_page: 4 | 6 | 9
   /** Удиртгалын нэмэлт хуудсууд (мэндчилгээ, хөтөлбөр, захиалах заавар…) */
   pages: CatalogExtraPage[]
   /** Зургийн стандарт: урт тал хамгийн бага px; бараа бүрт хамгийн бага зургийн тоо */
@@ -217,7 +219,7 @@ export const EMPTY_BRAND: CatalogBrand = {
 }
 
 export const DEFAULT_SETTINGS: CatalogSettings = {
-  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
+  template: 'classic', cover: 'split', size: 'A4', show_prices: true, currency: '₮', footer: '', ordering: true, sheet_url: '', multi: false, design_approved: false, require_images: true, sections: [], image_ratio: 'auto', image_fit: 'contain', font: 'montserrat', openers: false, detailed: false, groups: [], group_by: 'product', quota: 0, per_page: 4, pages: [], min_px: 1000, min_images: 2, desc_min: 150, desc_max: 300, org: EMPTY_ORG,
 }
 
 export const COVER_LABEL: Record<CatalogCover, string> = {

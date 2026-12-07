@@ -77,6 +77,17 @@ describe('бүсчилсэн загвар (ХХҮЕГ v4)', () => {
     expect(pg.els.some((e) => e.t === 'text' && e.lines[0] === 'ҮЙЛЧИЛГЭЭ')).toBe(true)
     expect(pg.els.some((e) => e.t === 'text' && e.lines[0] === 'Багтах:')).toBe(true)
   })
+  it('нягт байршил: 9/нүүр → цөөн нүүр, бүх бараа орно', () => {
+    const d = data([['Баянгол', 'Улаанбаатар хот', 40]])
+    const r4 = layoutCatalog(d, { measure })
+    d.settings.per_page = 9
+    const r9 = layoutCatalog(d, { measure })
+    const items = (r: typeof r4) => r.pages.filter((p) => p.kind === 'products').flatMap((p) => p.items || [])
+    expect(items(r9)).toHaveLength(40)
+    expect(r9.pages.filter((p) => p.kind === 'products').length).toBe(5)
+    expect(r4.pages.filter((p) => p.kind === 'products').length).toBe(10)
+    for (const p of r9.pages) for (const e of p.els) if (e.t === 'rect' || e.t === 'image') expect(e.y + e.h).toBeLessThanOrEqual(297.01)
+  })
   it('regionTitle', () => {
     expect(regionTitle('Баянгол', 'Улаанбаатар хот')).toBe('Баянгол дүүрэг')
     expect(regionTitle('Сүхбаатар дүүрэг', 'Улаанбаатар хот')).toBe('Сүхбаатар дүүрэг')

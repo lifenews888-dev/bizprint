@@ -12,7 +12,6 @@ import {
 import type { CatalogData, CatalogProduct, CatalogSection } from './types'
 
 export const ZONE_COLORS = ['#1f3a7a', '#0e7490', '#15803d', '#c2410c', '#7c3aed', '#be185d', '#4d7c0f', '#b45309']
-const PER_PAGE = 4
 
 const up = (s: string) => (s || '').toLocaleUpperCase('mn-MN')
 const two = (n: number) => String(n).padStart(2, '0')
@@ -28,6 +27,7 @@ export function regionTitle(name: string, zone?: string) {
 type Group = { title: string; items: CatalogProduct[]; sec?: CatalogSection; zone: string; color: string; zi: number }
 
 export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): LayoutResult {
+  const PER_PAGE: number = [4, 6, 9].includes(data.settings.per_page) ? data.settings.per_page : 4
   const size = data.settings.size === 'A5' ? 'A5' : 'A4'
   const { W, H } = g
   const secs = new Map((data.settings.sections || []).map((s) => [s.title, s]))
@@ -85,8 +85,8 @@ export function layoutRegions(data: CatalogData, g: Geo, opt: LayoutOptions): La
     pages.push(regionIntro(data, g, opt, b.start, b.gr, zones.length))
     for (let i = 0; i < b.prod; i++) {
       const items = b.gr.items.slice(i * PER_PAGE, (i + 1) * PER_PAGE)
-      const featured = i % 2 === 1 && items.length >= 2
-      pages.push(productPage(data, g, opt, b.start + 1 + i, b.gr, items, featured, zones.length))
+      const featured = PER_PAGE === 4 && i % 2 === 1 && items.length >= 2
+      pages.push(productPage(data, g, opt, b.start + 1 + i, b.gr, items, featured, zones.length, PER_PAGE))
     }
     if (b.pad) pages.push(notesPage(data, g, opt, pages.length + 1))
   }
@@ -359,7 +359,7 @@ function regionIntro(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, g
 }
 
 /* ───────── бүтээгдэхүүний нүүр: 2×2 эсвэл онцлох + 3 ───────── */
-function productPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Group, items: CatalogProduct[], featured: boolean, zones: number): CatalogPage {
+function productPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, gr: Group, items: CatalogProduct[], featured: boolean, zones: number, per = 4): CatalogPage {
   const c = new Ctx(opt.measure, data.settings.font)
   const { W, H, m, k } = g
   header(c, data, g, gr.color, [gr.sec?.code, regionTitle(gr.title, gr.zone)].filter(Boolean).join(' · '))
@@ -375,9 +375,11 @@ function productPage(data: CatalogData, g: Geo, opt: LayoutOptions, n: number, g
     const y = top + fh + gap
     rest.slice(0, 3).forEach((p, i) => card(c, data, opt, p, m + i * (cw + gap), y, cw, bottom - y, k, gr.color))
   } else {
-    const cw = (inner - gap) / 2
-    const ch = (bottom - top - gap) / 2
-    items.forEach((p, i) => card(c, data, opt, p, m + (i % 2) * (cw + gap), top + Math.floor(i / 2) * (ch + gap), cw, ch, k, gr.color))
+    // 4 → 2×2, 6 → 2×3, 9 → 3×3
+    const cols = per === 9 ? 3 : 2, rows = per === 4 ? 2 : 3
+    const cw = (inner - gap * (cols - 1)) / cols
+    const ch = (bottom - top - gap * (rows - 1)) / rows
+    items.forEach((p, i) => card(c, data, opt, p, m + (i % cols) * (cw + gap), top + Math.floor(i / cols) * (ch + gap), cw, ch, k, gr.color))
   }
   footer(c, data, g, n)
   return { n, kind: 'products', title: regionTitle(gr.title, gr.zone), els: c.els, items: items.map((x) => x.id) }

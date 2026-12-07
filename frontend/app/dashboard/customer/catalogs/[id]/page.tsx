@@ -270,7 +270,7 @@ function ProductsTab({ catalogId, data, update, onError }: { catalogId: string; 
   const fromContrib = data.products.filter((p) => p.id.startsWith('k:')).length
   return (
     <ProductsEditor products={data.products} setProducts={(fn) => update((d) => ({ ...d, products: fn(d.products) }))}
-      upload={async (f) => (await uploadCatalogImage(f, { trim: true })).url} onError={onError} currency={data.settings.currency} max={1000}
+      upload={async (f) => (await uploadCatalogImage(f, { trim: true })).url} onError={onError} currency={data.settings.currency} max={5000}
       groups={data.settings.group_by === 'region' ? [] : data.settings.groups} detailed={data.settings.detailed} showCategory={!data.settings.groups?.length} byRegion={data.settings.group_by === 'region'}
       extra={<>
         {fromContrib > 0 && <div style={{ fontSize: 12.5, color: '#1D4ED8', background: '#EFF6FF', padding: '8px 10px', borderRadius: 8 }}>{fromContrib} бараа оролцогчдоос ирсэн. Тэднийг «Оролцогчид» хэсгээс дахин батлахад энд хийсэн засвар солигдоно.</div>}
@@ -302,6 +302,18 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
         <input type="checkbox" checked={s.openers} onChange={(e) => set('openers', e.target.checked)} style={{ marginTop: 3 }} />
         <span>Ангилал бүрийн өмнө нээлтийн хуудас<br /><span style={{ fontSize: 12.5, color: '#6B7280' }}>Барааны зургуудын коллаж, дугаар, том гарчигтай бүтэн хуудас — сэтгүүл маягийн каталог.</span></span>
       </label>
+      {s.template === 'regions' && (
+        <div>
+          <span style={LBL}>Нэг нүүрэнд хэдэн бараа</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {([[4, '4 — том зураг, онцлохтой'], [6, '6 — дунд'], [9, '9 — нягт (олон зээлдэгчтэй бол)']] as const).map(([v, l]) => (
+              <button key={v} type="button" onClick={() => set('per_page', v)} aria-pressed={s.per_page === v}
+                style={{ ...BTN, padding: '6px 10px', ...(s.per_page === v ? { borderColor: ORANGE, background: '#FFF7ED', color: ORANGE } : {}) }}>{l}</button>
+            ))}
+          </div>
+          <div style={{ fontSize: 12, color: '#6B7280', marginTop: 4 }}>Бүх зээлдэгчийг хамруулбал бараа олон болно — 9 сонговол хуудасны тоо ~2 дахин цөөрнө. Хуудасны тоо «Нийтлэх» таб дээр харагдана.</div>
+        </div>
+      )}
       {s.template === 'regions' && <ExtraPages s={s} set={set} />}
       <div>
         <span style={LBL}>Бүтээгдэхүүний хуудасны загвар</span>

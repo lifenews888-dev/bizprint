@@ -9,7 +9,7 @@ import { NotificationService } from '../notifications/notification.service'
  *   frontend нь каталогийг автоматаар байрлуулж хэвлэлд бэлэн PDF, вэб линк гаргана.
  *   Энд зөвхөн өгөгдлийг цэвэрлэж хадгална, нийтэлсэн каталогийг slug-аар нээлттэй өгнө.
  */
-export const MAX_PRODUCTS = 1000
+export const MAX_PRODUCTS = 5000
 export const TEMPLATES = ['classic', 'modern', 'list', 'regions'] as const
 export const SIZES = ['A4', 'A5'] as const
 export const COVERS = ['split', 'full', 'frame', 'bold', 'side'] as const
@@ -144,6 +144,8 @@ export function cleanSettings(s: any) {
     group_by: s.group_by === 'region' ? 'region' : 'product',
     /** Бүлэг бүрт каталогт орох барааны дээд тоо (0 — хязгааргүй) */
     quota: Math.max(0, Math.min(100, Math.floor(Number(s.quota) || 0))),
+    /** Бүсчилсэн загвар: нэг нүүрэнд хэдэн бараа (4 — том, онцлохтой; 6; 9 — нягт) */
+    per_page: [4, 6, 9].includes(Number(s.per_page)) ? Number(s.per_page) : 4,
     /** Зургийн стандарт: хамгийн бага px (урт тал), бараа бүрт хамгийн бага зургийн тоо */
     min_px: Math.max(0, Math.min(6000, Math.floor(Number(s.min_px ?? 1000) || 0))),
     min_images: Math.max(1, Math.min(8, Math.floor(Number(s.min_images ?? 2) || 1))),
@@ -173,7 +175,7 @@ function cleanSections(v: any) {
   return v.slice(0, 300).map((x) => ({ title: str(x?.title, 160), ...cleanProfile(x), code: str(x?.code, 10), zone: str(x?.zone, 80), makers: cleanMakers(x?.makers) })).filter((x) => x.title)
 }
 function cleanMakers(v: any) {
-  return (Array.isArray(v) ? v : []).slice(0, 300).map((m) => ({ name: str(m?.name, 160), region: str(m?.region, 120), phone: str(m?.phone, 60) })).filter((m) => m.name)
+  return (Array.isArray(v) ? v : []).slice(0, 2000).map((m) => ({ name: str(m?.name, 160), region: str(m?.region, 120), phone: str(m?.phone, 60) })).filter((m) => m.name)
 }
 
 /**
@@ -328,7 +330,7 @@ export function nextTitle(title: string, year: number) {
   return `${t} ${year}`.trim()
 }
 
-export const CONTRIB_MAX_PRODUCTS = 300
+export const CONTRIB_MAX_PRODUCTS = 1000
 
 /** Зөвхөн Google Sheets-ийн холбоос → CSV татах хаяг (бусад хост руу сервер хүсэлт явуулахгүй) */
 export function sheetUrl(v: unknown): string | null {
