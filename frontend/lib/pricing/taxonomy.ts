@@ -134,6 +134,9 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
 export function findProduct(slug: string): CatalogProduct | undefined {
   const p = bySlug.get(slug)
   if (p) return p
+  // Томьёогоор бодох болсон бүтээгдэхүүний хуучин сонголтын холбоос (brochure-broshur-a5-…) → тухайн бүтээгдэхүүн
+  const pt = catalog.types.find((x) => x.print && slug.startsWith(`${x.slug}-`))
+  if (pt) return bySlug.get(pt.slug) || { ...pt, sub: pt.slug, subName: pt.name, family: '' }
   const t = getType(slug)
   return t ? { ...t, sub: t.slug, subName: t.name, family: '' } : undefined
 }

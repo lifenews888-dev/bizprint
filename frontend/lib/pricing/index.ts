@@ -69,6 +69,8 @@ export type PrintDefaults = {
   folding?: boolean
   /** Санал болгох хэмжээнүүд (байхгүй бол A4, A5, B5) */
   sizes?: string[]
+  /** Нэг хуудсан хэвлэл (брошур, флаер, бланк): нүүрний оронд хэвлэх тал (1 эсвэл 2), хавтасгүй */
+  sheet?: boolean
 }
 
 type Catalog = {
@@ -321,11 +323,13 @@ export function priceLine(line: Line): Priced | null {
     const method = input.method || 'offset'
     const r = calculate({ ...input, method }, C)
     const inc = printRound(r.total)
-    const cover = input.hasCover ? `хавтас ${input.coverGsm} гр` : 'хавтасгүй'
+    const sheet = !input.hasCover && input.totalPages <= 2
+    const cover = sheet ? '' : input.hasCover ? `хавтас ${input.coverGsm} гр` : 'хавтасгүй'
     return {
       title: it.family || it.type,
       subtitle: [
-        printSizeName(input), `${input.totalPages} нүүр`, `дотор ${input.paperGsm} гр, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
+        printSizeName(input), sheet ? `${input.totalPages} тал` : `${input.totalPages} нүүр`,
+        `${sheet ? '' : 'дотор '}${input.paperGsm} гр, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
         cover, input.bindingType || '', method === 'offset' ? 'офсет хэвлэл' : 'дижитал хэвлэл',
       ].filter(Boolean).join(' · '),
       inc,

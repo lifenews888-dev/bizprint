@@ -97,13 +97,23 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
         </div>
 
         <div className="grid max-w-[640px] gap-4 sm:grid-cols-2">
+          {d.sheet ? (
+            <div>
+              <span className={plabel}>Хэвлэх тал</span>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={pill(inp.totalPages === 1)} onClick={() => set('totalPages', 1)}>Нэг тал</button>
+                <button type="button" className={pill(inp.totalPages === 2)} onClick={() => set('totalPages', 2)}>Хоёр тал</button>
+              </div>
+            </div>
+          ) : (
+            <label className="block">
+              <span className={plabel}>Дотор нүүрний тоо</span>
+              <input type="number" min={1} step={pagesPerSig} value={inp.totalPages || ''} onChange={(e) => set('totalPages', Number(e.target.value))} className={select} />
+              <span className="mt-1 block text-[13px] text-gray-500">Хавтасгүй тоо. {pagesPerSig}-оор хуваагдах тоо хэмнэлттэй.</span>
+            </label>
+          )}
           <label className="block">
-            <span className={plabel}>Дотор нүүрний тоо</span>
-            <input type="number" min={1} step={pagesPerSig} value={inp.totalPages || ''} onChange={(e) => set('totalPages', Number(e.target.value))} className={select} />
-            <span className="mt-1 block text-[13px] text-gray-500">Хавтасгүй тоо. {pagesPerSig}-оор хуваагдах тоо хэмнэлттэй.</span>
-          </label>
-          <label className="block">
-            <span className={plabel}>Дотор цаас</span>
+            <span className={plabel}>{d.sheet ? 'Цаас' : 'Дотор цаас'}</span>
             <select className={select} value={clean.paperGsm} onChange={(e) => set('paperGsm', Number(e.target.value))}>
               {C.paperPrices.map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
             </select>
@@ -111,14 +121,14 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
         </div>
 
         <div>
-          <span className={plabel}>Дотор хэвлэл</span>
+          <span className={plabel}>{d.sheet ? 'Хэвлэл' : 'Дотор хэвлэл'}</span>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={pill(inp.colorMode === 'color')} onClick={() => set('colorMode', 'color')}>Өнгөт</button>
             <button type="button" className={pill(inp.colorMode === 'bw')} onClick={() => set('colorMode', 'bw')}>Хар цагаан</button>
           </div>
         </div>
 
-        <div className="space-y-3">
+        {!d.sheet && <div className="space-y-3">
           <label className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
             <input type="checkbox" checked={inp.hasCover} onChange={(e) => set('hasCover', e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> Хавтастай
           </label>
@@ -139,7 +149,6 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
               </div>
             </div>
           )}
-        </div>
 
         <label className="block">
           <span className={plabel}>Хавтаслалт</span>
@@ -148,6 +157,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
             {Object.entries(C.bindingPrices).map(([k, v]) => <option key={k} value={k}>{k} (+{fmt(v)}/ш)</option>)}
           </select>
         </label>
+        </div>}
 
         <div>
           <span className={plabel}>Нэмэлт ажилбар <span className="text-[13.5px] text-gray-500">(офсет хэвлэлд)</span></span>
@@ -174,7 +184,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
         </div>
 
         <p className="text-[14px] leading-[1.55] text-gray-600">
-          <span className="font-medium text-gray-900">Захиалахад хэрэгтэй: </span>хэвлэлийн PDF эх (хавтас, дотор тусдаа), эсвэл бичвэр, зураг. Эх бэлтгэлийг шалгаад баталгаажуулсны дараа хэвлэнэ.
+          <span className="font-medium text-gray-900">Захиалахад хэрэгтэй: </span>{d.sheet ? 'хэвлэлийн PDF эх (тал бүр), эсвэл лого, бичвэр, зураг.' : 'хэвлэлийн PDF эх (хавтас, дотор тусдаа), эсвэл бичвэр, зураг.'} Эх бэлтгэлийг шалгаад баталгаажуулсны дараа хэвлэнэ.
         </p>
       </div>
 
