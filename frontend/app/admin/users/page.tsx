@@ -1,6 +1,6 @@
 'use client'
 import { apiFetch, API_URL } from '@/lib/api'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -34,6 +34,7 @@ export default function AdminUsersPage() {
   const [editing, setEditing] = useState<any>(null)
   const [form, setForm] = useState({ full_name: '', email: '', password: '', role: 'customer', phone: '', company_name: '' })
   const [detail, setDetail] = useState<any>(null)
+  const formRef = useRef<HTMLDivElement>(null)
   const [broadcastModal, setBroadcastModal] = useState(false)
   const [bcForm, setBcForm] = useState({ title: '', message: '', roles: [] as string[], send_email: false, attachment_url: '' })
   const [bcSending, setBcSending] = useState(false)
@@ -54,8 +55,23 @@ export default function AdminUsersPage() {
     const url = editing?.id ? `/admin/users/${editing.id}` : '/auth/register'
     const body: any = { ...form }
     if (!body.password) delete body.password
-    await apiFetch(url, { method, body: JSON.stringify(body) })
-    reset(); load()
+    try {
+      await apiFetch(url, { method, body: JSON.stringify(body) })
+      toast.success(editing?.id ? 'Хадгалагдлаа' : 'Хэрэглэгч нэмэгдлээ')
+      reset(); load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Хадгалж чадсангүй') }
+  }
+
+  /** Үүргийг шууд солих (дэлгэрэнгүй цонхноос) */
+  const changeRole = async (u: { id: string; role: string; full_name?: string; email?: string }, role: string) => {
+    if (!role || role === u.role) return
+    if (!confirm(`${u.full_name || u.email}-ийн үүргийг «${ROLE_LABELS[role] || role}» болгох уу?`)) return
+    try {
+      await apiFetch(`/admin/users/${u.id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) })
+      toast.success('Үүрэг солигдлоо — хэрэглэгч гарч дахин нэвтэрнэ')
+      setDetail((p: typeof detail) => (p ? { ...p, role } : p))
+      load()
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Үүрэг сольж чадсангүй') }
   }
 
   const del = async (id: string) => { if (!confirm('Устгах уу?')) return; await apiFetch(`/admin/users/${id}`, { method: 'DELETE' }); load() }
@@ -63,6 +79,8 @@ export default function AdminUsersPage() {
   const edit = (u: any) => {
     setEditing(u)
     setForm({ full_name: u.full_name || '', email: u.email || '', password: '', role: u.role || 'customer', phone: u.phone || '', company_name: u.company_name || '' })
+    // маягт хуудасны дээд хэсэгт нээгддэг — жагсаалтын доор байхад харагдахгүй байсан
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   const toggleActive = async (u: any) => {
@@ -146,7 +164,7 @@ export default function AdminUsersPage() {
 
       {/* Create/Edit Form */}
       {editing !== null && (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 24, marginBottom: 20 }}>
+        <div ref={formRef} style={{ scrollMarginTop: 80, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, padding: 24, marginBottom: 20 }}>
           <h3 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>{editing?.id ? 'Засах' : 'Шинэ хэрэглэгч'}</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: 14 }}>
             <div><label style={lbl}>Нэр</label><input value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} style={inp} /></div>
@@ -245,6 +263,12 @@ export default function AdminUsersPage() {
                 <span style={{ fontSize: 10, padding: '3px 8px', borderRadius: 99, background: (ROLE_COLOR[detail.role] || '#888') + '18', color: ROLE_COLOR[detail.role] || '#888', fontWeight: 600, marginTop: 4, display: 'inline-block' }}>
                   {ROLE_LABELS[detail.role] || detail.role}
                 </span>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--text2)' }}>
+                  Үүрэг солих:
+                  <select value={detail.role} onChange={e => changeRole(detail, e.target.value)} style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface2)', color: 'var(--text)', fontSize: 13 }}>
+                    {Object.entries(ROLE_LABELS).filter(([k]) => k !== 'all').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </label>
               </div>
               <button onClick={() => setDetail(null)} style={{ background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', fontSize: 16 }}>✕</button>
             </div>
