@@ -97,9 +97,11 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   }, [])
 
   async function requestPermission() {
-    if ('Notification' in window) {
-      const result = await window.Notification.requestPermission()
-      setPermission(result)
+    if ('Notification' in window && typeof window.Notification.requestPermission === 'function') {
+      try {
+        const result = await window.Notification.requestPermission()
+        setPermission(result)
+      } catch {}
     }
   }
 

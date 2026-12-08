@@ -20,8 +20,32 @@ interface ErrorReport {
   metadata?: Record<string, unknown>
 }
 
+/**
+ * Манай кодын алдаа биш «чимээ»: хөтчийн өргөтгөл (жишээ нь 11,000 удаа бүртгэгдсэн M_ID), гадны script-ийн
+ * нууцлагдсан «Script error.», ResizeObserver анхааруулга — бүртгэлийг дүүргэхгүй.
+ */
+export function isNoiseError(message?: string, stack?: string, filename?: string) {
+  const all = `${message || ''}\n${stack || ''}\n${filename || ''}`
+  if (/(chrome|moz|safari(-web)?)-extension:\/\//.test(all)) return true
+  if (/^Script error\.?$/.test((message || '').trim())) return true
+  if (/ResizeObserver loop/.test(message || '')) return true
+  return false
+}
+
+/** Шинэ хувилбар гарсны дараа хуучин хуудаснаас chunk ачаалж чадахгүй бол нэг удаа дахин ачаална (алдаа биш) */
+function handleChunkError(message?: string) {
+  if (!/ChunkLoadError|Loading chunk|Failed to load chunk|Failed to fetch dynamically imported module/.test(message || '')) return false
+  try {
+    const key = 'bp_chunk_reload'
+    const last = Number(sessionStorage.getItem(key) || 0)
+    if (Date.now() - last > 60000) { sessionStorage.setItem(key, String(Date.now())); window.location.reload() }
+  } catch {}
+  return true
+}
+
 /** Send error report to backend (fire-and-forget) */
 export function reportError(error: ErrorReport) {
+  if (isNoiseError(error.message, error.stack_trace, String(error.metadata?.filename || ''))) return
   // Add device/browser info
   const payload = {
     ...error,
@@ -58,6 +82,7 @@ export function setupGlobalErrorHandler(source: ErrorSource = 'web') {
 
   // Unhandled errors
   window.addEventListener('error', (event) => {
+    if (handleChunkError(event.message || event.error?.message)) return
     reportError({
       source,
       message: event.message || 'Unhandled error',
@@ -69,6 +94,7 @@ export function setupGlobalErrorHandler(source: ErrorSource = 'web') {
 
   // Unhandled promise rejections
   window.addEventListener('unhandledrejection', (event) => {
+    if (handleChunkError(event.reason?.message || String(event.reason))) return
     reportError({
       source,
       message: `Unhandled rejection: ${event.reason?.message || String(event.reason)}`,

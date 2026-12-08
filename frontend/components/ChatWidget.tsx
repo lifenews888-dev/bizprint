@@ -220,9 +220,12 @@ export default function ChatWidget() {
 
   // Request notification permission
   useEffect(() => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      Notification.requestPermission()
-    }
+    // iPhone Safari, Facebook-ийн хөтөч зэрэгт requestPermission байхгүй — алдаа шиддэг байсан
+    try {
+      if (typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function' && Notification.permission === 'default') {
+        Promise.resolve(Notification.requestPermission()).catch(() => {})
+      }
+    } catch {}
   }, [])
 
   // Scroll to bottom
