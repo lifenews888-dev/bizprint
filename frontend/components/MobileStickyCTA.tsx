@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useSyncExternalStore } from 'react'
 import { trackEvent } from '@/lib/analytics'
 
 /**
@@ -22,9 +23,14 @@ export function stickyCtaVisible(pathname: string) {
   return !(HIDE_EXACT.includes(pathname) || HIDE_ON.some(p => pathname === p || pathname.startsWith(p + '/')))
 }
 
+const noop = () => () => {}
+
 export default function MobileStickyCTA() {
   const pathname = usePathname() || '/'
-  if (!stickyCtaVisible(pathname)) return null
+  // Сервер (ISR) дээр pathname нь хөтчийнхөөс зөрж (жишээ нь «/» дээр самбар гарч) hydration алдаа (React #418)
+  // өгдөг байсан — зөвхөн хөтчид, hydration-ий дараа зурна
+  const mounted = useSyncExternalStore(noop, () => true, () => false)
+  if (!mounted || !stickyCtaVisible(pathname)) return null
 
   const onCallClick = () => trackEvent('cta_call_click', { location: 'mobile_sticky', pathname })
   const onChatClick = (e: React.MouseEvent) => {
