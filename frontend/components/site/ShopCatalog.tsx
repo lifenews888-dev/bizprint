@@ -156,6 +156,11 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
           </Link>
         )}
         {!active && !useCase && (
+          <Link href="/zagvar" className="ml-2 mt-4 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[15px] font-medium hover:bg-orange-50" style={{ color: BLUE, borderColor: BLUE }}>
+            ✏️ Флаер, бланк, урилгаа загвараар өөрөө бэлдэх
+          </Link>
+        )}
+        {!active && !useCase && (
           <nav className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-2" style={{ scrollbarWidth: 'thin' }} aria-label="Ангилал">
             {catalog.categories.map((c) => {
               const img = typesOf(c)[0]?.img[0]

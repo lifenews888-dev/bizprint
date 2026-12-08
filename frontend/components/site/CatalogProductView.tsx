@@ -18,6 +18,7 @@ import { useStore } from '@/lib/store'
 import { catalog, familiesOfType, fmt, fromPrice, getItem, getType, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
 import { MATERIALS_CAT, productsOfCat, productsOfSub, type CatalogProduct } from '@/lib/pricing/taxonomy'
 import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
+import { PENDING_ARTWORK, tplCatsFor, type PendingArtwork } from '@/lib/tpl/catalog'
 
 export { TypeGrid }
 
@@ -47,8 +48,8 @@ function priceRows(items: Item[]): Array<[string, string, string]> {
   return rows
 }
 
-const PATHS = (t: ProductType, hasTemplates: boolean) => [
-  ...(hasTemplates ? [{ icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ оруулна — эх бэлтгэлийг бид хийнэ.', href: t.slug === 'bizcard' ? '/business-cards' : `/templates?cat=${t.catSlug}`, cta: 'Загвар үзэх' }] : []),
+const PATHS = (tplHref: string | undefined) => [
+  ...(tplHref ? [{ icon: LayoutTemplate, title: 'Бэлэн загвараас', text: 'Загвар сонгоод мэдээллээ бичнэ — хэвлэлд бэлэн файл автоматаар гарна.', href: tplHref, cta: 'Загвар үзэх' }] : []),
   { icon: FileUp, title: 'Өөрийн файлаар', text: 'PDF, AI, CDR, PSD файлаа захиалахдаа шууд хуулна. Бид хэвлэхийн өмнө шалгана.', href: '#artwork', cta: 'Файлаа оруулах' },
   { icon: PenTool, title: 'Дизайн захиалах', text: 'Файлгүй бол манай дизайнер танд зориулж шинээр хийж, батлуулна.', href: '#artwork', cta: 'Загвар гаргуулах' },
 ]
@@ -81,6 +82,20 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
       .catch(() => {})
     return () => { live = false }
   }, [isBizcard, type.catSlug])
+  // /zagvar загварчлагчаас ирсэн хэвлэлийн PDF — эх файлын алхмыг бөглөөд ирнэ
+  useEffect(() => {
+    if (noArt) return
+    try {
+      const p = JSON.parse(sessionStorage.getItem(PENDING_ARTWORK) || 'null') as PendingArtwork | null
+      if (!p || Date.now() - p.at > 60 * 60 * 1000 || (p.product !== type.slug && !('sub' in type && type.sub === p.product))) return
+      sessionStorage.removeItem(PENDING_ARTWORK)
+      setArtwork({ mode: 'ready', files: p.files, note: p.note, template: p.template })
+    } catch { /* */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type.slug])
+  // Хялбар загварчлагчийн (/zagvar) загвартай бараа: брошур, бланк, постер, наалт, баннер…
+  const tplCats = tplCatsFor('sub' in type && type.sub ? type.sub : type.slug)
+  const tplHref = isBizcard ? '/business-cards' : tplCats.length ? `/zagvar?cat=${tplCats[0]}` : hasTemplates ? `/templates?cat=${type.catSlug}` : undefined
   const [uploading, setUploading] = useState(false)
   const [artErr, setArtErr] = useState('')
   const fp = typeFromPrice(type)
@@ -253,7 +268,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                 onChange={(a) => { setArtwork(a); setArtErr('') }}
                 onUploading={setUploading}
                 productName={type.name}
-                templatesHref={isBizcard ? '/business-cards' : hasTemplates ? `/templates?cat=${type.catSlug}` : undefined}
+                templatesHref={tplHref}
               />
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
@@ -291,8 +306,8 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
       <section className="border-t border-gray-200 bg-gray-50">
         <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
           <h2 className="text-[30px] font-normal text-gray-900">Хэрхэн захиалах вэ?</h2>
-          <div className={`mt-5 grid gap-4 ${hasTemplates ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-            {PATHS(type, hasTemplates).map((p) => (
+          <div className={`mt-5 grid gap-4 ${tplHref ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+            {PATHS(tplHref).map((p) => (
               <Link key={p.title} href={p.href} className="group flex flex-col rounded-xl border border-gray-200 bg-white p-5 transition-shadow hover:shadow-[0_8px_24px_rgba(17,24,39,0.08)]">
                 <p.icon className="h-7 w-7" style={{ color: BLUE }} />
                 <span className="mt-3 text-[19px] font-medium text-gray-900">{p.title}</span>
