@@ -46,7 +46,9 @@ export function Stepper({ value, onChange, min = 1, step = 1 }: { value: number;
 const BOOK_FAMILY = '__book'
 
 function defaultQty(it: Item) {
-  return it.unit === 'tier' ? Math.max(it.min || 10, 50) : 1
+  // Ширхгээр захиалдаг (min 1) бараа — 1-ээс; промо бараа (min ≥ 10) — 50-аас
+  if (it.unit !== 'tier') return 1
+  return it.min != null && it.min <= 1 ? 1 : Math.max(it.min || 10, 50)
 }
 
 type Props = {
@@ -219,7 +221,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
           {!isBook && item?.unit === 'tier' && (
             <div>
               <span className={plabel}>Тоо ширхэг</span>
-              <Stepper value={qty} onChange={setQty} min={item.min || 10} step={10} />
+              <Stepper value={qty} onChange={setQty} min={item.min || 10} step={item.min != null && item.min <= 1 ? 1 : 10} />
               <p className="mt-2 text-[13.5px] text-gray-500">{item.tiers?.map((t) => `${t.min.toLocaleString('en-US')}+ ш: ${fmt(t.inc)}`).join(' · ')}</p>
             </div>
           )}
@@ -384,7 +386,7 @@ export default function ItemBuilder({ types, initialCode, actionLabel, onAction,
             )}
             {item.unit === 'tier' && (
               <div className="space-y-3">
-                <Stepper value={qty} onChange={setQty} min={item.min || 10} step={10} />
+                <Stepper value={qty} onChange={setQty} min={item.min || 10} step={item.min != null && item.min <= 1 ? 1 : 10} />
                 <div className="flex flex-wrap gap-2 text-[13.5px] text-gray-600">
                   {item.tiers?.map((t) => (
                     <span key={t.min} className="rounded-full bg-white px-3 py-1">{t.min.toLocaleString('en-US')}+ ш: {fmt(t.inc)}</span>
