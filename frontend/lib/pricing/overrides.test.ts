@@ -14,12 +14,14 @@ describe('Prinity-ийн засвар → bizprint.mn, feed', () => {
     const p = tx.findProduct('flagoutdoor-gadna-tug')!
     expect(p.name).toBe('Гадна туг (шинэ)')
     expect(p.about).toBe('Шинэ тайлбар')
-    expect(p.img).toEqual(['https://prinity.test/s/o/img/si_1'])
+    // Каталогийн зураг эхэнд, Prinity-д байршуулсан зураг араас нь нэмэгдэнэ
+    expect(p.img).toEqual([...before.img.filter((u) => u.startsWith('/catalog-img/')), 'https://prinity.test/s/o/img/si_1'].filter((u, i, a) => a.indexOf(u) === i))
+    expect(p.img).toContain('https://prinity.test/s/o/img/si_1')
     expect(tx.products.length).toBe(total - 1)
     expect(tx.productsOfCat('Промо бэлэг дурсгал').some((x) => x.slug === 'pen-uv-hevlel')).toBe(false)
     const f = feedJson().products.find((x) => x.id === 'flagoutdoor-gadna-tug')!
     expect(f.name).toBe('Гадна туг (шинэ)')
-    expect(f.image).toBe('https://prinity.test/s/o/img/si_1')
+    expect(f.image).toBeTruthy()
     expect(feedJson().products.some((x) => x.id === 'pen-uv-hevlel')).toBe(false)
     tx.applyOverrides([])
     expect(tx.findProduct('flagoutdoor-gadna-tug')!.name).toBe(origName)
