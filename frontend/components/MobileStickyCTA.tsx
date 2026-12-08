@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { normalizePath, useSitePath } from '@/lib/use-site-path'
 import { useSyncExternalStore } from 'react'
 import { trackEvent } from '@/lib/analytics'
 
@@ -19,14 +19,15 @@ const HIDE_ON = [
 const HIDE_EXACT = ['/']
 
 /** Утасны доод «Залгах · Чатаар · Үнэ авах» самбар энэ замд харагдах эсэх (чатын бөмбөлөг давхардахгүйн тулд) */
-export function stickyCtaVisible(pathname: string) {
+export function stickyCtaVisible(raw: string) {
+  const pathname = normalizePath(raw)
   return !(HIDE_EXACT.includes(pathname) || HIDE_ON.some(p => pathname === p || pathname.startsWith(p + '/')))
 }
 
 const noop = () => () => {}
 
 export default function MobileStickyCTA() {
-  const pathname = usePathname() || '/'
+  const pathname = useSitePath()
   // Сервер (ISR) дээр pathname нь хөтчийнхөөс зөрж (жишээ нь «/» дээр самбар гарч) hydration алдаа (React #418)
   // өгдөг байсан — зөвхөн хөтчид, hydration-ий дараа зурна
   const mounted = useSyncExternalStore(noop, () => true, () => false)

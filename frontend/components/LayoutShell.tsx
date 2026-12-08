@@ -1,6 +1,7 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { useSyncExternalStore } from 'react'
+import { useSitePath } from '@/lib/use-site-path'
 import AnnouncementBar from '@/components/AnnouncementBar'
 import ChatWidget from '@/components/ChatWidget'
 import ChatbotEmbed from '@/components/ChatbotEmbed'
@@ -17,8 +18,12 @@ const NO_APP_STYLE = ['/design/editor', '/invite']
 /** admin/chat хуудсанд ChatWidget давхардахгүй (ChatLayout ашигладаг) */
 const NO_CHAT_WIDGET = ['/admin/chat']
 
+const noop = () => () => {}
+
 export default function LayoutShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
+  const pathname = useSitePath()
+  // Чатын хөвөгч товчнууд тохиргооноос (хөтөчид ачаалдаг) хамаардаг тул зөвхөн hydration-ий дараа зурна
+  const mounted = useSyncExternalStore(noop, () => true, () => false)
   const { settings } = useSiteSettings()
   const isBare = BARE_ROUTES.some(r => pathname === r || pathname.startsWith(r + '/'))
   const onChatPage = NO_CHAT_WIDGET.some(r => pathname === r || pathname.startsWith(r + '/'))
@@ -39,8 +44,8 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
     return (
       <>
         {children}
-        {!hideChatWidget && <ChatWidget />}
-        <ChatbotEmbed />
+        {mounted && !hideChatWidget && <ChatWidget />}
+        {mounted && <ChatbotEmbed />}
       </>
     )
   }
@@ -50,8 +55,8 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
       <AnnouncementBar />
       <SiteHeader />
       <main className="site-page">{children}</main>
-      {!hideChatWidget && <ChatWidget />}
-      <ChatbotEmbed />
+      {mounted && !hideChatWidget && <ChatWidget />}
+      {mounted && <ChatbotEmbed />}
       <SiteFooter />
     </>
   )

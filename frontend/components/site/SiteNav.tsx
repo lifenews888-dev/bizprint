@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useSitePath as usePathname } from '@/lib/use-site-path'
 import { ChevronDown, Menu, Phone, Search, ShoppingCart, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { roleHome } from '@/lib/auth-session'
