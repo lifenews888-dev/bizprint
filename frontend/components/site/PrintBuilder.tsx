@@ -12,7 +12,7 @@ import {
   type Priced,
   type ProductType,
 } from '@/lib/pricing'
-import { printRound, quoteBoth, sanitizePrintInput, type CalcInput } from '@/lib/pricing/print-engine'
+import { PRINT_RULES, printMinQty, printRound, quoteBoth, sanitizePrintInput, type CalcInput } from '@/lib/pricing/print-engine'
 import { Stepper } from './ItemBuilder'
 
 /*
@@ -42,7 +42,21 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   const set = <K extends keyof CalcInput>(k: K, v: CalcInput[K]) => setInp((x) => ({ ...x, [k]: v }))
 
   // Ном, сэтгүүлд нугалаа хавсралтын үнэд багтана — зөвхөн хуудсан бараанд (брошур, флаер) сонгоно
-  const clean = useMemo(() => { const c = sanitizePrintInput(inp, C); return d.sheet ? c : { ...c, folding: false } }, [inp, C, d.sheet])
+  // Хамгийн бага захиалга (1 ширхэг брошур хэвлэдэггүй) ба үйлдвэрлэлд нийцэхгүй сонголтыг engine засна
+  const clean = useMemo(() => {
+    const c = sanitizePrintInput(inp, C)
+    const o = d.sheet ? c : { ...c, folding: false }
+    return { ...o, quantity: Math.max(printMinQty(o), o.quantity) }
+  }, [inp, C, d.sheet])
+  const minQ = printMinQty(clean)
+  const innerLimited = !!clean.bindingType && clean.bindingType !== 'Спираль'
+  const surface = clean.hasCover ? clean.coverGsm : clean.paperGsm
+  const blocked: Record<string, string | null> = {
+    folding: null,
+    uvCoating: surface < PRINT_RULES.uvMinGsm ? `${PRINT_RULES.uvMinGsm} г-аас зузаан цаасанд` : null,
+    dieCutting: !clean.hasCover && clean.paperGsm < PRINT_RULES.dieCutMinGsm ? `${PRINT_RULES.dieCutMinGsm} г-аас зузаан цаасанд` : null,
+    embossing: surface < PRINT_RULES.embossMinGsm ? `${PRINT_RULES.embossMinGsm} г-аас зузаан цаасанд` : null,
+  }
   const q = useMemo(() => quoteBoth(clean, C), [clean, C])
   const chosen = method || q.recommended
   const pagesPerSig = clean.paperSize === 'custom' ? 2 : C.pagesPerSignature[clean.paperSize] || 4
@@ -50,7 +64,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   const priced = priceLine(line)
 
   // Бэлэн үнийн хүснэгт (MOO, Vistaprint маягаар): хэмжээ × тоо ширхэг — одоогийн цаас, өнгө, нүүрээр, хамгийн хямд аргаар
-  const QTYS = d.sheet ? [50, 100, 250, 500, 1000, 2500, 5000] : [50, 100, 300, 500, 1000, 2000]
+  const QTYS = (d.sheet ? [50, 100, 250, 500, 1000, 2500, 5000] : [20, 50, 100, 300, 500, 1000]).filter((n) => n >= minQ)
   const grid = useMemo(() => sizes.map((s) => QTYS.map((n) => {
     const qq = quoteBoth(sanitizePrintInput({ ...clean, paperSize: s, quantity: n, method: undefined }, C), C)
     return printRound(Math.min(qq.digital.total, qq.offset.total))
@@ -147,8 +161,9 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
           <label className="block">
             <span className={plabel}>{d.sheet ? 'Цаас' : 'Дотор цаас'}</span>
             <select className={select} value={clean.paperGsm} onChange={(e) => set('paperGsm', Number(e.target.value))}>
-              {C.paperPrices.map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
+              {C.paperPrices.filter((p) => !innerLimited || p.gsm <= PRINT_RULES.innerMaxGsm).map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
             </select>
+            {innerLimited && <span className="mt-1 block text-[13px] text-gray-500">Наалт, хатуу хавтастай номын дотор цаас {PRINT_RULES.innerMaxGsm} г хүртэл.</span>}
           </label>
         </div>
 
@@ -169,7 +184,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
               <label className="block">
                 <span className={plabel}>Хавтасны цаас</span>
                 <select className={select} value={clean.coverGsm} onChange={(e) => set('coverGsm', Number(e.target.value))}>
-                  {C.paperPrices.filter((p) => p.gsm >= 150).map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
+                  {C.paperPrices.filter((p) => p.gsm >= Math.max(150, clean.paperGsm)).map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
                 </select>
               </label>
               <div>
@@ -200,8 +215,9 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
               ['dieCutting', 'Тигел (хэлбэрээр зүсэх)'],
               ['embossing', 'Эмбосс (товойлгох)'],
             ] as const).filter(([k]) => k !== 'folding' || d.sheet).map(([k, l]) => (
-              <label key={k} className="flex cursor-pointer items-center gap-2.5 text-[16px] text-gray-800">
-                <input type="checkbox" checked={!!inp[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> {l}
+              <label key={k} className={`flex items-center gap-2.5 text-[16px] ${blocked[k] ? 'cursor-not-allowed text-gray-400' : 'cursor-pointer text-gray-800'}`}>
+                <input type="checkbox" checked={!!clean[k]} disabled={!!blocked[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-[#D9531F]" /> {l}
+                {blocked[k] && <span className="text-[12.5px]">({blocked[k]})</span>}
               </label>
             ))}
           </div>
@@ -209,7 +225,8 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
 
         <div>
           <span className={plabel}>Тоо ширхэг</span>
-          <Stepper value={inp.quantity} onChange={(n) => set('quantity', n)} min={1} step={50} />
+          <Stepper value={inp.quantity} onChange={(n) => set('quantity', n)} min={minQ} step={d.sheet ? 50 : 10} />
+          <span className={`mt-1 block text-[13px] ${inp.quantity < minQ ? 'font-medium text-[#D9531F]' : 'text-gray-500'}`}>Хамгийн багадаа {minQ} ширхэг{inp.quantity < minQ ? ` — үнийг ${minQ} ширхгээр бодлоо` : ''}.</span>
         </div>
 
         <p className="text-[14px] leading-[1.55] text-gray-600">

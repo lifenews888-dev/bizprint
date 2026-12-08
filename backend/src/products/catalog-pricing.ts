@@ -4,7 +4,7 @@
  * products.price_formula.variants (migration 2026-11-25-01-shop-catalog-v1.sql).
  * Ном, сэтгүүл (kind 'print'): print-engine.ts-ийн томьёо (frontend-тэй ижил файл), тохиргоо нь price_formula.print.engine.
  */
-import { calculate, mergeConstants, printRound, sanitizePrintInput } from './print-engine';
+import { calculate, mergeConstants, printMinQty, printRound, sanitizePrintInput } from './print-engine';
 
 type Tier = { min: number; inc: number };
 type Variant = {
@@ -56,6 +56,7 @@ export function priceCatalogLine(formula: CatalogFormula, line: CatalogLine): { 
     if (!formula.print || !formula.variants.some((x) => x.code === line.code)) return null;
     const C = mergeConstants(formula.print.engine as any);
     const input = sanitizePrintInput({ ...(line.spec || {}), quantity: line.qty } as any, C);
+    input.quantity = Math.max(printMinQty(input), input.quantity); // 1 ширхэг брошур хэвлэдэггүй
     const r = calculate({ ...input, method: input.method || 'offset' }, C);
     const total = printRound(r.total);
     return total > 0 ? { total, cartQty: input.quantity } : null;

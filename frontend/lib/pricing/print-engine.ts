@@ -638,7 +638,7 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
   const gsm = (v: unknown, d: number) => (gsms.includes(Number(v)) ? Number(v) : gsms.includes(d) ? d : gsms[0])
   const size = r.paperSize === 'custom' || (typeof r.paperSize === 'string' && r.paperSize in C.pagesPerSignature) ? r.paperSize : 'A4'
   const color = (v: unknown) => (v === 'bw' ? 'bw' : 'color') as 'color' | 'bw'
-  return {
+  const out: CalcInput = {
     quantity: int(r.quantity, 1, 100000, 1),
     totalPages: int(r.totalPages, 1, 2000, 1),
     paperSize: size as string,
@@ -656,6 +656,34 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
     customW: size === 'custom' ? int(r.customW, 50, 1200, 210) : undefined,
     customH: size === 'custom' ? int(r.customH, 50, 1200, 297) : undefined,
   }
+  return printCompat(out, gsms)
+}
+
+/**
+ * Үйлдвэрлэлд хийгдэхгүй хослолыг засна (UI, сервер хоёуланд):
+ * - Наалт/хавтаслалттай номын дотор цаас 170 г-аас зузаан байж болохгүй (спираль — календарь — үл хамаарна)
+ * - Хавтас дотор цааснаас нимгэн байж болохгүй
+ * - UV лак ≥150 г, эмбосс ≥200 г гадаргуу дээр; тигел хавтасгүй хуудсанд ≥150 г
+ */
+export const PRINT_RULES = { innerMaxGsm: 170, uvMinGsm: 150, embossMinGsm: 200, dieCutMinGsm: 150 }
+export function printCompat(i: CalcInput, gsms?: number[]): CalcInput {
+  const o = { ...i }
+  if (o.bindingType && o.bindingType !== 'Спираль' && o.paperGsm > PRINT_RULES.innerMaxGsm) {
+    const ok = (gsms || [o.paperGsm]).filter((g) => g <= PRINT_RULES.innerMaxGsm)
+    o.paperGsm = ok.length ? Math.max(...ok) : PRINT_RULES.innerMaxGsm
+  }
+  if (o.hasCover && o.coverGsm < o.paperGsm) o.coverGsm = o.paperGsm
+  const surface = o.hasCover ? o.coverGsm : o.paperGsm
+  if (surface < PRINT_RULES.uvMinGsm) o.uvCoating = false
+  if (surface < PRINT_RULES.embossMinGsm) o.embossing = false
+  if (!o.hasCover && o.paperGsm < PRINT_RULES.dieCutMinGsm) o.dieCutting = false
+  return o
+}
+
+/** Хамгийн бага захиалга: хуудсан хэвлэл (флаер, брошур) 50, олон нүүртэй (ном, каталог) 20 ширхэг */
+export function printMinQty(i: Pick<CalcInput, 'bindingType' | 'totalPages'>, override?: number): number {
+  if (override && override > 0) return override
+  return i.bindingType || i.totalPages > 4 ? 20 : 50
 }
 
 /** Бидний ашгийн хувь тоо ширхгээр (их тиражид бага), хамгийн багадаа marginPercent */

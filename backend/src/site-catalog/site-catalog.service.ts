@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource } from 'typeorm'
-import { mergeConstants, printRound, quoteBoth, sanitizePrintInput } from '../products/print-engine'
+import { mergeConstants, printRound, quoteBoth, printMinQty, sanitizePrintInput } from '../products/print-engine'
 
 /**
  * Сайтын каталог (албан үнийн жагсаалт) — админ дээр засаж, нэг эх сурвалж болгоно.
@@ -137,7 +137,8 @@ export function catalogRows(doc: CatalogDoc) {
       name: t.name, name_mn: t.name, slug: t.slug,
       category: t.catSlug, subcategory: t.cat,
       description: t.about || '',
-      base_price: Number.isFinite(start) ? start : 0, min_quantity: 1,
+      base_price: Number.isFinite(start) ? start : 0,
+      min_quantity: t.print ? printMinQty({ bindingType: t.print.bindingType, totalPages: t.print.pages }) : Math.max(1, ...main.map((x: any) => (x.unit === 'tier' ? x.min || 1 : 1))),
       thumbnail_url: t.img[0] || null, images: t.img,
       sku: 'BPS-' + t.slug,
       is_active: !t.hidden, sort_order: t.sort,
