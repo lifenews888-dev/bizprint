@@ -49,6 +49,14 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   const line: Line = { id: 'draft', kind: 'print', code: type.codes[0], qty: clean.quantity, spec: { ...clean, method: chosen } }
   const priced = priceLine(line)
 
+  // Бэлэн үнийн хүснэгт (MOO, Vistaprint маягаар): хэмжээ × тоо ширхэг — одоогийн цаас, өнгө, нүүрээр, хамгийн хямд аргаар
+  const QTYS = d.sheet ? [100, 250, 500, 1000, 2500, 5000] : [50, 100, 300, 500, 1000, 2000]
+  const grid = useMemo(() => sizes.map((s) => QTYS.map((n) => {
+    const qq = quoteBoth(sanitizePrintInput({ ...clean, paperSize: s, quantity: n, method: undefined }, C), C)
+    return printRound(Math.min(qq.digital.total, qq.offset.total))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  })), [clean, C, sizes.join(','), d.sheet])
+
   const card = (m: 'digital' | 'offset') => {
     const r = m === 'digital' ? q.digital : q.offset
     const total = printRound(r.total)
@@ -73,6 +81,32 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   return (
     <div>
       <div className="grid gap-3 pb-4 sm:grid-cols-2">{card('digital')}{card('offset')}</div>
+      <div className="mb-4 overflow-x-auto rounded-xl border border-gray-200">
+        <table className="w-full min-w-[420px] text-[14px]">
+          <caption className="px-3.5 pt-3 text-left text-[15px] font-medium text-gray-900">Бэлэн үнэ <span className="text-[13px] font-normal text-gray-500">— хэмжээ, тоогоо дарж сонгоно · НӨАТ орсон</span></caption>
+          <thead><tr className="text-left text-[13px] text-gray-500"><th className="px-3.5 py-2 font-normal">Тоо</th>{sizes.map((s) => <th key={s} className="px-3 py-2 font-normal">{s}</th>)}</tr></thead>
+          <tbody>
+            {QTYS.map((n, qi) => (
+              <tr key={n} className="border-t border-gray-100">
+                <td className="px-3.5 py-2 text-gray-700">{n.toLocaleString('en-US')} ш</td>
+                {sizes.map((s, si) => {
+                  const on = clean.paperSize === s && clean.quantity === n
+                  const v = grid[si][qi]
+                  return (
+                    <td key={s} className="px-1.5 py-1">
+                      <button type="button" onClick={() => { setInp((x) => ({ ...x, paperSize: s, quantity: n })); setMethod(null) }}
+                        className={`w-full rounded-lg px-2 py-1.5 text-left transition-colors ${on ? 'bg-[#D9531F] text-white' : 'hover:bg-[#D9531F]/10'}`}>
+                        <span className="block font-medium">{fmt(v)}</span>
+                        <span className={`block text-[12px] ${on ? 'text-white/80' : 'text-gray-500'}`}>{fmt(Math.round(v / n))}/ш</span>
+                      </button>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {priced?.warning && <p className="-mt-1 pb-3 text-[14px] text-amber-700">{priced.warning}</p>}
 
       <div className="space-y-5 border-y border-gray-200 py-5">

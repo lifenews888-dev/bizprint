@@ -79,6 +79,8 @@ export const PRODUCT_SERVICES: Record<string, Service[]> = {
   workbook: ['offset', 'books', 'binding', 'paper'],
   textbook: ['offset', 'books', 'binding', 'paper'],
   'school-notebook': ['offset', 'binding', 'paper'],
+  cutout: ['diecut', 'cutting', 'digital'],
+  bighead: ['diecut', 'cutting', 'digital'],
 }
 
 export const mapsLink = (name: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} Улаанбаатар`)}`
