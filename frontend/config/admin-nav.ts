@@ -51,6 +51,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Үйлдвэрлэгчийн хүсэлт', href: '/admin/producers', icon: Building2 },
       { label: 'Үйлдвэрийн хуваарилалт', href: '/admin/vendor-routing', icon: Link },
       { label: 'Нийлүүлэгч, түрээс', href: '/admin/supply', icon: Package, hint: 'Цаас, материал, тоног төхөөрөмж' },
+      { label: 'Импортын бараа материал', href: '/admin/sourcing', icon: Package, hint: 'Таобао нийлүүлэгч, захиалгаар нийлүүлэх' },
       { label: 'Хамтрагч хайх, албан бичиг', href: '/admin/partners', icon: Handshake, hint: 'Хэвлэх үйлдвэр, дараах ажил, цаас' },
     ],
   },
