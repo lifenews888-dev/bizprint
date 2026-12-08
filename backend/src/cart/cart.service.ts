@@ -22,6 +22,7 @@ import { ProductPriceCalculatorService } from '../products/product-price-calcula
 import { verifyPriceSeal } from '../common/price-seal'
 import { ModuleRef } from '@nestjs/core'
 import { B2BAccountService, B2B_METHOD } from '../b2b/b2b-account.service'
+import { districtPoint, validPoint } from '../common/ub-districts'
 
 @Injectable()
 export class CartService {
@@ -272,7 +273,7 @@ export class CartService {
   // ── POST /cart/quote/confirm ───────────────────────────────────────────────
   async confirmQuote(
     customerId: string, quotationId: string, paymentMethod?: string, referralCode?: string,
-    contact: { name?: string; phone?: string; email?: string; address?: string; ebarimt?: { type?: string; reg_no?: string; name?: string } } = {},
+    contact: { name?: string; phone?: string; email?: string; address?: string; district?: string; lat?: number; lng?: number; ebarimt?: { type?: string; reg_no?: string; name?: string } } = {},
   ) {
     const quotation = await this.quotationRepo.findOne({
       where: { id: quotationId },
@@ -340,6 +341,9 @@ export class CartService {
         customer_name: (contact.name || customer?.full_name || '').trim().slice(0, 120) || undefined,
         customer_phone: (contact.phone || customer?.phone || '').trim().slice(0, 40) || undefined,
         customer_email: (contact.email || customer?.email || '').trim().slice(0, 160) || undefined,
+        // Хүргэлтийн байршил — захиалгыг ойр үйлдвэрт оноох, хүргэлтийг оновчлох (VendorRoutingService)
+        delivery_district: String(contact.district || '').trim().slice(0, 60) || undefined,
+        ...(() => { const p = validPoint(contact.lat, contact.lng) || districtPoint(contact.district) || districtPoint(contact.address); return p ? { delivery_lat: p.lat as any, delivery_lng: p.lng as any } : {} })(),
         options: {
           quote_pricing_validation: quotePricingValidation.validation,
           ...(contact.address?.trim() ? { shipping_address: contact.address.trim().slice(0, 500) } : {}),

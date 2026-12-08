@@ -73,10 +73,12 @@ export class CartController {
   confirmQuote(@Req() req: any, @Body() body: {
     quotation_id: string; payment_method?: string; referral_code?: string
     customer_name?: string; customer_phone?: string; customer_email?: string; shipping_address?: string
+    delivery_district?: string; delivery_lat?: number; delivery_lng?: number
     ebarimt?: { type?: string; reg_no?: string; name?: string }
   }) {
     return this.cartService.confirmQuote(req.user.id, body.quotation_id, body.payment_method, body.referral_code, {
       name: body.customer_name, phone: body.customer_phone, email: body.customer_email, address: body.shipping_address,
+      district: body.delivery_district, lat: body.delivery_lat, lng: body.delivery_lng,
       ebarimt: body.ebarimt,
     })
   }

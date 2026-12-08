@@ -13,6 +13,7 @@ import { Check, ChevronDown, Loader2 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { catalog, typesOf } from '@/lib/pricing'
 import { BLUE } from '@/components/site/blue'
+import { UB_DISTRICTS, getBrowserLocation } from '@/lib/ub-districts'
 
 const KINDS = [
   { k: 'home', t: 'Гэртээ хэвлэдэг', d: 'Соронзон хэвлэл, зураг угаалт, урилга, стикер — цөөн тоогоор ч хийнэ' },
@@ -46,6 +47,7 @@ export default function ProducerApply() {
   const [portfolio, setPortfolio] = useState('')
   const [f, setF] = useState({ company: '', name: '', phone: '', email: '', district: '', address: '', password: '', password2: '' })
   const [agree, setAgree] = useState(false)
+  const [loc, setLoc] = useState<{ lat?: number; lng?: number; busy?: boolean; failed?: boolean }>({})
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(false)
@@ -80,7 +82,7 @@ export default function ProducerApply() {
           business_kind: kind, about, services: chosen, requested,
           prices: Object.fromEntries(chosen.map((s) => [s, picks[s].price]).filter(([, v]) => v)),
           min_qty: Object.fromEntries(chosen.map((s) => [s, picks[s].min]).filter(([, v]) => v)),
-          capacity_per_day: cap, staff, equipment: equip, has_delivery: delivery, portfolio,
+          capacity_per_day: cap, staff, equipment: equip, has_delivery: delivery, portfolio, lat: loc.lat, lng: loc.lng,
         },
       })
       setDone(true)
@@ -222,8 +224,22 @@ export default function ProducerApply() {
                 <label className="text-[15px] text-gray-800">Байгууллага, брэнд (байхгүй бол хоосон)<input className={`${inp} mt-1.5`} value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} /></label>
                 <label className="text-[15px] text-gray-800">Утас *<input className={`${inp} mt-1.5`} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
                 <label className="text-[15px] text-gray-800">Имэйл *<input type="email" className={`${inp} mt-1.5`} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-                <label className="text-[15px] text-gray-800">Дүүрэг, аймаг<input className={`${inp} mt-1.5`} value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></label>
-                <label className="text-[15px] text-gray-800">Хаяг<input className={`${inp} mt-1.5`} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></label>
+                <label className="text-[15px] text-gray-800">Дүүрэг, аймаг
+                  <select className={`${inp} mt-1.5 cursor-pointer`} value={UB_DISTRICTS.some((d) => d.code === f.district) ? f.district : f.district ? 'other' : ''} onChange={(e) => setF({ ...f, district: e.target.value === 'other' ? 'Орон нутаг' : e.target.value })}>
+                    <option value="">Сонгох</option>
+                    {UB_DISTRICTS.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}
+                    <option value="other">Орон нутаг</option>
+                  </select>
+                </label>
+                <div className="text-[15px] text-gray-800">Хаяг
+                  <div className="mt-1.5 flex gap-2">
+                    <input className={inp} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder={f.district === 'Орон нутаг' ? 'Аймаг, сум, хаяг' : 'Хороо, байр'} />
+                    <button type="button" onClick={async () => { setLoc({ busy: true }); const p = await getBrowserLocation(); setLoc({ ...(p || {}), failed: !p }) }} className={`shrink-0 rounded-lg border px-3 text-[13.5px] ${loc.lat ? 'border-emerald-300 text-emerald-700' : 'border-gray-300 text-gray-700'}`}>
+                      {loc.busy ? '…' : loc.lat ? '✓ Байршил' : '📍 Байршил'}
+                    </button>
+                  </div>
+                  <span className="mt-1 block text-[12.5px] text-gray-500">{loc.failed ? 'Байршил авч чадсангүй — дүүрэг хангалттай.' : 'Захиалагчид ойр байвал захиалга танд түрүүлж очно.'}</span>
+                </div>
                 <label className="text-[15px] text-gray-800">Нууц үг (8+ тэмдэгт) *<input type="password" className={`${inp} mt-1.5`} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
                 <label className="text-[15px] text-gray-800">Нууц үг давтах *<input type="password" className={`${inp} mt-1.5`} value={f.password2} onChange={(e) => setF({ ...f, password2: e.target.value })} /></label>
               </div>

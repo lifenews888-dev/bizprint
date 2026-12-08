@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CapacityTier, Vendor, VendorStatus, VendorType } from './vendor.entity';
+import { districtPoint, validPoint } from '../common/ub-districts';
 import { ProductVendor } from './entities/product-vendor.entity';
 import { VendorMetrics } from './entities/vendor-metrics.entity';
 import { Repository } from 'typeorm';
@@ -75,7 +76,10 @@ export class VendorsService {
     const existing = await this.repo.findOne({ where: userId ? [{ user_id: userId }, { contact_email: email }] : [{ contact_email: email }] });
     if (existing && existing.status !== VendorStatus.PENDING) throw new BadRequestException('Энэ имэйлээр үйлдвэрлэгч бүртгэлтэй байна — нэвтэрч орно уу');
 
+    // Байршил: хөтчийн GPS эсвэл дүүргийн төв — захиалгыг ойр үйлдвэрт оноохад
+    const pt = validPoint(b?.lat, b?.lng) || districtPoint(b?.district)
     const data: Partial<Vendor> = {
+      ...(pt ? { latitude: pt.lat as any, longitude: pt.lng as any } : {}),
       company_name: name,
       contact_name: s(b?.contact_name, 120) || name,
       contact_email: email,

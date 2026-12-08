@@ -9,6 +9,7 @@ import CheckoutSteps from '@/components/site/CheckoutSteps'
 import { useStore } from '@/lib/store'
 import { getCartPricingAudit, getCartPricingAuditSummaryMessage, summarizeCartPricingAudit } from '@/lib/cart-pricing-audit'
 import { CLIENT_PRICING_SNAPSHOT_VERSION, PRICING_CONTRACT_VERSION } from '@/lib/pricing/snapshot'
+import { UB_DISTRICTS, getBrowserLocation } from '@/lib/ub-districts'
 
 const FONT = 'inherit' 
 const fmt = (n: number) => new Intl.NumberFormat('mn-MN').format(Math.round(n)) + '₮'
@@ -139,6 +140,8 @@ function CheckoutInner() {
   const store = useStore()
 
   const [step, setStep] = useState(1) // 1=form, 2=payment method, 3=pay, 4=done
+  // Хүргэлтийн байршил: дүүрэг ба (зөвшөөрвөл) GPS — ойр үйлдвэрт оноох
+  const [geo, setGeo] = useState<{ district: string; lat?: number; lng?: number; busy?: boolean; failed?: boolean }>({ district: '' })
   const [form, setForm] = useState({
     customer_name: '', customer_phone: '', customer_email: '',
     product_name: '', quantity: 100, notes: '', delivery_address: '',
@@ -425,7 +428,10 @@ function CheckoutInner() {
           customer_name: form.customer_name,
           customer_phone: form.customer_phone,
           customer_email: form.customer_email,
-          shipping_address: form.delivery_address,
+          shipping_address: [UB_DISTRICTS.find(d => d.code === geo.district)?.name || geo.district, form.delivery_address].filter(Boolean).join(', '),
+          delivery_district: geo.district || undefined,
+          delivery_lat: geo.lat,
+          delivery_lng: geo.lng,
           referral_code: refCode,
           ebarimt: ebarimt.type === 'company' ? ebarimt : { type: 'person' },
         },
@@ -689,7 +695,20 @@ function CheckoutInner() {
               </div>
               <div style={{ gridColumn: '1/-1' }}>
                 <label style={{ fontSize: 14, fontWeight: 500, color: '#374151', display: 'block', marginBottom: 6 }}>Хүргэлтийн хаяг</label>
-                <input style={inp} placeholder="Дүүрэг, Хороо, Байр, Орц..." value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} />
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                  {/* Дүүрэг/байршлаар таны захиалгыг хамгийн ойр үйлдвэрт оноож, хүргэлтийг хурдасгана */}
+                  <select style={{ ...inp, flex: '1 1 180px', cursor: 'pointer' }} value={geo.district} onChange={e => setGeo(g => ({ ...g, district: e.target.value }))} aria-label="Дүүрэг">
+                    <option value="">Дүүрэг сонгох</option>
+                    {UB_DISTRICTS.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
+                    <option value="Орон нутаг">Орон нутаг</option>
+                  </select>
+                  <button type="button" onClick={async () => { setGeo(g => ({ ...g, busy: true })); const p = await getBrowserLocation(); setGeo(g => ({ ...g, busy: false, lat: p?.lat, lng: p?.lng, failed: !p })) }}
+                    style={{ ...inp, flex: '0 0 auto', width: 'auto', cursor: 'pointer', fontWeight: 500, color: geo.lat ? '#047857' : '#374151' }}>
+                    {geo.busy ? 'Хайж байна…' : geo.lat ? '✓ Байршил авлаа' : '📍 Миний байршил'}
+                  </button>
+                </div>
+                {geo.failed && <p style={{ fontSize: 12.5, color: '#B45309', margin: '0 0 6px' }}>Байршил авч чадсангүй — дүүргээ сонгоход хангалттай.</p>}
+                <input style={inp} placeholder="Хороо, Байр, Орц, тоот..." value={form.delivery_address} onChange={e => set('delivery_address', e.target.value)} />
               </div>
               {onAccount && b2b?.company
                 ? <div style={{ gridColumn: '1/-1', fontSize: 13, color: 'var(--text2)', background: 'var(--surface2)', borderRadius: 12, padding: '12px 14px' }}>И-баримт: <b>{b2b.company.name}</b>{b2b.company.registration_no ? ` (${b2b.company.registration_no})` : ''} — байгууллагын нэр дээр</div>

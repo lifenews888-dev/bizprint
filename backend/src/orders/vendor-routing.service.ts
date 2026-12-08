@@ -13,6 +13,7 @@ import { CommissionLog } from '../commission/commission.entity'
 import { NotificationService } from '../notifications/notification.service'
 import { OrdersService } from './order.service'
 import { OrderStatus } from './entities/order.entity'
+import { districtPoint, distanceKm, validPoint, type GeoPoint } from '../common/ub-districts'
 
 /**
  * Захиалгын мөр бүрийг түнш үйлдвэрт хуваарилна (каталогийн төрөл → үйлдвэр).
@@ -182,6 +183,8 @@ export class VendorRoutingService implements OnModuleInit {
 
     const routing = await this.getRouting()
     const plan = planRouting(lines, routing)
+    // Дүрэмгүй мөрийг тухайн барааг хийдэг (services), захиалагчид хамгийн ойр, ачаалал багатай үйлдвэрт автоматаар
+    await this.autoByLocation(order, plan)
     const vendorIds = [...plan.byVendor.keys()]
     if (!vendorIds.length) {
       this.logger.warn(`Order ${orderId}: ${lines.length} мөрд хуваарилалтын дүрэм алга — админ гараар ононо`)
@@ -224,6 +227,41 @@ export class VendorRoutingService implements OnModuleInit {
 
     this.logger.log(`Order ${orderId} routed → ${created.map((c) => c.vendor.company_name).join(', ')}${plan.unrouted.length ? ` · гараар: ${plan.unrouted.length}` : ''}`)
     return { routed: created.reduce((s, c) => s + c.lines.length, 0), unrouted: plan.unrouted.length, vendors: created.map((c) => c.vendor.company_name) }
+  }
+
+  /**
+   * Байршлаар автоматаар оноох: идэвхтэй, захиалга авч буй, тухайн төрлийн бараа (services-д slug) хийдэг үйлдвэрүүдээс
+   * захиалагчийн хүргэлтийн цэг (GPS эсвэл дүүрэг) хүртэл хамгийн ойр, ачаалал багатай, оноо өндөрийг сонгоно.
+   * Дүрмээр (админы vendor_routing) оноосон мөр давуу. Тохирох үйлдвэр байхгүй мөр BizPrint-д (гараар) үлдэнэ.
+   */
+  private async autoByLocation(order: Order, plan: { byVendor: Map<string, any[]>; unrouted: any[] }) {
+    if (!plan.unrouted.length) return
+    const pool = (await this.orders.manager.getRepository(Vendor).find({ where: { status: 'active' as any } }))
+      .filter((v: any) => v.accepts_orders !== false && Array.isArray(v.services) && v.services.length)
+    if (!pool.length) return
+    const o: any = order
+    const origin: GeoPoint | null = validPoint(o.delivery_lat, o.delivery_lng) || districtPoint(o.delivery_district) || districtPoint(o.options?.shipping_address)
+    const left: any[] = []
+    for (const l of plan.unrouted) {
+      const type = String(l.specs?.catalog?.type || '')
+      const cands = type ? pool.filter((v: any) => v.services.includes(type) || v.services.includes('all')) : []
+      if (!cands.length) { left.push(l); continue }
+      const ranked = cands.map((v: any) => {
+        const vp = validPoint(v.latitude, v.longitude)
+        const km = origin && vp ? distanceKm(origin, vp) : 15 // байршил тодорхойгүй бол дундаж
+        const load = v.capacity_per_day > 0 ? Math.min(2, (Number(v.current_load) || 0) / v.capacity_per_day) : 1
+        return { v, km, rank: km + load * 10 - (Number(v.score) || 50) / 20 }
+      }).sort((a, b) => a.rank - b.rank)
+      const best = ranked[0]
+      if (!plan.byVendor.has(best.v.id)) plan.byVendor.set(best.v.id, [])
+      plan.byVendor.get(best.v.id)!.push(l)
+      this.logger.log(`Order ${order.id}: «${type}» → ${best.v.company_name} (байршлаар, ${best.km.toFixed(1)} км)`)
+    }
+    plan.unrouted.splice(0, plan.unrouted.length, ...left)
+    if (plan.byVendor.size === 1) {
+      const [vid] = [...plan.byVendor.keys()]
+      await this.orders.update(order.id, { assigned_vendor_id: vid } as any).catch(() => {})
+    }
   }
 
   /**
