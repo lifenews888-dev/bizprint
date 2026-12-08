@@ -9,6 +9,8 @@ import { roleHome } from '@/lib/auth-session'
 import { brand } from './content'
 import { CART_ADDED_EVENT, money, type CartAdded } from '@/lib/pricing/cart'
 import { BLUE, BlueButton } from './blue'
+import DesignMenu from './DesignMenu'
+import { DESIGN_TOOLS } from '@/lib/design-tools'
 import { catalog, catSlug } from '@/lib/pricing'
 import { USE_CASES, subsOfCat } from '@/lib/pricing/taxonomy'
 import { siteMenu, type SiteMenu } from '@/lib/pricing/menu'
@@ -117,10 +119,16 @@ export default function SiteNav() {
   const [open, setOpen] = useState(false)
   const [added, setAdded] = useState<CartAdded | null>(null)
   const [mega, setMega] = useState(false)
-  // Хуудас, hash солигдоход эсвэл Esc дарахад mega цэс хаагдана
-  useEffect(() => setMega(false), [pathname])
+  const [tools, setTools] = useState(false)
+  // Хуудас, hash солигдоход эсвэл Esc дарахад mega / загварын цэс хаагдана
+  const [navPath, setNavPath] = useState(pathname)
+  if (navPath !== pathname) {
+    setNavPath(pathname)
+    setMega(false)
+    setTools(false)
+  }
   useEffect(() => {
-    const close = () => setMega(false)
+    const close = () => { setMega(false); setTools(false) }
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('hashchange', close)
     window.addEventListener('keydown', esc)
@@ -177,6 +185,14 @@ export default function SiteNav() {
                     {n.label} <ChevronDown size={14} className={`transition-transform ${mega ? 'rotate-180' : ''}`} />
                   </Link>
                   <MegaMenu open={mega} onPick={() => setMega(false)} menu={menu} />
+                </li>
+              ) : n.tools ? (
+                <li key={n.href} onMouseEnter={() => setTools(true)} onMouseLeave={() => setTools(false)}>
+                  <Link href={n.href} className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive(n.href) || pathname.startsWith('/zagvar') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true" aria-expanded={tools}
+                    onClick={(e) => { if (!tools) { e.preventDefault(); setTools(true) } else setTools(false) }}>
+                    {n.label} <ChevronDown size={14} className={`transition-transform ${tools ? 'rotate-180' : ''}`} />
+                  </Link>
+                  <DesignMenu open={tools} onPick={() => setTools(false)} />
                 </li>
               ) : (
                 <li key={n.href}>
@@ -260,6 +276,16 @@ export default function SiteNav() {
                 {accountLabel}
               </Link>
             </li>
+          </ul>
+          <p className="mb-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Загвар бүтээх</p>
+          <ul className="mb-6 grid grid-cols-2 gap-2">
+            {DESIGN_TOOLS.map((t) => (
+              <li key={t.href}>
+                <Link href={t.href} onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2.5 text-[15px] font-medium text-gray-900">
+                  <span className="text-[18px]">{t.emoji}</span> <span className="leading-tight">{t.title}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
           <p className="mb-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Ангилал</p>
           <ul className="mb-6 grid grid-cols-2 gap-x-4 gap-y-2">

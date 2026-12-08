@@ -6,7 +6,8 @@
 import { catalog } from './index'
 
 export type MenuLink = { label: string; href: string; hidden?: boolean }
-export type NavLink = MenuLink & { mega?: boolean }
+/** mega: бүтээгдэхүүний том цэс; tools: «Загвар бүтээх» доош цэс (lib/design-tools) */
+export type NavLink = MenuLink & { mega?: boolean; tools?: boolean }
 export type SiteMenu = {
   /** Толгойн цэс (desktop). mega: true бол дээр нь хулганаа аваачихад бүтээгдэхүүний том цэс нээгдэнэ */
   nav: NavLink[]
@@ -24,6 +25,7 @@ export const DEFAULT_MENU: SiteMenu = {
   nav: [
     { label: 'Нүүр хуудас', href: '/' },
     { label: 'Бүтээгдэхүүн', href: '/shop', mega: true },
+    { label: 'Загвар бүтээх', href: '/design', tools: true },
     { label: 'Хүргэлт, төлбөр', href: '/delivery' },
     { label: 'Холбоо барих', href: '/contact' },
   ],
@@ -57,7 +59,7 @@ function links<T extends MenuLink>(v: unknown, fallback: T[], extra?: (x: Record
 export function normalizeMenu(m: unknown): SiteMenu {
   if (!m || typeof m !== 'object') return DEFAULT_MENU
   const o = m as Record<string, unknown>
-  const nav = links<NavLink>(o.nav, DEFAULT_MENU.nav, (x) => (x.mega === true ? { mega: true } : {}))
+  const nav = links<NavLink>(o.nav, DEFAULT_MENU.nav, (x) => ({ ...(x.mega === true ? { mega: true } : {}), ...(x.tools === true ? { tools: true } : {}) }))
   const n = Number(o.maxSubs)
   return {
     nav: nav.length ? nav : DEFAULT_MENU.nav,

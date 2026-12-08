@@ -94,12 +94,14 @@ export function normalizeCatalog(input: any): CatalogDoc {
     const ok = (h: string) => /^\/[^\s]*$/.test(h) || /^https?:\/\/\S+$/.test(h)
     const list = (v: any, mega = false) => (Array.isArray(v) ? v : [])
       .filter((x: any) => x && typeof x === 'object')
-      .map((x: any) => ({ label: s(x.label), href: s(x.href, 300), ...(x.hidden === true ? { hidden: true } : {}), ...(mega && x.mega === true ? { mega: true } : {}) }))
+      .map((x: any) => ({ label: s(x.label), href: s(x.href, 300), ...(x.hidden === true ? { hidden: true } : {}), ...(mega && x.mega === true ? { mega: true } : {}), ...(mega && x.tools === true ? { tools: true } : {}) }))
       .filter((x: any) => x.label && ok(x.href))
     const m = doc.menu
     const nav = list(m.nav, true)
     if (!nav.length) err('Толгойн цэс хоосон байж болохгүй')
     if (nav.filter((x: any) => x.mega).length > 1) err('Том цэс (mega) нэг л цэсэнд байна')
+    if (nav.filter((x: any) => x.tools).length > 1) err('«Загвар бүтээх» цэс нэг л цэсэнд байна')
+    if (nav.some((x: any) => x.mega && x.tools)) err('Нэг цэс том цэс, загварын цэс хоёул байж болохгүй')
     const n = Number(m.maxSubs)
     doc.menu = { nav, extra: list(m.extra), links: list(m.links), useCases: m.useCases !== false, maxSubs: Number.isFinite(n) && n >= 3 && n <= 40 ? Math.round(n) : 10 }
   }

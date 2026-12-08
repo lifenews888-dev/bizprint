@@ -82,7 +82,12 @@ export default function SiteMenuPage() {
               <div className="flex items-center">
                 {mega && (
                   <label className="mr-2 flex cursor-pointer items-center gap-1 text-[12px] text-gray-600" title="Энэ цэс дээр бүтээгдэхүүний том цэс нээгдэнэ">
-                    <input type="radio" name="mega" checked={!!x.mega} onChange={() => upd(k, (l) => { l.forEach((y, j) => { if (j === i) y.mega = true; else delete y.mega }) })} className="accent-orange-600" /> Том цэс
+                    <input type="radio" name="mega" checked={!!x.mega} onChange={() => upd(k, (l) => { l.forEach((y, j) => { if (j === i) { y.mega = true; delete y.tools } else delete y.mega }) })} className="accent-orange-600" /> Том цэс
+                  </label>
+                )}
+                {mega && (
+                  <label className="mr-2 flex cursor-pointer items-center gap-1 text-[12px] text-gray-600" title="Энэ цэс дээр «Загвар бүтээх» доош цэс (нэрийн хуудас, флаер, бланк, каталог…) нээгдэнэ">
+                    <input type="checkbox" checked={!!x.tools} onChange={() => upd(k, (l) => { const on = !l[i].tools; l.forEach((y, j) => { if (j === i && on) { y.tools = true; delete y.mega } else delete y.tools }) })} className="accent-orange-600" /> Загварын цэс
                   </label>
                 )}
                 <button className={icon} title={x.hidden ? 'Харуулах' : 'Нуух'} onClick={() => upd(k, (l) => { if (l[i].hidden) delete l[i].hidden; else l[i].hidden = true })}>{x.hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
