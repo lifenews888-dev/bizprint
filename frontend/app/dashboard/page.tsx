@@ -450,7 +450,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Stats */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:14, marginBottom:28 }}>
+          <div style={{ display:'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap:14, marginBottom:28 }}>
             {[{label:'Идэвхтэй',val:String(activeOrders.length),sub:'захиалга',color:'#D9531F',bg:'linear-gradient(135deg,#FFF7ED,#FFEDD5)'},{label:'Үнийн санал',val:String(pendingQ.length),sub:'хүлээгдэж буй',color:'#2563EB',bg:'linear-gradient(135deg,#EFF6FF,#DBEAFE)'},{label:'Зарцуулсан',val:'₮'+totalSpent.toLocaleString(),sub:orders.length+' захиалга',color:'#047857',bg:'linear-gradient(135deg,#ECFDF5,#D1FAE5)'},{label:'Дууссан',val:String(doneOrders.length),sub:'амжилттай',color:'#7C3AED',bg:'linear-gradient(135deg,#F5F3FF,#EDE9FE)'}].map(k=>(<div key={k.label} style={{ background:k.bg, borderRadius:14, padding:'18px 20px' }}><div style={{ fontSize:12, color:k.color, fontWeight:600, marginBottom:8, fontFamily:"'DM Sans',sans-serif", textTransform:'uppercase', letterSpacing:'0.05em', opacity:0.8 }}>{k.label}</div><div style={{ fontSize:26, fontWeight:700, color:k.color, lineHeight:1, letterSpacing:'-0.02em' }}>{k.val}</div><div style={{ fontSize:12, color:k.color, opacity:0.6, marginTop:4, fontFamily:"'DM Sans',sans-serif" }}>{k.sub}</div></div>))}
           </div>
 
@@ -509,7 +509,7 @@ export default function DashboardPage() {
             )}
 
             {/* Quote KPI */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:1, background:'#E7E5E4', borderRadius:14, overflow:'hidden', marginBottom:20 }}>
+            <div style={{ display:'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap:1, background:'#E7E5E4', borderRadius:14, overflow:'hidden', marginBottom:20 }}>
               {[{label:'НИЙТ',val:String(quotes.length),color:'#D9531F'},{label:'ХҮЧИНТЭЙ',val:String(pendingQ.length),color:'#2563EB'},{label:'НИЙТ ДҮН',val:'₮'+quotesTotal.toLocaleString(),color:'#047857'},{label:'СОНГОСОН',val:selQ.size+' / ₮'+selTotal.toLocaleString(),color:'#D9531F'}].map(k=>(<div key={k.label} style={{ background:'var(--surface)', padding:'16px 20px' }}><div style={{ fontSize:10, fontWeight:600, color:'var(--text3)', letterSpacing:'0.1em', marginBottom:6, fontFamily:"'DM Sans',sans-serif" }}>{k.label}</div><div style={{ fontSize:20, fontWeight:700, color:k.color, letterSpacing:'-0.02em' }}>{k.val}</div></div>))}
             </div>
 
@@ -621,7 +621,7 @@ export default function DashboardPage() {
             {products.length===0?(
               <div style={{ border:'2px dashed var(--border)', borderRadius:16, padding:'60px 24px', textAlign:'center' }}><div style={{ fontSize:48, marginBottom:12 }}>🏪</div><div style={{ fontSize:20, fontWeight:600, marginBottom:6 }}>Бүтээгдэхүүн удахгүй</div><div style={{ fontSize:14, color:'var(--text2)' }}>Тун удахгүй нэмэгдэнэ</div></div>
             ):(
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:16 }}>{products.slice(0,9).map((p,i)=>{const disc=i<3?[15,20,10][i]:0;return(
+              <div style={{ display:'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap:16 }}>{products.slice(0,9).map((p,i)=>{const disc=i<3?[15,20,10][i]:0;return(
                 <div key={p.id} style={{ background:'var(--surface)', border:'1px solid var(--border)', borderRadius:14, overflow:'hidden', transition:'all .2s', cursor:'pointer', position:'relative' }} onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 8px 24px rgba(0,0,0,0.06)'}} onMouseLeave={e=>{e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='none'}}>
                   {disc>0&&<div style={{ position:'absolute', top:10, left:10, background:'#DC2626', color:'#fff', padding:'3px 10px', borderRadius:99, fontSize:12, fontWeight:700, fontFamily:"'DM Sans',sans-serif", zIndex:1 }}>-{disc}%</div>}
                   <div style={{ height:140, background:'linear-gradient(135deg,#F5F5F4,#E7E5E4)', display:'flex', alignItems:'center', justifyContent:'center' }}>{p.image_url?<img src={p.image_url.startsWith('http')?p.image_url:API_URL+'/'+p.image_url} style={{ maxHeight:'100%', maxWidth:'100%', objectFit:'cover' }} alt={p.name}/>:<span style={{ fontSize:48, opacity:0.15 }}>🖨️</span>}</div>

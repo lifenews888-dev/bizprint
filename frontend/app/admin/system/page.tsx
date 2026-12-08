@@ -42,7 +42,7 @@ export default function SystemControlCenter() {
         <>
           {/* Health */}
           {health && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12, marginBottom: 24 }}>
               <StatusCard label="Систем" value={health.status === 'healthy' ? 'Хэвийн' : 'Анхааруулга'} color={health.status === 'healthy' ? '#10B981' : '#EF4444'} />
               <StatusCard label="Uptime" value={health.uptime_human} color="#8B5CF6" />
               <StatusCard label="Санах ой (Heap)" value={`${health.memory?.heap_used_mb}MB`} color={ORANGE} />

@@ -126,7 +126,7 @@ export default function FactoryQaPage() {
       </div>
 
       {summary && (
-        <div className="grid grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Нийт шалгалт', val: summary.totalChecks, color: '#378ADD' },
             { label: 'Дамжилтын хувь', val: `${summary.passedRate}%`, color: summary.passedRate >= 90 ? '#1D9E75' : '#BA7517' },

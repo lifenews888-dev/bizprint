@@ -436,7 +436,7 @@ function FontPicker({ value, onChange }: { value: CatalogFont; onChange: (v: Cat
   return (
     <div>
       <span style={LBL}>Гарчгийн фонт</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(130px, 18%), 1fr))', gap: 6 }}>
         {(Object.keys(FONT_LABEL) as CatalogFont[]).map((f) => (
           <button key={f} type="button" onClick={() => onChange(f)} aria-pressed={value === f} title={FONT_LABEL[f].hint}
             style={{ border: value === f ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: value === f ? '#FFF7ED' : '#fff', borderRadius: 10, padding: '8px 4px', cursor: 'pointer' }}>
@@ -460,7 +460,7 @@ function ImageStandard({ data, set }: { data: CatalogData; set: <K extends keyof
   return (
     <div>
       <span style={LBL}>Зургийн стандарт</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 6 }}>
         {opts.map((o) => (
           <button key={o.v} type="button" onClick={() => set('image_ratio', o.v)} aria-pressed={s.image_ratio === o.v}
             style={{ border: s.image_ratio === o.v ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: s.image_ratio === o.v ? '#FFF7ED' : '#fff', borderRadius: 10, padding: 6, cursor: 'pointer', display: 'grid', justifyItems: 'center', gap: 4 }}>
@@ -627,7 +627,7 @@ function CoverPicker({ data, value, onChange }: { data: CatalogData; value: Cata
   return (
     <div>
       <span style={LBL}>Нүүрний загвар</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(130px, 18%), 1fr))', gap: 8 }}>
         {covers.map(({ cv, w, h, page }) => (
           <button key={cv} type="button" onClick={() => onChange(cv)} aria-pressed={value === cv} title={COVER_LABEL[cv]}
             style={{ padding: 3, borderRadius: 8, cursor: 'pointer', border: value === cv ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: '#fff' }}>

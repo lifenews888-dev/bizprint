@@ -153,7 +153,7 @@ export default function AdminPlanManagement() {
 
         {/* Limits */}
         <Section title="Хязгаарууд">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 12 }}>
             {LIMIT_FIELDS.map(f => (
               <div key={f.key}>
                 <label style={lbl}>{f.icon} {f.label}</label>

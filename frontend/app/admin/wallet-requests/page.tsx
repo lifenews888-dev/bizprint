@@ -207,7 +207,7 @@ export default function AdminWalletRequestsPage() {
       </div>
 
       {/* Stat cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 28 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 16, marginBottom: 28 }}>
         {[
           {
             label: 'Хүлээгдэж байна',

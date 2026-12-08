@@ -8,6 +8,16 @@ html { scroll-behavior: smooth; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* Утсан дээр: өргөн хүснэгт дэлгэцээс халихгүй — хажуу тийш гүйлгэнэ (бүх самбар: админ, үйлдвэр, дизайнер, борлуулагч, хэрэглэгч) */
+@media (max-width: 767px) {
+  table:not(.keep-table) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  img, video, iframe { max-width: 100%; }
+}
+/* iPhone 16px-ээс жижиг талбарт дармагц томруулдаг — мэдрэгч дэлгэцэнд 16px */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
+}
+
 @custom-variant dark (&:is(.dark *));
 @source "../components/**/*.tsx";
 @source "../app/**/*.tsx";

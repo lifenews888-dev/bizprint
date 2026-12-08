@@ -175,7 +175,7 @@ export default function CommissionPage() {
 
       {/* Admin wallet stats */}
       {adminWallet && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 16, marginBottom: 24 }}>
           {[
             { label: 'Platform Balance', value: `T${Number(adminWallet.balance).toLocaleString()}`, color: 'var(--orange)' },
             { label: 'Total Earned', value: `T${Number(adminWallet.total_earned).toLocaleString()}`, color: '#16a34a' },
@@ -260,7 +260,7 @@ export default function CommissionPage() {
             <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--text2)' }}>
               Дизайнер / Борлуулагч / Үйлдвэр / Хүргэлт / Админ хувь. Нийт 100% байх ёстой.
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(130px, 18%), 1fr))', gap: 10 }}>
               {[
                 { key: 'designer', label: 'Дизайнер' },
                 { key: 'sales', label: 'Борлуулагч' },

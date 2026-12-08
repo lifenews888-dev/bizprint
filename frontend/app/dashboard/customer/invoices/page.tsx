@@ -257,7 +257,7 @@ export default function InvoicesPage() {
 
       {/* Stats */}
       {invoices.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 12, marginBottom: 24 }}>
           <div style={{ background: '#D1FAE5', borderRadius: 12, padding: '16px 20px', textAlign: 'center' }}>
             <div style={{ fontSize: 22, fontWeight: 700, color: '#059669' }}>{invoices.filter(i => i.status === 'paid').length}</div>
             <div style={{ fontSize: 12, color: '#059669', marginTop: 4 }}>Төлөгдсөн</div>

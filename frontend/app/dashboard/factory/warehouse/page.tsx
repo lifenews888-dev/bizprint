@@ -112,7 +112,7 @@ export default function WarehousePage() {
 
       {/* Summary cards */}
       {summary && (
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
             { label: 'Нийт материал', val: summary.totalItems, warn: false },
             { label: 'Нөөц бага', val: summary.lowStockCount, warn: summary.lowStockCount > 0 },

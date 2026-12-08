@@ -104,7 +104,7 @@ export default function AdminImportPage() {
       {result && (
         <div>
           {/* Summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 12, marginBottom: 24 }}>
             <div style={{ padding: 16, borderRadius: 12, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.2)', textAlign: 'center' }}>
               <CheckCircle className="w-5 h-5 mx-auto mb-1" style={{ color: '#10B981' }} />
               <div style={{ fontSize: 24, fontWeight: 700, color: '#10B981' }}>{result.imported}</div>

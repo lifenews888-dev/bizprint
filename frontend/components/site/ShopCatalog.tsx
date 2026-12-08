@@ -325,7 +325,7 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
 
             <div className="mt-4 flex flex-wrap items-center gap-2 border-y border-gray-100 py-2.5">
               <button type="button" onClick={() => setDrawer(true)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 px-3 text-[14px] text-gray-800 lg:hidden"><SlidersHorizontal size={15} /> Шүүлтүүр</button>
-              <label className="relative min-w-[180px] flex-1 sm:max-w-[320px]">
+              <label className="relative order-first w-full sm:order-none sm:w-auto sm:min-w-[180px] sm:flex-1 sm:max-w-[320px]">
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${subName || title}-аас хайх…`}
                   className="h-10 w-full rounded-lg border-0 bg-gray-100 pl-3 pr-9 text-[15px] text-gray-900 outline-none focus:ring-2 focus:ring-[#D9531F]/30" aria-label="Бараа хайх" />
                 <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500" />

@@ -107,7 +107,7 @@ export default function CustomerHomePage() {
       </div>
 
       {/* ── KPI Cards ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 28 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 14, marginBottom: 28 }}>
         <KpiCard label="ИДЭВХТЭЙ" value={kpis.active_orders} sub="захиалга" color="#8B5CF6" bg="rgba(139,92,246,0.1)" />
         <KpiCard label="ҮНИЙН САНАЛ" value={kpis.pending_quotes} sub="хүлээдэж буй" color="#3B82F6" bg="rgba(59,130,246,0.1)" />
         <KpiCard label="ЗАРЦУУЛСАН" value={`₮${kpis.total_spent.toLocaleString()}`} sub={`${kpis.total_orders} захиалга`} color="#10B981" bg="rgba(16,185,129,0.1)" />
@@ -115,7 +115,7 @@ export default function CustomerHomePage() {
       </div>
 
       {/* ── Quick Actions ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 28 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 10, marginBottom: 28 }}>
         <QuickAction icon="📦" label="Шинэ захиалга" onClick={() => router.push('/dashboard/customer/new-order')} />
         <QuickAction icon="💰" label="Үнэ тооцоо" onClick={() => router.push('/dashboard/customer/quote-calc')} />
         <QuickAction icon="🛒" label="Marketplace" onClick={() => router.push('/dashboard/customer/shop')} />

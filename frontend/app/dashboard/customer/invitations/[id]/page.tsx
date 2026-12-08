@@ -106,7 +106,7 @@ export default function InvitationDetail() {
         <div>
           {/* RSVP Summary */}
           {stats && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12, marginBottom: 20 }}>
               <KpiBox label="Ирнэ" value={stats.attending} color="#10B981" />
               <KpiBox label="Ирэхгүй" value={stats.declined} color="#EF4444" />
               <KpiBox label="Магадгүй" value={stats.maybe} color="#F59E0B" />
@@ -160,7 +160,7 @@ export default function InvitationDetail() {
 
       {/* Analytics Tab */}
       {tab === 'analytics' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 16 }}>
           <KpiBox label="Нийт үзсэн" value={inv.view_count} color={ORANGE} />
           <KpiBox label="RSVP хариулсан" value={inv.rsvp_count} color="#10B981" />
           <KpiBox label="Хуваалцсан" value={inv.share_count} color="#8B5CF6" />

@@ -127,7 +127,7 @@ export default function FactoryDashboardPage() {
 
       {/* Quick stats */}
       {stats && !loading && (
-        <div className="grid grid-cols-4 gap-3 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
           {[
             { label: 'Хэвлэж буй', val: stats.production.printing, color: '#BA7517' },
             { label: 'Өнөөдөр дууссан', val: stats.production.completedToday, color: '#1D9E75' },

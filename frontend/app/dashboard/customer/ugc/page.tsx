@@ -585,7 +585,7 @@ export default function CustomerUgcPage() {
           {/* ── CONTENT TYPES GRID ── */}
           <div className="mb-8">
             <h3 className="text-lg font-bold text-[var(--text)] mb-4">Контентын төрлүүд</h3>
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {CONTENT_TYPES.map(ct => (
                 <button key={ct.key} onClick={() => {
                     if (ct.key === 'business_card') {
@@ -606,7 +606,7 @@ export default function CustomerUgcPage() {
           {/* ── TRUST / HOW IT WORKS ── */}
           <div className="mb-8">
             <h3 className="text-lg font-bold text-[var(--text)] mb-4">Хэрхэн ажилладаг вэ?</h3>
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
                 { step: '01', title: 'Захиалга', desc: 'Контентын төрөл, тоо, тайлбараа бичнэ', icon: '📝', color: '#D9531F' },
                 { step: '02', title: 'Creator олдоно', desc: 'Мэргэжлийн Creator таны ажлыг хүлээн авна', icon: '🎨', color: '#3B82F6' },
@@ -644,7 +644,7 @@ export default function CustomerUgcPage() {
 
       {/* Quick stats */}
       {requests.length > 0 && (
-        <div className="grid grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Нийт', val: requests.length, color: '#3B82F6' },
             { label: 'Идэвхтэй', val: requests.filter(r => activeStatuses.includes(r.status)).length, color: '#D9531F' },
@@ -832,7 +832,7 @@ export default function CustomerUgcPage() {
                 <div>
                   {/* Service type */}
                   <label className="text-sm font-bold text-[var(--text)] mb-3 block">Үйлчилгээ сонгох</label>
-                  <div className="grid grid-cols-4 gap-2 mb-5">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-5">
                     {SERVICES.map(s => (
                       <button key={s.key} onClick={() => { setServiceType(s.key); setContentType(SERVICE_CONTENT_TYPES[s.key]?.[0]?.key || 'poster') }}
                         className={`rounded-xl p-3 text-center transition-all border-2 ${
@@ -897,7 +897,7 @@ export default function CustomerUgcPage() {
                       {/* Content type + quantity for per-piece */}
                       <div className="mb-5">
                         <label className="text-sm font-bold text-[var(--text)] mb-3 block">Контентын төрөл</label>
-                        <div className={`grid gap-2 ${(SERVICE_CONTENT_TYPES[serviceType]?.length || 0) <= 4 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+                        <div className={`grid gap-2 ${(SERVICE_CONTENT_TYPES[serviceType]?.length || 0) <= 4 ? 'grid-cols-3' : 'grid-cols-2 md:grid-cols-4'}`}>
                           {(SERVICE_CONTENT_TYPES[serviceType] || []).map(c => (
                             <button key={c.key} onClick={() => openContentType(c.key)}
                               className={`p-3 rounded-xl text-center transition-all ${
@@ -1014,7 +1014,7 @@ export default function CustomerUgcPage() {
                       {/* Content type for package */}
                       <div className="mb-5">
                         <label className="text-sm font-bold text-[var(--text)] mb-2 block">Үндсэн контентын төрөл</label>
-                        <div className="grid grid-cols-5 gap-2">
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                           {CONTENT_TYPES.slice(0, 5).map(c => (
                             <button key={c.key} onClick={() => openContentType(c.key)}
                               className={`p-2.5 rounded-xl text-center text-xs transition-all ${
@@ -1025,7 +1025,7 @@ export default function CustomerUgcPage() {
                             </button>
                           ))}
                         </div>
-                        <div className="grid grid-cols-5 gap-2 mt-2">
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mt-2">
                           {CONTENT_TYPES.slice(5).map(c => (
                             <button key={c.key} onClick={() => openContentType(c.key)}
                               className={`p-2.5 rounded-xl text-center text-xs transition-all ${

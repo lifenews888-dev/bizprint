@@ -559,7 +559,7 @@ export default function CreatorUgcPanel() {
           {ratingAnalytics && ratingAnalytics.totalCount > 0 && (
             <div className="mt-5 bg-white rounded-xl border border-[#E5E7EB] p-5">
               <h3 className="text-sm font-bold text-[#111] mb-4">⭐ Үнэлгээний тойм</h3>
-              <div className="grid grid-cols-4 gap-4 mb-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div className="text-center">
                   <div className="text-3xl font-bold text-[#D9531F]">{ratingAnalytics.avgRating}</div>
                   <div className="text-[10px] text-[#888]">Дундаж үнэлгээ</div>
@@ -1382,7 +1382,7 @@ export default function CreatorUgcPanel() {
       {sub === 'performance' && (
         <div className="space-y-5">
           {/* Summary cards */}
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-4">
               <div className="text-[10px] text-[#888] mb-1">Шилдэг (⭐4.5+)</div>
               <div className="text-2xl font-bold text-[#10B981]">{topPerformers.length}</div>
@@ -1471,7 +1471,7 @@ export default function CreatorUgcPanel() {
       {sub === 'revenue' && (
         <div className="space-y-5">
           {/* Revenue KPIs */}
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-white rounded-xl border border-[#E5E7EB] p-4">
               <div className="text-[10px] text-[#888] mb-1">Нийт орлого (UGC)</div>
               <div className="text-xl font-bold text-[#111]">₮{(totalCreatorPayouts + totalPlatformRevenue).toLocaleString()}</div>
@@ -1600,7 +1600,7 @@ export default function CreatorUgcPanel() {
             {/* Admin override */}
             <div className="border-t border-[#E5E7EB] pt-3 mb-3">
               <p className="text-[10px] text-[#888] mb-2">⚠️ Админ override (онцгой тохиолдолд)</p>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
                 {LEVELS.map(l => {
                   const cfg = LEVEL_CONFIG[l]
                   return (

@@ -106,13 +106,14 @@ export default function ProducerApply() {
     <div className="bg-white">
       <section className="mx-auto max-w-[1200px] px-5 pb-6 pt-10">
         <p className="text-[14px] font-medium uppercase tracking-[0.1em]" style={{ color: BLUE }}>Хамтран ажиллах</p>
-        <h1 className="mt-2 max-w-[820px] text-[34px] font-semibold leading-tight text-gray-900 sm:text-[42px]">Гэртээ, цехдээ эсвэл үйлдвэртээ хэвлэдэг үү? BizPrint-д бараагаа өрөөд захиалга аваарай</h1>
-        <p className="mt-3 max-w-[760px] text-[17px] leading-[1.6] text-gray-600">Соронзон хэвлэл, зураг угаалт, урилга, стикер — цөөн тоогоор ч хамаагүй. Манай ангиллаас хийдэг бараагаа сонгоод, байхгүй бол шинэ ангилал нэмүүлэх хүсэлт илгээгээрэй. Найдвартай гэж үзвэл бид зөвшөөрч, хувиа тохиролцоод маркетингийг нэгдсэн байдлаар хийнэ.</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <h1 className="mt-2 max-w-[820px] text-[27px] font-semibold leading-tight text-gray-900 sm:text-[42px]">Гэртээ, цехдээ эсвэл үйлдвэртээ хэвлэдэг үү? BizPrint-д бараагаа өрөөд захиалга аваарай</h1>
+        <p className="mt-3 max-w-[760px] text-[15.5px] leading-[1.6] text-gray-600 sm:text-[17px]">Соронзон хэвлэл, зураг угаалт, урилга, стикер — цөөн тоогоор ч хамаагүй. Манай ангиллаас хийдэг бараагаа сонгоод, байхгүй бол шинэ ангилал нэмүүлэх хүсэлт илгээгээрэй. Найдвартай гэж үзвэл бид зөвшөөрч, хувиа тохиролцоод маркетингийг нэгдсэн байдлаар хийнэ.</p>
+        {/* Утсан дээр 2 баганаар нягт — маягт руу хурдан хүрнэ */}
+        <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           {PERKS.map(([t, d]) => (
-            <div key={t} className="rounded-xl border border-gray-200 p-4">
-              <p className="flex items-center gap-2 text-[15.5px] font-semibold text-gray-900"><Check size={16} style={{ color: BLUE }} /> {t}</p>
-              <p className="mt-1 text-[14px] leading-[1.55] text-gray-600">{d}</p>
+            <div key={t} className="rounded-xl border border-gray-200 p-3 sm:p-4">
+              <p className="flex items-start gap-1.5 text-[14px] font-semibold leading-snug text-gray-900 sm:items-center sm:gap-2 sm:text-[15.5px]"><Check size={16} className="mt-0.5 shrink-0 sm:mt-0" style={{ color: BLUE }} /> {t}</p>
+              <p className="mt-1 text-[12.5px] leading-[1.5] text-gray-600 sm:text-[14px] sm:leading-[1.55]">{d}</p>
             </div>
           ))}
         </div>
@@ -127,7 +128,7 @@ export default function ProducerApply() {
           ))}
         </ol>
 
-        <div className="rounded-2xl border border-gray-200 p-5 sm:p-7">
+        <div className="rounded-2xl border border-gray-200 p-4 sm:p-7">
           {step === 0 && (
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-3">

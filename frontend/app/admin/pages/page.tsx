@@ -290,7 +290,7 @@ export default function AdminPagesPage() {
         {/* ── Template selector ── */}
         <div className="rounded-xl border bg-card p-5">
           <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-4">Загвар (Template)</h3>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             {TEMPLATES.map(t => {
               const Icon = t.icon
               const active = form.template === t.value

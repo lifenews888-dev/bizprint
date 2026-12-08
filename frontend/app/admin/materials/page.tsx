@@ -150,7 +150,7 @@ export default function AdminMaterialsPage() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
           { label: 'Цаас', value: papers.length, suffix: 'төрөл', color: '#059669' },
           { label: 'Бүр', value: inks.length, suffix: 'төрөл', color: '#8B5CF6' },

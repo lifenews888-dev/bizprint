@@ -861,7 +861,7 @@ function PrintProductsTab() {
                   </table>
                   <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: 16 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: 'var(--text)' }}>{editingMaterial ? 'Материал засах' : '+ Материал нэмэх'}</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 10 }}>
                       <div><label style={labelStyle}>Код</label><input value={materialForm.material_code} onChange={e => setMaterialForm({ ...materialForm, material_code: e.target.value })} style={inp} /></div>
                       <div><label style={labelStyle}>Нэр (МН)</label><input value={materialForm.material_name_mn} onChange={e => setMaterialForm({ ...materialForm, material_name_mn: e.target.value })} style={inp} /></div>
                       <div><label style={labelStyle}>Нэгж</label><input value={materialForm.unit} onChange={e => setMaterialForm({ ...materialForm, unit: e.target.value })} style={inp} /></div>
@@ -907,7 +907,7 @@ function PrintProductsTab() {
                   </table>
                   <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: 16 }}>
                     <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: 'var(--text)' }}>{editingSize ? 'Хэмжээ засах' : '+ Хэмжээ нэмэх'}</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(160px, 30%), 1fr))', gap: 10 }}>
                       <div><label style={labelStyle}>Код</label><input value={sizeForm.size_code} onChange={e => setSizeForm({ ...sizeForm, size_code: e.target.value })} style={inp} /></div>
                       <div><label style={labelStyle}>Шошго (A4, A5...)</label><input value={sizeForm.size_label} onChange={e => setSizeForm({ ...sizeForm, size_label: e.target.value })} style={inp} /></div>
                       <div><label style={labelStyle}>Суурь үнэ (₮)</label><input type="number" value={sizeForm.base_price} onChange={e => setSizeForm({ ...sizeForm, base_price: Number(e.target.value) })} style={inp} /></div>
@@ -2191,7 +2191,7 @@ function OffsetCalculatorModal({ initial, onSave, onClose }: {
               {/* Quick specs preview */}
               <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: 16 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text2)', marginBottom: 10 }}>Товч мэдээлэл</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, fontSize: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 10, fontSize: 12 }}>
                   <div><span style={{ color: 'var(--text3)' }}>Арга:</span> <strong>{result.method === 'offset' ? 'Офсет' : 'Дижитал'}</strong></div>
                   <div><span style={{ color: 'var(--text3)' }}>Тираж:</span> <strong>{input.quantity}ш</strong></div>
                   <div><span style={{ color: 'var(--text3)' }}>Нүүр:</span> <strong>{input.totalPages}</strong></div>

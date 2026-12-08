@@ -986,7 +986,7 @@ export default function AdminVendorsPage() {
             {/* Content */}
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {/* KPI Row */}
-              <div className="grid grid-cols-4 gap-3 mb-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                 <div className="bg-[#F8F8F8] rounded-xl p-3 text-center">
                   <div className="text-xl font-extrabold text-[#111]">{detailVendor.capacity_per_day.toLocaleString()}</div>
                   <div className="text-[10px] text-[#888]">Нийт чадал/өдөр</div>

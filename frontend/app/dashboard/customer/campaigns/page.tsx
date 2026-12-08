@@ -110,7 +110,7 @@ export default function CampaignsPage() {
         </div>
 
         {/* KPIs */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12, marginBottom: 20 }}>
           {[
             { label: 'Нийт хэрэглэгч', value: st.totalCards || 0, color: '#2563EB', icon: '👥' },
             { label: 'Нийт тамга', value: st.totalStamps || 0, color: O, icon: '⭐' },
@@ -145,7 +145,7 @@ export default function CampaignsPage() {
         {/* How it works */}
         <div style={{ background: 'var(--surface, #fff)', borderRadius: 14, padding: 20, border: '1px solid var(--border, #E5E7EB)' }}>
           <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12, color: 'var(--text, #111)' }}>Хэрхэн ажиллах вэ?</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12 }}>
             {[
               { step: '1', icon: '🖨️', title: 'QR хэвлэх', desc: 'Нэрийн хуудас, poster дээр QR байрлуулах' },
               { step: '2', icon: '📱', title: 'Хэрэглэгч скан', desc: 'QR уншуулахад loyalty хуудас нээгдэнэ' },

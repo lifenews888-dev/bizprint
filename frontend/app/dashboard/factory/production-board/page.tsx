@@ -186,7 +186,7 @@ export default function ProductionBoardPage() {
 
       {/* Summary cards */}
       {summary && (
-        <div className="grid grid-cols-6 gap-3 flex-shrink-0">
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-3 flex-shrink-0">
           {[
             { label: 'Хүлээгдэж', value: summary.queued, color: '#888780' },
             { label: 'Хуваарилагдсан', value: summary.assigned, color: '#378ADD' },

@@ -57,7 +57,7 @@ export default function AnalyticsDashboard() {
       </div>
 
       {/* KPI cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12, marginBottom: 24 }}>
         <KpiCard label="Нийт үйл явдал" value={totalEvents} color={ORANGE} />
         <KpiCard label="Дижитал карт" value={sumEntity(eventSummary, 'digital_card')} color="#8B5CF6" />
         <KpiCard label="Урилга" value={sumEntity(eventSummary, 'invitation')} color="#10B981" />

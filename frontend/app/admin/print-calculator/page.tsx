@@ -413,7 +413,7 @@ function AdminSettings({ constants, setConstants }: {
       {/* Press fee tiers — Color */}
       <div className="mb-4">
         <div className="text-xs font-semibold text-[var(--text3)] mb-2">Машин ажиллагаа — Өнгөт (шатлал)</div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {constants.pressFee.map((tier, i) => (
             <div key={i} className="bg-[var(--surface2)] rounded-lg p-2">
               <div className="text-[10px] text-[var(--text3)]">{tier.min}-{tier.max === 999999 ? '∞' : tier.max}</div>
@@ -429,7 +429,7 @@ function AdminSettings({ constants, setConstants }: {
       {/* Press fee tiers — BW */}
       <div className="mb-4">
         <div className="text-xs font-semibold text-[var(--text3)] mb-2">Машин ажиллагаа — Хар цагаан (шатлал)</div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {constants.pressFeeBw.map((tier, i) => (
             <div key={i} className="bg-[var(--surface2)] rounded-lg p-2">
               <div className="text-[10px] text-[var(--text3)]">{tier.min}-{tier.max === 999999 ? '∞' : tier.max}</div>
@@ -445,7 +445,7 @@ function AdminSettings({ constants, setConstants }: {
       {/* Binding prices */}
       <div className="mb-4">
         <div className="text-xs font-semibold text-[var(--text3)] mb-2">Хавтаслалт (₮/ширхэг)</div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {Object.entries(constants.bindingPrices).map(([key, price]) => (
             <div key={key} className="bg-[var(--surface2)] rounded-lg p-2">
               <div className="text-[10px] text-[var(--text3)]">{key}</div>
@@ -460,7 +460,7 @@ function AdminSettings({ constants, setConstants }: {
       {/* Paper prices */}
       <div>
         <div className="text-xs font-semibold text-[var(--text3)] mb-2">Цаасны үнэ (₮/хуудас)</div>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {constants.paperPrices.map((p, i) => (
             <div key={i} className="bg-[var(--surface2)] rounded-lg p-2">
               <div className="text-[10px] text-[var(--text3)]">{p.label}</div>

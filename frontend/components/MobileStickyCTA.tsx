@@ -36,6 +36,15 @@ export default function MobileStickyCTA() {
     }
   }
   const onQuoteClick = () => trackEvent('cta_quote_click', { location: 'mobile_sticky', pathname })
+  // Барааны хуудсанд: «Захиалах» нь сонголт, «Сагсанд нэмэх» хэсэг рүү шууд гүйлгэнэ (утсанд 3 дэлгэц доор байдаг)
+  const isProduct = pathname.startsWith('/product/')
+  const toOrder = (e: React.MouseEvent) => {
+    const el = document.getElementById('order') || document.getElementById('artwork')
+    if (!el) return
+    e.preventDefault()
+    trackEvent('cta_order_click', { location: 'mobile_sticky', pathname })
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div
@@ -53,7 +62,7 @@ export default function MobileStickyCTA() {
           href="tel:72000444"
           onClick={onCallClick}
           aria-label="72000444 руу залгах"
-          className="flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-lg bg-[#D9531F] text-white text-[11px] font-bold no-underline active:scale-95 transition-transform"
+          className={`flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-lg text-white text-[11px] no-underline active:scale-95 transition-transform ${isProduct ? 'bg-white/10 border border-white/10 font-semibold' : 'bg-[#D9531F] font-bold'}`}
         >
           <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
@@ -71,6 +80,15 @@ export default function MobileStickyCTA() {
           </svg>
           <span>Чатаар</span>
         </Link>
+        {isProduct ? (
+          <a href="#order" onClick={toOrder} aria-label="Сонголт хийж захиалах"
+            className="flex flex-col items-center justify-center gap-0.5 py-2.5 rounded-lg bg-[#D9531F] text-white text-[11px] font-bold no-underline active:scale-95 transition-transform">
+            <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2M9 20a1 1 0 100-2 1 1 0 000 2zm9 0a1 1 0 100-2 1 1 0 000 2z" />
+            </svg>
+            <span>Захиалах</span>
+          </a>
+        ) : (
         <Link
           href="/quote"
           onClick={onQuoteClick}
@@ -82,6 +100,7 @@ export default function MobileStickyCTA() {
           </svg>
           <span>Үнэ авах</span>
         </Link>
+        )}
       </div>
     </div>
   )
