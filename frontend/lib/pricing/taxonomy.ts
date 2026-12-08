@@ -111,7 +111,6 @@ let ALL: CatalogProduct[] = build()
 /** Багцалсан catalog.json-ийн анхны нэрс — Prinity-д импортоор ирсэн өөрчлөгдөөгүй нэр админы шинэ нэршлийг дарахгүй */
 const BASE_NAMES = new Set(ALL.map((p) => p.name))
 const BASE_ABOUT = new Map(ALL.map((p) => [p.slug, (p.about || '').trim()]))
-const BASE_IMG = new Map(ALL.map((p) => [p.slug, JSON.stringify(p.img || [])]))
 /** Харагдах бараа (Prinity дээр нуусныг хасна) — live binding, applyOverrides шинэчилнэ */
 export let products: CatalogProduct[] = ALL
 let bySlug = new Map(ALL.map((p) => [p.slug, p]))
@@ -150,9 +149,9 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
     const oa = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:[\s\S]*$/, '').trim()
     p.about = oa && !(oa === BASE_ABOUT.get(p.slug) && oa !== (o0.about || '').trim()) ? oa : o0.about || ''
     const oi = o?.images?.length ? JSON.stringify(o.images) : ''
-    // Prinity-ийн зураг зөвхөн жинхэнэ байршуулсан зураг (catalog-img-ийн хуучин жишээ биш) байвал каталогийнхыг дарна
-    const uploaded = (o?.images || []).some((u) => !u.startsWith('/catalog-img/'))
-    p.img = oi && uploaded && !(oi === BASE_IMG.get(p.slug) && oi !== JSON.stringify(o0.img || [])) ? o!.images! : o0.img
+    // Каталогийн (нэрийн дагуу зурсан) зураг эхэндээ; Prinity-д байршуулсан жинхэнэ зураг байвал араас нь нэмэгдэнэ
+    const uploaded = (o?.images || []).filter((u) => !u.startsWith('/catalog-img/'))
+    p.img = oi && uploaded.length ? [...o0.img, ...uploaded.filter((u) => !o0.img.includes(u))] : o0.img
     if (o && o.active === false) hidden.add(p.slug)
   }
   products = ALL.filter((p) => !hidden.has(p.slug))
