@@ -633,7 +633,14 @@ export default function AdminCmsPage() {
     )
   }
 
-  const tabRenderers = [renderGeneral, renderHeader, renderMegaMenu, renderFooter, renderHomepage, renderSeo]
+  // Сайтын цэс нэг эх сурвалжтай (admin/mega-menu → каталогийн menu). Энэ хуучин засвар сайтад нөлөөлдөггүй тул тийш чиглүүлнэ.
+  void renderMegaMenu
+  const renderMegaNotice = () => (
+    <div className="rounded-xl border border-orange-200 bg-orange-50 p-5 text-[14px] text-gray-800">
+      Сайтын толгойн цэс, том цэсийг <a href="/admin/mega-menu" className="font-semibold text-orange-700 underline">Сайтын цэс</a> хэсгээс засна. Ангилал, бараа нь Каталогоос автоматаар гарна.
+    </div>
+  )
+  const tabRenderers = [renderGeneral, renderHeader, renderMegaNotice, renderFooter, renderHomepage, renderSeo]
 
   if (loading) {
     return (

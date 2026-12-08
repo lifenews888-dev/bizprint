@@ -120,7 +120,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: 'Эрх, багц', href: '/admin/subscriptions', icon: Ticket },
       { label: 'Багцын төрөл', href: '/admin/subscription-plans', icon: Archive },
       { label: 'Аналитик', href: '/admin/analytics', icon: BarChart2 },
-      { label: 'Том цэс (mega menu)', href: '/admin/mega-menu', icon: PanelTop },
+      { label: 'Сайтын цэс (том цэс)', href: '/admin/mega-menu', icon: PanelTop },
       { label: 'Галерей', href: '/admin/gallery', icon: GalleryHorizontalEnd },
     ],
   },

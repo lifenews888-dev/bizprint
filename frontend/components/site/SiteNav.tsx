@@ -6,11 +6,12 @@ import { usePathname } from 'next/navigation'
 import { ChevronDown, Menu, Phone, Search, ShoppingCart, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
 import { roleHome } from '@/lib/auth-session'
-import { brand, mainNav, siteNav } from './content'
+import { brand } from './content'
 import { CART_ADDED_EVENT, money, type CartAdded } from '@/lib/pricing/cart'
 import { BLUE, BlueButton } from './blue'
 import { catalog, catSlug } from '@/lib/pricing'
 import { USE_CASES, subsOfCat } from '@/lib/pricing/taxonomy'
+import { siteMenu, type SiteMenu } from '@/lib/pricing/menu'
 
 /** Vistaprint маягийн mega цэс: 12 ангилал → дэд ангилал, доор салбар/арга хэмжээ (CSS hover/focus — JS-гүй ажиллана) */
 /** Ангиллын хэсэг рүү шууд гүйлгэнэ (ижил хуудсан дээр Next Link hash-аар гүйлгэдэггүй) */
@@ -21,11 +22,11 @@ export function scrollToHash(hash: string, smooth = true) {
   return true
 }
 
-/** Mega цэсэнд нэг ангиллын доор хамгийн ихдээ хэдэн дэд ангилал жагсаах */
-const MEGA_MAX_SUBS = 10
+/** Нэг ангилалд олон дэд ангилал (menu.maxSubs-ээс их) байвал эхний хэдийг харуулна */
 const MEGA_SHOW_WHEN_LONG = 5
 
-function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
+/** Том цэс — ангилал, дэд ангилал каталогоос, доод мөр сайтын цэсний тохиргооноос (admin/mega-menu). Админы урьдчилан харахад preview=true */
+export function MegaMenu({ open, onPick, menu = siteMenu(), preview = false, categories }: { open: boolean; onPick: () => void; menu?: SiteMenu; preview?: boolean; categories?: string[] }) {
   const pathname = usePathname()
   const pick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     onPick()
@@ -39,17 +40,17 @@ function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
   }
   return (
     <div onClickCapture={(e) => { const a = (e.target as HTMLElement).closest('a'); if (a) pick(e as unknown as React.MouseEvent<HTMLAnchorElement>, a.getAttribute('href') || '') }}
-      className={`absolute inset-x-3 top-full z-40 pt-2 transition-[opacity,visibility] duration-200 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}>
+      className={`${preview ? 'relative' : 'absolute inset-x-3 top-full z-40'} pt-2 transition-[opacity,visibility] duration-200 ${open ? 'visible opacity-100' : 'invisible opacity-0'}`}>
       <div className="max-h-[calc(100vh-110px)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 shadow-[0_18px_48px_rgba(17,24,39,0.16)]">
         <div className="grid grid-cols-4 gap-x-8 gap-y-6">
-          {catalog.categories.map((c) => (
+          {(categories || catalog.categories).map((c) => (
             <div key={c}>
               <Link href={`/shop/category/${catSlug(c)}`} className="text-[16px] font-semibold text-gray-900 hover:underline">{c}</Link>
               <ul className="mt-2 space-y-1.5">
                 {(() => {
                   // Нэг ангилалд олон бараа (жишээ нь 24 бэлгийн сет) бол цэсийг сунгахгүй — эхний хэдийг үзүүлээд ангилал руу холбоно
                   const subs = subsOfCat(c)
-                  const shown = subs.length > MEGA_MAX_SUBS ? subs.slice(0, MEGA_SHOW_WHEN_LONG) : subs
+                  const shown = subs.length > menu.maxSubs ? subs.slice(0, MEGA_SHOW_WHEN_LONG) : subs
                   return (
                     <>
                       {shown.map((s) => (
@@ -74,13 +75,13 @@ function MegaMenu({ open, onPick }: { open: boolean; onPick: () => void }) {
           ))}
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-5">
-          <span className="mr-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Салбараар</span>
-          {USE_CASES.map((u) => (
+          {menu.useCases && <span className="mr-2 text-[13.5px] font-medium uppercase tracking-[0.08em] text-gray-500">Салбараар</span>}
+          {menu.useCases && USE_CASES.map((u) => (
             <Link key={u.slug} href={`/shop/for/${u.slug}`} className="rounded-full border border-gray-300 px-3.5 py-1.5 text-[14.5px] text-gray-800 hover:border-gray-500">{u.name}</Link>
           ))}
-          <Link href="/zagvar" onClick={onPick} className="ml-auto text-[15px] font-medium hover:underline" style={{ color: BLUE }}>✏️ Флаер, бланкаа өөрөө бэлдэх</Link>
-          <Link href="/catalog-download" onClick={onPick} className="text-[15px] font-medium hover:underline" style={{ color: BLUE }}>📘 Каталог, үнийн санал (PDF)</Link>
-          <Link href="/shop" className="text-[15px] font-medium hover:underline" style={{ color: BLUE }}>Бүх бараа →</Link>
+          {menu.links.filter((l) => !l.hidden).map((l, i) => (
+            <Link key={l.href + i} href={l.href} onClick={onPick} className={`${i === 0 ? 'ml-auto ' : ''}text-[15px] font-medium hover:underline`} style={{ color: BLUE }}>{l.label}</Link>
+          ))}
         </div>
       </div>
     </div>
@@ -153,8 +154,10 @@ export default function SiteNav() {
   const accountLabel = user ? user.full_name || user.name || 'Миний бүртгэл' : 'Нэвтрэх'
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'))
   const iconBtn = 'flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-colors duration-300 hover:bg-gray-200'
-  // Гар утасны цэсэнд үндсэн + нэмэлт холбоосууд (давхардалгүй)
-  const sheetLinks = [...mainNav, ...siteNav.filter((n) => !mainNav.some((m) => m.href === n.href))]
+  // Цэс нэг эх сурвалжаас (admin/mega-menu → каталогийн menu). Гар утсанд үндсэн + нэмэлт (давхардалгүй)
+  const menu = siteMenu()
+  const nav = menu.nav.filter((n) => !n.hidden)
+  const sheetLinks = [...nav, ...menu.extra.filter((n) => !n.hidden && !nav.some((m) => m.href === n.href))]
 
   return (
     <>
@@ -165,13 +168,13 @@ export default function SiteNav() {
               <img src="/brand/bizprint-mark-256.png" alt={brand.name} width={36} height={36} className="h-full w-full object-cover" />
             </Link>
             <ul className="hidden items-center gap-5 lg:flex">
-              {mainNav.map((n) => n.href === '/shop' ? (
+              {nav.map((n) => n.mega ? (
                 <li key={n.href} className="group/mega" onMouseEnter={() => setMega(true)} onMouseLeave={() => setMega(false)}>
-                  <Link href="/shop" className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive('/shop') || pathname.startsWith('/product') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true" aria-expanded={mega}
+                  <Link href={n.href} className={`flex items-center gap-1 whitespace-nowrap py-2 text-[16px] transition-colors duration-300 ${isActive(n.href) || pathname.startsWith('/product') ? 'font-semibold text-gray-900' : 'text-gray-600 hover:text-gray-900'}`} aria-haspopup="true" aria-expanded={mega}
                     onClick={(e) => { if (!mega) { e.preventDefault(); setMega(true) } else setMega(false) }}>
-                    Бүтээгдэхүүн <ChevronDown size={14} className={`transition-transform ${mega ? 'rotate-180' : ''}`} />
+                    {n.label} <ChevronDown size={14} className={`transition-transform ${mega ? 'rotate-180' : ''}`} />
                   </Link>
-                  <MegaMenu open={mega} onPick={() => setMega(false)} />
+                  <MegaMenu open={mega} onPick={() => setMega(false)} menu={menu} />
                 </li>
               ) : (
                 <li key={n.href}>

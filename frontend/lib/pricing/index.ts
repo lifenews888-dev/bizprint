@@ -82,6 +82,8 @@ export type PrintDefaults = {
 type Catalog = {
   /** Ном, сэтгүүлийн томьёоны тохиргоо (админ → Хэвлэлийн үнийн калькулятор). Байхгүй бол анхдагч */
   printEngine?: Partial<PricingConstants> | null
+  /** Сайтын цэс (lib/pricing/menu.ts). Байхгүй бол анхдагч */
+  menu?: unknown
   version: string
   vatRate: number
   categories: string[]
@@ -134,6 +136,7 @@ export type CatalogPatch = {
   books?: Book[]
   delivery?: Catalog['delivery']
   printEngine?: Partial<PricingConstants> | null
+  menu?: unknown
 }
 const BASE: Catalog = {
   ...catalog,
@@ -157,7 +160,7 @@ export function makeCatalogPatch(doc: CatalogDoc | null | undefined): CatalogPat
   const removed = BASE.items.filter((i) => !codes.has(i.code)).map((i) => i.code)
   if (removed.length) p.removed = removed
   if (!same(BASE.types, doc.types)) p.types = doc.types
-  for (const k of ['version', 'vatRate', 'categories', 'categorySlugs', 'books', 'delivery', 'printEngine'] as const)
+  for (const k of ['version', 'vatRate', 'categories', 'categorySlugs', 'books', 'delivery', 'printEngine', 'menu'] as const)
     if (doc[k] != null && !same(BASE[k], doc[k])) (p as Record<string, unknown>)[k] = doc[k]
   return Object.keys(p).length ? p : null
 }
@@ -188,6 +191,7 @@ export function applyCatalogPatch(patch: CatalogPatch | null | undefined): boole
   catalog.version = p.version || BASE.version
   catalog.vatRate = p.vatRate ?? BASE.vatRate
   catalog.printEngine = p.printEngine ?? BASE.printEngine
+  catalog.menu = p.menu ?? BASE.menu
   reindex()
   return true
 }

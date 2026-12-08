@@ -21,6 +21,8 @@ export type CatalogDoc = {
   delivery: Record<string, any>
   /** Ном, сэтгүүлийн томьёоны тохиргоо (print-engine.ts) */
   printEngine?: Record<string, any> | null
+  /** Сайтын цэс (admin/mega-menu) */
+  menu?: Record<string, any> | null
 }
 
 const UNITS = new Set(['m2', 'pcs', 'pack', 'tier', 'lm'])
@@ -81,6 +83,22 @@ export function normalizeCatalog(input: any): CatalogDoc {
     t.hidden = t.hidden === true || undefined
   }
   if (doc.printEngine != null && (typeof doc.printEngine !== 'object' || Array.isArray(doc.printEngine))) err('printEngine тохиргоо буруу')
+  // Сайтын цэс (frontend lib/pricing/menu.ts normalizeMenu-тэй ижил дүрэм)
+  if (doc.menu != null) {
+    if (typeof doc.menu !== 'object' || Array.isArray(doc.menu)) err('Цэсний тохиргоо буруу')
+    const s = (v: any, n = 80) => (typeof v === 'string' ? v.trim().slice(0, n) : '')
+    const ok = (h: string) => /^\/[^\s]*$/.test(h) || /^https?:\/\/\S+$/.test(h)
+    const list = (v: any, mega = false) => (Array.isArray(v) ? v : [])
+      .filter((x: any) => x && typeof x === 'object')
+      .map((x: any) => ({ label: s(x.label), href: s(x.href, 300), ...(x.hidden === true ? { hidden: true } : {}), ...(mega && x.mega === true ? { mega: true } : {}) }))
+      .filter((x: any) => x.label && ok(x.href))
+    const m = doc.menu
+    const nav = list(m.nav, true)
+    if (!nav.length) err('Толгойн цэс хоосон байж болохгүй')
+    if (nav.filter((x: any) => x.mega).length > 1) err('Том цэс (mega) нэг л цэсэнд байна')
+    const n = Number(m.maxSubs)
+    doc.menu = { nav, extra: list(m.extra), links: list(m.links), useCases: m.useCases !== false, maxSubs: Number.isFinite(n) && n >= 3 && n <= 40 ? Math.round(n) : 10 }
+  }
   for (const t of doc.types) {
     if (t.print == null) continue
     if (typeof t.print !== 'object') err(`${t.name}: print тохиргоо буруу`)
