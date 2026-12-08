@@ -58,6 +58,10 @@ export type ProductType = {
   external?: { url: string; label: string; note: string }
   about: string
   sort: number
+  /** Картын үнэ, «Захиалах» товчны анхдагч сонголт (жишээ: ширээний туг → 1 тугтай суурьтай) */
+  defaultCode?: string
+  /** taxonomy-ийн гэр бүлээр салгасан бараа: тухайн гэр бүл (суурь, иш зэрэг дагалдах зүйл биш) */
+  family?: string
 }
 
 /** Томьёогоор бодох барааны анхдагч сонголт (хэрэглэгч бүгдийг нь өөрчилнө) */
@@ -263,10 +267,28 @@ export function fromPrice(it: Item): { inc: number; per: string } {
   return { inc: it.inc, per: unitLabel(it.unit) }
 }
 
+/** Дагалдах хэрэгсэл (суурь, иш, хөл) — үндсэн барааны «-аас» үнэ, картын үнэд тооцохгүй */
+export const ACCESSORY_FAMILIES = new Set(['Тугны суурь, иш', 'Стендний хөл'])
+
+/** Картын үнэ бодох кодууд: тухайн гэр бүлийн бараа, дагалдах хэрэгслийг хасна (бүгд хасагдвал бүгдийг) */
+export function mainCodes(t: ProductType): string[] {
+  const own = t.codes.filter((c) => {
+    const it = getItem(c)
+    if (!it) return false
+    if (t.family) return it.family === t.family
+    return !ACCESSORY_FAMILIES.has(it.family)
+  })
+  return own.length ? own : t.codes
+}
+
 export function typeFromPrice(t: ProductType) {
   const pf = printFromPrice(t)
   if (pf) return pf
-  const fps = t.codes.map((c) => getItem(c)).filter(Boolean).map((i) => fromPrice(i!))
+  if (t.defaultCode && t.codes.includes(t.defaultCode)) {
+    const it = getItem(t.defaultCode)
+    if (it) return fromPrice(it)
+  }
+  const fps = mainCodes(t).map((c) => getItem(c)).filter(Boolean).map((i) => fromPrice(i!))
   return fps.reduce((a, b) => (b.inc < a.inc ? b : a), fps[0] || { inc: 0, per: 'ш' })
 }
 

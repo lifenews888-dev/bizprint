@@ -97,3 +97,25 @@ describe('Vistaprint маягийн каталог', () => {
     void live
   })
 })
+
+describe('Картын үнэ — дагалдах суурь, иш тооцохгүй', () => {
+  it('өдөн тугны карт суурийн үнэ биш тугны үнийг харуулна', async () => {
+    const { products } = await import('./taxonomy')
+    const { typeFromPrice } = await import('./index')
+    const { defaultLine } = await import('./cart')
+    const ff = products.filter((p) => p.sub === 'featherflag' && p.family.startsWith('Өдөн туг'))
+    expect(ff.length).toBeGreaterThan(0)
+    for (const p of ff) {
+      const d = defaultLine(p)!
+      expect(d.line.code).not.toMatch(/^BP-04[56]$/)
+      expect(typeFromPrice(p).inc).toBe(d.priced.inc)
+    }
+  })
+  it('defaultCode заасан бол картын анхдагч сонголт тэр байна', async () => {
+    const { getType } = await import('./index')
+    const { defaultLine } = await import('./cart')
+    const t = getType('tableflag')!
+    expect(defaultLine({ ...t, defaultCode: 'BP-051' })!.line.code).toBe('BP-051')
+    expect(defaultLine({ ...t, defaultCode: 'XX-999' })!.line.code).not.toBe('XX-999')
+  })
+})

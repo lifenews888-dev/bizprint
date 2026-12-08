@@ -81,6 +81,8 @@ export function normalizeCatalog(input: any): CatalogDoc {
     t.img = t.img.filter((x: any) => typeof x === 'string' && x.trim())
     t.sort = num(t.sort) ? t.sort : 999
     t.hidden = t.hidden === true || undefined
+    // картын анхдагч сонголт — тухайн барааны код биш бол хасна
+    if (t.defaultCode != null && !(typeof t.defaultCode === 'string' && t.codes.includes(t.defaultCode))) delete t.defaultCode
   }
   if (doc.printEngine != null && (typeof doc.printEngine !== 'object' || Array.isArray(doc.printEngine))) err('printEngine тохиргоо буруу')
   // Сайтын цэс (frontend lib/pricing/menu.ts normalizeMenu-тэй ижил дүрэм)

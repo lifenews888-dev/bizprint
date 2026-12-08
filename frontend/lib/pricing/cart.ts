@@ -2,7 +2,7 @@
  * Албан үнийн жагсаалтын барааг сагсанд хийх нэгдсэн дүрэм — дэлгүүрийн карт («Сагсанд нэмэх» шууд),
  * барааны хуудас хоёулаа ашиглана. Нэмэгдсэн барааг цэсний «сагс» popover-т мэдэгдэнэ (bp:cart-added).
  */
-import { catalog, fmt, getItem, priceLine, type Item, type Line, type Priced, type ProductType } from './index'
+import { catalog, fmt, getItem, mainCodes, priceLine, type Item, type Line, type Priced, type ProductType } from './index'
 
 export type CartAdded = { name: string; detail: string; price: number; image?: string; qty: number }
 export const CART_ADDED_EVENT = 'bp:cart-added'
@@ -16,7 +16,9 @@ export const defaultQty = (it: Item) => (it.unit === 'tier' ? Math.max(it.min ||
 export function defaultLine(t: ProductType): { line: Line; priced: Priced } | null {
   if (t.external) return null
   let best: { line: Line; priced: Priced } | null = null
-  for (const code of t.codes) {
+  // Админы заасан анхдагч сонголт, эс бол үндсэн барааны хамгийн хямд нь (суурь, иш зэрэг дагалдахыг тооцохгүй)
+  const pick = t.defaultCode && t.codes.includes(t.defaultCode) ? [t.defaultCode] : mainCodes(t)
+  for (const code of pick) {
     const it = getItem(code)
     if (!it || it.unit === 'lm') continue
     const p = it.unit === 'm2' ? it.presets?.[0] : undefined
