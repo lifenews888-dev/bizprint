@@ -5,6 +5,9 @@ import { VendorsService } from './vendors.service';
 import { AssignmentEngineService } from './services/assignment-engine.service';
 import { VendorTierService } from './services/vendor-tier.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Throttle } from '@nestjs/throttler';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 @Controller('vendors')
@@ -43,8 +46,24 @@ export class VendorsController {
     return this.vendorsService.updateByUserId(req.user.id, body, logoUrl);
   }
 
+  /** Нийтэд: үйлдвэрлэгч болох хүсэлт (/partner/producer) */
+  @Post('apply')
+  @Throttle({ default: { limit: 5, ttl: 3600000 } })
+  apply(@Body() body: any) {
+    return this.vendorsService.apply(body);
+  }
+
+  /** Админ: үйлдвэрлэгчийн хүсэлтүүд */
+  @Get('applications')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'superadmin')
+  applications() {
+    return this.vendorsService.applications();
+  }
+
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'superadmin')
   create(@Body() body: any) {
     return this.vendorsService.create(body);
   }
@@ -66,7 +85,8 @@ export class VendorsController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'superadmin')
   update(@Param('id') id: string, @Body() body: any) {
     return this.vendorsService.update(id, body);
   }

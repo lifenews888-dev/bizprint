@@ -170,7 +170,7 @@ export default function PartnerPage() {
         <h2 style={{ fontSize: 18, fontWeight: 600, color: '#F1F5F9', margin: '0 0 20px' }}>Партнерийн төрөл сонгох</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 40 }}>
           {PARTNERS.map(p => (
-            <div key={p.key} onClick={() => setSelected(p.key)} style={{
+            <div key={p.key} onClick={() => (p.key === 'vendor' ? router.push('/partner/producer') : setSelected(p.key))} style={{
               padding: 20, borderRadius: 14, cursor: 'pointer', transition: 'all 0.2s',
               border: `2px solid ${selected === p.key ? p.color : '#1A1A1A'}`,
               background: selected === p.key ? p.color + '12' : '#0F0F0F',

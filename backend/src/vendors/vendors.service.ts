@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Vendor } from './vendor.entity';
+import { CapacityTier, Vendor, VendorStatus, VendorType } from './vendor.entity';
 import { ProductVendor } from './entities/product-vendor.entity';
 import { VendorMetrics } from './entities/vendor-metrics.entity';
 import { Repository } from 'typeorm';
@@ -21,11 +21,83 @@ export class VendorsService {
     return this.repo.save(vendor);
   }
 
-  findAll() {
-    return this.repo.find({
+  /** Нийтэд: хүлээгдэж буй хүсэлтүүд (хувийн мэдээлэлтэй) орохгүй — тэдгээрийг applications() */
+  async findAll() {
+    const all = await this.repo.find({
       relations: ['vendor_capabilities'],
       order: { score: 'DESC' },
     });
+    return all.filter((v) => v.status !== VendorStatus.PENDING);
+  }
+
+  /** Админ: үйлдвэрлэгч болох хүсэлтүүд (хүлээгдэж буй нь эхэнд) */
+  applications() {
+    return this.repo.find({ where: [{ status: VendorStatus.PENDING }, { verified: false }], order: { created_at: 'DESC' } });
+  }
+
+  /**
+   * Үйлдвэрлэгч болох хүсэлт (нийтэд, /partner/producer): гэртээ, жижиг цех, үйлдвэр — каталогийн аль барааг хийдэг,
+   * өөрийн үнэ, хамгийн бага тоо, хүчин чадал. Хүлээгдэж буй (pending) төлөвтэй үүснэ; админ зөвшөөрч шимтгэлээ тохирно.
+   *   services    — каталогийн төрлийн slug (bizcard, invitation …)
+   *   floor_prices — slug → тэдний нэгж үнэ (₮)
+   *   machine_types — тоног төхөөрөмж
+   */
+  async apply(b: any) {
+    const s = (v: any, n = 200) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const email = s(b?.email, 120).toLowerCase();
+    const name = s(b?.company_name, 120) || s(b?.contact_name, 120);
+    const phone = s(b?.phone, 30);
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new BadRequestException('Имэйл буруу байна');
+    if (!name || !phone) throw new BadRequestException('Нэр, утсаа бичнэ үү');
+    const services: string[] = Array.isArray(b?.services) ? [...new Set<string>(b.services.filter((x: any) => typeof x === 'string' && /^[a-z0-9-]{2,60}$/.test(x)))].slice(0, 120) : [];
+    const requested = s(b?.requested, 1500);
+    if (!services.length && !requested) throw new BadRequestException('Хийдэг бараагаа сонгох эсвэл шинэ ангилал бичнэ үү');
+    const prices: Record<string, number> = {};
+    const mins: string[] = [];
+    for (const k of services) {
+      const p = Number(b?.prices?.[k]); if (Number.isFinite(p) && p > 0) prices[k] = Math.round(p);
+      const m = Number(b?.min_qty?.[k]); if (Number.isFinite(m) && m > 0) mins.push(`${k}: ${Math.round(m)}ш`);
+    }
+    const cap = Math.max(1, Math.min(100000, Math.round(Number(b?.capacity_per_day) || 10)));
+    const KIND: Record<string, string> = { home: 'Гэртээ хэвлэдэг', workshop: 'Жижиг цех', factory: 'Үйлдвэр' };
+    const description = [
+      `Хэлбэр: ${KIND[b?.business_kind] || 'Тодорхойгүй'}`,
+      s(b?.about, 1500) && `Танилцуулга: ${s(b?.about, 1500)}`,
+      mins.length ? `Хамгийн бага тоо: ${mins.join(', ')}` : '',
+      requested && `Нэмүүлэх ангилал, бараа: ${requested}`,
+      s(b?.portfolio, 500) && `Жишээ ажил: ${s(b?.portfolio, 500)}`,
+      `Ажилчид: ${Math.max(1, Math.round(Number(b?.staff) || 1))}`,
+    ].filter(Boolean).join('\n');
+
+    // Бүртгэлийн хэрэглэгч (auth/register, role vendor) байвал холбоно
+    const u = await this.repo.manager.query(`SELECT id FROM users WHERE lower(email) = $1 AND role IN ('vendor','factory') LIMIT 1`, [email]).catch(() => []);
+    const userId: string | null = u?.[0]?.id || null;
+    const existing = await this.repo.findOne({ where: userId ? [{ user_id: userId }, { contact_email: email }] : [{ contact_email: email }] });
+    if (existing && existing.status !== VendorStatus.PENDING) throw new BadRequestException('Энэ имэйлээр үйлдвэрлэгч бүртгэлтэй байна — нэвтэрч орно уу');
+
+    const data: Partial<Vendor> = {
+      company_name: name,
+      contact_name: s(b?.contact_name, 120) || name,
+      contact_email: email,
+      phone,
+      address: s(b?.address, 250),
+      district: s(b?.district, 60),
+      user_id: userId as any,
+      status: VendorStatus.PENDING,
+      verified: false,
+      accepts_orders: false,
+      vendor_type: VendorType.MIXED,
+      services,
+      floor_prices: prices,
+      machine_types: Array.isArray(b?.equipment) ? b.equipment.filter((x: any) => typeof x === 'string').map((x: string) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 30) : [],
+      capacity_per_day: cap,
+      capacity_tier: cap >= 10000 ? CapacityTier.LARGE : cap >= 1000 ? CapacityTier.MEDIUM : CapacityTier.SMALL,
+      has_delivery: b?.has_delivery === true,
+      description,
+    };
+    if (existing) { await this.repo.update(existing.id, data); return { id: existing.id, status: 'pending', updated: true }; }
+    const saved = await this.repo.save(this.repo.create(data));
+    return { id: saved.id, status: 'pending' };
   }
 
   async findOne(id: string) {
