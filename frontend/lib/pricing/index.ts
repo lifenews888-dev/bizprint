@@ -69,6 +69,8 @@ export type PrintDefaults = {
   bindingType: string
   qty: number
   folding?: boolean
+  /** Хэлбэрээр зүсэх (хаалганы өлгүүр, тусгай хэлбэр) анхдагчаар */
+  dieCutting?: boolean
   /** Санал болгох хэмжээнүүд (байхгүй бол A4, A5, B5) */
   sizes?: string[]
   /** Нэг хуудсан хэвлэл (брошур, флаер, бланк): нүүрний оронд хэвлэх тал (1 эсвэл 2), хавтасгүй */
@@ -282,7 +284,7 @@ export type Line =
 export const printConstants = () => mergeConstants(catalog.printEngine)
 
 export const PRINT_SIZE_LABEL: Record<string, string> = {
-  A3: 'A3 (297×420 мм)', A4: 'A4 (210×297 мм)', B5: 'B5 (176×250 мм)', A5: 'A5 (148×210 мм)', B3: 'B3 (353×500 мм)',
+  A3: 'A3 (297×420 мм)', A4: 'A4 (210×297 мм)', B5: 'B5 (176×250 мм)', A5: 'A5 (148×210 мм)', A6: 'A6 (105×148 мм)', DL: 'DL (99×210 мм)', B3: 'B3 (353×500 мм)',
   A2: 'A2 (420×594 мм)', B2: 'B2 (500×707 мм)', A1: 'A1', B1: 'B1', A0: 'A0', B0: 'B0',
 }
 export const printSizeName = (s: { paperSize: string; customW?: number; customH?: number }) =>
@@ -292,7 +294,7 @@ export const printSizeName = (s: { paperSize: string; customW?: number; customH?
 export function printInputFrom(d: PrintDefaults, qty = d.qty): CalcInput {
   return {
     quantity: qty, totalPages: d.pages, paperSize: d.size, paperGsm: d.paperGsm, colorMode: d.colorMode,
-    folding: !!d.folding, uvCoating: false, dieCutting: false, embossing: false,
+    folding: !!d.folding, uvCoating: false, dieCutting: !!d.dieCutting, embossing: false,
     bindingType: d.bindingType, hasCover: d.hasCover, coverGsm: d.coverGsm, coverColorMode: 'color',
   }
 }

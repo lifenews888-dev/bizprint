@@ -110,7 +110,7 @@ function printFrom(d: Record<string, any>, engine: Record<string, any> | null | 
   const C = mergeConstants(engine as any)
   const input = sanitizePrintInput({
     quantity: 1000, totalPages: d.pages, paperSize: d.size, paperGsm: d.paperGsm, colorMode: d.colorMode,
-    folding: !!d.folding, uvCoating: false, dieCutting: false, embossing: false,
+    folding: !!d.folding, uvCoating: false, dieCutting: !!d.dieCutting, embossing: false,
     bindingType: d.bindingType, hasCover: d.hasCover, coverGsm: d.coverGsm, coverColorMode: 'color',
   } as any, C)
   const q = quoteBoth(input, C)

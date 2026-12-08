@@ -50,7 +50,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   const priced = priceLine(line)
 
   // Бэлэн үнийн хүснэгт (MOO, Vistaprint маягаар): хэмжээ × тоо ширхэг — одоогийн цаас, өнгө, нүүрээр, хамгийн хямд аргаар
-  const QTYS = d.sheet ? [100, 250, 500, 1000, 2500, 5000] : [50, 100, 300, 500, 1000, 2000]
+  const QTYS = d.sheet ? [50, 100, 250, 500, 1000, 2500, 5000] : [50, 100, 300, 500, 1000, 2000]
   const grid = useMemo(() => sizes.map((s) => QTYS.map((n) => {
     const qq = quoteBoth(sanitizePrintInput({ ...clean, paperSize: s, quantity: n, method: undefined }, C), C)
     return printRound(Math.min(qq.digital.total, qq.offset.total))

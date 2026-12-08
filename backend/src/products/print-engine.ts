@@ -139,6 +139,8 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
     'A4': 4,
     'B5': 8,
     'A5': 8,
+    'DL': 12,   // 99×210 мм — A3 хуудсанд 6 (2 тал = 12)
+    'A6': 16,   // 105×148 мм — A3 хуудсанд 8
   },
 
   // Size multiplier: how many A3-equivalent signatures per page
@@ -155,6 +157,8 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
     'A4': 1,
     'B5': 1,
     'A5': 1,
+    'DL': 1,
+    'A6': 1,
   },
 
   foldingPrices: {
@@ -605,7 +609,8 @@ export function mergeConstants(c?: Partial<PricingConstants> | null): PricingCon
     if (v == null) continue
     if (typeof dv === 'number') { if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[k] = v; continue }
     if (Array.isArray(dv)) { if (Array.isArray(v) && v.length) out[k] = v; continue }
-    if (typeof v === 'object' && Object.keys(v as object).length) out[k] = v
+    // Объект тохиргоог анхдагчтай нийлүүлнэ (шинэ хэмжээ, түлхүүр нэмэгдэхэд хуучин хадгалалт тэднийг устгахгүй)
+    if (typeof v === 'object' && Object.keys(v as object).length) out[k] = { ...(dv as object), ...(v as object) }
   }
   return out as unknown as PricingConstants
 }
