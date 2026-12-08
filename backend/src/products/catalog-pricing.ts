@@ -16,6 +16,7 @@ type Variant = {
   tiers?: Tier[];
   min?: number;
   presets?: { w: number; h: number; inc?: number }[];
+  minPiece?: number;
   rope?: number;
   addon?: boolean;
 };
@@ -81,7 +82,7 @@ export function priceCatalogLine(formula: CatalogFormula, line: CatalogLine): { 
       const h = Math.max(0, Number(line.h) || 0);
       const preset = v.presets?.find((p) => p.w === w && p.h === h && p.inc);
       const ex = v.ex ?? v.inc / (1 + VAT);
-      const piece = preset?.inc ?? roundp(ex * (1 + VAT) * w * h);
+      const piece = preset?.inc ?? Math.max(v.minPiece || 0, roundp(ex * (1 + VAT) * w * h));
       const rope = line.rope && v.rope ? roundp(v.rope * w * h) : 0;
       total = (piece + rope) * qty;
       break;

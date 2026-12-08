@@ -95,7 +95,7 @@ export function normalizeCatalog(input: any): CatalogDoc {
 }
 
 const variant = (i: Record<string, any>) => {
-  const keep = ['code', 'family', 'option', 'unit', 'pack', 'inc', 'ex', 'tiers', 'min', 'presets', 'rope', 'delivery', 'addon']
+  const keep = ['code', 'family', 'option', 'unit', 'pack', 'inc', 'ex', 'tiers', 'min', 'presets', 'rope', 'delivery', 'addon', 'minPiece']
   const out: Record<string, any> = {}
   for (const k of keep) {
     const v = i[k]

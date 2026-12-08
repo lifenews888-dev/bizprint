@@ -25,6 +25,8 @@ export type Item = {
   tiers?: Tier[]
   min?: number
   presets?: Preset[]
+  /** м²-ын бараанд нэг ширхгийн хамгийн бага үнэ (жижиг хэмжээ зах зээлээс хямдрахгүй) */
+  minPiece?: number
   delivery: DeliveryClass
   rope?: number // олс, бөгж — НӨАТ орсон, м²-аар
   addon?: boolean
@@ -269,7 +271,7 @@ export function m2PiecePrice(it: Item, w: number, h: number) {
   const p = it.presets?.find((x) => x.w === w && x.h === h && x.inc)
   if (p?.inc) return { inc: p.inc, preset: true }
   const ex = it.ex ?? it.inc / (1 + catalog.vatRate)
-  return { inc: roundp(ex * (1 + catalog.vatRate) * w * h), preset: false }
+  return { inc: Math.max(it.minPiece || 0, roundp(ex * (1 + catalog.vatRate) * w * h)), preset: false }
 }
 
 /* ---------- Мөр ---------- */
