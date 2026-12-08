@@ -80,6 +80,15 @@ export const PRODUCT_SERVICES: Record<string, Service[]> = {
   textbook: ['offset', 'books', 'binding', 'paper'],
   'school-notebook': ['offset', 'binding', 'paper'],
   cutout: ['diecut', 'cutting', 'digital'],
+  postcard: ['offset', 'digital', 'cutting'],
+  'rack-card': ['offset', 'digital', 'cutting'],
+  'door-hanger': ['offset', 'diecut'],
+  'table-tent': ['offset', 'digital', 'folding'],
+  ticket: ['offset', 'digital', 'cutting', 'secure'],
+  placemat: ['offset', 'digital'],
+  'die-cut-stickers': ['labels', 'diecut'],
+  'fridge-magnet': ['labels', 'diecut'],
+  'car-magnet': ['labels', 'cutting'],
   bighead: ['diecut', 'cutting', 'digital'],
 }
 
