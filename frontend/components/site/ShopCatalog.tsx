@@ -338,13 +338,13 @@ export default function ShopCatalog({ active, useCase }: { active?: string; useC
                   </button>
                 ))}
               </div>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <div className="flex rounded-lg border border-gray-200 p-0.5">
                   {([['grid', LayoutGrid, 'Сүлжээ'], ['list', List, 'Жагсаалт']] as const).map(([v, Icon, l]) => (
                     <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={l} className={`rounded-md p-1.5 ${view === v ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-900'}`}><Icon size={16} /></button>
                   ))}
                 </div>
-                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Эрэмбэлэх" className="h-10 cursor-pointer rounded-lg border border-gray-200 bg-white px-2.5 text-[14px] font-medium text-gray-900 outline-none">
+                <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Эрэмбэлэх" className="h-10 w-[140px] cursor-pointer rounded-lg border border-gray-200 bg-white px-2 text-[14px] font-medium text-gray-900 outline-none sm:w-auto sm:px-2.5">
                   {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </div>

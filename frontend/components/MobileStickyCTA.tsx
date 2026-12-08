@@ -9,7 +9,7 @@ import { trackEvent } from '@/lib/analytics'
  */
 const HIDE_ON = [
   '/admin', '/dashboard', '/login', '/register', '/forgot-password',
-  '/reset-password', '/checkout', '/design/editor', '/creator', '/designer',
+  '/reset-password', '/checkout', '/cart', '/design/editor', '/creator', '/designer',
   '/courier', '/supplier', '/sales', '/factory', '/mobile', '/print', '/brief',
   // Үйлчлүүлэгчийн нийтэлсэн каталог — өөр брэндийн хуудас
   '/c', '/catalog-submit',
