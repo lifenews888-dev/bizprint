@@ -35,6 +35,8 @@ export function MegaMenu({ open, onPick, menu = siteMenu(), preview = false, cat
     if (hash && path === pathname) {
       e.preventDefault()
       history.replaceState(null, '', href)
+      // Дэлгүүрийн хуудас дэд ангиллаар шүүнэ (ShopCatalog hashchange-ийг сонсдог)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
       scrollToHash(hash)
     }
   }

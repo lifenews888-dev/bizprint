@@ -62,6 +62,8 @@ export type ProductType = {
   defaultCode?: string
   /** taxonomy-ийн гэр бүлээр салгасан бараа: тухайн гэр бүл (суурь, иш зэрэг дагалдах зүйл биш) */
   family?: string
+  /** Шошго: new | sale | hot (lib/pricing/tags.ts). Байхгүй бол анхдагч */
+  tags?: string[]
 }
 
 /** Томьёогоор бодох барааны анхдагч сонголт (хэрэглэгч бүгдийг нь өөрчилнө) */

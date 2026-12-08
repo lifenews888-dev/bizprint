@@ -81,6 +81,8 @@ export function normalizeCatalog(input: any): CatalogDoc {
     t.img = t.img.filter((x: any) => typeof x === 'string' && x.trim())
     t.sort = num(t.sort) ? t.sort : 999
     t.hidden = t.hidden === true || undefined
+    // Дэлгүүрийн шошго (frontend lib/pricing/tags.ts): new | sale | hot
+    if (t.tags != null) t.tags = Array.isArray(t.tags) ? [...new Set(t.tags.filter((x: any) => x === 'new' || x === 'sale' || x === 'hot'))] : undefined
     // картын анхдагч сонголт — тухайн барааны код биш бол хасна
     if (t.defaultCode != null && !(typeof t.defaultCode === 'string' && t.codes.includes(t.defaultCode))) delete t.defaultCode
   }

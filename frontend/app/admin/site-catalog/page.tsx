@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Copy, Eye, EyeOff, History, Loader2, RotateCcw, Save, Search, Tags } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
 import { bundledCatalog, fmt, type CatalogDoc, type Item, type ProductType } from '@/lib/pricing'
+import { TAGS, tagsOf } from '@/lib/pricing/tags'
 
 type Type = ProductType & { hidden?: boolean }
 type Doc = CatalogDoc
@@ -274,6 +275,16 @@ function TypeEditor({ t, doc, byCode, patchType, patchItem, patchDoc }: {
             <input className={input} value={t.note || ''} onChange={(e) => patchType(t.slug, (x) => { x.note = e.target.value })} />
           </label>
         )}
+        <div className="flex flex-wrap items-center gap-4 text-[12.5px] text-gray-700 sm:col-span-2">
+          <span className="text-gray-500">Дэлгүүрийн шошго:</span>
+          {TAGS.map(([k, l, c]) => (
+            <label key={k} className="flex cursor-pointer items-center gap-1.5">
+              <input type="checkbox" checked={tagsOf(t).includes(k)} onChange={(e) => patchType(t.slug, (x) => { const cur = tagsOf(x); x.tags = e.target.checked ? [...cur, k] : cur.filter((y) => y !== k) })} />
+              <span className="h-2 w-2 rounded-full" style={{ background: c }} /> {l}
+            </label>
+          ))}
+          <span className="text-gray-400">«Хямдралтай»-г зөвхөн бодит урамшуулалтай үед</span>
+        </div>
         <div className="flex items-center gap-3 sm:col-span-2">
           <button className={`${btn} border border-gray-200 bg-white text-gray-700`} onClick={() => patchType(t.slug, (x) => { x.hidden = !x.hidden || undefined })}>
             {t.hidden ? <><Eye className="h-4 w-4" /> Сайтад харуулах</> : <><EyeOff className="h-4 w-4" /> Сайтаас нуух</>}
