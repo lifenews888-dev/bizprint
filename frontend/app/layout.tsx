@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   let title = FALLBACK_TITLE
   let description = FALLBACK_DESC
-  let ogImage: string | undefined
+  let ogImage: string | undefined = absoluteUrl('/brand/store-cover.jpg')
 
   try {
     const controller = new AbortController()
@@ -37,9 +37,10 @@ export async function generateMetadata(): Promise<Metadata> {
     clearTimeout(timeout)
     if (res.ok) {
       const s = await res.json()
-      title = s.seo_meta_title || s.site_name || FALLBACK_TITLE
+      // site_name ("BizPrint") ганцаараа гарчиг болбол Google-д түлхүүр үггүй харагдана
+      title = s.seo_meta_title || FALLBACK_TITLE
       description = s.seo_meta_description || FALLBACK_DESC
-      ogImage = s.seo_og_image || undefined
+      ogImage = s.seo_og_image || ogImage
     }
   } catch {}
 
@@ -99,10 +100,12 @@ const siteJsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'Organization',
+      // Organization + PrintShop (LocalBusiness) — Google Maps/Business Profile-тай
+      // нэг байгууллага гэдгийг таниулж, хаяг, утас, цагийг хайлтад харуулна.
+      '@type': ['Organization', 'PrintShop'],
       '@id': `${SITE_URL}#organization`,
       name: SITE_NAME,
-      alternateName: 'BizPrint',
+      alternateName: ['BizPrint', 'Biz Print', 'Юү Эм Би Верто ХХК'],
       url: SITE_URL,
       logo: {
         '@type': 'ImageObject',
@@ -110,9 +113,22 @@ const siteJsonLd = {
         width: 192,
         height: 192,
       },
+      image: absoluteUrl('/brand/store-cover.jpg'),
       description:
         'Монголын хэвлэлийн онлайн платформ — нэрийн хуудас, постер, баннер, '
-        + 'стикер болон бүх төрлийн хэвлэлийн захиалга, дизайн, хүргэлт.',
+        + 'стикер, туг далбаа болон бүх төрлийн хэвлэлийн захиалга, дизайн, хүргэлт.',
+      telephone: '+976-7200-0444',
+      email: 'info@bizprint.mn',
+      priceRange: '₮₮',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'Лааганы гудамж, Логос Төв 7 давхар, 701 тоот',
+        addressLocality: 'Улаанбаатар',
+        addressRegion: 'Чингэлтэй дүүрэг, 6-р хороо',
+        postalCode: '15160',
+        addressCountry: 'MN',
+      },
+      hasMap: 'https://www.google.com/maps/search/?api=1&query=Biz+Print+Ulaanbaatar',
       areaServed: { '@type': 'Country', name: 'Mongolia' },
     },
     {

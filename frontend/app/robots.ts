@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/dashboard/', '/mobile/', '/api/'],
+        disallow: ['/admin/', '/dashboard/', '/mobile/', '/api/', '/checkout', '/cart', '/orders/', '/login', '/register', '/forgot-password', '/reset-password'],
       },
     ],
     sitemap: 'https://bizprint.mn/sitemap.xml',

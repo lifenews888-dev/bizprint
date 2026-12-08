@@ -304,7 +304,7 @@ export default function MegaNav() {
     : rawSite && !isHotlinkProtected(rawSite) ? rawSite
     : ''
   const siteName = settings.site_name || 'BizPrint'
-  const phone = settings.site_phone || '+976 7711-7700'
+  const phone = settings.site_phone || '+976 7200-0444'
   const showSearch = settings.header_show_search !== false && settings.header_show_search !== 'false'
   const showLogin = settings.header_show_login !== false && settings.header_show_login !== 'false'
   const ctaText = settings.header_cta_text || ''
