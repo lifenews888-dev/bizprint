@@ -150,7 +150,9 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
     const oa = (o?.summary || o?.description || '').replace(/\s*·\s*Ангилал:[\s\S]*$/, '').trim()
     p.about = oa && !(oa === BASE_ABOUT.get(p.slug) && oa !== (o0.about || '').trim()) ? oa : o0.about || ''
     const oi = o?.images?.length ? JSON.stringify(o.images) : ''
-    p.img = oi && !(oi === BASE_IMG.get(p.slug) && oi !== JSON.stringify(o0.img || [])) ? o!.images! : o0.img
+    // Prinity-ийн зураг зөвхөн жинхэнэ байршуулсан зураг (catalog-img-ийн хуучин жишээ биш) байвал каталогийнхыг дарна
+    const uploaded = (o?.images || []).some((u) => !u.startsWith('/catalog-img/'))
+    p.img = oi && uploaded && !(oi === BASE_IMG.get(p.slug) && oi !== JSON.stringify(o0.img || [])) ? o!.images! : o0.img
     if (o && o.active === false) hidden.add(p.slug)
   }
   products = ALL.filter((p) => !hidden.has(p.slug))
