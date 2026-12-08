@@ -15,6 +15,7 @@ import { VendorTierService } from '../vendors/services/vendor-tier.service';
 import { ProductionGateService } from '../files/production-gate.service';
 import { ZoomService } from '../design-requests/zoom.service';
 import { PrinityOrderClient } from '../prinity/prinity-order.client';
+import { isOpsRole } from '../auth/ops-roles';
 
 // Canonical order state progression (matches OrderStatus enum exactly)
 // Production sub-stages (designing, printing, qc, etc.) belong in production_stages table
@@ -335,7 +336,7 @@ export class OrdersService {
 
       // Vendor RBAC: a vendor can only advance their own assigned orders
       // through the production-floor transitions. Admin/superadmin bypass.
-      if (actor && actor.role && !['admin', 'superadmin'].includes(actor.role)) {
+      if (actor && actor.role && !isOpsRole(actor.role)) {
         if (actor.role === 'vendor' || actor.role === 'factory') {
           await this.assertVendorOwnsOrder(actor.id!, order);
           const allowed = VENDOR_ALLOWED_TRANSITIONS[order.status as OrderStatus] || [];
@@ -568,7 +569,7 @@ export class OrdersService {
   async getOrderForUser(id: string, user?: { id?: string; role?: string }) {
     const order = await this.getOrderById(id);
     const role = user?.role;
-    if (['admin', 'superadmin', 'sales', 'staff'].includes(role || '')) return order;
+    if (isOpsRole(role) || ['sales', 'staff'].includes(role || '')) return order;
     if (order.customer_id && order.customer_id === user?.id) return order;
     if (['vendor', 'factory'].includes(role || '') && user?.id) {
       const vendorRow = await this.ordersRepo.manager
@@ -617,7 +618,7 @@ export class OrdersService {
     // Only the owning customer or an admin/superadmin may cancel. Vendors
     // get an explicit reject and can't unilaterally void a customer order.
     if (actor && actor.role) {
-      const isAdmin = ['admin', 'superadmin'].includes(actor.role);
+      const isAdmin = isOpsRole(actor.role);
       const isOwner = (order as any).customer_id === actor.id;
       if (!isAdmin && !isOwner) {
         throw new BadRequestException('Та энэ захиалгыг цуцлах эрхгүй');

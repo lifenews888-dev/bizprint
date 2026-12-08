@@ -12,7 +12,7 @@ import { Roles } from '../auth/decorators/roles.decorator'
 /** Захиалгын файлын удирдлага — зөвхөн ажилтан (хэрэглэгч өөрийн файлыг /orders/:id/files-аас харна) */
 @Controller('order-files')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin', 'superadmin', 'designer', 'sales', 'staff', 'factory', 'vendor')
+@Roles('admin', 'superadmin', 'manager', 'designer', 'sales', 'staff', 'factory', 'vendor')
 export class FilesController {
   constructor(
     private readonly filesService: FilesService,

@@ -152,6 +152,7 @@ export function getDashboardRoute(role: string): string {
   switch (role) {
     case 'superadmin': return '/admin'
     case 'admin': return '/admin'
+    case 'manager': return '/admin/orders'
     case 'vendor': return '/dashboard/vendor'
     case 'designer': return '/designer'
     case 'creator': return '/creator'

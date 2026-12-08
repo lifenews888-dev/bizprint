@@ -166,3 +166,14 @@ export function activeHref(path: string, groups: AdminNavGroup[]): string | null
 }
 
 export { ExternalLink, LogOut, KeyRound }
+
+/**
+ * Борлуулалтын менежер (`manager`): админы самбарт зөвхөн захиалга хянах хэсгүүдэд орно.
+ * Backend-д эдгээрийн API нь OpsGuard-тай (backend/src/auth/ops-roles.ts) — бусад хэсэг админ эрх шаардана.
+ */
+export const MANAGER_PATHS = ['/admin/orders', '/admin/inquiries']
+export const isManagerPath = (path: string) => MANAGER_PATHS.some((p) => path === p || path.startsWith(`${p}/`))
+export function navForRole(groups: AdminNavGroup[], role?: string): AdminNavGroup[] {
+  if (role !== 'manager') return groups
+  return groups.map((g) => ({ ...g, items: g.items.filter((i) => MANAGER_PATHS.includes(i.href)) })).filter((g) => g.items.length)
+}

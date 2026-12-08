@@ -11,6 +11,7 @@ import { Vendor } from '../vendors/vendor.entity';
 import { MailService } from '../mail/mail.service';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
 import { QuoteEngineService } from '../quote-engine/quote-engine.service';
+import { isOpsRole } from '../auth/ops-roles';
 
 const ALLOWED_INQUIRY_ATTACHMENT_MIME_TYPES = new Set([
   'application/pdf',
@@ -1116,7 +1117,7 @@ export class PrintInquiryService {
   }
 
   private isAdminUser(user?: any): boolean {
-    return user?.role === 'admin' || user?.role === 'superadmin';
+    return isOpsRole(user?.role);
   }
 
   private async canReadFullInquiry(inquiry: PrintInquiry, user?: any): Promise<boolean> {

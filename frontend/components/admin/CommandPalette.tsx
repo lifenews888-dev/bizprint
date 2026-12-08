@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Command } from 'cmdk'
-import { ADMIN_NAV, SUPERADMIN_NAV, type AdminNavGroup } from '@/config/admin-nav'
+import { ADMIN_NAV, SUPERADMIN_NAV, navForRole, type AdminNavGroup } from '@/config/admin-nav'
 import { Search } from 'lucide-react'
 
 export function CommandPalette() {
@@ -26,7 +26,9 @@ export function CommandPalette() {
     setOpen(false)
   }
 
-  const allGroups: AdminNavGroup[] = [...SUPERADMIN_NAV, ...ADMIN_NAV]
+  let role: string | undefined
+  try { role = JSON.parse(localStorage.getItem('user') || '{}').role } catch { /* */ }
+  const allGroups: AdminNavGroup[] = navForRole([...SUPERADMIN_NAV, ...ADMIN_NAV], role)
 
   if (!open) return null
 

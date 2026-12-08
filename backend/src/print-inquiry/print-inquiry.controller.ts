@@ -8,9 +8,9 @@ import { basename, extname, join, win32 } from 'path';
 import { mkdirSync } from 'fs';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
-import { AdminGuard } from '../admin/admin.guard';
 import { PrintInquiryService } from './print-inquiry.service';
 import { ContactMethod, InquiryStatus } from './entities/print-inquiry.entity';
+import { OpsGuard, isOpsRole } from '../auth/ops-roles';
 
 const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.pdf', '.ai', '.psd', '.jpg', '.jpeg', '.png', '.webp', '.eps', '.zip']);
 const MAX_INQUIRY_UPLOAD_COUNT = 5;
@@ -254,7 +254,7 @@ const safeUploadUrl = (file: Express.Multer.File): string => {
 };
 
 const senderRoleFromUser = (user?: any): string => {
-  if (user?.role === 'admin' || user?.role === 'superadmin') return 'admin';
+  if (isOpsRole(user?.role)) return 'admin';
   if (['vendor', 'factory'].includes(user?.role)) return 'vendor';
   return 'customer';
 };
@@ -496,7 +496,7 @@ export class PrintInquiryController {
 
   // — ADMIN —
   @Get()
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   findAll(
     @Query('status') status?: string,
     @Query('category') category?: string,
@@ -526,19 +526,19 @@ export class PrintInquiryController {
   }
 
   @Get('admin/summary')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   getSummary() {
     return this.svc.getSummary();
   }
 
   @Patch(':id/assign')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   assign(@Param('id') id: string, @Body('admin_id') adminId: string) {
     return this.svc.assign(parseRouteId(id), parseRequiredId(adminId, 'admin_id'));
   }
 
   @Patch(':id/status')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   updateStatus(
     @Param('id') id: string,
     @Body('status') status: InquiryStatus,
@@ -548,7 +548,7 @@ export class PrintInquiryController {
   }
 
   @Post(':id/quote')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   sendQuote(
     @Param('id') id: string,
     @Body('price') price: number,
@@ -560,13 +560,13 @@ export class PrintInquiryController {
 
   // ─── Admin assigns inquiry to a specific vendor ───
   @Post(':id/reprice')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   reprice(@Param('id') id: string) {
     return this.svc.reprice(parseRouteId(id));
   }
 
   @Post(':id/assign-vendor')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   assignVendor(
     @Param('id') id: string,
     @Body('vendorId') vendorId: string,
@@ -577,7 +577,7 @@ export class PrintInquiryController {
 
   // ─── Admin multi-vendor broadcast (race flow) ───
   @Post(':id/broadcast')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   broadcast(@Param('id') id: string, @Body('vendorIds') vendorIds: string[]) {
     if (!Array.isArray(vendorIds) || vendorIds.length === 0) {
       throw new BadRequestException('vendorIds хоосон байна');
@@ -591,7 +591,7 @@ export class PrintInquiryController {
 
   // ─── Admin force SLA re-assign ───
   @Post(':id/force-reassign')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   async forceReassign(@Param('id') id: string) {
     const inquiryId = parseRouteId(id);
     const inquiry = await this.svc.findOne(inquiryId);

@@ -18,10 +18,11 @@ const ROLE_LABELS: Record<string, string> = {
   all: 'Бүгд', customer: 'Хэрэглэгч', admin: 'Админ', superadmin: 'Супер Админ',
   vendor: 'Үйлдвэрлэгч', designer: 'Дизайнер', sales: 'Борлуулагч',
   courier: 'Хүргэлт', factory: 'Үйлдвэр', creator: 'Контент',
+  manager: 'Борлуулалтын менежер',
 }
 const ROLE_COLOR: Record<string, string> = {
   superadmin: '#DC2626', admin: '#EF4444', vendor: '#8B5CF6', designer: '#3B82F6',
-  sales: '#F59E0B', courier: '#10B981', customer: '#64748B', factory: '#6366F1', creator: '#EC4899',
+  sales: '#F59E0B', courier: '#10B981', customer: '#64748B', factory: '#6366F1', creator: '#EC4899', manager: '#D9531F',
 }
 const CONTRACT_ROLES = ['vendor', 'designer', 'sales', 'courier', 'factory', 'creator']
 

@@ -4,7 +4,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { ADMIN_NAV, SUPERADMIN_NAV, ExternalLink, LogOut, KeyRound, activeHref } from '@/config/admin-nav'
+import { ADMIN_NAV, SUPERADMIN_NAV, ExternalLink, LogOut, KeyRound, activeHref, navForRole } from '@/config/admin-nav'
 import type { AdminNavGroup } from '@/config/admin-nav'
 import { clearAuthSession } from '@/lib/auth-session'
 import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react'
@@ -24,7 +24,7 @@ export function AdminSidebar({ user, collapsed, setCollapsed, mobileOpen, setMob
   const router = useRouter()
   const path = usePathname() || '/admin'
   const isSuperAdmin = user?.role === 'superadmin'
-  const fullNav: AdminNavGroup[] = useMemo(() => (isSuperAdmin ? [...ADMIN_NAV, ...SUPERADMIN_NAV] : ADMIN_NAV), [isSuperAdmin])
+  const fullNav: AdminNavGroup[] = useMemo(() => navForRole(isSuperAdmin ? [...ADMIN_NAV, ...SUPERADMIN_NAV] : ADMIN_NAV, user?.role), [isSuperAdmin, user?.role])
   const current = activeHref(path, fullNav)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -164,7 +164,7 @@ export function AdminSidebar({ user, collapsed, setCollapsed, mobileOpen, setMob
                 {(user?.full_name || user?.email || 'A').slice(0, 1).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-medium text-sidebar-foreground">{user?.full_name || (isSuperAdmin ? 'Супер админ' : 'Админ')}</div>
+                <div className="truncate text-[13px] font-medium text-sidebar-foreground">{user?.full_name || (isSuperAdmin ? 'Супер админ' : user?.role === 'manager' ? 'Борлуулалтын менежер' : 'Админ')}</div>
                 <div className="truncate text-[11px] text-muted-foreground">{user?.email || ''}</div>
               </div>
             </div>

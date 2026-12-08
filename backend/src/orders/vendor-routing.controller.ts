@@ -1,40 +1,46 @@
 import { Body, Controller, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common'
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'
 import { AdminGuard } from '../admin/admin.guard'
+import { OpsGuard } from '../auth/ops-roles'
 import { VendorRoutingService } from './vendor-routing.service'
 import { OrderProgressService } from './order-progress.service'
 import { AdminOverviewService } from './admin-overview.service'
 
-/** Түнш үйлдвэрийн хуваарилалт — зөвхөн админ */
+/** Түнш үйлдвэрийн хуваарилалт — дүрмийн тохиргоо зөвхөн админ; захиалгыг хуваарилах, үнэ оруулахыг менежер ч хийнэ */
 @Controller('admin/vendor-routing')
-@UseGuards(JwtAuthGuard, AdminGuard)
+@UseGuards(JwtAuthGuard)
 export class VendorRoutingController {
   constructor(private readonly routing: VendorRoutingService) {}
 
   @Get()
+  @UseGuards(AdminGuard)
   async get() {
     const [routing, vendors] = await Promise.all([this.routing.getRouting(), this.routing.listVendors()])
     return { routing, vendors }
   }
 
   @Put()
+  @UseGuards(AdminGuard)
   save(@Body() body: unknown) {
     return this.routing.saveRouting(body)
   }
 
   /** Тухайн захиалгыг одоо үйлдвэрт хуваарилах (өмнө нь хуваарилагдаагүй бол) */
   @Post('orders/:orderId')
+  @UseGuards(OpsGuard)
   route(@Param('orderId') orderId: string) {
     return this.routing.routeOrder(orderId)
   }
 
   /** Үйлдвэрийн хэсгийн бодит үнэ (үйлдвэрийн үнийн саналаар) */
   @Patch('groups/:groupId/cost')
+  @UseGuards(OpsGuard)
   setCost(@Param('groupId') groupId: string, @Body() body: { amount?: number }) {
     return this.routing.setGroupCost(groupId, Number(body?.amount))
   }
 
   @Get('orders/:orderId/preview')
+  @UseGuards(OpsGuard)
   preview(@Param('orderId') orderId: string) {
     return this.routing.previewOrder(orderId)
   }

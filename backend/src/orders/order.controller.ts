@@ -29,6 +29,7 @@ import { MailService } from '../mail/mail.service';
 import { DesignJobsService } from '../design-requests/design-jobs.service';
 import { OrderProgressService } from './order-progress.service';
 import { sanitizeArtwork, uploadPath } from './artwork';
+import { OpsGuard, isOpsRole } from '../auth/ops-roles';
 
 @Controller('orders')
 export class OrdersController {
@@ -47,7 +48,7 @@ export class OrdersController {
   private static readonly ARTWORK_STATUSES = ['draft', 'confirmed', 'pending_file', 'file_review', 'file_rejected'];
 
   private assertOwner(order: { customer_id?: string }, user: any) {
-    const staff = ['admin', 'superadmin', 'sales', 'designer', 'staff'].includes(user?.role);
+    const staff = isOpsRole(user?.role) || ['sales', 'designer', 'staff'].includes(user?.role);
     if (!staff && order.customer_id && order.customer_id !== user?.id) {
       throw new ForbiddenException('Зөвхөн өөрийн захиалгад файл илгээнэ');
     }
@@ -58,19 +59,19 @@ export class OrdersController {
    * ═══════════════════════════════════════ */
 
   @Get('ops/summary')
-  @UseGuards(JwtAuthGuard, AdminGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
+  @UseGuards(JwtAuthGuard, OpsGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
   getKpiSummary() {
     return this.ops.getKpiSummary();
   }
 
   @Get('ops/alerts')
-  @UseGuards(JwtAuthGuard, AdminGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
+  @UseGuards(JwtAuthGuard, OpsGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
   getAlerts() {
     return this.ops.getAlerts();
   }
 
   @Post('ops/sla-check')
-  @UseGuards(JwtAuthGuard, AdminGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
+  @UseGuards(JwtAuthGuard, OpsGuard) // SECURITY: бизнесийн KPI — зөвхөн админ
   checkSla() {
     return this.ops.checkSla();
   }
@@ -78,25 +79,25 @@ export class OrdersController {
   // Bulk mutations are platform-wide admin operations — guard with AdminGuard
   // so a regular customer can't mass-cancel/reassign/re-prioritize orders.
   @Post('bulk/status')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   bulkStatus(@Body() body: { order_ids: string[]; status: string }, @Request() req: any) {
     return this.ops.bulkUpdateStatus(body.order_ids, body.status, req.user?.email);
   }
 
   @Post('bulk/assign')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   bulkAssign(@Body() body: { order_ids: string[]; vendor_id: string }) {
     return this.ops.bulkAssignVendor(body.order_ids, body.vendor_id);
   }
 
   @Post('bulk/priority')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   bulkPriority(@Body() body: { order_ids: string[]; priority: string }) {
     return this.ops.bulkSetPriority(body.order_ids, body.priority);
   }
 
   @Post('bulk/cancel')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   bulkCancel(@Body() body: { order_ids: string[] }) {
     return this.ops.bulkCancel(body.order_ids);
   }
@@ -130,14 +131,14 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   getAll(@Request() req: any) {
     const role = req.user?.role;
-    if (role === 'admin' || role === 'superadmin') return this.ordersService.getOrders();
+    if (isOpsRole(role)) return this.ordersService.getOrders();
     return this.ordersService.getOrdersByCustomer(req.user.id);
   }
 
   // Admin-only: read any customer's orders. Customers use /orders/my (which is
   // scoped to req.user.id) — exposing an arbitrary customer_id here would be IDOR.
   @Get('customer/:customer_id')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   getByCustomer(@Param('customer_id') customer_id: string) {
     return this.ordersService.getOrdersByCustomer(customer_id);
   }
@@ -189,7 +190,7 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   async getProgress(@Param('id') id: string, @Request() req: any) {
     const order = await this.ordersService.getOrderForUser(id, req.user);
-    return this.progress!.forOrder(order, ['admin', 'superadmin', 'sales', 'staff'].includes(req.user?.role));
+    return this.progress!.forOrder(order, isOpsRole(req.user?.role) || ['sales', 'staff'].includes(req.user?.role));
   }
 
   @Get(':id/files')
@@ -456,7 +457,7 @@ export class OrdersController {
    * тусдаа (uploaded_by_role = 'production'), захиалгын төлөвийг өөрчлөхгүй.
    */
   @Post(':id/production-files')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   async attachProductionFiles(@Param('id') orderId: string, @Body() body: { files?: unknown[]; note?: string }, @Request() req: any) {
     const order = await this.ordersService.getOrderById(orderId);
     if (['cancelled', 'refunded'].includes(order.status)) throw new BadRequestException('Цуцлагдсан захиалга')
@@ -472,14 +473,14 @@ export class OrdersController {
   }
 
   @Post(':id/reassign-vendor')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   reassignVendor(@Param('id') id: string, @Body() body: { vendor_id: string }) {
     return this.ordersService.reassignVendor(id, body.vendor_id);
   }
 
   // ─── CSV / Excel export ───────────────────────────────────────────────
   @Get('export')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   async exportOrders(
     @Query('format') format: string = 'csv',
     @Query('startDate') startDate?: string,

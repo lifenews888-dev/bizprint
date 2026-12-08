@@ -12,6 +12,7 @@ import { AdminGuard } from '../admin/admin.guard'
 import { Order } from '../orders/entities/order.entity'
 import { PaymentLog } from './payment-log.entity'
 import { PrinityOrderClient } from '../prinity/prinity-order.client'
+import { OpsGuard } from '../auth/ops-roles';
 
 /** Constant-time comparison of two hex digests (avoids timing side channels). */
 function safeEqualHex(a: string, b: string): boolean {
@@ -531,7 +532,7 @@ export class PaymentController {
    * Bonum-тай ижил нэгдсэн замаар явна → захиалга «Баталгаажсан», комисс, имэйл, Prinity.
    */
   @Post('orders/:orderId/mark-paid')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, OpsGuard)
   async adminMarkPaid(
     @Param('orderId') orderId: string,
     @Body() body: { method?: string; amount?: number; note?: string },

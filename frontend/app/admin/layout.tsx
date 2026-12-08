@@ -1,6 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { isManagerPath } from '@/config/admin-nav'
 import { useRoleGuard } from '@/lib/use-role-guard'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 import { AdminTopbar } from '@/components/admin/AdminTopbar'
@@ -9,9 +11,14 @@ import { CommandPalette } from '@/components/admin/CommandPalette'
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const { user, loading } = useRoleGuard(['admin', 'superadmin'])
+  const { user, loading } = useRoleGuard(['admin', 'superadmin', 'manager'])
+  const path = usePathname() || '/admin'
+  const router = useRouter()
+  // Борлуулалтын менежер: зөвхөн захиалга, үнийн санал хүсэлтийн хуудсууд
+  const blocked = user?.role === 'manager' && !isManagerPath(path)
+  useEffect(() => { if (blocked) router.replace('/admin/orders') }, [blocked, router])
 
-  if (loading) {
+  if (loading || blocked) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="text-center">
