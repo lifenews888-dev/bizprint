@@ -407,43 +407,17 @@ function AdminSettings({ constants, setConstants }: {
         <SettingInput label="Дижитал өнгөт (₮/нүүр)" value={constants.digitalColorPerPage} onChange={v => upd('digitalColorPerPage', +v)} />
         <SettingInput label="Дижитал ХЦ (₮/нүүр)" value={constants.digitalBwPerPage} onChange={v => upd('digitalBwPerPage', +v)} />
         <SettingInput label="Хаягдал (%)" value={Math.round(constants.paperWaste * 100)} onChange={v => upd('paperWaste', +v / 100)} />
-        <SettingInput label="Дижитал хязгаар" value={constants.digitalMaxQty} onChange={v => upd('digitalMaxQty', +v)} />
+        <SettingInput label="Нугалаа, багадаа (₮/захиалга)" value={constants.foldingMin} onChange={v => upd('foldingMin', +v)} />
+        <SettingInput label="Офсет: хамгийн бага тоо" value={constants.offsetMinQty} onChange={v => upd('offsetMinQty', +v)} />
+        <SettingInput label="Офсет: хамгийн бага A3 хуудас" value={constants.offsetMinSheets} onChange={v => upd('offsetMinSheets', +v)} />
+        <SettingInput label="Машин тохируулга, өнгөт (₮/багц)" value={constants.pressMakeready} onChange={v => upd('pressMakeready', +v)} />
+        <SettingInput label="Машин гүйлт, өнгөт (₮/A3 хуудас)" value={constants.pressPerSheet} onChange={v => upd('pressPerSheet', +v)} />
+        <SettingInput label="Машин тохируулга, ХЦ (₮/багц)" value={constants.pressMakereadyBw} onChange={v => upd('pressMakereadyBw', +v)} />
+        <SettingInput label="Машин гүйлт, ХЦ (₮/A3 хуудас)" value={constants.pressPerSheetBw} onChange={v => upd('pressPerSheetBw', +v)} />
         <SettingInput label="Дижитал бэлтгэл (₮/захиалга)" value={constants.digitalSetupFee ?? 0} onChange={v => upd('digitalSetupFee', +v)} />
         <SettingInput label="Дижитал тайралт (₮/захиалга)" value={constants.digitalCutFee ?? 0} onChange={v => upd('digitalCutFee', +v)} />
         <SettingInput label="Тайралт +100 навч тутам (₮)" value={constants.digitalCutPer100Sheets ?? 0} onChange={v => upd('digitalCutPer100Sheets', +v)} />
         <SettingInput label="Дижитал хамгийн бага дүн (₮)" value={constants.digitalMinTotal ?? 0} onChange={v => upd('digitalMinTotal', +v)} />
-      </div>
-
-      {/* Press fee tiers — Color */}
-      <div className="mb-4">
-        <div className="text-xs font-semibold text-[var(--text3)] mb-2">Машин ажиллагаа — Өнгөт (шатлал)</div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {constants.pressFee.map((tier, i) => (
-            <div key={i} className="bg-[var(--surface2)] rounded-lg p-2">
-              <div className="text-[10px] text-[var(--text3)]">{tier.min}-{tier.max === 999999 ? '∞' : tier.max}</div>
-              <input type="number" value={tier.price} onChange={e => {
-                const newFees = [...constants.pressFee]; newFees[i] = { ...tier, price: +e.target.value }
-                setConstants({ ...constants, pressFee: newFees })
-              }} className="w-full mt-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface)] text-xs font-bold text-[var(--text)] outline-none" />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Press fee tiers — BW */}
-      <div className="mb-4">
-        <div className="text-xs font-semibold text-[var(--text3)] mb-2">Машин ажиллагаа — Хар цагаан (шатлал)</div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {constants.pressFeeBw.map((tier, i) => (
-            <div key={i} className="bg-[var(--surface2)] rounded-lg p-2">
-              <div className="text-[10px] text-[var(--text3)]">{tier.min}-{tier.max === 999999 ? '∞' : tier.max}</div>
-              <input type="number" value={tier.price} onChange={e => {
-                const newFees = [...constants.pressFeeBw]; newFees[i] = { ...tier, price: +e.target.value }
-                setConstants({ ...constants, pressFeeBw: newFees })
-              }} className="w-full mt-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface)] text-xs font-bold text-[var(--text)] outline-none" />
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* Binding prices */}

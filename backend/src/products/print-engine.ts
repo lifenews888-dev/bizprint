@@ -16,10 +16,12 @@ export interface PricingConstants {
   platesPerSignatureColor: number // 8 for 4+4 (CMYK front + back)
   platesPerSignatureBw: number    // 2 for 1+1 (black front + back)
 
-  // Offset press fee tiers (per signature) — color
-  pressFee: { min: number; max: number; price: number }[]
-  // Offset press fee tiers (per signature) — BW (cheaper)
-  pressFeeBw: { min: number; max: number; price: number }[]
+  // Офсет машин (багц бүрд): тохируулга (нэг удаа) + гүйлтийн A3 хуудас тутамд.
+  // Тоо ихсэхэд нийт дүн өсөж, ширхгийн үнэ буурна (их тоо бага тооноос хэзээ ч хямд гарахгүй).
+  pressMakeready: number
+  pressPerSheet: number
+  pressMakereadyBw: number
+  pressPerSheetBw: number
 
   // Бидний ашиг: хамгийн багадаа marginPercent (жишээ 0.20 = 20%)
   marginPercent: number
@@ -49,8 +51,9 @@ export interface PricingConstants {
   // Base machine size is A3, so A3=1, A2=2, A1=4, A0=8
   sizeMultiplier: Record<string, number>
 
-  // Post-press: Folding
-  foldingPrices: Record<string, number>  // per sheet
+  // Post-press: Folding — тайрсны дараа ширхэг бүрийг нугална (₮/ширхэг), захиалгад багадаа foldingMin
+  foldingPrices: Record<string, number>
+  foldingMin: number
 
   // Post-press: UV Coating tiers
   uvTiers: { min: number; max: number; price: number }[]
@@ -68,8 +71,10 @@ export interface PricingConstants {
   // Post-press: Binding per copy
   bindingPrices: Record<string, number>
 
-  // Smart routing threshold
-  digitalMaxQty: number
+  // Хэвлэх аргын дүрэм: үүнээс бага тоонд офсет хийхгүй (зөвхөн дижитал)
+  offsetMinQty: number
+  // Офсетын хамгийн бага ажил: машинаар гарах A3 хуудас — цөөн бол хэт жижиг ажил тул дижиталаар
+  offsetMinSheets: number
   // Дижитал жижиг захиалгын тогтмол зардал (тоо цөөхөн үед хэт хямд гарахаас сэргийлнэ)
   digitalSetupFee: number       // нэг захиалгад: файл шалгах, машин тохируулга (₮)
   digitalCutFee: number         // олон ширхгийг нэг навчинд буулгасан бол тайралт, нэг захиалгад (₮)
@@ -84,19 +89,11 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
   platesPerSignatureColor: 8,  // 4+4 CMYK
   platesPerSignatureBw: 2,     // 1+1 Black
 
-  pressFee: [
-    { min: 300,  max: 500,  price: 52500 },
-    { min: 501,  max: 1000, price: 45000 },
-    { min: 1001, max: 2000, price: 37500 },
-    { min: 2001, max: 999999, price: 30000 },
-  ],
-
-  pressFeeBw: [
-    { min: 300,  max: 500,  price: 30000 },
-    { min: 501,  max: 1000, price: 25500 },
-    { min: 1001, max: 2000, price: 21000 },
-    { min: 2001, max: 999999, price: 16500 },
-  ],
+  // 2026-12-09: брошур A4 300–500 ш албан үнийн түвшинд үлдээж, тоо өсөхөд нийт дүн буурахгүй болгосон
+  pressMakeready: 45000,
+  pressPerSheet: 25,
+  pressMakereadyBw: 27000,
+  pressPerSheetBw: 12,
 
   marginPercent: 0.2,  // бидний ашиг хамгийн багадаа 20%
   marginTiers: [
@@ -166,13 +163,17 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
     'A6': 1,
   },
 
+  // 2026-12-09: ширхгийн үнэ (өмнө нь A3 навчаар бодож A6 50 ш нугалаа ~700₮ болж байсан)
   foldingPrices: {
-    'A3': 100,
-    'B3': 130,
-    'A4': 60,
-    'B5': 40,
-    'A5': 40,
+    'A3': 60,
+    'B3': 70,
+    'A4': 40,
+    'B5': 35,
+    'A5': 30,
+    'DL': 30,
+    'A6': 25,
   },
+  foldingMin: 15000,
 
   uvTiers: [
     { min: 0,    max: 500,  price: 150000 },
@@ -206,7 +207,8 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
     'Спираль': 2500,
   },
 
-  digitalMaxQty: 299,
+  offsetMinQty: 101,
+  offsetMinSheets: 40,
   digitalSetupFee: 10000,
   digitalCutFee: 5000,
   digitalCutPer100Sheets: 1500,
@@ -231,7 +233,7 @@ export interface CalcInput {
   hasCover: boolean
   coverGsm: number
   coverColorMode: 'color' | 'bw'
-  /** Хэвлэх арга — өгөхгүй бол тоо ширхгээр автоматаар (digitalMaxQty) */
+  /** Хэвлэх арга — өгөхгүй бол offsetAllowed дүрмээр автоматаар */
   method?: 'digital' | 'offset'
   /** paperSize === 'custom' үед хуудасны хэмжээ (мм) */
   customW?: number
@@ -285,7 +287,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
   const custom = paperSize === 'custom'
   const pagesPerSig = custom ? 2 : (C.pagesPerSignature[paperSize] || 4)
   const multiplier = custom ? customMultiplier(input.customW, input.customH) : (C.sizeMultiplier?.[paperSize] || 1)
-  const isOffset = input.method ? input.method === 'offset' : quantity >= (C.digitalMaxQty + 1)
+  const isOffset = input.method ? input.method === 'offset' : offsetAllowed(input, C)
   // Нэг талт хуудас ч цаасны бүтэн навч эзэлнэ (хуудсыг 2 нүүрээр тоолно)
   const leafPages = totalPages === 1 ? 2 : totalPages
   // Дижитал нүүрний үнэ A4-тэй харьцуулсан коэффициент (A5 = 0.5, A3 = 2, A2 = 4)
@@ -327,16 +329,16 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       amount: plateCost,
     })
 
-    // 2. Press fee — color mode determines tier pricing
-    const pressTiers = colorMode === 'color' ? C.pressFee : (C.pressFeeBw || C.pressFee)
-    const pressTier = pressTiers.find(t => quantity >= t.min && quantity <= t.max) || (quantity < pressTiers[0].min ? pressTiers[0] : pressTiers[pressTiers.length - 1])
-    const pressCost = effectiveSignatures * pressTier.price
+    // 2. Машин: багц бүрийн тохируулга + гүйлтийн хуудас (тоо ихсэхэд нийт дүн өснө)
+    const bw = colorMode !== 'color'
+    const makeready = bw ? C.pressMakereadyBw : C.pressMakeready
+    const perSheet = bw ? C.pressPerSheetBw : C.pressPerSheet
+    const runSheets = Math.ceil(quantity * leafPages / pagesPerSig) * multiplier
+    const pressCost = effectiveSignatures * makeready + Math.round(runSheets * perSheet)
     lines.push({
       key: 'press',
       label: 'Машин ажиллагаа (Press)',
-      detail: multiplier > 1
-        ? `${effectiveSignatures} багц (${rawSignatures}×${multiplier}) × ${pressTier.price.toLocaleString()}₮ (${quantity}ш шатлал)`
-        : `${effectiveSignatures} багц × ${pressTier.price.toLocaleString()}₮ (${quantity}ш шатлал)`,
+      detail: `${effectiveSignatures} багц × ${makeready.toLocaleString()}₮ тохируулга + ${runSheets.toLocaleString()} хуудас × ${perSheet}₮`,
       amount: pressCost,
     })
 
@@ -362,7 +364,8 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       const coverPlatesPerSig = input.coverColorMode === 'color' ? C.platesPerSignatureColor : C.platesPerSignatureBw
       const coverPlates = coverEffSig * coverPlatesPerSig
       const coverPlateCost = coverPlates * C.platePrice
-      const coverPressCost = coverEffSig * pressTier.price
+      const coverBw = input.coverColorMode !== 'color'
+      const coverPressCost = coverEffSig * (coverBw ? C.pressMakereadyBw : C.pressMakeready) + Math.round(coverSheets * (coverBw ? C.pressPerSheetBw : C.pressPerSheet))
       const coverPaperCost = coverSheets * coverPaper.price
 
       lines.push({
@@ -374,7 +377,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       lines.push({
         key: 'cover_press',
         label: 'Хавтас — Машин',
-        detail: `${coverEffSig} багц × ${pressTier.price.toLocaleString()}₮`,
+        detail: `${coverEffSig} багц тохируулга + ${coverSheets.toLocaleString()} хуудас`,
         amount: coverPressCost,
       })
       lines.push({
@@ -388,17 +391,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     // ── Post-press ──
 
     // Folding
-    if (input.folding) {
-      const foldPrice = C.foldingPrices[paperSize] || C.foldingPrices['A3'] || 100
-      const sheetsForFold = Math.ceil(quantity * leafPages / pagesPerSig) * multiplier
-      const foldCost = sheetsForFold * foldPrice
-      lines.push({
-        key: 'folding',
-        label: 'Нугалаа',
-        detail: `${sheetsForFold.toLocaleString()} хуудас × ${foldPrice}₮ (${paperSize})`,
-        amount: foldCost,
-      })
-    }
+    if (input.folding) lines.push(foldLine(quantity, paperSize, C))
 
     // UV Coating
     if (input.uvCoating) {
@@ -541,11 +534,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     }
 
     // Нугалаа, тигел — дижитал хэвлэлд ч гар ажилбараар хийгдэнэ (UV лак, эмбосс зөвхөн офсетод)
-    if (input.folding) {
-      const foldPrice = C.foldingPrices[paperSize] || C.foldingPrices['A3'] || 100
-      const foldCost = Math.max(5000, sheetsNeeded * foldPrice)
-      lines.push({ key: 'folding', label: 'Нугалаа', detail: `${sheetsNeeded.toLocaleString()} хуудас × ${foldPrice}₮ (багадаа 5,000₮)`, amount: foldCost })
-    }
+    if (input.folding) lines.push(foldLine(quantity, paperSize, C))
     if (input.dieCutting) {
       const knifePrice = C.dieKnifePrices[paperSize] || C.dieKnifePrices['A3'] || 70000
       const strike = C.dieStrikeTiers[0]?.price || 40000
@@ -596,9 +585,17 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
   }
 }
 
+/** Нугалаа: тайрсан ширхэг бүрийг нугална — ширхэг × үнэ, захиалгад багадаа foldingMin (офсет, дижитал ижил) */
+function foldLine(quantity: number, paperSize: string, C: PricingConstants): LineItem {
+  const per = C.foldingPrices[paperSize] ?? C.foldingPrices['A4'] ?? 40
+  const min = C.foldingMin ?? 0
+  const amount = Math.max(min, quantity * per)
+  return { key: 'folding', label: 'Нугалаа', detail: `${quantity.toLocaleString()} ш × ${per}₮${min ? ` (багадаа ${min.toLocaleString()}₮)` : ''}`, amount }
+}
+
 // ─── Build grouped lines for customer view (hides cost details) ──────────
 
-const PRINT_KEYS = ['plates', 'press', 'paper', 'print', 'cover_plates', 'cover_press', 'cover_paper', 'cover_print', 'setup', 'cut', 'min_order']
+const PRINT_KEYS = ['plates', 'press', 'paper', 'print', 'cover_plates', 'cover_press', 'cover_paper', 'cover_print', 'setup', 'cut', 'min_order', 'floor']
 const POSTPRESS_KEYS = ['folding', 'uv', 'die', 'emboss']
 const BINDING_KEYS = ['binding']
 
@@ -654,13 +651,86 @@ export function mergeConstants(c?: Partial<PricingConstants> | null): PricingCon
 /** Сагс, захиалгын нийт дүн (НӨАТ орсон): 10,000₮-өөс дээш 100₮, доош 10₮ хүртэл бөөрөнхийлнө */
 export const printRound = (x: number) => (x >= 10000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10)
 
-export type PrintQuote = { digital: CalcResult; offset: CalcResult; recommended: 'digital' | 'offset' }
+export type PrintQuote = { digital: CalcResult; offset: CalcResult; recommended: 'digital' | 'offset'; offsetOk: boolean }
 
-/** Нэг тохиргоогоор дижитал, офсет хоёуланг нь бодож, хямдыг нь санал болгоно */
+/** Машинаар гарах A3 хуудас (хэмжээний коэффициенттэй) */
+export function pressSheets(i: Pick<CalcInput, 'quantity' | 'totalPages' | 'paperSize' | 'customW' | 'customH'>, C: PricingConstants) {
+  const custom = i.paperSize === 'custom'
+  const pps = custom ? 2 : (C.pagesPerSignature[i.paperSize] || 4)
+  const mult = custom ? customMultiplier(i.customW, i.customH) : (C.sizeMultiplier?.[i.paperSize] || 1)
+  const pages = Math.max(1, Math.round(Number(i.totalPages) || 1))
+  return Math.ceil(Math.max(1, Math.round(Number(i.quantity) || 1)) * (pages === 1 ? 2 : pages) / pps) * mult
+}
+
+/**
+ * Офсет хийх эсэх: 100 ширхэг хүртэл зөвхөн дижитал; түүнээс дээш ч гэсэн машинаар гарах
+ * A3 хуудас offsetMinSheets-ээс цөөн бол (жишээ нь A6, A5 флаерын бага тираж) офсет хийхгүй — дижиталаар.
+ */
+export function offsetAllowed(i: Pick<CalcInput, 'quantity' | 'totalPages' | 'paperSize' | 'customW' | 'customH'>, C: PricingConstants) {
+  return Math.round(Number(i.quantity) || 0) >= (C.offsetMinQty || 0) && pressSheets(i, C) >= (C.offsetMinSheets || 0)
+}
+
+/** Тухайн тоонд хийх боломжтой хамгийн хямд аргын дүн (доод хязгааргүй) */
+function rawBest(input: CalcInput, C: PricingConstants) {
+  const d = calculate({ ...input, method: 'digital' }, C).total
+  return offsetAllowed(input, C) ? Math.min(d, calculate({ ...input, method: 'offset' }, C).total) : d
+}
+
+/**
+ * Үнийн шатлал солигдох цэгүүд (арга, ашгийн хувь, дижитал хөнгөлөлт, офсетын хуудасны босго).
+ * Тэдгээрийн хооронд дүн тоогоор өсдөг тул цэг бүрийн өмнөх тооны үнэ нь их тоонд доод хязгаар болно.
+ */
+function breakpoints(input: CalcInput, C: PricingConstants): number[] {
+  const q = Math.max(1, Math.round(Number(input.quantity) || 1))
+  const pages = Math.max(1, Math.round(Number(input.totalPages) || 1))
+  const b = new Set<number>()
+  b.add((C.offsetMinQty || 0) - 1)
+  for (const t of C.marginTiers || []) b.add(t.minQty - 1)
+  for (const t of C.digitalTiers || []) b.add(Math.ceil(t.minPages / pages) - 1)
+  for (const t of C.uvTiers || []) b.add(t.min - 1)
+  // Офсетын хуудасны босгыг давах хамгийн бага тоо
+  if (C.offsetMinSheets > 0 && pressSheets(input, C) >= C.offsetMinSheets) {
+    let lo = 1, hi = q
+    while (lo < hi) { const m = (lo + hi) >> 1; if (pressSheets({ ...input, quantity: m }, C) >= C.offsetMinSheets) hi = m; else lo = m + 1 }
+    b.add(lo - 1)
+  }
+  return [...b].filter((n) => n >= 1 && n < q)
+}
+
+/** Их тоо хэзээ ч бага тооноос хямд гарахгүй: шатлал солигдох цэг бүрийн өмнөх үнийг доод хязгаар болгоно */
+export function printFloor(input: CalcInput, C: PricingConstants) {
+  let floor = 0
+  for (const n of breakpoints(input, C)) floor = Math.max(floor, rawBest({ ...input, quantity: n }, C))
+  return floor
+}
+
+function withFloor(r: CalcResult, floor: number, quantity: number): CalcResult {
+  if (r.total >= floor) return r
+  const add = Math.round(floor - r.total)
+  return {
+    ...r,
+    lines: [...r.lines, { key: 'floor', label: 'Бага тооны үнийн доод хязгаар', detail: 'Их тоо бага тооноос хямд гарахгүй', amount: add }],
+    total: r.total + add,
+    unitPrice: Math.round((r.total + add) / quantity),
+    profit: r.profit + add,
+  }
+}
+
+/** Нэг тохиргоогоор дижитал, офсет хоёуланг нь бодож, хийх боломжтой хамгийн хямдыг нь санал болгоно */
 export function quoteBoth(input: CalcInput, C: PricingConstants): PrintQuote {
-  const digital = calculate({ ...input, method: 'digital' }, C)
-  const offset = calculate({ ...input, method: 'offset' }, C)
-  return { digital, offset, recommended: offset.total < digital.total ? 'offset' : 'digital' }
+  const floor = printFloor(input, C)
+  const q = Math.max(1, Math.round(Number(input.quantity) || 1))
+  const digital = withFloor(calculate({ ...input, method: 'digital' }, C), floor, q)
+  const offset = withFloor(calculate({ ...input, method: 'offset' }, C), floor, q)
+  const offsetOk = offsetAllowed(input, C)
+  return { digital, offset, offsetOk, recommended: offsetOk && offset.total < digital.total ? 'offset' : 'digital' }
+}
+
+/** Сагс, сервер: сонгосон аргаар (өгөөгүй бол санал болгосноор), доод хязгаартай эцсийн дүн */
+export function printPrice(input: CalcInput, C: PricingConstants): CalcResult {
+  const q = quoteBoth(input, C)
+  const m = input.method === 'offset' && q.offsetOk ? 'offset' : input.method === 'digital' ? 'digital' : q.recommended
+  return q[m]
 }
 
 /** Хэрэглэгчийн сонголтыг (хөтөч эсвэл сагснаас ирсэн) зөвшөөрөгдөх утгад шахна — сервер, хөтөч ижил */
@@ -688,10 +758,12 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
     hasCover: !!r.hasCover,
     coverGsm: gsm(r.coverGsm, 250),
     coverColorMode: color(r.coverColorMode),
-    method: r.method === 'offset' ? 'offset' : r.method === 'digital' ? 'digital' : undefined,
+    method: r.method === 'digital' ? 'digital' : r.method === 'offset' ? 'offset' : undefined,
     customW: size === 'custom' ? int(r.customW, 50, 1200, 210) : undefined,
     customH: size === 'custom' ? int(r.customH, 50, 1200, 297) : undefined,
   }
+  // Хэт жижиг ажилд офсет хийхгүй — сагснаас ирсэн «офсет» сонголтыг дижитал болгоно
+  if (out.method === 'offset' && !offsetAllowed(out, C)) out.method = 'digital'
   return printCompat(out, gsms)
 }
 

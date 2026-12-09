@@ -4,7 +4,7 @@
  * Энд зөвхөн дүрэм байна. Backend-ийн хуулбар: backend/src/products/catalog-pricing.ts
  */
 import raw from './catalog.json'
-import { calculate, mergeConstants, printRound, quoteBoth, printMinQty, sanitizePrintInput, type CalcInput, type PricingConstants } from './print-engine'
+import { mergeConstants, printPrice, printRound, quoteBoth, printMinQty, sanitizePrintInput, type CalcInput, type PricingConstants } from './print-engine'
 
 export type Unit = 'm2' | 'pcs' | 'pack' | 'tier' | 'lm'
 export type DeliveryClass = 'S' | 'M' | 'L' | 'XL' | 'INSTALL'
@@ -355,8 +355,9 @@ export function priceLine(line: Line): Priced | null {
     const C = printConstants()
     const input = sanitizePrintInput({ ...line.spec, quantity: line.qty }, C)
     input.quantity = Math.max(printMinQty(input), input.quantity) // 1 ширхэг брошур хэвлэдэггүй
-    const method = input.method || 'offset'
-    const r = calculate({ ...input, method }, C)
+    // Сонгосон арга (хэт жижиг ажилд офсет → дижитал), өгөөгүй бол хямд арга; их тоо бага тооноос хямд гарахгүй
+    const r = printPrice(input, C)
+    const method = r.method
     const inc = printRound(r.total)
     const sheet = !input.hasCover && input.totalPages <= 2
     const cover = sheet ? '' : input.hasCover ? `хавтас ${input.coverGsm} гр` : 'хавтасгүй'

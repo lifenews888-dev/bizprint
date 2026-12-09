@@ -58,7 +58,8 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
     embossing: surface < PRINT_RULES.embossMinGsm ? `${PRINT_RULES.embossMinGsm} г-аас зузаан цаасанд` : null,
   }
   const q = useMemo(() => quoteBoth(clean, C), [clean, C])
-  const chosen = method || q.recommended
+  // Хэт жижиг ажилд (100 ш хүртэл, эсвэл машинаар цөөн хуудас) офсет хийхгүй — дижиталаар
+  const chosen = method === 'offset' && !q.offsetOk ? 'digital' : method || q.recommended
   const pagesPerSig = clean.paperSize === 'custom' ? 2 : C.pagesPerSignature[clean.paperSize] || 4
   const line: Line = { id: 'draft', kind: 'print', code: type.codes[0], qty: clean.quantity, spec: { ...clean, method: chosen } }
   const priced = priceLine(line)
@@ -67,7 +68,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
   const QTYS = (d.sheet ? [50, 100, 250, 500, 1000, 2500, 5000] : [20, 50, 100, 300, 500, 1000]).filter((n) => n >= minQ)
   const grid = useMemo(() => sizes.map((s) => QTYS.map((n) => {
     const qq = quoteBoth(sanitizePrintInput({ ...clean, paperSize: s, quantity: n, method: undefined }, C), C)
-    return printRound(Math.min(qq.digital.total, qq.offset.total))
+    return printRound(qq[qq.recommended].total)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   })), [clean, C, sizes.join(','), d.sheet])
 
@@ -75,6 +76,16 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
     const r = m === 'digital' ? q.digital : q.offset
     const total = printRound(r.total)
     const on = chosen === m
+    const off = m === 'offset' && !q.offsetOk
+    if (off) {
+      return (
+        <div key={m} className="relative rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 text-left">
+          <span className="block text-[14px] font-medium text-gray-500">Офсет хэвлэл</span>
+          <span className="mt-1 block text-[15px] text-gray-600">Энэ тоонд хийхгүй</span>
+          <span className="mt-1.5 block text-[12.5px] text-gray-500">{clean.quantity <= (C.offsetMinQty || 101) - 1 ? `${(C.offsetMinQty || 101) - 1} ширхэг хүртэл зөвхөн дижитал хэвлэл` : 'Хэт жижиг ажил — тоо нэмбэл офсетоор хямдарна'}</span>
+        </div>
+      )
+    }
     return (
       <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={on}
         className={`relative rounded-2xl border p-4 text-left transition-colors ${on ? 'border-[#D9531F] bg-[#D9531F]/[0.06] ring-2 ring-[#D9531F]/20' : 'border-gray-200 bg-white hover:border-gray-400'}`}>

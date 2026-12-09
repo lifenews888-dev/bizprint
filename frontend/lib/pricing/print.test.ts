@@ -22,15 +22,17 @@ describe('Ном, сэтгүүлийн томьёо (дижитал + офсет
     expect(small.digital.method).toBe('digital')
     expect(small.offset.method).toBe('offset')
     expect(small.recommended).toBe('digital')
+    expect(small.offsetOk).toBe(false)
     expect(big.recommended).toBe('offset')
     expect(big.offset.unitPrice).toBeLessThan(small.offset.unitPrice)
   })
 
-  it('бага тиражийн офсет хамгийн үнэтэй машины шатлалаар бодогдоно', () => {
+  it('офсетын машин: багц бүрийн тохируулга + хуудас, тоо өсөхөд нийт дүн өснө', () => {
     const C = DEFAULT_CONSTANTS
-    const r = calculate({ ...spec, quantity: 100, method: 'offset' }, C)
-    const press = r.lines.find((l) => l.key === 'press')!
-    expect(press.detail).toContain(C.pressFeeBw[0].price.toLocaleString())
+    const a = calculate({ ...spec, quantity: 500, method: 'offset' }, C)
+    const b = calculate({ ...spec, quantity: 1000, method: 'offset' }, C)
+    expect(a.lines.find((l) => l.key === 'press')!.detail).toContain(C.pressMakereadyBw.toLocaleString())
+    expect(b.total).toBeGreaterThan(a.total)
   })
 
   it('хэрэглэгчийн оролтыг шахна (буруу хэмжээ, цаас, хавтаслалт, хэт их тоо)', () => {
@@ -118,3 +120,58 @@ describe('Ашгийн бүтэц: түнш үйлдвэр + бидний аши
     expect(r.profit).toBe(r.total - Math.round(r.factoryPrice * 0.9))
   })
 })
+
+describe('Хэвлэх аргын дүрэм ба үнийн дараалал (2026-12-09)', () => {
+  const C = DEFAULT_CONSTANTS
+  const flyer = { totalPages: 2, paperGsm: 120, colorMode: 'color' as const, folding: false, uvCoating: false, dieCutting: false, embossing: false, bindingType: '', hasCover: false, coverGsm: 250, coverColorMode: 'color' as const }
+  const best = (size: string, n: number) => { const q = quoteBoth(sanitizePrintInput({ ...flyer, paperSize: size, quantity: n }, C), C); return q[q.recommended] }
+
+  it('100 ширхэг хүртэл зөвхөн дижитал', () => {
+    for (const s of ['A6', 'A5', 'A4']) {
+      const q = quoteBoth(sanitizePrintInput({ ...flyer, paperSize: s, quantity: 100 }, C), C)
+      expect(q.offsetOk).toBe(false)
+      expect(q.recommended).toBe('digital')
+    }
+  })
+
+  it('хэт жижиг ажилд (машинаар цөөн хуудас) офсет хийхгүй, сагснаас ирсэн офсетыг дижитал болгоно', () => {
+    const x = sanitizePrintInput({ ...flyer, paperSize: 'A6', quantity: 250, method: 'offset' }, C)
+    expect(x.method).toBe('digital')
+    expect(quoteBoth(x, C).offsetOk).toBe(false)
+  })
+
+  it('их тоо бага тооноос хэзээ ч хямд гарахгүй (флаер, брошур, ном)', () => {
+    const cases: [string, number, number, Record<string, unknown>][] = [
+      ['A6', 120, 2, {}], ['DL', 120, 2, {}], ['A5', 120, 2, {}], ['A4', 120, 2, { folding: true }], ['A3', 150, 1, {}],
+      ['A5', 80, 160, { colorMode: 'bw', hasCover: true, bindingType: 'Зөөлөн хавтас' }],
+    ]
+    for (const [size, gsm, pages, x] of cases) {
+      let prev = 0
+      for (let n = 20; n <= 5000; n += n < 1000 ? 10 : 50) {
+        const q = quoteBoth(sanitizePrintInput({ ...flyer, ...x, paperSize: size, paperGsm: gsm, totalPages: pages, quantity: n }, C), C)
+        const t = q[q.recommended].total
+        expect(t, `${size} ${n}`).toBeGreaterThanOrEqual(prev - 1)
+        prev = t
+      }
+    }
+  })
+
+  it('флаер A6: 500 ширхэг 1000-аас хямд, ширхгийн үнэ буурна', () => {
+    expect(best('A6', 500).total).toBeLessThan(best('A6', 1000).total)
+    expect(best('A6', 1000).unitPrice).toBeLessThan(best('A6', 500).unitPrice)
+  })
+})
+
+describe('Нугалаа (2026-12-09)', () => {
+  const C = DEFAULT_CONSTANTS
+  const base = { totalPages: 2, paperGsm: 120, colorMode: 'color' as const, uvCoating: false, dieCutting: false, embossing: false, bindingType: '', hasCover: false, coverGsm: 250, coverColorMode: 'color' as const }
+  it('ширхгээр бодогдоно, багадаа foldingMin — офсет, дижитал хоёуланд', () => {
+    for (const method of ['offset', 'digital'] as const) {
+      const small = calculate({ ...base, paperSize: 'A6', quantity: 50, folding: true, method }, C).lines.find((l) => l.key === 'folding')!
+      expect(small.amount).toBe(C.foldingMin)
+      const big = calculate({ ...base, paperSize: 'A4', quantity: 5000, folding: true, method }, C).lines.find((l) => l.key === 'folding')!
+      expect(big.amount).toBe(5000 * C.foldingPrices.A4)
+    }
+  })
+})
+
