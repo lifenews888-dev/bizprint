@@ -8,7 +8,33 @@
 
 import type { Deco } from './deco'
 
-export const TRIM = { w: 90, h: 55 }
+export type CardSize = { w: number; h: number }
+/** Монгол стандарт 90×55 — загварт size өгөөгүй бол энэ */
+export const DEFAULT_TRIM: CardSize = { w: 90, h: 55 }
+/** Одоо засварлаж буй картын тайралтын хэмжээ (мм). setTrim()-ээр загварын хэмжээгээр тохируулна */
+export const TRIM: CardSize = { ...DEFAULT_TRIM }
+export function setTrim(s?: CardSize | null) {
+  TRIM.w = s?.w || DEFAULT_TRIM.w
+  TRIM.h = s?.h || DEFAULT_TRIM.h
+}
+/** Улс орны стандарт хэмжээ (хэвтээ). Босоо бол өргөн, өндрийг сольж ашиглана */
+export const CARD_SIZES: { id: string; label: string; note: string; w: number; h: number }[] = [
+  { id: 'mn', label: 'Монгол стандарт', note: '90×55 мм', w: 90, h: 55 },
+  { id: 'eu', label: 'Европ', note: '85×55 мм', w: 85, h: 55 },
+  { id: 'us', label: 'АНУ, Канад', note: '89×51 мм (3.5×2″)', w: 89, h: 51 },
+  { id: 'jp', label: 'Япон', note: '91×55 мм', w: 91, h: 55 },
+  { id: 'cn', label: 'Хятад', note: '90×54 мм', w: 90, h: 54 },
+  { id: 'kr', label: 'Солонгос', note: '90×50 мм', w: 90, h: 50 },
+  { id: 'iso', label: 'Банкны картын', note: '85.6×54 мм', w: 85.6, h: 54 },
+  { id: 'sq55', label: 'Квадрат (1:1)', note: '55×55 мм', w: 55, h: 55 },
+  { id: 'sq65', label: 'Том квадрат (1:1)', note: '65×65 мм', w: 65, h: 65 },
+]
+export const SIZE_LIMITS = { min: 40, max: 100 }
+export const sizeLabel = (s?: CardSize | null) => {
+  const z = s || DEFAULT_TRIM
+  const f = (n: number) => String(Math.round(n * 10) / 10)
+  return `${f(z.w)}×${f(z.h)} мм`
+}
 export const BLEED = 3
 export const SAFE = 4
 export const PRINT_DPI = 600
@@ -39,6 +65,7 @@ export type TextEl = {
   icon?: IconName | null
   spacing?: number // үсэг хоорондын зай (em)
   lh?: number // мөр хоорондын харьцаа
+  lang?: 'en' // англи хувилбар — data.en-ээс утгаа авна (хоёр хэлтэй нэрийн хуудас)
 }
 export type LogoEl = { id: string; kind: 'logo'; x: number; y: number; w: number; h: number; align?: Align }
 export type QrEl = { id: string; kind: 'qr'; x: number; y: number; w: number; color?: string; bg?: string }
@@ -51,9 +78,9 @@ export type StampsEl = { id: string; kind: 'stamps'; x: number; y: number; w: nu
 export type El = (TextEl | LogoEl | QrEl | RectEl | LineEl | ImageEl | StampsEl) & { spot?: boolean }
 
 export type Side = { bg: string | null; bgColor: string; els: El[]; /** векторын чимэглэл (./deco) — дэвсгэрийн дээр, элементүүдийн доор */ deco?: Deco[] }
-export type Design = { front: Side; back: Side | null }
+export type Design = { front: Side; back: Side | null; /** тайралтын хэмжээ (мм); өгөөгүй бол 90×55 */ size?: CardSize }
 
-export type CardData = Partial<Record<FieldKey, string>> & { qr?: string; logo?: string }
+export type CardData = Partial<Record<FieldKey, string>> & { qr?: string; logo?: string; /** англи хувилбар (ар тал) */ en?: Partial<Record<FieldKey, string>> }
 
 export type DesignRow = {
   id: string
@@ -172,9 +199,11 @@ export const uid = (p = 'e') => `${p}${Date.now().toString(36)}${(seq++).toStrin
 export const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 
 /** Элементийн утга (хоосон бол элемент хэвлэгдэхгүй) */
+/** Орчуулагддаг талбарууд — бусад (утас, имэйл, вэб, сошиал) хоёр хэлд ижил */
+export const EN_KEYS: FieldKey[] = ['name', 'title', 'company', 'slogan', 'address', 'extra']
 export function valueOf(el: El, data: CardData): string {
   if (el.kind !== 'text') return ''
-  const v = el.key === 'custom' ? el.text || '' : data[el.key] || ''
+  const v = el.key === 'custom' ? el.text || '' : el.lang === 'en' && EN_KEYS.includes(el.key) ? data.en?.[el.key] || '' : data[el.key] || ''
   return el.upper ? v.toLocaleUpperCase('mn') : v
 }
 
@@ -430,5 +459,66 @@ export function stampBack(base: Side | null, o: { count: number; title: string; 
       { id: uid(), kind: 'qr', x: 68, y: 22, w: 16, color: '#000000', bg: '#ffffff' },
       { id: uid(), kind: 'text', key: 'custom', text: 'Уншуулж тамга авна', x: 66, y: 40, w: 20, size: 6, font: o.font, weight: 400, color: o.ink, align: 'center' },
     ],
+  }
+}
+
+/* ---------------- Хэмжээ солих ----------------
+ * Байрлал, хэмжээг шинэ тайралтад пропорциональ шилжүүлнэ: x, өргөн — хэвтээ харьцаагаар,
+ * y — босоо харьцаагаар, текстийн хэмжээ, лого, QR — бага харьцаагаар (сунаж гажихгүй).
+ */
+export function resizeDesign(d: Design, to: CardSize): Design {
+  const from = d.size || DEFAULT_TRIM
+  const sx = to.w / from.w, sy = to.h / from.h, k = Math.min(sx, sy)
+  const r = (n: number) => Math.round(n * 100) / 100
+  const fit = (x: number, w: number, W: number) => r(Math.max(0, Math.min(x, W - w)))
+  const side = (s: Side | null): Side | null => s && {
+    ...s,
+    els: s.els.map((e): El => {
+      switch (e.kind) {
+        case 'text': { const w = r(e.w * sx); return { ...e, x: fit(e.x * sx, w, to.w), y: r(e.y * sy), w, size: r(e.size * Math.max(k, 0.75)) } }
+        case 'logo': { const w = r(e.w * k), h = r(e.h * k); return { ...e, x: fit(e.x * sx, w, to.w), y: fit(e.y * sy, h, to.h), w, h } }
+        case 'qr': { const w = r(e.w * k); return { ...e, x: fit(e.x * sx, w, to.w), y: fit(e.y * sy, w, to.h), w } }
+        default: return { ...e, x: r(e.x * sx), y: r(e.y * sy), w: r(e.w * sx), h: r(e.h * sy) }
+      }
+    }),
+  }
+  return { ...d, front: side(d.front)!, back: side(d.back), size: { w: to.w, h: to.h } }
+}
+
+/* ---------------- Хоёр хэлтэй нэрийн хуудас ----------------
+ * Ар талыг нүүрний байрлалаар хуулж, бичвэрүүдийг англи хувилбараас (data.en) авна.
+ */
+export function bilingualBack(front: Side): Side {
+  return { ...clone(front), els: front.els.map((e) => ({ ...e, id: uid(), ...(e.kind === 'text' && e.key !== 'custom' ? { lang: 'en' as const } : {}) })) }
+}
+
+/** Кирилл → латин (паспортын бичлэгээр: Мөнхбат → Munkhbat) */
+const LAT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'ye', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'u',
+  п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: 'i', э: 'e', ю: 'yu', я: 'ya',
+}
+export function translit(v: string) {
+  return [...v].map((ch) => {
+    const lo = ch.toLowerCase()
+    const t = LAT[lo]
+    if (t === undefined) return ch
+    return ch !== lo && t ? t[0].toUpperCase() + t.slice(1) : t
+  }).join('')
+}
+/** Түгээмэл албан тушаалын англи нэр — хэрэглэгч засаж болно */
+const TITLES: Record<string, string> = {
+  'гүйцэтгэх захирал': 'Chief Executive Officer', 'ерөнхий захирал': 'General Director', 'захирал': 'Director', 'тэргүүн': 'Chairman',
+  'үүсгэн байгуулагч': 'Founder', 'менежер': 'Manager', 'борлуулалтын менежер': 'Sales Manager', 'маркетингийн менежер': 'Marketing Manager',
+  'нягтлан бодогч': 'Accountant', 'ерөнхий нягтлан бодогч': 'Chief Accountant', 'дизайнер': 'Designer', 'инженер': 'Engineer',
+  'хуульч': 'Lawyer', 'эмч': 'Doctor', 'багш': 'Teacher', 'зөвлөх': 'Consultant', 'мэргэжилтэн': 'Specialist', 'дарга': 'Head',
+}
+/** Англи хувилбарын анхны утга: нэр, байгууллага, хаягийг латинаар, албан тушаалыг толиос */
+export function suggestEn(d: CardData): Partial<Record<FieldKey, string>> {
+  const t = (d.title || '').trim().toLowerCase()
+  return {
+    name: d.name ? translit(d.name) : undefined,
+    company: d.company ? translit(d.company) : undefined,
+    title: TITLES[t] || undefined,
+    address: d.address ? translit(d.address) : undefined,
   }
 }

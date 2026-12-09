@@ -4,25 +4,27 @@
  * 600 dpi-ээр зурж JPEG-ээр шингээнэ (текст 600 dpi-д хурц). Тайралтын тэмдэг тавихгүй — үйлдвэр өөрөө нэмнэ.
  */
 import { jsPDF } from 'jspdf'
-import { BLEED, PRINT_DPI, TRIM, type CardData, type Design } from './design'
-import { prepare, renderCanvas } from './render'
+import { BLEED, PRINT_DPI, TRIM, setTrim, type CardData, type Design } from './design'
+import { prepare, renderCanvas, stampCanvas } from './render'
 
 export async function buildPdf(d: Design, data: CardData, dpi = PRINT_DPI): Promise<Blob> {
   await prepare(d, data)
+  setTrim(d.size)
   const W = TRIM.w + 2 * BLEED
   const H = TRIM.h + 2 * BLEED
-  const pdf = new jsPDF({ unit: 'mm', format: [W, H], orientation: 'landscape', compress: true })
+  const orient = W >= H ? 'landscape' : 'portrait'
+  const pdf = new jsPDF({ unit: 'mm', format: [W, H], orientation: orient, compress: true })
   pdf.setProperties({ title: `Нэрийн хуудас — ${data.name || ''}`.trim(), creator: 'bizprint.mn', subject: `${TRIM.w}×${TRIM.h} мм, bleed ${BLEED} мм` })
   const sides = [d.front, d.back].filter(Boolean) as NonNullable<Design['back']>[]
   sides.forEach((side, i) => {
-    if (i > 0) pdf.addPage([W, H], 'landscape')
+    if (i > 0) pdf.addPage([W, H], orient)
     const c = renderCanvas(side, data, dpi / 25.4, true)
     pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, W, H, undefined, 'FAST')
   })
   // Цэгэн лак (spot UV): сонгосон элемент бүхий тал бүрт хар-цагаан маск хуудас (хар = лак)
   sides.forEach((side, i) => {
     if (!side.els.some((e) => e.spot)) return
-    pdf.addPage([W, H], 'landscape')
+    pdf.addPage([W, H], orient)
     const m = renderCanvas(side, data, dpi / 25.4, true, true)
     pdf.addImage(m.toDataURL('image/png'), 'PNG', 0, 0, W, H, undefined, 'FAST')
     pdf.setFontSize(4)
@@ -35,6 +37,8 @@ export async function buildPdf(d: Design, data: CardData, dpi = PRINT_DPI): Prom
 /** Захиалгын жижиг зураг (нүүр тал, тайралтын хэмжээгээр) */
 export async function buildThumb(d: Design, data: CardData, width = 540): Promise<Blob | null> {
   await prepare(d, data)
+  setTrim(d.size)
   const c = renderCanvas(d.front, data, width / TRIM.w, false)
+  stampCanvas(c.getContext('2d')!, c.width, c.height) // захиалгын жижиг зураг — татаж аваад хэвлүүлэхээс сэргийлж тамгална
   return new Promise((r) => c.toBlob((b) => r(b), 'image/jpeg', 0.85))
 }

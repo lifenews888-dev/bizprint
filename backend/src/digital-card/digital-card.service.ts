@@ -273,8 +273,8 @@ export class DigitalCardService implements OnModuleInit {
   async getYearlyPrice(): Promise<number> {
     try {
       const val = await this.settings.get('qr_price_yearly');
-      return Number(val) || 29900;
-    } catch { return 29900; }
+      return Number(val) || 79000;
+    } catch { return 79000; }
   }
 
   async getTrialDays(): Promise<number> {

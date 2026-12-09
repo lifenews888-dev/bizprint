@@ -75,3 +75,23 @@ describe('хуучин засварлагчаас авсан боломжууд'
     expect(checkDesign(d, { ...SAMPLE }, () => null).filter((i) => i.side === 'back')).toHaveLength(0)
   })
 })
+
+describe('Хэмжээ, хоёр хэл (2026-12-09)', () => {
+  it('resizeDesign: босоо болгоход элементүүд картын дотор, хэмжээ хадгалагдана', async () => {
+    const { resizeDesign, DEFAULT_TRIM } = await import('./design')
+    const d = { front: { bg: null, bgColor: '#fff', els: [{ id: 'a', kind: 'text', key: 'name', x: 6, y: 10, w: 70, size: 14, font: 'Montserrat', weight: 700, color: '#000', align: 'left' }, { id: 'q', kind: 'qr', x: 68, y: 33, w: 16 }] }, back: null } as any
+    const r = resizeDesign(d, { w: DEFAULT_TRIM.h, h: DEFAULT_TRIM.w })
+    expect(r.size).toEqual({ w: 55, h: 90 })
+    for (const e of r.front.els) expect(e.x + e.w).toBeLessThanOrEqual(55 + 0.01)
+  })
+  it('хоёр хэл: ар тал англи утгаа data.en-ээс авна, утас ижил', async () => {
+    const { bilingualBack, valueOf, translit, suggestEn } = await import('./design')
+    const front = { bg: null, bgColor: '#fff', els: [{ id: 'a', kind: 'text', key: 'name', x: 6, y: 10, w: 70, size: 14, font: 'Montserrat', weight: 700, color: '#000', align: 'left' }, { id: 'b', kind: 'text', key: 'phone', x: 6, y: 30, w: 50, size: 8, font: 'Montserrat', weight: 400, color: '#000', align: 'left' }] } as any
+    const back = bilingualBack(front)
+    const data = { name: 'Б. Мөнхбат', phone: '80801677', en: { name: 'B. Munkhbat' } }
+    expect(valueOf(back.els[0], data)).toBe('B. Munkhbat')
+    expect(valueOf(back.els[1], data)).toBe('80801677')
+    expect(translit('Б. Мөнхбат')).toBe('B. Munkhbat')
+    expect(suggestEn({ title: 'Гүйцэтгэх захирал' }).title).toBe('Chief Executive Officer')
+  })
+})

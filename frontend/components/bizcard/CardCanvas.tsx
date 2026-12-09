@@ -7,8 +7,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BLEED, SAFE, TRIM, valueOf, type CardData, type El, type Side } from '@/lib/bizcard/design'
 import { drawSide, measureText, prepare } from '@/lib/bizcard/render'
 
-const FW = TRIM.w + 2 * BLEED
-const FH = TRIM.h + 2 * BLEED
 const pct = (mm: number, of: number) => `${(mm / of) * 100}%`
 
 export type CanvasProps = {
@@ -21,6 +19,8 @@ export type CanvasProps = {
   movable?: (el: El) => boolean
   guides?: boolean
   className?: string
+  /** BizPrint тамга (усан тэмдэг) — дэлгэцийн харагдацад л, хэвлэлд орохгүй */
+  stamp?: boolean
 }
 
 function boxOf(el: El, data: CardData) {
@@ -33,7 +33,10 @@ function boxOf(el: El, data: CardData) {
   return { x: el.x, y: el.y, w: el.w, h: Math.max(el.h, 0.8) }
 }
 
-export default function CardCanvas({ side, data, selected, onSelect, onChange, movable = () => true, guides = true, className = '' }: CanvasProps) {
+export default function CardCanvas({ side, data, selected, onSelect, onChange, movable = () => true, guides = true, className = '', stamp = false }: CanvasProps) {
+  // Тайралтын хэмжээ загвар бүрт өөр (90×55, 85×55, босоо, квадрат…)
+  const FW = TRIM.w + 2 * BLEED
+  const FH = TRIM.h + 2 * BLEED
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [width, setWidth] = useState(0)
@@ -64,7 +67,7 @@ export default function CardCanvas({ side, data, selected, onSelect, onChange, m
     c.width = Math.round(FW * s)
     c.height = Math.round(FH * s)
     drawSide(c.getContext('2d')!, side, { s, withBleed: true, data, placeholders: true })
-  }, [side, data, width, tick])
+  }, [side, data, width, tick, FW, FH])
 
   const mmPerPx = width ? FW / width : 1
   const onDown = (e: React.PointerEvent, el: El, mode: 'move' | 'size') => {
@@ -104,7 +107,8 @@ export default function CardCanvas({ side, data, selected, onSelect, onChange, m
       onPointerUp={onUp}
       onPointerDown={() => onSelect?.(null)}
     >
-      <canvas ref={canvas} className="absolute inset-0 h-full w-full" />
+      <canvas ref={canvas} className="absolute inset-0 h-full w-full" onContextMenu={(e) => e.preventDefault()} draggable={false} />
+      {stamp && <StampOverlay />}
       {guides && (
         <div className="pointer-events-none absolute inset-0">
           {/* bleed бүс — тайрагдаж хаягдана */}
@@ -136,4 +140,10 @@ export default function CardCanvas({ side, data, selected, onSelect, onChange, m
         })}
     </div>
   )
+}
+
+/** Дэлгэцийн усан тэмдэг: «bizprint.mn» хөндлөн давтагдана (хэвлэлийн PDF-д байхгүй) */
+export function StampOverlay({ opacity = 0.09 }: { opacity?: number }) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='90'><text x='0' y='55' transform='rotate(-20 90 45)' font-family='Arial' font-size='16' font-weight='700' fill='%23000'>bizprint.mn</text></svg>`
+  return <div aria-hidden className="pointer-events-none absolute inset-0" style={{ opacity, backgroundImage: `url("data:image/svg+xml;utf8,${svg}")`, backgroundRepeat: 'repeat' }} />
 }

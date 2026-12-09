@@ -105,7 +105,7 @@ export default function DigitalCardDashboard() {
                   await paySubscription()
                 } catch (e: any) { alert(e.message) }
               }} style={{ width: '100%', padding: '14px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-                QR сэргээх — ₮{(settings?.qr_price_yearly || 29900).toLocaleString('mn-MN')}/жил
+                QR сэргээх — ₮{(settings?.qr_price_yearly || 79000).toLocaleString('mn-MN')}/жил
               </button>
             )}
 
@@ -162,7 +162,7 @@ export default function DigitalCardDashboard() {
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = '#10B98130'; (e.currentTarget as HTMLElement).style.transform = 'none'; (e.currentTarget as HTMLElement).style.boxShadow = 'none' }}
           >
             <div style={{ fontSize: 13, fontWeight: 600, color: '#10B981' }}>Жилийн эрх</div>
-            <div style={{ fontSize: 28, fontWeight: 800, color: '#111', marginTop: 4 }}>₮{(settings?.qr_price_yearly || 29900).toLocaleString('mn-MN')}</div>
+            <div style={{ fontSize: 28, fontWeight: 800, color: '#111', marginTop: 4 }}>₮{(settings?.qr_price_yearly || 79000).toLocaleString('mn-MN')}</div>
             <div style={{ fontSize: 12, color: '#6B7280', marginTop: 4 }}>12 сар</div>
             <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 8 }}>QR код + дижитал профайл + статистик</div>
             <div style={{ marginTop: 12, padding: '8px 0', background: '#10B981', color: '#fff', borderRadius: 8, textAlign: 'center', fontSize: 13, fontWeight: 600 }}>

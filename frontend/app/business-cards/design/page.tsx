@@ -9,13 +9,13 @@ import NfcWrite from '@/components/bizcard/NfcWrite'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertTriangle, ArrowLeft, Check, Eye, FileUp, ImagePlus, LayoutTemplate, Loader2, Minus, PaintBucket, Palette, Plus, QrCode, Redo2, RotateCcw, Shapes, ShoppingCart, Trash2, Type, Undo2, Upload, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, Eye, Languages, Ruler, FileUp, ImagePlus, LayoutTemplate, Loader2, Minus, PaintBucket, Palette, Plus, QrCode, Redo2, RotateCcw, Shapes, ShoppingCart, Trash2, Type, Undo2, Upload, X } from 'lucide-react'
 import CardThumb from '@/components/bizcard/CardThumb'
 import { kindOf } from '@/lib/bizcard/kinds'
 import CardCanvas from '@/components/bizcard/CardCanvas'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import {
-  FIELDS, FONTS, PRESETS, SOCIALS, TRIM, applyPreset, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
+  CARD_SIZES, EN_KEYS, FIELDS, FONTS, PRESETS, SIZE_LIMITS, SOCIALS, TRIM, applyPreset, bilingualBack, resizeDesign, setTrim, sizeLabel, suggestEn, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
   type CardData, type Design, type El, type FieldKey, type QrMode, type Side, type TextEl,
 } from '@/lib/bizcard/design'
 import { imageSize, loadImage, measureText } from '@/lib/bizcard/render'
@@ -67,10 +67,11 @@ const usedKeys = (d: Design) => new Set([d.front, d.back].flatMap((s) => s?.els 
 const readAsDataUrl = (f: Blob) => new Promise<string>((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(f) })
 
 type Mode = 'template' | 'own' | 'full'
-type TabId = 'file' | 'text' | 'logo' | 'qr' | 'graphics' | 'color' | 'bg' | 'layout'
+type TabId = 'file' | 'size' | 'text' | 'logo' | 'qr' | 'graphics' | 'color' | 'bg' | 'layout'
 /** Vistaprint Studio маягийн хэрэгслийн багана */
 const TABS: { id: TabId; label: string; title: string; Icon: typeof Type }[] = [
   { id: 'file', label: 'Файл', title: 'Бэлэн дизайнаа оруулах', Icon: FileUp },
+  { id: 'size', label: 'Хэмжээ', title: 'Хэмжээ, чиглэл', Icon: Ruler },
   { id: 'text', label: 'Текст', title: 'Таны мэдээлэл', Icon: Type },
   { id: 'logo', label: 'Лого', title: 'Лого', Icon: ImagePlus },
   { id: 'qr', label: 'QR код', title: 'QR код', Icon: QrCode },
@@ -80,7 +81,7 @@ const TABS: { id: TabId; label: string; title: string; Icon: typeof Type }[] = [
   { id: 'layout', label: 'Загвар', title: 'Байрлал, фонт', Icon: LayoutTemplate },
 ]
 const BG_COLORS = ['#ffffff', '#f8fafc', '#fbf7ef', '#f5efe6', '#fdf2f8', '#f0fdf4', '#eff6ff', '#111827', '#0f172a', '#1e3a8a', '#14532d', '#7a1f1f']
-type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; corners?: boolean; numbering?: boolean; qrMode?: QrMode; qrExtra?: string; nfc?: boolean }
+type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; corners?: boolean; numbering?: boolean; qrMode?: QrMode; qrExtra?: string; nfc?: boolean; qrOnly?: FieldKey[] }
 type Program = { id: string; name: string; required_stamps?: number; reward_description?: string }
 
 function Editor() {
@@ -104,6 +105,11 @@ function Editor() {
   const [digitalMsg, setDigitalMsg] = useState('')
   // NFC чип: QR-тэй ижил холбоос (эсвэл контакт) бичигдэнэ — утсаа хүргэхэд шууд нээгдэнэ
   const [nfc, setNfc] = useState(false)
+  // Карт дээр гарахгүй, зөвхөн QR (контакт), NFC, дижитал нэрийн хуудсанд орох мэдээлэл
+  const [qrOnly, setQrOnly] = useState<FieldKey[]>([])
+  const [addTo, setAddTo] = useState<'card' | 'qr'>('card')
+  const [customSize, setCustomSize] = useState<{ w: string; h: string }>({ w: '', h: '' })
+  const prevBack = useRef<Design['back'] | undefined>(undefined)
   const [sideKey, setSideKey] = useState<'front' | 'back'>('front')
   const [selected, setSelected] = useState<string | null>(null)
   const [guides, setGuides] = useState(true)
@@ -132,7 +138,7 @@ function Editor() {
         const raw = localStorage.getItem(DRAFT)
         const d: Draft | null = raw ? JSON.parse(raw) : null
         if (d && d.code === code && d.design) {
-          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || ''); setNfc(!!d.nfc)
+          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || ''); setNfc(!!d.nfc); setQrOnly(d.qrOnly || [])
           setName(code === 'OWN' ? 'Өөрийн дэвсгэр' : code === 'FULL' ? 'Бэлэн дизайн' : '')
           if (code !== 'OWN' && code !== 'FULL') getDesign(code).then((r) => alive && r && setName(r.name))
           return
@@ -162,11 +168,11 @@ function Editor() {
       try {
         const safe = { ...data, logo: data.logo?.startsWith('blob:') ? undefined : data.logo }
         const des = JSON.parse(JSON.stringify(design, (_k, v) => (typeof v === 'string' && v.startsWith('blob:') ? null : v)))
-        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, corners, numbering, qrMode, qrExtra, nfc } satisfies Draft))
+        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, corners, numbering, qrMode, qrExtra, nfc, qrOnly } satisfies Draft))
       } catch { /* хэт том (лого) — алгасна */ }
     }, 400)
     return () => clearTimeout(t)
-  }, [design, data, paperId, qty, corners, numbering, code, mode, qrMode, qrExtra, nfc])
+  }, [design, data, paperId, qty, corners, numbering, code, mode, qrMode, qrExtra, nfc, qrOnly])
 
 
   /* ---------- Буцаах / дахих ---------- */
@@ -244,12 +250,56 @@ function Editor() {
   const spotLabel = paper.spot ? SPOT_LABEL[paper.spot] : ''
   const fromPrice = (c: string) => { const it = getItem(c); return it ? (it.tiers?.[0]?.inc ?? it.inc) : 0 }
 
+  // Тайралтын хэмжээ — загвараас (90×55, босоо, квадрат, улсын стандарт…). Зурах, шалгах бүх функц TRIM-ийг уншина
+  setTrim(design?.size)
+
+  /* ---------- Хэмжээ ---------- */
+  const curSize = design?.size || { w: 90, h: 55 }
+  const portrait = curSize.h > curSize.w
+  const applySize = (w: number, h: number) => {
+    if (!design) return
+    const W = Math.min(SIZE_LIMITS.max, Math.max(SIZE_LIMITS.min, Math.round(w * 10) / 10))
+    const H = Math.min(SIZE_LIMITS.max, Math.max(SIZE_LIMITS.min, Math.round(h * 10) / 10))
+    if (W === curSize.w && H === curSize.h) return
+    setDesign(resizeDesign(design, { w: W, h: H }))
+    setSelected(null)
+  }
+  const flip = () => applySize(curSize.h, curSize.w)
+
+  /* ---------- Хоёр хэл ---------- */
+  const bilingual = !!design?.back?.els.some((e) => e.kind === 'text' && e.lang === 'en')
+  const toggleBilingual = () => {
+    if (!design) return
+    if (bilingual) {
+      setDesign({ ...design, back: prevBack.current === undefined ? null : prevBack.current })
+      prevBack.current = undefined
+      return
+    }
+    prevBack.current = design.back
+    setData((d) => ({ ...d, en: { ...Object.fromEntries(Object.entries(suggestEn(d)).filter(([, v]) => v)), ...(d.en || {}) } }))
+    setDesign({ ...design, back: bilingualBack(design.front) })
+    setSideKey('back')
+  }
+  const setEn = (k: FieldKey, v: string) => setData((d) => ({ ...d, en: { ...(d.en || {}), [k]: v } }))
+
+  /* ---------- Зөвхөн QR, NFC-д ---------- */
+  const toQrOnly = (k: FieldKey) => {
+    if (!design) return
+    const strip = (x: Design['back']) => x && { ...x, els: x.els.filter((e) => !(e.kind === 'text' && e.key === k)) }
+    setDesign({ ...design, front: strip(design.front)!, back: strip(design.back) })
+    setQrOnly((q) => (q.includes(k) ? q : [...q, k]))
+    setSelected(null)
+  }
+
   /* ---------- Мэдээлэл ---------- */
   const keys = design ? usedKeys(design) : new Set<string>()
-  const missing = FIELDS.filter((f) => !keys.has(f.key) && !isSocial(f.key) && kind.fields.includes(f.key))
-  const missingSocial = FIELDS.filter((f) => !keys.has(f.key) && isSocial(f.key))
+  const missing = FIELDS.filter((f) => !keys.has(f.key) && !qrOnly.includes(f.key) && !isSocial(f.key) && kind.fields.includes(f.key))
+  const missingSocial = FIELDS.filter((f) => !keys.has(f.key) && !qrOnly.includes(f.key) && isSocial(f.key))
+  const qrOnlyFields = FIELDS.filter((f) => qrOnly.includes(f.key) && !keys.has(f.key))
+  const addChip = (k: FieldKey) => (addTo === 'qr' ? setQrOnly((q) => [...q, k]) : addField(k))
   const addField = (k: FieldKey) => {
     if (!design) return
+    setQrOnly((q) => q.filter((x) => x !== k))
     const s = design.front
     const texts = s.els.filter((e): e is TextEl => e.kind === 'text')
     const last = texts.reduce<TextEl | null>((a, e) => (!a || e.y > a.y ? e : a), null)
@@ -449,7 +499,9 @@ function Editor() {
           spot_kind: paper.spot || null,
           data: cleanData, design: { ...done, front: { ...done.front }, back: done.back },
           print_file_url: printUrl, back_file_url: backUrl || null, thumb_url: thumbUrl || null, logo_url: logoUrl || null,
-          size: `${TRIM.w}×${TRIM.h} мм, bleed 3 мм`,
+          size: `${sizeLabel(done.size)}${(done.size?.h || 55) > (done.size?.w || 90) ? ' (босоо)' : ''}, bleed 3 мм`,
+          bilingual: !!done.back?.els.some((e) => e.kind === 'text' && e.lang === 'en'),
+          qr_only_fields: qrOnly,
         },
       }
       const label = `${kind.name} (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш${nfc ? ' + NFC чип' : ''}`
@@ -492,7 +544,7 @@ function Editor() {
         <Link href="/business-cards" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[13px] text-gray-600 hover:bg-gray-100"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Загварууд</span></Link>
         <div className="min-w-0 border-l border-gray-200 pl-3">
           <p className="truncate text-[14px] font-semibold">{kind.emoji} {kind.name}{name ? ` · ${name}` : ''}</p>
-          <p className="text-[11.5px] text-gray-500">{TRIM.w}×{TRIM.h} мм · харагдаж буй нь яг хэвлэгдэнэ</p>
+          <p className="text-[11.5px] text-gray-500">{sizeLabel(design.size)}{portrait ? ' · босоо' : ''} · харагдаж буй нь яг хэвлэгдэнэ</p>
         </div>
         <div className="ml-2 hidden items-center gap-0.5 md:flex">
           <button title="Буцаах (Ctrl+Z)" disabled={!canUndo} onClick={undo} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-30"><Undo2 className="h-4 w-4" /></button>
@@ -534,11 +586,61 @@ function Editor() {
                 ))}
               </section>
           )}
+          {cur === 'size' && (
+            <div className="space-y-4">
+              <div>
+                <p className="mb-1.5 text-[12.5px] text-gray-600">Чиглэл</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {([[false, 'Хэвтээ'], [true, 'Босоо']] as const).map(([v, t]) => (
+                    <button key={t} type="button" onClick={() => v !== portrait && flip()} className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[13px] ${v === portrait ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                      <span className={`inline-block border-2 border-current ${v ? 'h-5 w-3.5' : 'h-3.5 w-5'} rounded-[2px]`} />{t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-1.5 text-[12.5px] text-gray-600">Стандарт хэмжээ</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {CARD_SIZES.map((z) => {
+                    const w = portrait && z.w !== z.h ? z.h : z.w, h = portrait && z.w !== z.h ? z.w : z.h
+                    const on = Math.abs(curSize.w - w) < 0.05 && Math.abs(curSize.h - h) < 0.05
+                    return (
+                      <button key={z.id} type="button" onClick={() => applySize(w, h)} className={`rounded-xl border p-2 text-left ${on ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <span className="block text-[12.5px] font-medium text-gray-900">{z.label}</span>
+                        <span className="block text-[11px] text-gray-500">{portrait && z.w !== z.h ? `${z.h}×${z.w} мм` : z.note}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+              <div>
+                <p className="mb-1.5 text-[12.5px] text-gray-600">Өөр хэмжээ (мм, {SIZE_LIMITS.min}–{SIZE_LIMITS.max})</p>
+                <div className="flex items-center gap-1.5">
+                  <input className={`${input} w-20`} inputMode="decimal" placeholder={String(curSize.w)} value={customSize.w} onChange={(e) => setCustomSize((c) => ({ ...c, w: e.target.value }))} />
+                  <span className="text-gray-400">×</span>
+                  <input className={`${input} w-20`} inputMode="decimal" placeholder={String(curSize.h)} value={customSize.h} onChange={(e) => setCustomSize((c) => ({ ...c, h: e.target.value }))} />
+                  <button type="button" className="rounded-xl bg-blue-700 px-3 py-2 text-[13px] text-white" onClick={() => applySize(Number(customSize.w) || curSize.w, Number(customSize.h) || curSize.h)}>Тохируулах</button>
+                </div>
+              </div>
+              <p className="text-[11.5px] leading-5 text-gray-500">Хэмжээ солиход текст, лого, QR шинэ хэмжээнд шилжинэ — байрлалыг нь чирж засаарай. Дугуй булантай болгохыг захиалахдаа сонгоно. Стандарт бус хэмжээний үнийг манай ажилтан шалгаж баталгаажуулна.</p>
+            </div>
+          )}
           {cur === 'text' && (
             <div className="space-y-2.5">
+              <button type="button" onClick={toggleBilingual} className={`flex w-full items-center gap-2 rounded-xl border p-2.5 text-left ${bilingual ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-gray-300'}`}>
+                <Languages className="h-4 w-4 shrink-0 text-blue-700" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium text-gray-900">{bilingual ? 'Хоёр хэлтэй: нүүр монгол, ар англи' : 'Ар талыг англи хувилбар болгох'}</span>
+                  <span className="block text-[11.5px] text-gray-500">{bilingual ? 'Дахин дарвал өмнөх ар тал руу буцна' : 'Нүүрний байрлалаар англи бичвэртэй ар тал үүснэ'}</span>
+                </span>
+                {bilingual && <Check className="h-4 w-4 text-blue-700" />}
+              </button>
               {dataKeys.map((f) => (
                 <label key={f.key} className="block">
-                  <span className="mb-1 block text-[12px] text-gray-600">{f.label}{f.req && <span className="text-red-500"> *</span>}</span>
+                  <span className="mb-1 flex items-center justify-between text-[12px] text-gray-600">
+                    <span>{f.label}{f.req && <span className="text-red-500"> *</span>}</span>
+                    {!f.req && <button type="button" onClick={(e) => { e.preventDefault(); toQrOnly(f.key) }} className="text-[11px] text-gray-400 hover:text-blue-700" title="Карт дээрээс хасаж зөвхөн QR, NFC-д үлдээнэ">→ QR-т шилжүүлэх</button>}
+                  </span>
                   {f.key === 'address'
                     ? <textarea rows={2} className={input} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />
                     : <input className={input} type={f.type || 'text'} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />}
@@ -553,11 +655,47 @@ function Editor() {
                   ))}
                 </div>
               )}
+              {bilingual && (
+                <div className="space-y-2 border-t border-gray-100 pt-3">
+                  <p className="text-[12px] font-medium text-gray-700">Англи хувилбар (ар тал)</p>
+                  {FIELDS.filter((f) => EN_KEYS.includes(f.key) && keys.has(f.key)).map((f) => (
+                    <label key={f.key} className="block">
+                      <span className="mb-1 block text-[12px] text-gray-600">{f.label} — англиар</span>
+                      <input className={input} value={data.en?.[f.key] || ''} placeholder={f.key === 'name' ? 'B. Munkhbat' : f.key === 'title' ? 'Chief Executive Officer' : ''} onChange={(e) => setEn(f.key, e.target.value)} />
+                    </label>
+                  ))}
+                  <p className="text-[11.5px] text-gray-500">Утас, имэйл, вэб, сошиал хоёр талд ижил. Нэр, байгууллагыг латинаар бичсэн — шалгаж засна уу.</p>
+                </div>
+              )}
+              {qrOnlyFields.length > 0 && (
+                <div className="space-y-2 border-t border-gray-100 pt-3">
+                  <p className="text-[12px] font-medium text-gray-700">Зөвхөн QR, NFC-д (карт дээр гарахгүй)</p>
+                  {qrOnlyFields.map((f) => (
+                    <label key={f.key} className="block">
+                      <span className="mb-1 flex items-center justify-between text-[12px] text-gray-600">
+                        <span>{f.label}</span>
+                        <button type="button" onClick={(e) => { e.preventDefault(); addField(f.key) }} className="text-[11px] text-gray-400 hover:text-blue-700">Карт дээр гаргах</button>
+                      </span>
+                      <input className={input} placeholder={f.ph} value={data[f.key] || ''} onChange={(e) => setData((d) => ({ ...d, [f.key]: e.target.value }))} />
+                    </label>
+                  ))}
+                  {qrMode === 'link' || qrMode === 'loyalty'
+                    ? <p className="rounded-lg bg-amber-50 p-2 text-[11.5px] leading-5 text-amber-800">Эдгээр мэдээлэл QR, NFC-д орохын тулд QR кодоо «Утсанд хадгалах» эсвэл «Дижитал нэрийн хуудас» болгоно уу (QR код таб).</p>
+                    : <p className="text-[11.5px] text-gray-500">QR уншуулах, NFC-д хүргэхэд утсанд бүгд харагдана.</p>}
+                </div>
+              )}
+              {(missing.length > 0 || missingSocial.length > 0) && (
+                <div className="flex gap-1 rounded-lg bg-gray-100 p-0.5 text-[12px]">
+                  {([['card', 'Карт дээр нэмэх'], ['qr', 'Зөвхөн QR, NFC-д']] as const).map(([v, t]) => (
+                    <button key={v} type="button" onClick={() => setAddTo(v)} className={`flex-1 rounded-md py-1 ${addTo === v ? 'bg-white font-medium text-gray-900 shadow-sm' : 'text-gray-500'}`}>{t}</button>
+                  ))}
+                </div>
+              )}
               {missing.length > 0 && (
                 <div className="pt-1">
                   <p className="mb-1 text-[12px] text-gray-500">Мөр нэмэх</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {missing.map((f) => <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>)}
+                    {missing.map((f) => <button key={f.key} onClick={() => addChip(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>)}
                   </div>
                 </div>
               )}
@@ -565,11 +703,11 @@ function Editor() {
                 <div className="pt-1">
                   <p className="mb-1 text-[12px] text-gray-500">Сошиал хаяг</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {missingSocial.map((f) => <button key={f.key} onClick={() => addField(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>)}
+                    {missingSocial.map((f) => <button key={f.key} onClick={() => addChip(f.key)} className={`${chip} border-dashed border-gray-300 text-gray-600 hover:border-blue-500 hover:text-blue-700`}><Plus className="mr-0.5 inline h-3 w-3" />{f.label}</button>)}
                   </div>
                 </div>
               )}
-              <p className="pt-1 text-[11.5px] leading-5 text-gray-500">Карт дээрх текстийг дарж хэмжээ, өнгө, тэгшлэлийг өөрчилнө. Чирж байрлалыг нь зөөнө.</p>
+              <p className="pt-1 text-[11.5px] leading-5 text-gray-500">Карт дээрх текстийг дарж хэмжээ, өнгө, тэгшлэлийг өөрчилнө. Чирж байрлалыг нь зөөнө. Карт дээр багтахгүй мэдээллээ «Зөвхөн QR, NFC-д» нэмээрэй.</p>
             </div>
           )}
           {cur === 'logo' && (
@@ -736,7 +874,7 @@ function Editor() {
               </div>
             ) : (
               <div style={{ width: canvasW, maxWidth: '100%' }} className="shrink-0">
-                <CardCanvas side={side} data={view} selected={selected} onSelect={mode === 'full' ? undefined : setSelected} onChange={changeEl} movable={(e) => e.kind === 'text' || e.kind === 'logo' || e.kind === 'qr' || e.kind === 'stamps'} guides={guides} />
+                <CardCanvas side={side} data={view} selected={selected} onSelect={mode === 'full' ? undefined : setSelected} onChange={changeEl} movable={(e) => e.kind === 'text' || e.kind === 'logo' || e.kind === 'qr' || e.kind === 'stamps'} guides={guides} stamp />
                 {guides && (
                   <p className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px] text-gray-500">
                     <span><span className="mr-1 inline-block h-2 w-3 border border-red-500 align-middle" />Тайралт</span>
@@ -761,7 +899,7 @@ function Editor() {
             return (
               <button key={w} onClick={() => { setSideKey(w); setSelected(null) }} className="w-[88px] text-center text-[11.5px] text-gray-600">
                 <span className={`block overflow-hidden rounded-md ${sideKey === w ? 'ring-2 ring-blue-600 ring-offset-2' : 'ring-1 ring-gray-200'}`}>
-                  {s ? <CardThumb eager side={s} data={view} className="!rounded-none !shadow-none" /> : <span className="flex aspect-[90/55] items-center justify-center bg-gray-50 text-gray-400"><Plus className="h-4 w-4" /></span>}
+                  {s ? <CardThumb eager side={s} data={view} className="!rounded-none !shadow-none" /> : <span style={{ aspectRatio: `${TRIM.w} / ${TRIM.h}` }} className="flex items-center justify-center bg-gray-50 text-gray-400"><Plus className="h-4 w-4" /></span>}
                 </span>
                 <span className={`mt-1 block ${sideKey === w ? 'font-semibold text-blue-700' : ''}`}>{w === 'front' ? 'Нүүр' : 'Ар'}</span>
               </button>
@@ -777,7 +915,7 @@ function Editor() {
           <div className="w-full max-w-3xl rounded-2xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between"><b>Урьдчилан харах</b><button onClick={() => setPreview(false)} className="rounded-lg p-1.5 hover:bg-gray-100"><X className="h-4 w-4" /></button></div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb eager side={s} data={view} /><p className="mt-1 text-center text-[12px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
+              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb eager stamp side={s} data={view} /><p className="mt-1 text-center text-[12px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
             </div>
           </div>
         </div>
@@ -789,7 +927,7 @@ function Editor() {
           <div className="h-full w-full max-w-[460px] overflow-y-auto bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between"><b className="text-[16px]">Шалгаад захиалах</b><button onClick={() => setReview(false)} className="rounded-lg p-1.5 hover:bg-gray-100"><X className="h-4 w-4" /></button></div>
             <div className="grid grid-cols-2 gap-3">
-              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb eager side={s} data={view} /><p className="mt-1 text-center text-[11.5px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
+              {[design.front, design.back].map((s, i) => s && <div key={i}><CardThumb eager stamp side={s} data={view} /><p className="mt-1 text-center text-[11.5px] text-gray-500">{i ? 'Ар' : 'Нүүр'}</p></div>)}
             </div>
             <div className="mt-4">
               {issues.length === 0 ? (

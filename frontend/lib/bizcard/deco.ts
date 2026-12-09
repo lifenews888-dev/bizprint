@@ -20,8 +20,10 @@ export type Deco = {
 
 type Ctx = CanvasRenderingContext2D
 type Draw = (x: Ctx, c1: string, c2: string) => void
-const W = TRIM.w, H = TRIM.h
-const L = -3, T = -3, R = W + 3, B = H + 3
+// Картын хэмжээ (TRIM) загвар бүрт өөр байж болно — зурах бүрт шинэчилнэ
+let W = TRIM.w, H = TRIM.h, R = W + 3, B = H + 3
+const L = -3, T = -3
+const syncSize = () => { W = TRIM.w; H = TRIM.h; R = W + 3; B = H + 3 }
 
 const poly = (x: Ctx, c: string, pts: number[][]) => {
   x.fillStyle = c
@@ -144,6 +146,7 @@ export const DECO_GROUPS = [...new Set(DECOS.map((d) => d.group))]
 export function drawDeco(ctx: Ctx, d: Deco, s: number) {
   const def = DECOS.find((x) => x.id === d.shape)
   if (!def) return
+  syncSize()
   ctx.save()
   ctx.scale(s, s)
   const f = d.flip || 0

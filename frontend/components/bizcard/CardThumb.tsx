@@ -2,9 +2,9 @@
 /** Загварын жижиг зураг — дэлгэц дээр гарч ирэхэд жишээ мэдээллээр зурна */
 import { useEffect, useRef, useState } from 'react'
 import { SAMPLE, TRIM, type CardData, type Side } from '@/lib/bizcard/design'
-import { drawSide, prepare } from '@/lib/bizcard/render'
+import { drawSide, prepare, stampCanvas } from '@/lib/bizcard/render'
 
-export default function CardThumb({ side, data = SAMPLE, className = '', eager = false }: { side: Side; data?: CardData; className?: string; /** харагдахыг хүлээлгүй шууд зурна */ eager?: boolean }) {
+export default function CardThumb({ side, data = SAMPLE, className = '', eager = false, stamp = false }: { side: Side; data?: CardData; className?: string; /** харагдахыг хүлээлгүй шууд зурна */ eager?: boolean; /** BizPrint усан тэмдэг */ stamp?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [seen, setSeen] = useState(eager)
   useEffect(() => {
@@ -24,9 +24,11 @@ export default function CardThumb({ side, data = SAMPLE, className = '', eager =
       const s = (w * Math.min(window.devicePixelRatio || 1, 2)) / TRIM.w
       c.width = Math.round(TRIM.w * s)
       c.height = Math.round(TRIM.h * s)
-      drawSide(c.getContext('2d')!, side, { s, data })
+      const ctx = c.getContext('2d')!
+      drawSide(ctx, side, { s, data })
+      if (stamp) stampCanvas(ctx, c.width, c.height)
     })
     return () => { alive = false }
-  }, [seen, side, data])
-  return <canvas ref={ref} className={`block w-full rounded-[6px] bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,.35)] ${className}`} style={{ aspectRatio: `${TRIM.w} / ${TRIM.h}` }} />
+  }, [seen, side, data, stamp, TRIM.w, TRIM.h])
+  return <canvas ref={ref} onContextMenu={(e) => e.preventDefault()} draggable={false} className={`block w-full rounded-[6px] bg-white shadow-[0_6px_18px_-8px_rgba(15,23,42,.35)] ${className}`} style={{ aspectRatio: `${TRIM.w} / ${TRIM.h}` }} />
 }

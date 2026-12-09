@@ -368,6 +368,20 @@ function placeholder(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.restore()
 }
 
+/** BizPrint усан тэмдэг — дэлгэцийн харагдац, захиалгын жижиг зурагт (хэвлэлийн PDF-д биш) */
+export function stampCanvas(ctx: CanvasRenderingContext2D, W: number, H: number, opacity = 0.14) {
+  ctx.save()
+  ctx.globalAlpha = opacity
+  ctx.fillStyle = '#000000'
+  const fs = Math.max(10, Math.round(W / 14))
+  ctx.font = `700 ${fs}px Arial, sans-serif`
+  ctx.translate(W / 2, H / 2)
+  ctx.rotate(-0.35)
+  const step = fs * 7, row = fs * 2.6
+  for (let y = -H; y <= H; y += row) for (let x = -W - ((y / row) % 2) * step / 2; x <= W; x += step) ctx.fillText('bizprint.mn', x, y)
+  ctx.restore()
+}
+
 /** Тухайн талыг шинэ canvas-д зурна (PDF, жижиг зураг) */
 export function renderCanvas(side: Side, data: CardData, pxPerMm: number, withBleed: boolean, mask = false) {
   const c = document.createElement('canvas')
