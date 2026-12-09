@@ -60,6 +60,10 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const signDesign = useRef<{ note: string; spec: Sign3DSpec | null; api: Sign3DApi | null }>({ note: '', spec: null, api: null })
   const designLink = useMemo<SignDesignLink>(() => ({ onNote: (n, spec) => { signDesign.current.note = n; signDesign.current.spec = spec }, onApi: (a) => { signDesign.current.api = a } }), [])
   const [img, setImg] = useState(0)
+  // Meta Pixel: барааны хуудас үзсэн
+  useEffect(() => {
+    try { window.fbq?.('track', 'ViewContent', { content_ids: [String(productId || type.name)], content_name: type.name, content_type: 'product', content_category: type.cat, currency: 'MNT' }) } catch {}
+  }, [type.name, type.cat, productId])
   // ?code=BP-005 — тухайн сонголтыг урьдчилан сонгоно (Facebook каталог, тооцоолуураас ирэх холбоос)
   const code = useSyncExternalStore(
     () => () => {},

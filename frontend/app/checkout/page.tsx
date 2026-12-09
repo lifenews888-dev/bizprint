@@ -438,6 +438,7 @@ function CheckoutInner() {
       })
       const orderData = data?.data || data
       setOrder(orderData)
+      try { window.fbq?.('track', 'Purchase', { value: Math.round(Number(orderData?.total_price ?? orderData?.total ?? cartTotal) || 0), currency: 'MNT', content_ids: [String(orderData?.order_number || orderData?.id || '')], content_type: 'product', num_items: cartItemCount }) } catch {}
 
       // Bonum (QPay, карт): төлбөрийн хуудас руу шилжинэ. Захиалга webhook-оор «төлөгдсөн» болно.
       if (payMethod === 'bonum' && orderData?.id && Number(orderData?.total_price) > 0) {
@@ -479,6 +480,14 @@ function CheckoutInner() {
       setSaving(false)
     }
   }
+
+  // Meta Pixel: сагстай checkout-д нэг удаа InitiateCheckout
+  const fbCheckoutSent = useRef(false)
+  useEffect(() => {
+    if (fbCheckoutSent.current || !hasCartItems || cartTotal <= 0) return
+    fbCheckoutSent.current = true
+    try { window.fbq?.('track', 'InitiateCheckout', { value: cartTotal, currency: 'MNT', num_items: cartItemCount }) } catch {}
+  }, [hasCartItems, cartTotal, cartItemCount])
 
   // Clear cart on successful order
   // Бэлэн төлбөрийн захиалга үүссэн даруйд сагсыг хоосолно (төлбөр хүлээх шаардлагагүй)

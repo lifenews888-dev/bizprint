@@ -74,6 +74,7 @@ export const useStore = create<StoreState>()(
       // ─── Cart ───
       cart: [],
       addToCart: (item, qty = 1) => set(s => {
+        try { if (typeof window !== 'undefined') window.fbq?.('track', 'AddToCart', { content_ids: [item.id], content_name: item.name, content_type: 'product', value: Math.round(Number(item.price || 0) * qty), currency: 'MNT' }) } catch {}
         const existing = s.cart.find(c => c.id === item.id)
         if (existing) {
           return { cart: s.cart.map(c => c.id === item.id ? syncCartItemPricing({ ...c, ...item, qty: c.qty }, c.qty + qty) : c) }

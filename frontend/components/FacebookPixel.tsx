@@ -12,7 +12,8 @@ declare global {
   }
 }
 
-const PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || ''
+// «Bizprint Web» dataset (Events Manager, BizPrint portfolio). Pixel ID нь нууц биш.
+const PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || '2943798812459706'
 
 function FacebookPixelInner() {
   const pathname = usePathname()
