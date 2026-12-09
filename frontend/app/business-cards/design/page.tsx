@@ -82,7 +82,7 @@ const TABS: { id: TabId; label: string; title: string; Icon: typeof Type }[] = [
 ]
 const BG_COLORS = ['#ffffff', '#f8fafc', '#fbf7ef', '#f5efe6', '#fdf2f8', '#f0fdf4', '#eff6ff', '#111827', '#0f172a', '#1e3a8a', '#14532d', '#7a1f1f']
 type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; corners?: boolean; numbering?: boolean; qrMode?: QrMode; qrExtra?: string; nfc?: boolean; qrOnly?: FieldKey[] }
-type Program = { id: string; name: string; required_stamps?: number; reward_description?: string }
+type Program = { id: string; name: string; required_stamps?: number; reward_description?: string; staff_pin?: string }
 
 function Editor() {
   const sp = useSearchParams()
@@ -369,7 +369,7 @@ function Editor() {
     } finally { setDigitalBusy(false) }
   }
   const pickProgram = (p: Program) => {
-    setQrExtra(`${window.location.origin}/loyalty/${p.id}`)
+    setQrExtra(`${window.location.origin}/loyalty/stamp/${p.id}`)
     if (!newProg.reward && p.reward_description) setNewProg((n) => ({ ...n, reward: p.reward_description || '' }))
     setNewProg((n) => ({ ...n, stamps: p.required_stamps || n.stamps, name: p.name }))
   }
@@ -377,12 +377,13 @@ function Editor() {
     setError('')
     try {
       setBusy('Урамшууллын хөтөлбөр үүсгэж байна…')
-      const r = await apiFetch<{ program?: Program; data?: { program?: Program } }>('/loyalty/from-card-order', {
+      const r = await apiFetch<{ program?: Program; staff_pin?: string; data?: { program?: Program } }>('/loyalty/from-card-order', {
         method: 'POST',
         body: { name: newProg.name || data.company || data.name || 'Урамшуулал', required_stamps: newProg.stamps, reward_type: 'free', reward_description: newProg.reward || undefined },
       })
-      const p = r?.program || r?.data?.program
-      if (!p) throw new Error('Хөтөлбөр үүссэнгүй')
+      const p0 = r?.program || r?.data?.program
+      if (!p0) throw new Error('Хөтөлбөр үүссэнгүй')
+      const p = { ...p0, staff_pin: p0.staff_pin || r?.staff_pin }
       setPrograms((xs) => [p, ...(xs || [])])
       pickProgram(p)
     } catch (e) { setError((e as Error).message) } finally { setBusy('') }
@@ -776,7 +777,10 @@ function Editor() {
                         <>
                           <p className="break-all text-green-700">QR → {qrExtra}</p>
                           <button className="w-full rounded-xl border border-blue-600 py-2 font-medium text-blue-700" onClick={makeStampBack}>Ар талыг тамганы карт болгох ({newProg.stamps} дугуй)</button>
-                          <p className="text-[11.5px] text-gray-500">Үйлчлүүлэгч QR уншуулж утасны дугаараараа тамга цуглуулна. Хөтөлбөрөө «Миний самбар»-аас хянана.</p>
+                          {(() => { const cur = programs?.find((p) => qrExtra.endsWith(`/loyalty/stamp/${p.id}`)); return cur?.staff_pin ? (
+                            <p className="rounded-lg bg-amber-50 px-2.5 py-2 text-[12px] text-amber-900">🔐 Ажилтны ПИН: <b className="font-mono tracking-[0.3em]">{cur.staff_pin}</b> — тамга дарах, шагнал олгоход касс оруулна. Үйлчлүүлэгчдэд бүү хэлээрэй.</p>
+                          ) : null })()}
+                          <p className="text-[11.5px] text-gray-500">Үйлчлүүлэгч картынхаа QR-ийг касс дээр уншуулж утасны дугаараа оруулна, ажилтан ПИН-ээр баталж тамга дарна. Хөтөлбөр, ПИН-ээ «Миний самбар → Урамшуулал»-аас хянана.</p>
                         </>
                       )}
                     </div>

@@ -28,8 +28,8 @@ export class LoyaltyController {
 
   /** Public: Add stamp by phone (QR scan flow) */
   @Post('scan-phone')
-  scanByPhone(@Body() body: { campaign_id: string; phone: string }) {
-    return this.svc.addStampByPhone(body.campaign_id, body.phone);
+  scanByPhone(@Body() body: { campaign_id: string; phone: string; pin?: string }) {
+    return this.svc.addStampByPhone(body.campaign_id, body.phone, body.pin);
   }
 
   /** Public: Check stamps by phone */
@@ -40,15 +40,15 @@ export class LoyaltyController {
 
   /** Public: Redeem reward by phone */
   @Post('redeem-phone')
-  redeemByPhone(@Body() body: { campaign_id: string; phone: string }) {
-    return this.svc.redeemByPhone(body.campaign_id, body.phone);
+  redeemByPhone(@Body() body: { campaign_id: string; phone: string; pin?: string }) {
+    return this.svc.redeemByPhone(body.campaign_id, body.phone, body.pin);
   }
 
   /** My programs (any logged-in user who created programs) */
   @UseGuards(JwtAuthGuard)
   @Get('my-programs')
   myPrograms(@Req() req: any) {
-    return this.svc.getProgramsByOwner(req.user.id);
+    return this.svc.ownerProgramsWithPin(req.user.id);
   }
 
   /** Stats for my program (owner access) */
@@ -59,6 +59,13 @@ export class LoyaltyController {
   }
 
   /** Create loyalty program (any logged-in user with subscription) */
+  /** Эзэн: ажилтны ПИН шинэчлэх */
+  @UseGuards(JwtAuthGuard)
+  @Post('my-programs/:programId/pin')
+  resetPin(@Req() req: any, @Param('programId') programId: string, @Body() body: { pin?: string }) {
+    return this.svc.resetPin(programId, req.user.id, body?.pin);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post('my-programs')
   createMyProgram(@Req() req: any, @Body() dto: any) {
@@ -72,15 +79,15 @@ export class LoyaltyController {
   /** Scan QR → add stamp */
   @UseGuards(JwtAuthGuard)
   @Post('scan')
-  addStamp(@Req() req, @Body() body: { program_id: string }) {
-    return this.svc.addStamp(req.user.id, body.program_id);
+  addStamp(@Req() req, @Body() body: { program_id: string; pin?: string }) {
+    return this.svc.addStamp(req.user.id, body.program_id, body.pin);
   }
 
   /** Redeem a reward */
   @UseGuards(JwtAuthGuard)
   @Post('redeem')
-  redeem(@Req() req, @Body() body: { program_id: string }) {
-    return this.svc.redeem(req.user.id, body.program_id);
+  redeem(@Req() req, @Body() body: { program_id: string; pin?: string }) {
+    return this.svc.redeem(req.user.id, body.program_id, body.pin);
   }
 
   /** All my loyalty cards */
@@ -160,7 +167,7 @@ export class LoyaltyController {
   @Roles('vendor', 'admin', 'superadmin')
   @Get('vendor/programs')
   vendorPrograms(@Req() req) {
-    return this.svc.getVendorPrograms(req.user.id);
+    return this.svc.ownerProgramsWithPin(req.user.id);
   }
 
   /** Program stats */

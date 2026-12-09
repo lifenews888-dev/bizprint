@@ -68,6 +68,7 @@ export default function LoyaltyPage() {
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
   const [showReward, setShowReward] = useState(false)
   const isLoggedIn = !!getToken()
+  const [pin, setPin] = useState('')
 
   useEffect(() => {
     loadData()
@@ -94,12 +95,14 @@ export default function LoyaltyPage() {
 
   const handleStamp = async () => {
     if (!isLoggedIn) { window.location.href = `/login?redirect=/loyalty/${programId}`; return }
+    if (pin.length < 4) { setMessage({ text: 'Кассын ажилтан ПИН-ээ оруулна', type: 'error' }); return }
     setStamping(true)
     setMessage(null)
     try {
-      const res = await apiFetch<LoyaltyActionResponse>('/loyalty/scan', { method: 'POST', body: { program_id: programId } })
+      const res = await apiFetch<LoyaltyActionResponse>('/loyalty/scan', { method: 'POST', body: { program_id: programId, pin } })
       setCard(res.card || null)
       setMessage({ text: res.message || 'Амжилттай', type: 'success' })
+      setPin('')
       if (res.rewardEarned) setShowReward(true)
       loadData()
     } catch (e: unknown) {
@@ -111,10 +114,11 @@ export default function LoyaltyPage() {
   }
 
   const handleRedeem = async () => {
+    if (pin.length < 4) { setMessage({ text: 'Шагнал олгохдоо кассын ажилтан ПИН-ээ оруулна', type: 'error' }); return }
     setRedeeming(true)
     setMessage(null)
     try {
-      const res = await apiFetch<LoyaltyActionResponse>('/loyalty/redeem', { method: 'POST', body: { program_id: programId } })
+      const res = await apiFetch<LoyaltyActionResponse>('/loyalty/redeem', { method: 'POST', body: { program_id: programId, pin } })
       setCard(res.card || null)
       setMessage({ text: res.message || 'Амжилттай', type: 'success' })
       loadData()
@@ -222,6 +226,14 @@ export default function LoyaltyPage() {
               borderRadius: 100, transition: 'width 0.5s ease',
             }} />
           </div>
+
+          {/* Ажилтны ПИН — тамга, шагналыг касс батална */}
+          {isLoggedIn && (
+            <input type="password" inputMode="numeric" autoComplete="off" value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="Ажилтны ПИН (касс оруулна)"
+              style={{ width: '100%', padding: '12px 14px', marginBottom: 10, fontSize: 15, border: '1.5px solid #E5E7EB', borderRadius: 12, textAlign: 'center', letterSpacing: pin ? 8 : 0, outline: 'none', boxSizing: 'border-box' }} />
+          )}
 
           {/* Stamp button */}
           <button onClick={handleStamp} disabled={stamping} style={{

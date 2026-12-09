@@ -139,6 +139,20 @@ export default function CampaignsPage() {
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8, color: 'var(--text, #111)' }}>👨‍💼 Staff QR хуудас</div>
             <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 10 }}>Ажилтан QR үүсгэж, хэрэглэгч скан хийнэ</div>
             <a href={staffUrl} target="_blank" rel="noopener noreferrer" style={{ padding: '8px 16px', background: O, color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 600, textDecoration: 'none', display: 'inline-block' }}>Staff QR нээх</a>
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px dashed var(--border, #E5E7EB)' }}>
+              <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 6 }}>🔐 Ажилтны ПИН — үйлчлүүлэгч картынхаа QR-ийг уншуулахад касс энэ кодыг оруулж тамга дарна, шагнал олгоно. Үйлчлүүлэгчдэд бүү хэлээрэй.</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 22, fontWeight: 800, letterSpacing: 6, fontFamily: 'monospace' }}>{detail.staff_pin || '— — — —'}</span>
+                <button onClick={async () => {
+                  try {
+                    const r = await apiFetch<{ staff_pin: string }>(`/loyalty/my-programs/${detail.id}/pin`, { method: 'POST', body: {} })
+                    setDetail({ ...detail, staff_pin: r.staff_pin })
+                    setPrograms((ps) => ps.map((p) => p.id === detail.id ? { ...p, staff_pin: r.staff_pin } : p))
+                    show('ПИН шинэчлэгдлээ')
+                  } catch { show('ПИН шинэчилж чадсангүй') }
+                }} style={{ padding: '6px 12px', background: '#F3F4F6', border: '1px solid #E5E7EB', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: F }}>Шинэ ПИН</button>
+              </div>
+            </div>
           </div>
         </div>
 

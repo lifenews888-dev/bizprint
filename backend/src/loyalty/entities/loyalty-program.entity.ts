@@ -23,6 +23,10 @@ export class LoyaltyProgram {
   @Column({ nullable: true })
   description: string;
 
+  /** Ажилтны ПИН — тамга дарах, шагнал олгоход кассын ажилтан оруулна. Нийтэд буцаахгүй. */
+  @Column({ type: 'varchar', length: 8, nullable: true, select: false })
+  staff_pin: string;
+
   /** How many stamps needed for 1 reward */
   @Column({ default: 10 })
   required_stamps: number;

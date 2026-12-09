@@ -1,3 +1,4 @@
+import { randomInt } from 'crypto';
 import {
   Injectable, NotFoundException, BadRequestException, ForbiddenException,
 } from '@nestjs/common';
@@ -47,6 +48,58 @@ export class LoyaltyService {
   //  PROGRAM CRUD (Vendor)
   // ════════════════════════════════════
 
+  // ════════════════════════════════════
+  //  STAFF PIN — тамга/шагналыг зөвхөн кассын ажилтан батална
+  // ════════════════════════════════════
+
+  private pinFails = new Map<string, { n: number; until: number }>();
+
+  static newPin() {
+    return String(randomInt(0, 10000)).padStart(4, '0');
+  }
+
+  private async programWithPin(id: string) {
+    return this.programRepo.createQueryBuilder('p').addSelect('p.staff_pin').where('p.id = :id', { id }).getOne();
+  }
+
+  /** ПИН шалгана. 5 удаа буруу бол 10 минут түгжинэ. */
+  private async assertPin(programId: string, pin?: string) {
+    const prog = await this.programWithPin(programId);
+    if (!prog) throw new NotFoundException('Програм олдсонгүй');
+    if (!prog.staff_pin) return prog; // хуучин програм ПИН-гүй бол эзэн нь тохируулах хүртэл хэвээр
+    const f = this.pinFails.get(programId);
+    if (f && f.until > Date.now()) throw new ForbiddenException('ПИН олон удаа буруу орсон. 10 минутын дараа оролдоно уу');
+    if (String(pin || '').trim() !== prog.staff_pin) {
+      const n = (f && f.until > Date.now() ? f.n : 0) + 1;
+      this.pinFails.set(programId, { n: n >= 5 ? 0 : n, until: n >= 5 ? Date.now() + 10 * 60_000 : 0 });
+      throw new ForbiddenException('Ажилтны ПИН буруу');
+    }
+    this.pinFails.delete(programId);
+    return prog;
+  }
+
+  /** Нийтэд буцаах эзний мэдээлэл — зөвхөн нэр, лого */
+  private publicVendor(v: any) {
+    if (!v) return null;
+    return { id: v.id, company_name: v.company_name || null, full_name: v.full_name || null, avatar_url: v.avatar_url || null };
+  }
+
+  /** Эзэнд ПИН-тэй нь буцаана */
+  async ownerProgramsWithPin(userId: string) {
+    return this.programRepo.createQueryBuilder('p').addSelect('p.staff_pin')
+      .where('p.vendor_id = :u', { u: userId }).orderBy('p.created_at', 'DESC').getMany();
+  }
+
+  /** Эзэн ПИН-ээ шинэчлэх (шинэ санамсаргүй, эсвэл өөрөө 4 оронтой) */
+  async resetPin(programId: string, userId: string, pin?: string) {
+    const prog = await this.programRepo.findOne({ where: { id: programId } });
+    if (!prog) throw new NotFoundException('Програм олдсонгүй');
+    if (prog.vendor_id !== userId) throw new ForbiddenException();
+    const next = pin && /^\d{4}$/.test(pin) ? pin : LoyaltyService.newPin();
+    await this.programRepo.update(programId, { staff_pin: next });
+    return { staff_pin: next };
+  }
+
   async createProgram(vendorId: string, dto: {
     name: string;
     description?: string;
@@ -68,17 +121,19 @@ export class LoyaltyService {
       ...dto,
       vendor_id: vendorId,
       required_stamps: stamps,
+      staff_pin: LoyaltyService.newPin(),
     });
     const saved = await this.programRepo.save(program);
     await this.usageService.logUsage(vendorId, 'loyalty_campaigns', 'create', saved.id);
-    return saved;
+    return saved; // staff_pin орсон — эзэнд л буцна
   }
 
   async updateProgram(id: string, vendorId: string, dto: Partial<LoyaltyProgram>) {
     const program = await this.programRepo.findOne({ where: { id } });
     if (!program) throw new NotFoundException('Програм олдсонгүй');
     if (program.vendor_id !== vendorId) throw new ForbiddenException();
-    Object.assign(program, dto);
+    const { vendor_id, id: _id, staff_pin, ...rest } = (dto || {}) as any;
+    Object.assign(program, rest);
     return this.programRepo.save(program);
   }
 
@@ -110,7 +165,7 @@ export class LoyaltyService {
       relations: ['vendor'],
     });
     if (!program) throw new NotFoundException('Програм олдсонгүй');
-    return program;
+    return { ...program, vendor: this.publicVendor(program.vendor) };
   }
 
   // ════════════════════════════════════
@@ -137,17 +192,18 @@ export class LoyaltyService {
       reward_description: dto.reward_description,
       discount_percent: dto.discount_percent || 0,
       is_active: true,
+      staff_pin: LoyaltyService.newPin(),
     });
     const saved = await this.programRepo.save(program);
-    return { program: saved, loyalty_url: `/loyalty/${saved.id}` };
+    return { program: saved, loyalty_url: `/loyalty/stamp/${saved.id}`, staff_pin: saved.staff_pin };
   }
 
   // ════════════════════════════════════
   //  PHONE-BASED STAMP (public QR scan)
   // ════════════════════════════════════
 
-  async addStampByPhone(programId: string, phone: string) {
-    const program = await this.programRepo.findOne({ where: { id: programId } });
+  async addStampByPhone(programId: string, phone: string, pin?: string) {
+    const program = await this.assertPin(programId, pin);
     if (!program) throw new NotFoundException('Програм олдсонгүй');
     if (!program.is_active) throw new BadRequestException('Програм идэвхгүй');
 
@@ -225,7 +281,8 @@ export class LoyaltyService {
   }
 
   /** Redeem reward by phone */
-  async redeemByPhone(programId: string, phone: string) {
+  async redeemByPhone(programId: string, phone: string, pin?: string) {
+    await this.assertPin(programId, pin);
     const normalizedPhone = phone.replace(/\D/g, '').slice(-8);
     const card = await this.cardRepo.findOne({ where: { phone: normalizedPhone, program_id: programId } });
     if (!card || card.rewards < 1) throw new BadRequestException('Ашиглах шагнал байхгүй');
@@ -242,8 +299,8 @@ export class LoyaltyService {
   //  STAMP (authenticated QR scan)
   // ════════════════════════════════════
 
-  async addStamp(userId: string, programId: string) {
-    const program = await this.programRepo.findOne({ where: { id: programId } });
+  async addStamp(userId: string, programId: string, pin?: string) {
+    const program = await this.assertPin(programId, pin);
     if (!program) throw new NotFoundException('Програм олдсонгүй');
     if (!program.is_active) throw new BadRequestException('Програм идэвхгүй');
 
@@ -313,7 +370,8 @@ export class LoyaltyService {
   //  REDEEM
   // ════════════════════════════════════
 
-  async redeem(userId: string, programId: string) {
+  async redeem(userId: string, programId: string, pin?: string) {
+    await this.assertPin(programId, pin);
     const card = await this.cardRepo.findOne({
       where: { user_id: userId, program_id: programId },
       relations: ['program'],

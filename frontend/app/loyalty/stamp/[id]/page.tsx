@@ -46,6 +46,9 @@ export default function StampPage() {
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<ScanResult | null>(null)
   const [stage, setStage] = useState<'input' | 'result' | 'reward'>('input')
+  const [pin, setPin] = useState('')
+  const [err, setErr] = useState('')
+  const [redeemMsg, setRedeemMsg] = useState('')
 
   useEffect(() => {
     fetch(`${API}/api/loyalty/program/${id}`)
@@ -55,20 +58,49 @@ export default function StampPage() {
       .finally(() => setLoading(false))
   }, [id])
 
+  const post = async (path: string) => {
+    const r = await fetch(`${API}/api/loyalty/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ campaign_id: id, phone, pin }),
+    })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(Array.isArray(j?.message) ? j.message[0] : j?.message || 'Алдаа гарлаа')
+    return j
+  }
+
   const handleScan = async () => {
-    if (phone.length < 8) return
-    setSubmitting(true)
+    if (phone.length < 8 || pin.length < 4) return
+    setSubmitting(true); setErr(''); setRedeemMsg('')
     try {
-      const res = await fetch(`${API}/api/loyalty/scan-phone`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ campaign_id: id, phone }),
-      }).then(r => r.json() as Promise<ScanResult>)
+      const res = (await post('scan-phone')) as ScanResult
       setResult(res)
       setStage(res.rewardEarned ? 'reward' : 'result')
-    } catch { setResult({ message: 'Алдаа гарлаа' }) }
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Алдаа гарлаа') }
     setSubmitting(false)
   }
+
+  /** Шагнал олгох — ажилтан ПИН-ээр баталсан тул шууд хасна */
+  const handleRedeem = async () => {
+    setSubmitting(true); setRedeemMsg('')
+    try {
+      const res = await post('redeem-phone') as { card?: LoyaltyCard; message?: string }
+      setResult((r) => ({ ...(r || {}), card: res.card }))
+      setRedeemMsg(res.message || 'Шагнал олголоо')
+    } catch (e) { setRedeemMsg(e instanceof Error ? e.message : 'Алдаа гарлаа') }
+    setSubmitting(false)
+  }
+
+  const redeemBox = (n: number) => n > 0 ? (
+    <div style={{ background: '#F0FDF4', border: '2px solid #10B981', borderRadius: 14, padding: 16, marginBottom: 16 }}>
+      <div style={{ fontSize: 20, marginBottom: 4 }}>🎁</div>
+      <div style={{ fontSize: 15, fontWeight: 700, color: '#059669' }}>{n} шагнал бэлэн!</div>
+      <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>{program?.reward_description}</div>
+      <button onClick={handleRedeem} disabled={submitting} style={{ marginTop: 10, width: '100%', padding: 12, background: '#059669', color: '#fff', border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: F }}>
+        Шагнал олгох (1-ийг хасна)
+      </button>
+    </div>
+  ) : null
 
   const accent = program?.accent_color || '#D9531F'
 
@@ -128,11 +160,22 @@ export default function StampPage() {
               />
             </div>
 
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: 12.5, color: '#6B7280', marginBottom: 6, textAlign: 'center' }}>Ажилтны ПИН — кассын ажилтан оруулна</label>
+              <input
+                type="password" inputMode="numeric" autoComplete="off" value={pin}
+                onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="••••"
+                style={{ width: '100%', padding: '12px 16px', fontSize: 22, fontWeight: 700, border: `2px solid ${pin.length === 4 ? accent : '#E5E7EB'}`, borderRadius: 14, textAlign: 'center', letterSpacing: 8, outline: 'none', background: '#fff', color: '#1F2937' }}
+              />
+            </div>
+            {err && <div style={{ marginBottom: 12, padding: 10, borderRadius: 10, background: '#FEF2F2', color: '#B91C1C', fontSize: 13, textAlign: 'center' }}>{err}</div>}
+
             <button
               onClick={handleScan}
-              disabled={phone.length < 8 || submitting}
+              disabled={phone.length < 8 || pin.length < 4 || submitting}
               style={{
-                width: '100%', padding: '16px', background: phone.length === 8 ? accent : '#D1D5DB',
+                width: '100%', padding: '16px', background: phone.length === 8 && pin.length === 4 ? accent : '#D1D5DB',
                 color: '#fff', border: 'none', borderRadius: 14, fontSize: 16, fontWeight: 700,
                 cursor: phone.length === 8 && !submitting ? 'pointer' : 'not-allowed',
                 fontFamily: F, opacity: submitting ? 0.6 : 1,
@@ -193,18 +236,13 @@ export default function StampPage() {
             </div>
 
             {/* Rewards available */}
-            {rewards > 0 && (
-              <div style={{ background: '#F0FDF4', border: '2px solid #10B981', borderRadius: 14, padding: 16, marginBottom: 16 }}>
-                <div style={{ fontSize: 20, marginBottom: 4 }}>🎁</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: '#059669' }}>{rewards} шагнал бэлэн!</div>
-                <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>{program.reward_description}</div>
-              </div>
-            )}
+            {redeemBox(rewards)}
+            {redeemMsg && <div style={{ marginBottom: 16, padding: 10, borderRadius: 10, background: '#F3F4F6', color: '#374151', fontSize: 13 }}>{redeemMsg}</div>}
 
             {/* Marketing block */}
             <MarketingBlock items={result?.marketing} accent={accent} />
 
-            <button onClick={() => { setStage('input'); setResult(null) }} style={{
+            <button onClick={() => { setStage('input'); setResult(null); setPin(''); setPhone(''); setRedeemMsg('') }} style={{
               width: '100%', padding: '14px', background: '#F3F4F6', color: '#374151',
               border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
             }}>
@@ -228,10 +266,13 @@ export default function StampPage() {
               <div style={{ fontSize: 12, color: '#6B7280' }}>ашиглаагүй шагнал</div>
             </div>
 
+            {redeemBox(card?.rewards || 0)}
+            {redeemMsg && <div style={{ marginBottom: 16, padding: 10, borderRadius: 10, background: '#F3F4F6', color: '#374151', fontSize: 13 }}>{redeemMsg}</div>}
+
             {/* Marketing block */}
             <MarketingBlock items={result?.marketing} accent={accent} />
 
-            <button onClick={() => { setStage('input'); setResult(null); setPhone('') }} style={{
+            <button onClick={() => { setStage('input'); setResult(null); setPhone(''); setPin(''); setRedeemMsg('') }} style={{
               width: '100%', padding: '14px', background: accent, color: '#fff',
               border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: F,
             }}>
