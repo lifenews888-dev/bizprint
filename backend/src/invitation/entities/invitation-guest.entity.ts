@@ -4,6 +4,7 @@ import {
 } from 'typeorm';
 import { Invitation } from './invitation.entity';
 
+export type GuestDelivery = 'paper' | 'digital' | 'both';
 export type RsvpStatus = 'pending' | 'attending' | 'declined' | 'maybe';
 
 @Entity('invitation_guests')
@@ -26,6 +27,10 @@ export class InvitationGuest {
 
   @Column({ nullable: true })
   email: string;
+
+  /** Хүргэлт: paper — цаасан урилга гардуулна, digital — цахимаар илгээнэ, both — хоёулаа */
+  @Column({ type: 'varchar', length: 12, default: 'digital' })
+  delivery: GuestDelivery;
 
   @Column({ default: 'pending' })
   rsvp_status: RsvpStatus;

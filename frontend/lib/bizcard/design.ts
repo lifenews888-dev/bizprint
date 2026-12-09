@@ -30,6 +30,25 @@ export const CARD_SIZES: { id: string; label: string; note: string; w: number; h
   { id: 'sq65', label: 'Том квадрат (1:1)', note: '65×65 мм', w: 65, h: 65 },
 ]
 export const SIZE_LIMITS = { min: 40, max: 100 }
+/** Урилгын стандарт хэмжээ (босоо). Хэвтээ бол сольж ашиглана */
+export const INVITE_SIZES: { id: string; label: string; note: string; w: number; h: number }[] = [
+  { id: 'a6', label: 'A6 (жижиг)', note: '105×148 мм', w: 105, h: 148 },
+  { id: '57', label: '5×7″ (сонгодог)', note: '127×178 мм', w: 127, h: 178 },
+  { id: 'a5', label: 'A5', note: '148×210 мм', w: 148, h: 210 },
+  { id: 'dl', label: 'DL (урт)', note: '99×210 мм', w: 99, h: 210 },
+  { id: 'sq', label: 'Квадрат', note: '148×148 мм', w: 148, h: 148 },
+  { id: 'sq12', label: 'Жижиг квадрат', note: '120×120 мм', w: 120, h: 120 },
+]
+export const INVITE_LIMITS = { min: 80, max: 210 }
+/** Хэвлэлийн хөдөлгүүрийн цаасны хэмжээ (A6, DL, A5 эсвэл custom) */
+export function printSizeOf(s?: CardSize | null): { paperSize: string; customW?: number; customH?: number } {
+  const z = s || DEFAULT_TRIM
+  const a = Math.min(z.w, z.h), b = Math.max(z.w, z.h)
+  if (a === 105 && b === 148) return { paperSize: 'A6' }
+  if (a === 148 && b === 210) return { paperSize: 'A5' }
+  if (a === 99 && b === 210) return { paperSize: 'DL' }
+  return { paperSize: 'custom', customW: z.w, customH: z.h }
+}
 export const sizeLabel = (s?: CardSize | null) => {
   const z = s || DEFAULT_TRIM
   const f = (n: number) => String(Math.round(n * 10) / 10)
@@ -44,7 +63,9 @@ export const PT = 0.3528 // 1pt = 0.3528 мм
 export type SocialKey = 'facebook' | 'instagram' | 'tiktok' | 'telegram' | 'linkedin' | 'youtube' | 'whatsapp' | 'wechat'
 export type FieldKey = 'name' | 'title' | 'company' | 'slogan' | 'phone' | 'phone2' | 'email' | 'web' | 'address' | 'extra' | CardKey | SocialKey
 /** Бусад төрлийн картын талбарууд (бэлгийн, хөнгөлөлтийн, цаг товлох, танилцуулга, талархлын) */
-export type CardKey = 'amount' | 'serial' | 'valid' | 'terms' | 'offer' | 'message' | 'services' | 'hours'
+export type CardKey = 'amount' | 'serial' | 'valid' | 'terms' | 'offer' | 'message' | 'services' | 'hours' | InviteKey
+/** Урилгын талбарууд. guest — зочин бүрийн нэр (хувийн урилга хэвлэхэд хуудас бүрт солигдоно) */
+export type InviteKey = 'event' | 'host' | 'date' | 'time' | 'venue' | 'rsvp' | 'guest'
 export type IconName = 'phone' | 'mail' | 'web' | 'pin' | SocialKey
 export type Align = 'left' | 'center' | 'right'
 
@@ -114,9 +135,16 @@ export const FIELDS: { key: FieldKey; label: string; ph: string; icon?: IconName
   { key: 'services', label: 'Үйлчилгээ', ph: 'Үс засалт · Будаг · Маникюр' },
   { key: 'hours', label: 'Цагийн хуваарь', ph: 'Даваа–Бямба 10:00–20:00' },
   { key: 'message', label: 'Мэндчилгээ, үг', ph: 'Биднийг сонгосонд баярлалаа!' },
+  { key: 'event', label: 'Арга хэмжээ', ph: 'Хуримын ёслол' },
+  { key: 'host', label: 'Урьж буй хүн (нэрс)', ph: 'Тэмүүжин & Анужин' },
+  { key: 'date', label: 'Огноо', ph: '2027.06.12, Бямба гараг' },
+  { key: 'time', label: 'Цаг', ph: '17:00 цагаас' },
+  { key: 'venue', label: 'Хаана', ph: 'Шангри-Ла зочид буудал, Их танхим' },
+  { key: 'rsvp', label: 'Хариу өгөх', ph: 'Ирэх эсэхээ QR уншуулж мэдэгдээрэй' },
+  { key: 'guest', label: 'Зочны нэр', ph: 'Эрхэм хүндэт Батбаяр танаа' },
 ]
 /** Картын төрлүүдэд хамаарах талбарууд — нэрийн хуудсанд гаргахгүй */
-export const CARD_KEYS: FieldKey[] = ['amount', 'offer', 'serial', 'valid', 'terms', 'services', 'hours', 'message']
+export const CARD_KEYS: FieldKey[] = ['amount', 'offer', 'serial', 'valid', 'terms', 'services', 'hours', 'message', 'event', 'host', 'date', 'time', 'venue', 'rsvp', 'guest']
 /** Сошиал хаягууд — хэрэглэгч хүссэнээ нэмнэ (хуучин засварлагчаас) */
 export const SOCIALS: { key: SocialKey; label: string; ph: string; abbr: string; url: string }[] = [
   { key: 'facebook', label: 'Facebook', ph: 'bizprintpro', abbr: 'f', url: 'https://facebook.com/' },

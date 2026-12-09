@@ -112,6 +112,12 @@ export class InvitationController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Patch('invitations/guests/:guestId')
+  updateGuest(@Param('guestId') guestId: string, @Req() req, @Body() dto: any) {
+    return this.svc.updateGuest(guestId, req.user.id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Delete('invitations/guests/:guestId')
   removeGuest(@Param('guestId') guestId: string, @Req() req) {
     return this.svc.removeGuest(guestId, req.user.id);

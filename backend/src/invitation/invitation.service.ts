@@ -165,11 +165,34 @@ export class InvitationService {
   }
 
   // ─── GUEST MANAGEMENT ───
+  /** Эзэн өөрчилж болох талбарууд л (token, RSVP-ийг гаднаас дарж бичихгүй) */
+  private guestFields(dto: any): Partial<InvitationGuest> {
+    const o: any = {};
+    if (dto?.name != null) o.name = String(dto.name).trim().slice(0, 120);
+    if (dto?.phone !== undefined) o.phone = dto.phone ? String(dto.phone).trim().slice(0, 30) : null;
+    if (dto?.email !== undefined) o.email = dto.email ? String(dto.email).trim().slice(0, 120) : null;
+    if (dto?.guest_count != null) o.guest_count = Math.max(1, Math.min(20, Number(dto.guest_count) || 1));
+    if (dto?.plus_one_name !== undefined) o.plus_one_name = dto.plus_one_name || null;
+    if (['paper', 'digital', 'both'].includes(dto?.delivery)) o.delivery = dto.delivery;
+    return o;
+  }
+
+  async updateGuest(guestId: string, userId: string, dto: any) {
+    const guest = await this.guestRepo.findOne({ where: { id: guestId }, relations: ['invitation'] });
+    if (!guest) throw new NotFoundException();
+    if (guest.invitation.user_id !== userId) throw new ForbiddenException();
+    Object.assign(guest, this.guestFields(dto));
+    const { invitation, ...rest } = await this.guestRepo.save(guest);
+    return rest;
+  }
+
   async addGuest(invitationId: string, userId: string, dto: Partial<InvitationGuest>) {
     await this.findOneOwned(invitationId, userId);
+    const f = this.guestFields(dto);
+    if (!f.name) throw new BadRequestException('Зочны нэр шаардлагатай');
     const invite_token = randomBytes(16).toString('hex');
     const guest = this.guestRepo.create({
-      ...dto,
+      ...f,
       invitation_id: invitationId,
       invite_token,
     });
@@ -178,7 +201,7 @@ export class InvitationService {
 
   async addGuestsBulk(invitationId: string, userId: string, guests: Partial<InvitationGuest>[]) {
     await this.findOneOwned(invitationId, userId);
-    const entities = guests.map(g =>
+    const entities = (guests || []).map(g => this.guestFields(g)).filter(g => g.name).slice(0, 1000).map(g =>
       this.guestRepo.create({
         ...g,
         invitation_id: invitationId,

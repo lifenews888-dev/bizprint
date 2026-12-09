@@ -51,7 +51,10 @@ interface InviteStats {
 export default function InvitePage() {
   const { slug } = useParams<{ slug: string }>()
   const searchParams = useSearchParams()
-  const guestName = searchParams.get('guest') || ''
+  // ?t=<token> — зочин бүрийн хувийн холбоос (нэр нь бөглөгдөж, хариу нь тухайн зочинд бүртгэгдэнэ)
+  const token = searchParams.get('t') || ''
+  const [tokenGuest, setTokenGuest] = useState<{ name?: string; rsvp_status?: string; guest_count?: number } | null>(null)
+  const guestName = tokenGuest?.name || searchParams.get('guest') || ''
 
   const [inv, setInv] = useState<Invite | null>(null)
   const [stats, setStats] = useState<InviteStats | null>(null)
@@ -72,11 +75,21 @@ export default function InvitePage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API}/api/invite/${slug}`).then(r => r.ok ? r.json() as Promise<Invite> : null),
+      token
+        ? fetch(`${API}/api/invite/t/${encodeURIComponent(token)}`).then(r => r.ok ? r.json() : null).then((x: { invitation?: Invite; guest?: { name?: string; rsvp_status?: string; guest_count?: number } } | null) => {
+            if (x?.guest) {
+              setTokenGuest(x.guest)
+              setRsvpName((n) => n || x.guest?.name || '')
+              if (x.guest.rsvp_status && x.guest.rsvp_status !== 'pending') setRsvpStatus(x.guest.rsvp_status)
+              if (x.guest.guest_count) setRsvpCount(x.guest.guest_count)
+            }
+            return x?.invitation || null
+          })
+        : fetch(`${API}/api/invite/${slug}`).then(r => r.ok ? r.json() as Promise<Invite> : null),
       fetch(`${API}/api/invite/${slug}/stats`).then(r => r.ok ? r.json() as Promise<InviteStats> : null),
     ]).then(([i, s]) => { setInv(i); setStats(s) })
       .finally(() => setLoading(false))
-  }, [slug])
+  }, [slug, token])
 
   const toggleMusic = useCallback(() => {
     if (!audioRef.current) return
@@ -95,7 +108,7 @@ export default function InvitePage() {
     if (!rsvpName.trim() || !rsvpStatus) return
     setRsvpLoading(true)
     try {
-      await fetch(`${API}/api/invite/${slug}/rsvp`, {
+      await fetch(token ? `${API}/api/invite/t/${encodeURIComponent(token)}/rsvp` : `${API}/api/invite/${slug}/rsvp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

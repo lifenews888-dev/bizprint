@@ -15,7 +15,7 @@ import { kindOf } from '@/lib/bizcard/kinds'
 import CardCanvas from '@/components/bizcard/CardCanvas'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import {
-  CARD_SIZES, EN_KEYS, FIELDS, FONTS, PRESETS, SIZE_LIMITS, SOCIALS, TRIM, applyPreset, bilingualBack, resizeDesign, setTrim, sizeLabel, suggestEn, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
+  CARD_SIZES, EN_KEYS, FIELDS, FONTS, INVITE_LIMITS, INVITE_SIZES, PRESETS, SIZE_LIMITS, printSizeOf, SOCIALS, TRIM, applyPreset, bilingualBack, resizeDesign, setTrim, sizeLabel, suggestEn, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
   type CardData, type Design, type El, type FieldKey, type QrMode, type Side, type TextEl,
 } from '@/lib/bizcard/design'
 import { imageSize, loadImage, measureText } from '@/lib/bizcard/render'
@@ -91,6 +91,9 @@ function Editor() {
   const code = sp.get('t') || (sp.get('own') ? 'OWN' : sp.get('full') ? 'FULL' : 'ST-01')
   const mode: Mode = code === 'OWN' ? 'own' : code === 'FULL' ? 'full' : 'template'
   const kind = kindOf(code, sp.get('kind'))
+  // Урилга: ?inv=<урилгын id> — цахим урилгын мэдээлэл, QR; ?personal=1 — зочин бүрт нэр, хувийн QR
+  const isInvite = kind.id === 'invitation'
+  const invId = sp.get('inv')
 
   const [design, setDesign] = useState<Design | null>(null)
   const [name, setName] = useState('')
@@ -115,7 +118,13 @@ function Editor() {
   const [guides, setGuides] = useState(true)
   const kd = KIND_DEFAULT[kind.id] || KIND_DEFAULT.business
   const [paperId, setPaperId] = useState<string>(kd.code)
-  const [qty, setQty] = useState(kind.id === 'business' ? 200 : 500)
+  const [qty, setQty] = useState(kind.id === 'business' ? 200 : kind.id === 'invitation' ? 100 : 500)
+  const [invGsm, setInvGsm] = useState(300)
+  const [invLam, setInvLam] = useState(false)
+  const [personal, setPersonal] = useState(sp.get('personal') === '1')
+  const [invGuests, setInvGuests] = useState<{ name: string; token: string }[]>([])
+  const [invSlug, setInvSlug] = useState('')
+  const [invMsg, setInvMsg] = useState('')
   const [corners, setCorners] = useState(false)
   const [numbering, setNumbering] = useState(!!kd.numbering)
   const [agree, setAgree] = useState(false)
@@ -138,7 +147,7 @@ function Editor() {
         const raw = localStorage.getItem(DRAFT)
         const d: Draft | null = raw ? JSON.parse(raw) : null
         if (d && d.code === code && d.design) {
-          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || ''); setNfc(!!d.nfc); setQrOnly(d.qrOnly || [])
+          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(kind.id === 'invitation' ? 10 : MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || ''); setNfc(!!d.nfc); setQrOnly(d.qrOnly || [])
           setName(code === 'OWN' ? 'Өөрийн дэвсгэр' : code === 'FULL' ? 'Бэлэн дизайн' : '')
           if (code !== 'OWN' && code !== 'FULL') getDesign(code).then((r) => alive && r && setName(r.name))
           return
@@ -174,6 +183,43 @@ function Editor() {
     return () => clearTimeout(t)
   }, [design, data, paperId, qty, corners, numbering, code, mode, qrMode, qrExtra, nfc, qrOnly])
 
+
+  /* ---------- Урилга: цахим урилгын мэдээлэл, зочид ---------- */
+  const invLoaded = useRef(false)
+  useEffect(() => {
+    if (!isInvite || !invId || !design || invLoaded.current || !getToken()) return
+    invLoaded.current = true
+    ;(async () => {
+      type Inv = { id: string; slug: string; title?: string; description?: string; event_date?: string; event_time?: string; venue_name?: string; venue_address?: string; status?: string; hero_section?: { names?: string; subtitle?: string; greeting?: string } }
+      const list = await apiFetch<Inv[] | { data: Inv[] }>('/invitations/my').catch(() => [] as Inv[])
+      const arr = Array.isArray(list) ? list : list?.data || []
+      const inv = arr.find((x) => x.id === invId)
+      if (!inv) { setInvMsg('Урилга олдсонгүй — «Миний самбар → Урилга»-аас дахин нээнэ үү.'); return }
+      setInvSlug(inv.slug)
+      const d = inv.event_date ? new Date(inv.event_date) : null
+      const days = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба']
+      const date = d && !isNaN(+d) ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}, ${days[d.getDay()]} гараг` : ''
+      const fill: CardData = {
+        event: inv.title || undefined,
+        host: inv.hero_section?.names || undefined,
+        message: inv.hero_section?.greeting || inv.description || undefined,
+        date: date || undefined,
+        time: inv.event_time ? `${inv.event_time} цагаас` : undefined,
+        venue: [inv.venue_name, inv.venue_address].filter(Boolean).join(', ') || undefined,
+      }
+      const url = `${window.location.origin}/invite/${inv.slug}`
+      setData((x) => ({ ...x, ...Object.fromEntries(Object.entries(fill).filter(([, v]) => v)), qr: url }))
+      setQrMode('link')
+      const gs = await apiFetch<{ name: string; invite_token: string; delivery?: string }[]>(`/invitations/${inv.id}/guests`).catch(() => [])
+      const paper = (Array.isArray(gs) ? gs : []).filter((g) => g.delivery === 'paper' || g.delivery === 'both').map((g) => ({ name: g.name, token: g.invite_token }))
+      setInvGuests(paper)
+      if (inv.status === 'draft') setInvMsg('Цахим урилга ноорог байна — QR ажиллахын тулд «Нийтлэх» дарна уу.')
+    })()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInvite, invId, design])
+  /** Хувийн урилгын зочны мөр: «{нэр}»-ийг солино, үгүй бол «Эрхэм хүндэт Нэр танаа» */
+  const guestLine = (n: string) => (data.guest && data.guest.includes('{нэр}') ? data.guest.split('{нэр}').join(n) : `Эрхэм хүндэт ${n} танаа`)
+  const usePersonal = isInvite && personal && invGuests.length > 0 && !!invSlug
 
   /* ---------- Буцаах / дахих ---------- */
   const hist = useRef<{ past: Design[]; future: Design[]; last: Design | null; skip: boolean }>({ past: [], future: [], last: null, skip: false })
@@ -243,8 +289,13 @@ function Editor() {
   const errors = issues.filter((i) => i.level === 'error')
 
   const paper = MATERIALS.find((p) => p.code === paperId) || MATERIALS[0]
-  const pieces = Math.max(MIN_QTY, Math.round(qty || MIN_QTY))
-  const line = lineFor(paper.code, pieces, 'bizcard', corners, numbering)
+  /** Урилга — хэвлэлийн хөдөлгүүрээр (PX-17): хэмжээ, нүүр, цаас, тоо ширхэг */
+  const inviteLine = (q: number, id = 'invitation'): Line => ({
+    id, kind: 'print', code: 'PX-17', qty: q,
+    spec: { totalPages: design?.back ? 2 : 1, ...printSizeOf(design?.size), paperGsm: invGsm, colorMode: 'color', folding: false, uvCoating: invLam, dieCutting: false, embossing: false, bindingType: '', hasCover: false, coverGsm: invGsm, coverColorMode: 'color' },
+  })
+  const pieces = isInvite ? (usePersonal ? invGuests.length : Math.max(10, Math.round(qty || 10))) : Math.max(MIN_QTY, Math.round(qty || MIN_QTY))
+  const line = isInvite ? inviteLine(pieces) : lineFor(paper.code, pieces, 'bizcard', corners, numbering)
   const priced = priceLine(line)
   const perPiece = priced ? Math.round(priced.inc / pieces) : 0
   const spotLabel = paper.spot ? SPOT_LABEL[paper.spot] : ''
@@ -258,8 +309,9 @@ function Editor() {
   const portrait = curSize.h > curSize.w
   const applySize = (w: number, h: number) => {
     if (!design) return
-    const W = Math.min(SIZE_LIMITS.max, Math.max(SIZE_LIMITS.min, Math.round(w * 10) / 10))
-    const H = Math.min(SIZE_LIMITS.max, Math.max(SIZE_LIMITS.min, Math.round(h * 10) / 10))
+    const L = isInvite ? INVITE_LIMITS : SIZE_LIMITS
+    const W = Math.min(L.max, Math.max(L.min, Math.round(w * 10) / 10))
+    const H = Math.min(L.max, Math.max(L.min, Math.round(h * 10) / 10))
     if (W === curSize.w && H === curSize.h) return
     setDesign(resizeDesign(design, { w: W, h: H }))
     setSelected(null)
@@ -472,7 +524,9 @@ function Editor() {
       } else {
         setBusy('Хэвлэлийн PDF бэлтгэж байна…')
         const pdfDesign = mode === 'full' && !files.current.fullBack && !design.back?.bg ? { ...design, back: null } : design
-        const pdf = await buildPdf(pdfDesign, view)
+        const variants = usePersonal ? invGuests.map((g) => ({ guest: guestLine(g.name), qr: `${window.location.origin}/invite/${invSlug}?t=${g.token}` })) : undefined
+        if (variants) setBusy(`Хувийн урилга бэлтгэж байна (${variants.length} зочин)…`)
+        const pdf = await buildPdf(pdfDesign, view, undefined, variants)
         setBusy('Хэвлэлийн файл хуулж байна…')
         printUrl = await uploadFile(pdf, `business-card-${tag}.pdf`)
       }
@@ -480,19 +534,19 @@ function Editor() {
       if (thumb) thumbUrl = await uploadFile(thumb, `bizcard-thumb-${tag}.jpg`).catch(() => '')
 
       setBusy('Сагсанд нэмж байна…')
-      const type = getType('bizcard')
-      const l = lineFor(paper.code, pieces, `bizcard-${tag}`, corners, numbering)
+      const type = getType(isInvite ? 'invitation' : 'bizcard')
+      const l = isInvite ? inviteLine(pieces, `invitation-${tag}`) : lineFor(paper.code, pieces, `bizcard-${tag}`, corners, numbering)
       const p = priceLine(l)
       if (!type || !p) throw new Error('Үнийн мэдээлэл олдсонгүй.')
-      const product = await apiFetch<{ id?: string; data?: { id: string } }>('/products/bizcard', { auth: false }).catch(() => null)
+      const product = await apiFetch<{ id?: string; data?: { id: string } }>(isInvite ? '/products/invitation' : '/products/bizcard', { auth: false }).catch(() => null)
       const productId = product?.id || product?.data?.id
       const c = cartItemFor(type, l, p, productId)
       const cleanData = { ...view, logo: logoUrl || undefined }
       const specs = {
         ...c.item.specs,
         // хэвлэлийн эх файл бэлэн (систем үүсгэсэн PDF) — бусад барааны «Файл бэлэн» сонголттой ижил бүртгэгдэнэ
-        artwork: { mode: 'ready', note: '', files: [{ url: printUrl, name: `Нэрийн хуудас ${tag}.pdf`, size: 0 }, ...(backUrl ? [{ url: backUrl, name: `Нэрийн хуудас ${tag} — ар.pdf`, size: 0 }] : [])] },
-        product_name: kind.name,
+        artwork: { mode: 'ready', note: '', files: [{ url: printUrl, name: `${isInvite ? (usePersonal ? `Хувийн урилга (${invGuests.length} зочин)` : 'Урилга') : 'Нэрийн хуудас'} ${tag}.pdf`, size: 0 }, ...(backUrl ? [{ url: backUrl, name: `Нэрийн хуудас ${tag} — ар.pdf`, size: 0 }] : [])] },
+        product_name: isInvite ? 'Урилга' : kind.name,
         business_card: {
           source: 'designer-v2', kind: kind.id, template: code, template_name: name, mode, paper: `${paper.name} (${paper.note})`, material_code: paper.code, pieces, corners, numbering, qr_mode: qrMode,
           nfc: nfc ? { enabled: true, payload: view.qr || null, note: 'NFC чип — QR-тэй ижил агуулга бичнэ, үнийг менежер тохирно' } : null,
@@ -504,8 +558,18 @@ function Editor() {
           bilingual: !!done.back?.els.some((e) => e.kind === 'text' && e.lang === 'en'),
           qr_only_fields: qrOnly,
         },
+        ...(isInvite ? {
+          invitation: {
+            invitation_id: invId || null, slug: invSlug || null, url: invSlug ? `${window.location.origin}/invite/${invSlug}` : view.qr || null,
+            paper_gsm: invGsm, uv: invLam, personal: usePersonal,
+            guests: usePersonal ? invGuests.map((g) => g.name) : [],
+            note: usePersonal ? `PDF-д зочин бүрт нүүр+ар хос хуудас (${invGuests.length} зочин), дарааллаар нь хэвлэнэ` : null,
+          },
+        } : {}),
       }
-      const label = `${kind.name} (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш${nfc ? ' + NFC чип' : ''}`
+      const label = isInvite
+        ? `Урилга (${name || 'өөрийн загвар'}) — ${sizeLabel(done.size)}, ${invGsm}гр${usePersonal ? ', хувийн' : ''}, ${pieces}ш`
+        : `${kind.name} (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш${nfc ? ' + NFC чип' : ''}`
       const item = { ...c.item, id: `${c.item.id}:${tag}`, name: label, image: thumbUrl || c.item.image, specs }
       addToCart(item, c.qty)
       notifyCartAdded({ ...c.added, name: label, image: thumbUrl || c.added.image })
@@ -536,7 +600,8 @@ function Editor() {
   const font = design.front.els.find((e): e is TextEl => e.kind === 'text')?.font || 'Montserrat'
   const tabs = mode === 'full' ? TABS.filter((t) => t.id === 'file') : TABS.filter((t) => t.id !== 'file')
   const cur = tabs.find((t) => t.id === tab) ? tab : tabs[0].id
-  const canvasW = Math.round(640 * zoom)
+  // босоо, урт (урилга, босоо нэрийн хуудас) загварт өндрөөр нь багтаана
+  const canvasW = Math.round(Math.min(640, (600 * (TRIM.w + 6)) / (TRIM.h + 6)) * zoom)
 
   return (
     <main className="fixed inset-0 z-[2200] flex flex-col bg-[#eef0f4] text-gray-900">
@@ -602,7 +667,7 @@ function Editor() {
               <div>
                 <p className="mb-1.5 text-[12.5px] text-gray-600">Стандарт хэмжээ</p>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {CARD_SIZES.map((z) => {
+                  {(isInvite ? INVITE_SIZES : CARD_SIZES).map((z) => {
                     const w = portrait && z.w !== z.h ? z.h : z.w, h = portrait && z.w !== z.h ? z.w : z.h
                     const on = Math.abs(curSize.w - w) < 0.05 && Math.abs(curSize.h - h) < 0.05
                     return (
@@ -615,7 +680,7 @@ function Editor() {
                 </div>
               </div>
               <div>
-                <p className="mb-1.5 text-[12.5px] text-gray-600">Өөр хэмжээ (мм, {SIZE_LIMITS.min}–{SIZE_LIMITS.max})</p>
+                <p className="mb-1.5 text-[12.5px] text-gray-600">Өөр хэмжээ (мм, {(isInvite ? INVITE_LIMITS : SIZE_LIMITS).min}–{(isInvite ? INVITE_LIMITS : SIZE_LIMITS).max})</p>
                 <div className="flex items-center gap-1.5">
                   <input className={`${input} w-20`} inputMode="decimal" placeholder={String(curSize.w)} value={customSize.w} onChange={(e) => setCustomSize((c) => ({ ...c, w: e.target.value }))} />
                   <span className="text-gray-400">×</span>
@@ -943,6 +1008,60 @@ function Editor() {
               )}
               <p className="mt-2 text-[12px] text-gray-500">Нэр, утас, имэйлийн үсгийн алдааг дахин нягтлаарай — хэвлэсний дараа засах боломжгүй.</p>
             </div>
+            {isInvite ? (
+            <>
+              <h3 className="mt-5 text-[14px] font-semibold">Урилгын хэвлэл</h3>
+              <p className="mt-0.5 text-[12px] text-gray-500">{sizeLabel(design.size)} · {design.back ? '2 тал' : '1 тал'} өнгөт · зузаан цаас</p>
+              {invMsg && <p className="mt-2 rounded-xl bg-amber-50 p-2.5 text-[12.5px] text-amber-800">{invMsg}</p>}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {[250, 300, 350].map((g) => (
+                  <button key={g} onClick={() => setInvGsm(g)} className={`rounded-xl border p-2.5 text-left ${invGsm === g ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                    <span className="block text-[13.5px] font-medium text-gray-900">{g} гр</span>
+                    <span className="block text-[11.5px] text-gray-500">{g === 250 ? 'Хөнгөн' : g === 300 ? 'Стандарт · санал болгох' : 'Хатуу, тансаг'}</span>
+                  </button>
+                ))}
+                <label className="flex items-center gap-2 rounded-xl border border-gray-200 p-2.5 text-[12.5px] text-gray-700">
+                  <input type="checkbox" checked={invLam} onChange={(e) => setInvLam(e.target.checked)} /> UV лак (гялгар)
+                </label>
+              </div>
+              {invSlug ? (
+                <div className="mt-4 rounded-xl border border-gray-200 p-3">
+                  <label className="flex items-start gap-2 text-[13px] text-gray-800">
+                    <input type="checkbox" className="mt-0.5" checked={personal} onChange={(e) => setPersonal(e.target.checked)} disabled={!invGuests.length} />
+                    <span>
+                      <b>Хувийн урилга</b> — «Цаасан» гэж тэмдэглэсэн {invGuests.length} зочин бүрт нэр, хувийн QR тус тусдаа хэвлэгдэнэ. Хэн ирэхээ хариулсныг самбартаа харна.
+                      <span className="mt-1 block text-[11.5px] text-gray-500">Зочны мөр: «{guestLine(invGuests[0]?.name || 'Батбаяр')}». Өөрөөр бичих бол «Зочны нэр» талбарт {'{нэр}'} гэж оруулна (жнь: «{'{нэр}'} гэр бүлийнхэнд»).</span>
+                      {!invGuests.length && <span className="mt-1 block text-[11.5px] text-amber-700">Самбарын «Зочид» хэсэгт зочдоо нэмээд «Цаасан» гэж тэмдэглэнэ үү.</span>}
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                <p className="mt-3 text-[12px] text-gray-500">QR-ийг цахим урилгатай холбох бол «Миний самбар → Урилга»-аас урилгаа үүсгээд «Цаасан урилга хэвлүүлэх» дарна уу. Эсвэл «QR код» хэсэгт өөрийн холбоосыг оруулна.</p>
+              )}
+              <h3 className="mt-4 text-[14px] font-semibold">Тоо ширхэг</h3>
+              {usePersonal ? (
+                <p className="mt-2 text-[13px] text-gray-700">{invGuests.length} зочин = {invGuests.length} урилга (зочин бүрт нэг)</p>
+              ) : (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[30, 50, 100, 150, 200, 300].map((q) => {
+                    const pr = priceLine(inviteLine(q, 'x'))
+                    return (
+                      <button key={q} onClick={() => setQty(q)} className={`rounded-xl border px-3 py-2 text-left ${pieces === q ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300'}`}>
+                        <span className="block text-[13.5px] font-medium text-gray-900">{q}ш</span>
+                        {pr && <span className="block text-[11.5px] text-gray-500">{fmt(pr.inc)}</span>}
+                      </button>
+                    )
+                  })}
+                  <label className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-3 py-2">
+                    <span className="text-[12px] text-gray-500">Бусад:</span>
+                    <input type="number" min={10} step={10} value={qty} onChange={(e) => setQty(Number(e.target.value) || 0)} onBlur={() => setQty(pieces)} className="w-16 bg-transparent text-[13.5px] font-medium text-gray-900 outline-none" />
+                  </label>
+                </div>
+              )}
+              <p className="mt-1.5 text-[11.5px] text-gray-500">Цөөн тоогоор дижитал, олон тоогоор офсет хэвлэлээр — хамгийн хямд аргаар бодно.</p>
+            </>
+            ) : (
+            <>
             <h3 className="mt-5 text-[14px] font-semibold">Материал</h3>
               <p className="mt-0.5 text-[12px] text-gray-500">Үнэ материалаас хамаарна · 90×55 мм · 2 тал өнгөт хэвлэл · ширхгийн үнэ</p>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -991,9 +1110,11 @@ function Editor() {
                   Дугаарлалт (№ 0001…) <span className="text-gray-500">+{fmt(getItem(ADDON_NUMBER)?.inc || 0)}/ш</span>
                 </label>
               </div>
+            </>
+            )}
               <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-gray-100 pt-4">
                 <div>
-                  <p className="text-[12.5px] text-gray-500">{paper.name} · {pieces.toLocaleString('en-US')} ширхэг{corners ? ' · бөөрөнхий булан' : ''}{numbering ? ' · дугаартай' : ''} · 1ш ≈ {fmt(perPiece)}</p>
+                  <p className="text-[12.5px] text-gray-500">{isInvite ? `Урилга ${invGsm}гр${usePersonal ? ' · хувийн' : ''}` : paper.name} · {pieces.toLocaleString('en-US')} ширхэг{!isInvite && corners ? ' · бөөрөнхий булан' : ''}{!isInvite && numbering ? ' · дугаартай' : ''} · 1ш ≈ {fmt(perPiece)}</p>
                   <p className="text-[26px] font-semibold tracking-tight text-gray-900">{priced ? fmt(priced.inc) : '—'}</p>
                   <p className="text-[11.5px] text-gray-500">НӨАТ орсон · хүргэлтийг дараагийн алхамд сонгоно</p>
                 </div>

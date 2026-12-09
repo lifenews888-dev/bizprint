@@ -1,9 +1,9 @@
 'use client'
 import { API_URL, apiFetch, getToken } from '@/lib/api'
 import { STARTERS as BASE, clone, type Design, type DesignRow } from './design'
-import { CARD_STARTERS, DECO_STARTERS } from './starters'
+import { CARD_STARTERS, DECO_STARTERS, INVITE_STARTERS } from './starters'
 
-const STARTERS = [...BASE, ...DECO_STARTERS, ...CARD_STARTERS]
+const STARTERS = [...BASE, ...DECO_STARTERS, ...CARD_STARTERS, ...INVITE_STARTERS]
 
 const unwrap = <T,>(r: unknown): T => (r && typeof r === 'object' && 'success' in (r as object) && 'data' in (r as object) ? (r as { data: T }).data : (r as T))
 export const absUrl = (u: string) => (!u ? '' : /^(https?:|data:|blob:)/.test(u) ? u : `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`)

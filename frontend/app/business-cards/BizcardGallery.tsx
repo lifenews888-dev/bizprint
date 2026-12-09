@@ -134,13 +134,13 @@ export default function BizcardGallery() {
         <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-blue-700">Нэрийн хуудас ба бүх төрлийн карт · 90×55 мм</p>
         <h1 className="mt-2 max-w-3xl text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-gray-900 md:text-[44px]">Нэрийн хуудас, бэлгийн карт, урамшууллын карт — хэдхэн минутад</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-[1.6] text-gray-600">
-          Нэг дор {CARD_KINDS.length} төрлийн карт: нэрийн хуудас, бэлгийн карт, тамганы карт, хөнгөлөлт, гишүүнчлэл, цаг товлох, танилцуулга тараах, талархлын карт.
+          Нэг дор {CARD_KINDS.length} төрлийн карт: нэрийн хуудас, бэлгийн карт, тамганы карт, хөнгөлөлт, гишүүнчлэл, цаг товлох, танилцуулга тараах, талархлын карт, мөн QR-тэй урилга.
           Загвараа сонгоод мэдээллээ оруулахад хэвлэлд бэлэн файл автоматаар гарна. Дэлгэц дээр харагдаж буй нь яг хэвлэгдэнэ.
           {from && <> Үнэ {fmt(from.inc)}-с (НӨАТ орсон).</>}
         </p>
 
         {/* Картын төрөл */}
-        <div className="mt-6 flex gap-2.5 overflow-x-auto pb-1 md:grid md:grid-cols-7 md:overflow-visible">
+        <div className="mt-6 flex gap-2.5 overflow-x-auto pb-1 md:grid md:grid-cols-8 md:overflow-visible">
           {CARD_KINDS.map((k) => (
             <button key={k.id} onClick={() => { setKind(k.id); setF({ ...EMPTY_FILTERS, sort: f.sort }) }}
               className={`flex min-w-[140px] flex-col items-start gap-1 rounded-2xl border p-3 text-left transition md:min-w-0 ${kind === k.id ? 'border-blue-600 bg-white shadow-md ring-1 ring-blue-600' : 'border-transparent bg-white/70 hover:bg-white hover:shadow'}`}>
@@ -225,10 +225,10 @@ export default function BizcardGallery() {
                   <li key={r.code}>
                     <Link href={`/business-cards/design?t=${encodeURIComponent(r.code)}${kind !== 'business' ? `&kind=${kind}` : ''}`} className="group block rounded-2xl bg-white p-3 transition hover:shadow-lg">
                       <span className="relative block">
-                        <CardThumb side={r.design.front} data={preview} />
+                        <CardThumb side={r.design.front} data={preview} size={r.design.size} />
                         {r.design.back && r.design.back.els.length > 0 && (
                           <span className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                            <CardThumb side={r.design.back} data={preview} />
+                            <CardThumb side={r.design.back} data={preview} size={r.design.size} />
                           </span>
                         )}
                       </span>

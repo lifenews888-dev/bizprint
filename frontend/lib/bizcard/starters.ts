@@ -519,3 +519,38 @@ export const CARD_STARTERS: Starter[] = [
     ]),
   })),
 ]
+
+/* ---------------- Урилга (A6 босоо, 105×148 мм) ----------------
+ * Нүүр: зочны нэр, арга хэмжээ, урьж буй хүн, үг, огноо, цаг, газар.
+ * Ар: QR — цахим урилга (байршил, хөтөлбөр, ирэх эсэхээ мэдэгдэх). Хувийн урилгад QR зочин бүрт өөр.
+ */
+const A6 = { w: 105, h: 148 }
+const inviteFront = (o: { ink: string; accent: string; muted: string; head: string; body: string }) => [
+  tx('guest', 10, 17, 85, 8.6, { color: o.muted, font: o.body, align: 'center' }),
+  tx('event', 10, 27, 85, 8.6, { color: o.accent, font: 'Montserrat', weight: 600, align: 'center', upper: true, spacing: 0.22 }),
+  tx('host', 7, 36, 91, 21, { color: o.ink, font: o.head, weight: 700, align: 'center', lh: 1.15 }),
+  line(42.5, 62, 20, o.accent, 0.5),
+  tx('message', 13, 68, 79, 8.8, { color: o.muted, font: o.body, align: 'center', lh: 1.45 }),
+  tx('date', 8, 94, 89, 11, { color: o.ink, font: o.head, weight: 700, align: 'center' }),
+  tx('time', 8, 102, 89, 8.8, { color: o.muted, font: o.body, align: 'center' }),
+  tx('venue', 12, 109, 81, 8.8, { color: o.muted, font: o.body, align: 'center', lh: 1.35 }),
+]
+const inviteBack = (o: { ink: string; accent: string; muted: string; head: string; body: string }) => [
+  tx('host', 8, 20, 89, 13, { color: o.ink, font: o.head, weight: 700, align: 'center' }),
+  tx('event', 10, 31, 85, 7.6, { color: o.accent, font: 'Montserrat', weight: 600, align: 'center', upper: true, spacing: 0.22 }),
+  qr(36.5, 48, 32),
+  tx('rsvp', 12, 86, 81, 8.4, { color: o.muted, font: o.body, align: 'center', lh: 1.4 }),
+]
+const IV = (code: string, name: string, style: string, bg: string, backBg: string, o: Parameters<typeof inviteFront>[0], ob: Parameters<typeof inviteFront>[0], deco: Deco[], backDeco: Deco[]): Starter =>
+  ({ code, name, category: 'Урилга', industry: 'event', style, kind: 'invitation', design: () => ({ size: { ...A6 }, front: side(bg, inviteFront(o), deco), back: side(backBg, inviteBack(ob), backDeco) }) })
+
+export const INVITE_STARTERS: Starter[] = [
+  (() => { const o = { ink: '#2b2118', accent: '#a8834a', muted: '#5b4d3c', head: 'Playfair Display', body: 'Lora' }
+    return IV('IV-01', 'Сонгодог алтан хүрээ', 'classic', '#fbf7ef', '#fbf7ef', o, o, [dc('frame-double', '#b8955a', '#fbf7ef')], [dc('frame-double', '#b8955a', '#fbf7ef')]) })(),
+  (() => { const o = { ink: '#2b2118', accent: '#7a1f1f', muted: '#4a3a2c', head: 'Lora', body: 'Lora' }
+    return IV('IV-02', 'Монгол хээ', 'mongol', '#fbf3e2', '#fbf3e2', o, o, [dc('meander-top', '#7a1f1f', '#fbf3e2'), dc('meander-bottom', '#7a1f1f', '#fbf3e2')], [dc('meander-top', '#7a1f1f', '#fbf3e2'), dc('meander-bottom', '#7a1f1f', '#fbf3e2')]) })(),
+  (() => { const o = { ink: '#ffffff', accent: '#e6c37a', muted: '#cbd5e1', head: 'Playfair Display', body: 'Montserrat' }
+    return IV('IV-03', 'Шөнийн алт', 'modern', '#0f172a', '#0f172a', o, o, [dc('rings', '#e6c37a', '#0f172a', 0.35)], [dc('brackets', '#e6c37a', '#0f172a')]) })(),
+  (() => { const o = { ink: '#1f2937', accent: '#d9531f', muted: '#4b5563', head: 'Montserrat', body: 'Montserrat' }
+    return IV('IV-04', 'Баярын (төрсөн өдөр, нээлт)', 'fun', '#ffffff', '#fff7ed', o, o, [dc('circles', '#fdba74', '#fde68a', 0.6)], [dc('wave-bottom', '#fdba74', '#fff7ed')]) })(),
+]
