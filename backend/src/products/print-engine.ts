@@ -41,7 +41,7 @@ export interface PricingConstants {
   // Digital per-page prices
   digitalColorPerPage: number
   digitalBwPerPage: number
-  // Дижитал тоо хэмжээний хөнгөлөлт: нийт хэвлэх нүүр (тоо × нүүр) ≥ minPages бол нүүрний үнэ × factor
+  // Дижитал тоо хэмжээний хөнгөлөлт: A4-тэй тэнцэх нийт нүүр (тоо × нүүр × хэмжээний коэфф) ≥ minPages бол нүүрний үнэ × factor
   digitalTiers: { minPages: number; factor: number }[]
 
   // Pages per signature by size
@@ -121,9 +121,11 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
 
   digitalColorPerPage: 540,   // A4 нүүр (A5 = хагас, A3 = 2 дахин)
   digitalBwPerPage: 180,
+  // 2026-12-09: шатлал A4-тэй тэнцэх нүүрээр (A3 = 2, A6 = 0.25); 100 ш A4 хоёр талт = 200 нүүр
   digitalTiers: [
     { minPages: 0, factor: 1 },
-    { minPages: 1000, factor: 0.85 },
+    { minPages: 200, factor: 0.9 },
+    { minPages: 1000, factor: 0.8 },
     { minPages: 5000, factor: 0.7 },
     { minPages: 20000, factor: 0.6 },
     { minPages: 50000, factor: 0.5 },
@@ -480,7 +482,8 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     // ═══ DIGITAL CALCULATION ═══
 
     // Нийт хэвлэх нүүр ихсэх тусам нүүрний үнэ шатлалаар буурна
-    const volume = quantity * totalPages
+    // Хөнгөлөлтийн шатлал A4-тэй тэнцэх нүүрээр (A3 нүүр = 2, A6 = 0.25) — машины click талбайгаар
+    const volume = quantity * totalPages * pageFactor
     const dTier = [...(C.digitalTiers || [])].sort((a, b) => a.minPages - b.minPages).filter((t) => volume >= t.minPages).pop()
     const volFactor = dTier && dTier.factor > 0 ? dTier.factor : 1
     const pricePerPage = Math.round((colorMode === 'color' ? C.digitalColorPerPage : C.digitalBwPerPage) * pageFactor * volFactor)
