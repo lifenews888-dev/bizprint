@@ -174,17 +174,28 @@ function Categories() {
 function Sign3D() {
   return (
     <section className="bg-white px-5 pb-16">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-6 overflow-hidden rounded-[28px] bg-[#0b0d12] p-5 sm:p-8 md:grid-cols-[1fr_1.3fr]">
-        <div className="text-white">
-          <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-semibold" style={{ background: BLUE }}>Шинэ</span>
-          <h2 className="mt-3 text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.02em]">Хаягаа 3D-ээр хараарай</h2>
-          <p className="mt-2 text-[16px] leading-[1.6] text-white/75">Хаягийнхаа текстийг бичээд гэрэлтэй үсэг шөнө, өдөр яаж харагдахыг шууд үзнэ. Өнгө, фонт, гэрэлтүүлгээ сонгоод үнээ тэр дор нь мэдээрэй.</p>
-          <div className="mt-5">
+      <div className="relative mx-auto grid max-w-[1200px] items-center gap-8 overflow-hidden rounded-[28px] p-6 sm:p-10 md:grid-cols-[1fr_1.35fr]"
+        style={{ background: 'linear-gradient(120deg, #FFF3EA 0%, #FCEFFF 52%, #EAF2FF 100%)' }}>
+        <span aria-hidden className="pointer-events-none absolute -left-16 -top-20 h-64 w-64 rounded-full opacity-40 blur-3xl" style={{ background: BLUE }} />
+        <span aria-hidden className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-[#8B5CF6] opacity-25 blur-3xl" />
+        <div className="relative">
+          <span className="inline-block rounded-full px-3 py-1 text-[12.5px] font-semibold text-white" style={{ background: BLUE }}>Шинэ · 3D</span>
+          <h2 className="mt-3 text-[clamp(1.6rem,3.2vw,2.2rem)] font-semibold leading-tight tracking-[-0.02em]" style={{ color: INK }}>
+            Хаягаа 3D-ээр <span className="bg-gradient-to-r from-[#FF3B3B] via-[#8B5CF6] to-[#00B8FF] bg-clip-text text-transparent">гэрэлтүүлээд</span> хараарай
+          </h2>
+          <p className="mt-3 text-[16px] leading-[1.6] text-gray-600">Байгууллагынхаа нэрийг бичээд гэрэлтэй биет үсэг шөнө, өдөр яаж харагдахыг шууд үзнэ. Фонт, өнгө, RGB гэрлээ сонгоод үнээ тэр дор нь мэдээрэй.</p>
+          <ul className="mt-4 flex flex-wrap gap-2 text-[13.5px] font-medium text-gray-700">
+            {['🌈 RGB анивчдаг гэрэл', '🌙 Өдөр / шөнийн харагдац', '₮ Үнэ шууд'].map((x) => (
+              <li key={x} className="rounded-full border border-white bg-white/70 px-3 py-1 shadow-sm">{x}</li>
+            ))}
+          </ul>
+          <div className="mt-6">
             <BlueButton href="/product/letters#order">Хаягаа үүсгэх <ArrowRight size={14} /></BlueButton>
           </div>
         </div>
-        <Link href="/product/letters#order" className="relative block aspect-[108/51] overflow-hidden rounded-2xl" aria-label="Хаягаа 3D-ээр үүсгэх">
-          <Image src="/sign3d-home.webp" alt="Гэрэлтэй биет үсгийн хаягийн 3D жишээ" fill sizes="(min-width: 768px) 640px, 100vw" className="object-cover" />
+        <Link href="/product/letters#order" aria-label="Хаягаа 3D-ээр үүсгэх"
+          className="relative block aspect-[108/51] overflow-hidden rounded-2xl shadow-[0_24px_60px_-18px_rgba(76,29,149,0.55)] ring-1 ring-white/60 transition-transform duration-500 hover:-translate-y-1">
+          <Image src="/sign3d-rgb.webp" alt="RGB гэрэл анивчдаг биет үсгийн хаягийн 3D жишээ" fill unoptimized sizes="(min-width: 768px) 640px, 100vw" className="object-cover" />
         </Link>
       </div>
     </section>
