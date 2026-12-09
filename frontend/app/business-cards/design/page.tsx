@@ -5,6 +5,7 @@
  * Харагдаж буй зураг яг хэвлэгдэнэ: хэвлэлийн PDF (96×61 мм, 3 мм bleed, 600 dpi) хөтөч дээр үүсч захиалгад хавсарна.
  */
 import DecoPanel from '@/components/bizcard/DecoPanel'
+import NfcWrite from '@/components/bizcard/NfcWrite'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -14,7 +15,7 @@ import { kindOf } from '@/lib/bizcard/kinds'
 import CardCanvas from '@/components/bizcard/CardCanvas'
 import ElementPanel from '@/components/bizcard/ElementPanel'
 import {
-  FIELDS, FONTS, PRESETS, TRIM, applyPreset, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
+  FIELDS, FONTS, PRESETS, SOCIALS, TRIM, applyPreset, checkDesign, clone, fromPreset, isDark, isSocial, restyle, stampBack, uid, vcard,
   type CardData, type Design, type El, type FieldKey, type QrMode, type Side, type TextEl,
 } from '@/lib/bizcard/design'
 import { imageSize, loadImage, measureText } from '@/lib/bizcard/render'
@@ -79,7 +80,7 @@ const TABS: { id: TabId; label: string; title: string; Icon: typeof Type }[] = [
   { id: 'layout', label: 'Загвар', title: 'Байрлал, фонт', Icon: LayoutTemplate },
 ]
 const BG_COLORS = ['#ffffff', '#f8fafc', '#fbf7ef', '#f5efe6', '#fdf2f8', '#f0fdf4', '#eff6ff', '#111827', '#0f172a', '#1e3a8a', '#14532d', '#7a1f1f']
-type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; corners?: boolean; numbering?: boolean; qrMode?: QrMode; qrExtra?: string }
+type Draft = { code: string; mode: Mode; design: Design; data: CardData; paper: string; qty: number; corners?: boolean; numbering?: boolean; qrMode?: QrMode; qrExtra?: string; nfc?: boolean }
 type Program = { id: string; name: string; required_stamps?: number; reward_description?: string }
 
 function Editor() {
@@ -99,6 +100,10 @@ function Editor() {
   const [programs, setPrograms] = useState<Program[] | null>(null)
   const [newProg, setNewProg] = useState({ name: '', stamps: 10, reward: '' })
   const [digital, setDigital] = useState<string | null | undefined>(undefined)
+  const [digitalBusy, setDigitalBusy] = useState(false)
+  const [digitalMsg, setDigitalMsg] = useState('')
+  // NFC чип: QR-тэй ижил холбоос (эсвэл контакт) бичигдэнэ — утсаа хүргэхэд шууд нээгдэнэ
+  const [nfc, setNfc] = useState(false)
   const [sideKey, setSideKey] = useState<'front' | 'back'>('front')
   const [selected, setSelected] = useState<string | null>(null)
   const [guides, setGuides] = useState(true)
@@ -127,7 +132,7 @@ function Editor() {
         const raw = localStorage.getItem(DRAFT)
         const d: Draft | null = raw ? JSON.parse(raw) : null
         if (d && d.code === code && d.design) {
-          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || '')
+          setDesign(d.design); setData(d.data || {}); if (d.paper?.startsWith('BC-')) setPaperId(d.paper); setQty(Math.max(MIN_QTY, d.qty || 500)); setCorners(!!d.corners); if (d.numbering != null) setNumbering(d.numbering); setQrMode(d.qrMode || 'link'); setQrExtra(d.qrExtra || ''); setNfc(!!d.nfc)
           setName(code === 'OWN' ? 'Өөрийн дэвсгэр' : code === 'FULL' ? 'Бэлэн дизайн' : '')
           if (code !== 'OWN' && code !== 'FULL') getDesign(code).then((r) => alive && r && setName(r.name))
           return
@@ -157,11 +162,11 @@ function Editor() {
       try {
         const safe = { ...data, logo: data.logo?.startsWith('blob:') ? undefined : data.logo }
         const des = JSON.parse(JSON.stringify(design, (_k, v) => (typeof v === 'string' && v.startsWith('blob:') ? null : v)))
-        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, corners, numbering, qrMode, qrExtra } satisfies Draft))
+        localStorage.setItem(DRAFT, JSON.stringify({ code, mode, design: des, data: safe, paper: paperId, qty, corners, numbering, qrMode, qrExtra, nfc } satisfies Draft))
       } catch { /* хэт том (лого) — алгасна */ }
     }, 400)
     return () => clearTimeout(t)
-  }, [design, data, paperId, qty, corners, numbering, code, mode, qrMode, qrExtra])
+  }, [design, data, paperId, qty, corners, numbering, code, mode, qrMode, qrExtra, nfc])
 
 
   /* ---------- Буцаах / дахих ---------- */
@@ -279,16 +284,39 @@ function Editor() {
     placeQr(true)
     if ((m === 'digital' || m === 'loyalty') && !getToken()) return
     if (m === 'digital' && digital === undefined) {
-      const r = await apiFetch<{ slug?: string; data?: { slug?: string } }>('/digital-card/my').catch(() => null)
-      const slug = r?.slug || r?.data?.slug
-      const url = slug ? `${window.location.origin}/u/${slug}` : null
-      setDigital(url)
-      if (url) setQrExtra(url)
+      // /digital-card/my → { card: { slug }, subscription } (өмнө нь slug-ийг буруу газраас уншдаг байсан тул үргэлж «алга» гэж гардаг байсан)
+      const r = await apiFetch<{ card?: { slug?: string } | null; data?: { card?: { slug?: string } | null } }>('/digital-card/my').catch(() => null)
+      const slug = r?.card?.slug || r?.data?.card?.slug
+      if (slug) {
+        const url = `${window.location.origin}/u/${slug}`
+        setDigital(url); setQrExtra(url)
+      } else await syncDigital()
     } else if (m === 'digital' && digital) setQrExtra(digital)
     if (m === 'loyalty' && programs === null) {
       const r = await apiFetch<Program[] | { data: Program[] }>('/loyalty/my-programs').catch(() => [])
       setPrograms(Array.isArray(r) ? r : r?.data || [])
     }
+  }
+  /** Нэрийн хуудасны мэдээллээр дижитал нэрийн хуудсыг үүсгэх / шинэчлэх (байхгүй бол үүсч, туршилтын хугацаа эхэлнэ) */
+  const syncDigital = async () => {
+    setDigitalBusy(true); setDigitalMsg('')
+    const web = (data.web || '').trim()
+    const body = {
+      display_name: data.name || undefined, job_title: data.title || undefined, company_name: data.company || undefined,
+      company_message: data.slogan || undefined, phone: data.phone || undefined, email: data.email || undefined,
+      website: web ? (/^https?:/i.test(web) ? web : `https://${web}`) : undefined, address: data.address || undefined,
+      logo_url: data.logo && /^https?:/i.test(data.logo) ? data.logo : undefined,
+      social_links: SOCIALS.filter((x) => data[x.key]).map((x) => ({ platform: x.key, value: data[x.key] as string })),
+    }
+    try {
+      const r = await apiFetch<{ slug?: string; data?: { slug?: string } }>('/digital-card', { method: 'POST', body })
+      const slug = r?.slug || r?.data?.slug
+      const url = slug ? `${window.location.origin}/u/${slug}` : null
+      setDigital(url)
+      if (url) { setQrExtra(url); setDigitalMsg('Нэрийн хуудасны мэдээллээр шинэчлэгдлээ.') }
+    } catch {
+      setDigital(null); setDigitalMsg('Дижитал нэрийн хуудас үүсгэж чадсангүй — дахин оролдоно уу.')
+    } finally { setDigitalBusy(false) }
   }
   const pickProgram = (p: Program) => {
     setQrExtra(`${window.location.origin}/loyalty/${p.id}`)
@@ -416,6 +444,7 @@ function Editor() {
         product_name: kind.name,
         business_card: {
           source: 'designer-v2', kind: kind.id, template: code, template_name: name, mode, paper: `${paper.name} (${paper.note})`, material_code: paper.code, pieces, corners, numbering, qr_mode: qrMode,
+          nfc: nfc ? { enabled: true, payload: view.qr || null, note: 'NFC чип — QR-тэй ижил агуулга бичнэ, үнийг менежер тохирно' } : null,
           spot_lacquer: !!paper.spot && [design.front, design.back].some((x) => x?.els.some((e) => e.spot)),
           spot_kind: paper.spot || null,
           data: cleanData, design: { ...done, front: { ...done.front }, back: done.back },
@@ -423,7 +452,7 @@ function Editor() {
           size: `${TRIM.w}×${TRIM.h} мм, bleed 3 мм`,
         },
       }
-      const label = `${kind.name} (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш`
+      const label = `${kind.name} (${name || 'өөрийн загвар'}) — ${paper.name}, ${pieces.toLocaleString('en-US')}ш${nfc ? ' + NFC чип' : ''}`
       const item = { ...c.item, id: `${c.item.id}:${tag}`, name: label, image: thumbUrl || c.item.image, specs }
       addToCart(item, c.qty)
       notifyCartAdded({ ...c.added, name: label, image: thumbUrl || c.added.image })
@@ -576,9 +605,16 @@ function Editor() {
                     <p className="mt-2 text-[12px] text-gray-600">Үүнийг ашиглахын тулд <Link className="text-blue-700 underline" href={`/login?next=${encodeURIComponent('/business-cards/design?t=' + code)}`}>нэвтэрнэ үү</Link>.</p>
                   )}
                   {qrMode === 'digital' && getToken() && (
-                    digital
-                      ? <p className="mt-2 break-all text-[12px] text-green-700">QR → {digital}</p>
-                      : digital === null && <p className="mt-2 text-[12px] text-gray-600">Танд дижитал нэрийн хуудас алга. <Link className="text-blue-700 underline" href="/dashboard/customer/digital-card" target="_blank">Энд үүсгээд</Link> дахин сонгоно уу.</p>
+                    <div className="mt-2 space-y-1.5 text-[12px]">
+                      {digitalBusy && <p className="text-gray-500">Дижитал нэрийн хуудсыг бэлдэж байна…</p>}
+                      {digital && <p className="break-all text-green-700">QR → <a className="underline" href={digital} target="_blank" rel="noopener">{digital}</a></p>}
+                      {digital === null && !digitalBusy && <p className="text-gray-600">Дижитал нэрийн хуудас үүсгэж чадсангүй. <Link className="text-blue-700 underline" href="/dashboard/customer/digital-card" target="_blank">Самбараас</Link> үүсгэнэ үү.</p>}
+                      {digital && (
+                        <button type="button" disabled={digitalBusy} onClick={syncDigital} className="w-full rounded-xl border border-gray-300 py-1.5 text-gray-800 disabled:opacity-50">Нэрийн хуудасны мэдээллээр шинэчлэх</button>
+                      )}
+                      {digitalMsg && <p className="text-[11.5px] text-gray-500">{digitalMsg}</p>}
+                      <p className="text-[11.5px] leading-5 text-gray-500">Нэр, утас, имэйл, сошиал хаягийг нэрийн хуудаснаас авна. Дэлгэрэнгүйг <Link className="underline" href="/dashboard/customer/digital-card" target="_blank">самбараас</Link> засна.</p>
+                    </div>
                   )}
                   {qrMode === 'loyalty' && getToken() && (
                     <div className="mt-2 space-y-2 rounded-xl bg-gray-50 p-3 text-[12.5px]">
@@ -607,6 +643,17 @@ function Editor() {
                       )}
                     </div>
                   )}
+                  {/* NFC: QR-тэй ижил агуулга */}
+                  <div className="mt-4 rounded-xl border border-gray-200 p-3">
+                    <label className="flex cursor-pointer items-start gap-2">
+                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-blue-700" checked={nfc} onChange={(e) => setNfc(e.target.checked)} />
+                      <span>
+                        <span className="block text-[13px] font-medium text-gray-900">NFC чип нэмэх</span>
+                        <span className="block text-[11.5px] leading-5 text-gray-500">Утсаа нэрийн хуудсанд хүргэхэд QR-тэй ижил {qrMode === 'vcard' ? 'контакт' : 'холбоос'} шууд нээгдэнэ. Чипийг хэвлэлийн дараа бичиж хүлээлгэнэ. Үнийг манай ажилтан холбогдож тохирно.</span>
+                      </span>
+                    </label>
+                    {view.qr && <NfcWrite payload={view.qr} className="mt-2" />}
+                  </div>
             </div>
           )}
           {cur === 'graphics' && <DecoPanel design={design} setDesign={setDesign} sideKey={sideKey} show="deco" />}

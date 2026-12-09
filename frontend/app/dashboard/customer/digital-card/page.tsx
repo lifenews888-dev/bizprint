@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { apiFetch } from '@/lib/api'
+import NfcWrite from '@/components/bizcard/NfcWrite'
 
 import { QRCodeSVG } from 'qrcode.react'
 
@@ -52,7 +53,7 @@ export default function DigitalCardDashboard() {
         <div style={{ background: '#fff', borderRadius: 16, padding: 32, textAlign: 'center', border: '1px solid #E5E7EB' }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>&#x1F4C7;</div>
           <div style={{ fontSize: 18, fontWeight: 600, color: '#374151' }}>Дижитал карт байхгүй</div>
-          <p style={{ color: '#9CA3AF', fontSize: 14, marginTop: 8 }}>Нэрийн хуудас захиалахад автоматаар үүснэ. Эсвэл шинээр үүсгэнэ үү.</p>
+          <p style={{ color: '#9CA3AF', fontSize: 14, marginTop: 8 }}>Нэрийн хуудас бүтээхдээ QR-аа «Дижитал нэрийн хуудас» болгоход автоматаар үүснэ. Эсвэл шинээр үүсгэнэ үү.</p>
           <button onClick={async () => {
             await apiFetch('/digital-card', { method: 'POST', body: {} })
             window.location.reload()
@@ -75,6 +76,8 @@ export default function DigitalCardDashboard() {
                 QR код идэвхгүй
               </div>
             )}
+
+            {cardUrl && (sub?.status === 'trial' || sub?.status === 'active') && <NfcWrite payload={cardUrl} className="w-full max-w-[240px]" />}
 
             {/* Status badge */}
             <div style={{ padding: '6px 16px', borderRadius: 20, background: st.bg, color: st.color, fontSize: 13, fontWeight: 600 }}>

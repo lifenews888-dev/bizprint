@@ -78,7 +78,8 @@ export class DigitalCardController {
   @Post('digital-card')
   @UseGuards(JwtAuthGuard)
   async createOrUpdate(@Request() req: any, @Body() body: any) {
-    const card = await this.svc.createCard(req.user.id, body);
+    // Зөвхөн зөвшөөрөгдсөн талбар (user_id, slug, тоолуур зэргийг гаднаас өөрчлөхгүй)
+    const card = await this.svc.createCard(req.user.id, sanitizeCardUpdate(body || {}));
     // Auto-create trial subscription
     await this.svc.createTrialSubscription(req.user.id, card.id);
     return card;
