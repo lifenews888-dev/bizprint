@@ -70,6 +70,11 @@ export interface PricingConstants {
 
   // Smart routing threshold
   digitalMaxQty: number
+  // Дижитал жижиг захиалгын тогтмол зардал (тоо цөөхөн үед хэт хямд гарахаас сэргийлнэ)
+  digitalSetupFee: number       // нэг захиалгад: файл шалгах, машин тохируулга (₮)
+  digitalCutFee: number         // олон ширхгийг нэг навчинд буулгасан бол тайралт, нэг захиалгад (₮)
+  digitalCutPer100Sheets: number // тайралт: 100 навч тутамд нэмэгдэх (₮)
+  digitalMinTotal: number       // дижитал захиалгын хамгийн бага нийт дүн, НӨАТ орсон (₮)
 }
 
 export const DEFAULT_CONSTANTS: PricingConstants = {
@@ -202,6 +207,10 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
   },
 
   digitalMaxQty: 299,
+  digitalSetupFee: 10000,
+  digitalCutFee: 5000,
+  digitalCutPer100Sheets: 1500,
+  digitalMinTotal: 30000,
 }
 
 // ─── Input types ─────────────────────────────────────────────────
@@ -531,6 +540,27 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
       })
     }
 
+    // Нугалаа, тигел — дижитал хэвлэлд ч гар ажилбараар хийгдэнэ (UV лак, эмбосс зөвхөн офсетод)
+    if (input.folding) {
+      const foldPrice = C.foldingPrices[paperSize] || C.foldingPrices['A3'] || 100
+      const foldCost = Math.max(5000, sheetsNeeded * foldPrice)
+      lines.push({ key: 'folding', label: 'Нугалаа', detail: `${sheetsNeeded.toLocaleString()} хуудас × ${foldPrice}₮ (багадаа 5,000₮)`, amount: foldCost })
+    }
+    if (input.dieCutting) {
+      const knifePrice = C.dieKnifePrices[paperSize] || C.dieKnifePrices['A3'] || 70000
+      const strike = C.dieStrikeTiers[0]?.price || 40000
+      lines.push({ key: 'die', label: 'Тигел (Die-cutting)', detail: `Хутга: ${knifePrice.toLocaleString()}₮ + Цохилт: ${strike.toLocaleString()}₮`, amount: knifePrice + strike })
+    }
+
+    // Жижиг захиалгын тогтмол зардал: бэлтгэл (файл, машин) ба тайралт (олон ширхэг нэг навчинд)
+    const setupFee = C.digitalSetupFee ?? 0
+    if (setupFee > 0) lines.push({ key: 'setup', label: 'Бэлтгэл', detail: 'Файл шалгах, машин тохируулга (нэг захиалгад)', amount: setupFee })
+    const multiUp = !input.bindingType && pagesPerSig > 2
+    if (multiUp && (C.digitalCutFee ?? 0) > 0) {
+      const cut = (C.digitalCutFee || 0) + Math.ceil(sheetsNeeded / 100) * (C.digitalCutPer100Sheets || 0)
+      lines.push({ key: 'cut', label: 'Тайралт', detail: `${sheetsNeeded.toLocaleString()} навч — ${pagesPerSig / 2} ширхэг/навч`, amount: cut })
+    }
+
     const subtotal = lines.reduce((s, l) => s + l.amount, 0)
 
     // Дижитал: нүүрний үнэ нь гүйцэтгэгчийн үнэ — дээр нь бидний ашиг (тоо ширхгээр)
@@ -538,7 +568,13 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     const factoryPrice = subtotal
     const marginAmount = Math.round(subtotal * mp)
     lines.push({ key: 'margin', label: `Бидний ашиг (${(mp * 100).toFixed(0)}%)`, detail: `${subtotal.toLocaleString()}₮ × ${(mp * 100).toFixed(0)}%`, amount: marginAmount })
-    const total = subtotal + marginAmount
+    let total = subtotal + marginAmount
+    // Хамгийн бага захиалгын дүн — цөөн ширхэгт ч ажлын зардал нөхөгдөнө
+    const minTotal = C.digitalMinTotal ?? 0
+    if (total < minTotal) {
+      lines.push({ key: 'min_order', label: 'Хамгийн бага захиалга', detail: `Дижитал захиалга багадаа ${minTotal.toLocaleString()}₮`, amount: minTotal - total })
+      total = minTotal
+    }
     const grouped = buildGroupedLines(lines)
 
     return {
@@ -562,7 +598,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
 
 // ─── Build grouped lines for customer view (hides cost details) ──────────
 
-const PRINT_KEYS = ['plates', 'press', 'paper', 'print', 'cover_plates', 'cover_press', 'cover_paper', 'cover_print']
+const PRINT_KEYS = ['plates', 'press', 'paper', 'print', 'cover_plates', 'cover_press', 'cover_paper', 'cover_print', 'setup', 'cut', 'min_order']
 const POSTPRESS_KEYS = ['folding', 'uv', 'die', 'emboss']
 const BINDING_KEYS = ['binding']
 

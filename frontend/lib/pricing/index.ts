@@ -366,7 +366,7 @@ export function priceLine(line: Line): Priced | null {
         printSizeName(input), sheet ? `${input.totalPages} тал` : `${input.totalPages} нүүр`,
         `${sheet ? '' : 'дотор '}${input.paperGsm} гр, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
         cover, input.bindingType || '',
-        ...(method === 'offset' ? [input.folding && sheet && 'нугалаа', input.uvCoating && 'UV лак', input.dieCutting && 'тигел', input.embossing && 'эмбосс'].filter((x): x is string => !!x) : []),
+        ...(method === 'offset' ? [input.folding && sheet && 'нугалаа', input.uvCoating && 'UV лак', input.dieCutting && 'тигел', input.embossing && 'эмбосс'] : [input.folding && sheet && 'нугалаа', input.dieCutting && 'тигел']).filter((x): x is string => !!x),
         method === 'offset' ? 'офсет хэвлэл' : 'дижитал хэвлэл',
       ].filter(Boolean).join(' · '),
       inc,

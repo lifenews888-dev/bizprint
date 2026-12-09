@@ -207,7 +207,7 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
         </div>}
 
         <div>
-          <span className={plabel}>Нэмэлт ажилбар <span className="text-[13.5px] text-gray-500">(офсет хэвлэлд)</span></span>
+          <span className={plabel}>Нэмэлт ажилбар <span className="text-[13.5px] text-gray-500">(UV лак, эмбосс — офсетод)</span></span>
           <div className="grid max-w-[640px] gap-2 sm:grid-cols-2">
             {([
               ['folding', 'Нугалаа'],

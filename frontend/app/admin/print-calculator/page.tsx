@@ -408,6 +408,10 @@ function AdminSettings({ constants, setConstants }: {
         <SettingInput label="Дижитал ХЦ (₮/нүүр)" value={constants.digitalBwPerPage} onChange={v => upd('digitalBwPerPage', +v)} />
         <SettingInput label="Хаягдал (%)" value={Math.round(constants.paperWaste * 100)} onChange={v => upd('paperWaste', +v / 100)} />
         <SettingInput label="Дижитал хязгаар" value={constants.digitalMaxQty} onChange={v => upd('digitalMaxQty', +v)} />
+        <SettingInput label="Дижитал бэлтгэл (₮/захиалга)" value={constants.digitalSetupFee ?? 0} onChange={v => upd('digitalSetupFee', +v)} />
+        <SettingInput label="Дижитал тайралт (₮/захиалга)" value={constants.digitalCutFee ?? 0} onChange={v => upd('digitalCutFee', +v)} />
+        <SettingInput label="Тайралт +100 навч тутам (₮)" value={constants.digitalCutPer100Sheets ?? 0} onChange={v => upd('digitalCutPer100Sheets', +v)} />
+        <SettingInput label="Дижитал хамгийн бага дүн (₮)" value={constants.digitalMinTotal ?? 0} onChange={v => upd('digitalMinTotal', +v)} />
       </div>
 
       {/* Press fee tiers — Color */}
