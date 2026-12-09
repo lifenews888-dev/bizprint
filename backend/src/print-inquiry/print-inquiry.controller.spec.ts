@@ -34,6 +34,8 @@ describe('PrintInquiryController', () => {
   it('normalizes and validates inquiry upload extensions', () => {
     expect(safeInquiryUploadExtension('design.PDF')).toBe('.pdf');
     expect(safeInquiryUploadExtension('archive.zip')).toBe('.zip');
+    expect(safeInquiryUploadExtension('logo.CDR')).toBe('.cdr');
+    expect(safeInquiryUploadExtension('scan.tiff')).toBe('.tiff');
     expect(safeInquiryUploadExtension('design.pdf.exe')).toBeNull();
     expect(safeInquiryUploadExtension('design.pdf\n')).toBeNull();
     expect(safeInquiryUploadExtension('design\u0007.pdf')).toBeNull();

@@ -169,7 +169,7 @@ export const home = {
     { title: 'Хэвлэл захиалах', note: 'Нэрийн хуудаснаас баннер хүртэл', href: '/quote' },
     { title: 'Дизайн хийлгэх', note: 'Дизайнер эх бэлтгэж, танд батлуулна', href: '/dashboard/customer/catalogs?new=prepress' },
     { title: 'Байгууллагын захиалга', note: 'Оффис, эвент, бөөн захиалга', href: '/campaign/request' },
-    { title: 'Яаралтай хэвлэл', note: 'Богино хугацаанд гүйцэтгэнэ', href: '/quick-order' },
+    { title: 'Хурдан захиалга', note: 'Файлаа илгээ — 30 минутад үнийн санал', href: '/quick-order' },
   ],
   reviews: { pill: 'Сэтгэгдэл', headline: 'Үйлчлүүлэгчид юу гэж байна' },
 }

@@ -12,7 +12,7 @@ import { PrintInquiryService } from './print-inquiry.service';
 import { ContactMethod, InquiryStatus } from './entities/print-inquiry.entity';
 import { OpsGuard, isOpsRole } from '../auth/ops-roles';
 
-const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.pdf', '.ai', '.psd', '.jpg', '.jpeg', '.png', '.webp', '.eps', '.zip']);
+const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.pdf', '.ai', '.psd', '.jpg', '.jpeg', '.png', '.webp', '.eps', '.zip', '.cdr', '.tif', '.tiff']);
 const MAX_INQUIRY_UPLOAD_COUNT = 5;
 const MAX_INQUIRY_UPLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_MESSAGE_ATTACHMENT_COUNT = 3;
@@ -27,6 +27,9 @@ const UPLOAD_MIME_BY_EXTENSION = new Map<string, string>([
   ['.webp', 'image/webp'],
   ['.eps', 'application/postscript'],
   ['.zip', 'application/zip'],
+  ['.cdr', 'application/vnd.corel-draw'],
+  ['.tif', 'image/tiff'],
+  ['.tiff', 'image/tiff'],
 ]);
 
 export const safeInquiryUploadExtension = (originalName: unknown): string | null => {
