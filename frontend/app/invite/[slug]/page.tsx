@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
+import type { CSSProperties } from 'react'
+import { themeOf } from '@/lib/invitation/themes'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 const FONT = "'Cormorant Garamond','DM Sans','Segoe UI',serif"
@@ -38,7 +40,15 @@ interface Invite {
   story_timeline?: StoryTimelineItem[]
   video_urls?: string[]
   gallery_urls?: string[]
+  slug?: string
+  description?: string
+  theme?: string
+  program?: { time?: string; title?: string; note?: string }[]
+  gift?: { enabled?: boolean; title?: string; note?: string; bank?: string; account?: string; holder?: string; iban?: string } | null
+  guest_photos?: { url: string; name?: string; at?: string }[]
+  guest_upload?: boolean
 }
+const abs = (u: string) => (/^(https?:|data:|blob:)/.test(u) ? u : `${API}${u.startsWith('/') ? '' : '/'}${u}`)
 
 interface InviteStats {
   attending?: number
@@ -71,6 +81,11 @@ export default function InvitePage() {
   const [rsvpCount, setRsvpCount] = useState(1)
   const [rsvpSent, setRsvpSent] = useState(false)
   const [rsvpLoading, setRsvpLoading] = useState(false)
+  const [rsvpKids, setRsvpKids] = useState(0)
+  const [rsvpPhone, setRsvpPhone] = useState('')
+  const [rsvpErr, setRsvpErr] = useState('')
+  const [photoBusy, setPhotoBusy] = useState('')
+  const [photoMsg, setPhotoMsg] = useState('')
   const [lightboxImg, setLightboxImg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -108,23 +123,49 @@ export default function InvitePage() {
     if (!rsvpName.trim() || !rsvpStatus) return
     setRsvpLoading(true)
     try {
-      await fetch(token ? `${API}/api/invite/t/${encodeURIComponent(token)}/rsvp` : `${API}/api/invite/${slug}/rsvp`, {
+      setRsvpErr('')
+      const res = await fetch(token ? `${API}/api/invite/t/${encodeURIComponent(token)}/rsvp` : `${API}/api/invite/${slug}/rsvp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: rsvpName,
           rsvp_status: rsvpStatus,
           guest_count: rsvpCount,
+          children_count: rsvpStatus === 'attending' ? Math.min(rsvpKids, rsvpCount) : 0,
+          phone: rsvpPhone || undefined,
           message: rsvpMessage,
           decline_reason: rsvpStatus === 'declined' ? rsvpDeclineReason : undefined,
         }),
       })
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}))
+        throw new Error((Array.isArray(j?.message) ? j.message[0] : j?.message) || 'Илгээж чадсангүй')
+      }
       setRsvpSent(true)
       // Refresh stats
       const s = await fetch(`${API}/api/invite/${slug}/stats`).then(r => r.ok ? r.json() as Promise<InviteStats> : null).catch(() => null)
       if (s) setStats(s)
-    } catch {}
+    } catch (e) { setRsvpErr(e instanceof Error ? e.message : 'Илгээж чадсангүй') }
     setRsvpLoading(false)
+  }
+
+  /** «Агшин» цомогт зураг оруулах */
+  const uploadPhotos = async (files: FileList | null) => {
+    if (!files?.length || !inv?.slug) return
+    setPhotoMsg('')
+    let ok = 0
+    for (const [i, f] of Array.from(files).slice(0, 10).entries()) {
+      setPhotoBusy(`Хуулж байна… ${i + 1}/${Math.min(files.length, 10)}`)
+      const fd = new FormData()
+      fd.append('file', f)
+      if (rsvpName.trim()) fd.append('name', rsvpName.trim())
+      const r = await fetch(`${API}/api/invite/${encodeURIComponent(inv.slug)}/photos`, { method: 'POST', body: fd }).catch(() => null)
+      const j = r ? await r.json().catch(() => ({})) : {}
+      if (r?.ok && j?.url) { ok++; setInv((x) => x ? { ...x, guest_photos: [...(x.guest_photos || []), { url: j.url, name: rsvpName.trim() || undefined }] } : x) }
+      else setPhotoMsg((Array.isArray(j?.message) ? j.message[0] : j?.message) || 'Зураг оруулж чадсангүй')
+    }
+    setPhotoBusy('')
+    if (ok) setPhotoMsg(`${ok} зураг нэмэгдлээ. Баярлалаа!`)
   }
 
   // ── Loading ──
@@ -143,7 +184,13 @@ export default function InvitePage() {
     </div>
   )
 
-  const accent = inv.accent_color || '#D4AF37'
+  const th = themeOf(inv.theme)
+  const accent = inv.accent_color || th.accent
+  /** Нүүр зураг дээрх текст үргэлж цагаан */
+  const onPhoto = (inv.cover_image_url ? { '--fg': '255,255,255' } : {}) as CSSProperties
+  const program = Array.isArray(inv.program) ? inv.program.filter((p) => p.title || p.time) : []
+  const photos = Array.isArray(inv.guest_photos) ? inv.guest_photos : []
+  const mapQ = inv.venue_lat && inv.venue_lng ? `${inv.venue_lat},${inv.venue_lng}` : [inv.venue_name, inv.venue_address].filter(Boolean).join(', ')
   const eventDate = inv.event_date ? new Date(inv.event_date) : null
   const storyTimeline = Array.isArray(inv.story_timeline) ? inv.story_timeline : []
   const videoUrls = Array.isArray(inv.video_urls) ? inv.video_urls : []
@@ -151,17 +198,17 @@ export default function InvitePage() {
   const attendingCount = stats?.attending ?? 0
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0a0a0a', color: '#fff', fontFamily: FONT, overflowX: 'hidden' }}>
+    <div style={{ minHeight: '100vh', background: th.bg, color: 'rgb(var(--fg))', fontFamily: FONT, overflowX: 'hidden', ...({ '--fg': th.fg, '--bg': th.bg } as CSSProperties) }}>
       {/* Hidden audio */}
       {inv.music_url && <audio ref={audioRef} src={inv.music_url} loop preload="auto" />}
 
       {/* ════════ ENTRY SCREEN ════════ */}
       {!entered && (
         <div style={{
-          position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', ...onPhoto, color: 'rgb(var(--fg))',
           background: inv.cover_image_url
             ? `linear-gradient(rgba(0,0,0,0.55),rgba(0,0,0,0.7)),url(${inv.cover_image_url}) center/cover`
-            : `radial-gradient(ellipse at 30% 20%, ${accent}15, transparent 60%), #0a0a0a`,
+            : `radial-gradient(ellipse at 30% 20%, ${accent}15, transparent 60%), var(--bg)`,
           animation: 'entryFadeIn 1.2s ease',
         }}>
           <div style={{ textAlign: 'center', padding: 32, maxWidth: 480, animation: 'slideUp 1.4s ease' }}>
@@ -172,7 +219,7 @@ export default function InvitePage() {
 
             {/* Guest personalization */}
             {guestName && (
-              <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', marginBottom: 20, fontFamily: SANS, animation: 'fadeIn 2s ease' }}>
+              <div style={{ fontSize: 16, color: 'rgba(var(--fg),0.6)', marginBottom: 20, fontFamily: SANS, animation: 'fadeIn 2s ease' }}>
                 Эрхэм <span style={{ color: accent, fontWeight: 600 }}>{guestName}</span> таныг урьж байна
               </div>
             )}
@@ -183,7 +230,7 @@ export default function InvitePage() {
             </h1>
 
             {inv.hero_section?.subtitle && (
-              <p style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', fontWeight: 300, margin: '0 0 40px', fontFamily: SANS }}>{inv.hero_section.subtitle}</p>
+              <p style={{ fontSize: 18, color: 'rgba(var(--fg),0.5)', fontWeight: 300, margin: '0 0 40px', fontFamily: SANS }}>{inv.hero_section.subtitle}</p>
             )}
 
             {/* Enter button */}
@@ -193,14 +240,14 @@ export default function InvitePage() {
               fontFamily: SANS, fontWeight: 500, transition: 'all 0.4s ease',
               animation: 'pulse 2s ease-in-out infinite',
             }}
-              onMouseEnter={e => { e.currentTarget.style.background = accent; e.currentTarget.style.color = '#0a0a0a' }}
+              onMouseEnter={e => { e.currentTarget.style.background = accent; e.currentTarget.style.color = th.dark ? '#0a0a0a' : '#fff' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = accent }}
             >
               Урилга нээх
             </button>
 
             {inv.music_url && (
-              <div style={{ marginTop: 16, fontSize: 12, color: 'rgba(255,255,255,0.3)', fontFamily: SANS }}>
+              <div style={{ marginTop: 16, fontSize: 12, color: 'rgba(var(--fg),0.3)', fontFamily: SANS }}>
                 &#x1F3B5; Хөгжимтэй
               </div>
             )}
@@ -233,10 +280,10 @@ export default function InvitePage() {
           {/* ── HERO ── */}
           <section style={{
             minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            padding: '60px 24px', textAlign: 'center', position: 'relative',
+            padding: '60px 24px', textAlign: 'center', position: 'relative', ...onPhoto, color: 'rgb(var(--fg))',
             background: inv.cover_image_url
               ? `linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.6)),url(${inv.cover_image_url}) center/cover fixed`
-              : `radial-gradient(ellipse at 50% 0%, ${accent}08, transparent 60%), #0a0a0a`,
+              : `radial-gradient(ellipse at 50% 0%, ${accent}08, transparent 60%), var(--bg)`,
           }}>
             {/* Decorative line */}
             <div style={{ width: 1, height: 60, background: `linear-gradient(transparent, ${accent})`, marginBottom: 32, animation: 'growDown 1.5s ease' }} />
@@ -248,7 +295,7 @@ export default function InvitePage() {
             )}
 
             {guestName && (
-              <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)', marginBottom: 16, fontFamily: SANS, animation: 'fadeSlideUp 1s ease 0.5s both' }}>
+              <div style={{ fontSize: 16, color: 'rgba(var(--fg),0.5)', marginBottom: 16, fontFamily: SANS, animation: 'fadeSlideUp 1s ease 0.5s both' }}>
                 Эрхэм <span style={{ color: accent }}>{guestName}</span>
               </div>
             )}
@@ -258,7 +305,7 @@ export default function InvitePage() {
             </h1>
 
             {inv.hero_section?.subtitle && (
-              <p style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)', fontWeight: 300, maxWidth: 500, fontFamily: SANS, animation: 'fadeSlideUp 1s ease 0.8s both' }}>{inv.hero_section.subtitle}</p>
+              <p style={{ fontSize: 18, color: 'rgba(var(--fg),0.5)', fontWeight: 300, maxWidth: 500, fontFamily: SANS, animation: 'fadeSlideUp 1s ease 0.8s both' }}>{inv.hero_section.subtitle}</p>
             )}
 
             {eventDate && (
@@ -295,18 +342,40 @@ export default function InvitePage() {
             </div>
           </section>
 
+          {inv.description && (
+            <section style={{ maxWidth: 560, margin: '0 auto', padding: '0 24px 64px', textAlign: 'center', fontFamily: SANS, fontSize: 15, lineHeight: 1.8, color: 'rgba(var(--fg),0.7)', whiteSpace: 'pre-line' }}>{inv.description}</section>
+          )}
+
+          {/* ── ХӨТӨЛБӨР ── */}
+          {program.length > 0 && (
+            <section style={{ maxWidth: 560, margin: '0 auto', padding: '0 24px 80px' }}>
+              <SectionTitle text="Хөтөлбөр" accent={accent} />
+              <div style={{ marginTop: 36, display: 'grid', gap: 2 }}>
+                {program.map((p, i) => (
+                  <div key={i} style={{ display: 'grid', gridTemplateColumns: '84px 1fr', gap: 16, padding: '14px 0', borderBottom: `1px solid ${accent}20`, alignItems: 'baseline' }}>
+                    <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 600, color: accent, letterSpacing: 1 }}>{p.time}</div>
+                    <div>
+                      <div style={{ fontSize: 19 }}>{p.title}</div>
+                      {p.note && <div style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(var(--fg),0.55)', marginTop: 4 }}>{p.note}</div>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* ── MAP ── */}
-          {inv.show_map && inv.venue_lat && inv.venue_lng && (
+          {inv.show_map !== false && mapQ && (
             <section style={{ padding: '0 24px 80px', maxWidth: 640, margin: '0 auto' }}>
               <div style={{ borderRadius: 16, overflow: 'hidden', border: `1px solid ${accent}20` }}>
                 <iframe
-                  src={`https://maps.google.com/maps?q=${inv.venue_lat},${inv.venue_lng}&z=15&output=embed`}
-                  style={{ width: '100%', height: 280, border: 'none', filter: 'invert(0.9) hue-rotate(180deg) brightness(1.2) contrast(0.9)' }}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQ)}&z=15&output=embed`}
+                  style={{ width: '100%', height: 280, border: 'none', filter: th.dark ? 'invert(0.9) hue-rotate(180deg) brightness(1.2) contrast(0.9)' : 'none' }}
                   loading="lazy"
                 />
               </div>
-              {inv.venue_lat && (
-                <a href={`https://maps.google.com/?q=${inv.venue_lat},${inv.venue_lng}`} target="_blank" rel="noopener noreferrer" style={{
+              {mapQ && (
+                <a href={`https://maps.google.com/?q=${encodeURIComponent(mapQ)}`} target="_blank" rel="noopener noreferrer" style={{
                   display: 'block', textAlign: 'center', marginTop: 16, color: accent, fontSize: 14, fontFamily: SANS, textDecoration: 'none',
                 }}>
                   Google Maps дээр нээх &#x2192;
@@ -327,7 +396,7 @@ export default function InvitePage() {
                     <div style={{ position: 'absolute', left: -28, top: 4, width: 10, height: 10, borderRadius: '50%', background: accent }} />
                     {s.date && <div style={{ fontSize: 13, color: accent, fontFamily: SANS, letterSpacing: 2, marginBottom: 6 }}>{s.date}</div>}
                     {s.title && <div style={{ fontSize: 20, fontWeight: 400, marginBottom: 6 }}>{s.title}</div>}
-                    {s.description && <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', fontFamily: SANS, lineHeight: 1.7 }}>{s.description}</div>}
+                    {s.description && <div style={{ fontSize: 14, color: 'rgba(var(--fg),0.5)', fontFamily: SANS, lineHeight: 1.7 }}>{s.description}</div>}
                     {s.image_url && <img src={s.image_url} alt="" style={{ marginTop: 12, borderRadius: 12, maxWidth: '100%', maxHeight: 250, objectFit: 'cover' }} />}
                   </div>
                 ))}
@@ -341,11 +410,11 @@ export default function InvitePage() {
               <SectionTitle text="Хариу илгээх" accent={accent} />
 
               {!rsvpSent ? (
-                <div style={{ marginTop: 40, background: 'rgba(255,255,255,0.03)', border: `1px solid ${accent}20`, borderRadius: 20, padding: 32 }}>
+                <div style={{ marginTop: 40, background: 'rgba(var(--fg),0.03)', border: `1px solid ${accent}20`, borderRadius: 20, padding: 32 }}>
                   {/* Name */}
                   <input value={rsvpName} onChange={e => setRsvpName(e.target.value)} placeholder="Таны нэр" style={{
-                    width: '100%', padding: '14px 18px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: 12, color: '#fff', fontSize: 15, fontFamily: SANS, marginBottom: 16, outline: 'none',
+                    width: '100%', padding: '14px 18px', background: 'rgba(var(--fg),0.05)', border: '1px solid rgba(var(--fg),0.1)',
+                    borderRadius: 12, color: 'rgb(var(--fg))', fontSize: 15, fontFamily: SANS, marginBottom: 16, outline: 'none',
                   }} />
 
                   {/* RSVP buttons */}
@@ -357,9 +426,9 @@ export default function InvitePage() {
                     ].map(opt => (
                       <button key={opt.value} onClick={() => setRsvpStatus(opt.value)} style={{
                         flex: 1, padding: '14px 8px', borderRadius: 12, cursor: 'pointer', fontSize: 14, fontFamily: SANS,
-                        border: rsvpStatus === opt.value ? `2px solid ${accent}` : '1px solid rgba(255,255,255,0.1)',
-                        background: rsvpStatus === opt.value ? `${accent}15` : 'rgba(255,255,255,0.03)',
-                        color: rsvpStatus === opt.value ? accent : 'rgba(255,255,255,0.6)',
+                        border: rsvpStatus === opt.value ? `2px solid ${accent}` : '1px solid rgba(var(--fg),0.1)',
+                        background: rsvpStatus === opt.value ? `${accent}15` : 'rgba(var(--fg),0.03)',
+                        color: rsvpStatus === opt.value ? accent : 'rgba(var(--fg),0.6)',
                         fontWeight: rsvpStatus === opt.value ? 600 : 400, transition: 'all 0.3s',
                       }}>
                         <div style={{ fontSize: 24, marginBottom: 4 }}>{opt.emoji}</div>
@@ -371,29 +440,48 @@ export default function InvitePage() {
                   {/* Guest count */}
                   {rsvpStatus === 'attending' && (
                     <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', fontFamily: SANS }}>Хүн:</span>
+                      <span style={{ fontSize: 14, color: 'rgba(var(--fg),0.5)', fontFamily: SANS }}>Хүн:</span>
                       {[1, 2, 3, 4, 5].map(n => (
                         <button key={n} onClick={() => setRsvpCount(n)} style={{
-                          width: 36, height: 36, borderRadius: '50%', border: rsvpCount === n ? `2px solid ${accent}` : '1px solid rgba(255,255,255,0.1)',
+                          width: 36, height: 36, borderRadius: '50%', border: rsvpCount === n ? `2px solid ${accent}` : '1px solid rgba(var(--fg),0.1)',
                           background: rsvpCount === n ? `${accent}20` : 'transparent',
-                          color: rsvpCount === n ? accent : 'rgba(255,255,255,0.4)',
+                          color: rsvpCount === n ? accent : 'rgba(var(--fg),0.4)',
                           fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,
                         }}>{n}</button>
                       ))}
                     </div>
                   )}
 
+                  {rsvpStatus === 'attending' && rsvpCount > 1 && (
+                    <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 14, color: 'rgba(var(--fg),0.5)', fontFamily: SANS }}>Үүнээс хүүхэд:</span>
+                      {Array.from({ length: rsvpCount }, (_, n) => n).map(n => (
+                        <button key={n} onClick={() => setRsvpKids(n)} style={{
+                          width: 34, height: 34, borderRadius: '50%', border: rsvpKids === n ? `2px solid ${accent}` : '1px solid rgba(var(--fg),0.1)',
+                          background: rsvpKids === n ? `${accent}20` : 'transparent', color: rsvpKids === n ? accent : 'rgba(var(--fg),0.4)',
+                          fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: SANS,
+                        }}>{n}</button>
+                      ))}
+                    </div>
+                  )}
+                  {!token && rsvpStatus && (
+                    <input value={rsvpPhone} onChange={e => setRsvpPhone(e.target.value.replace(/[^\d+ ]/g, '').slice(0, 15))} placeholder="Утас (заавал биш)" inputMode="tel" style={{
+                      width: '100%', padding: '12px 18px', background: 'rgba(var(--fg),0.05)', border: '1px solid rgba(var(--fg),0.1)',
+                      borderRadius: 12, color: 'rgb(var(--fg))', fontSize: 14, fontFamily: SANS, marginBottom: 16, outline: 'none',
+                    }} />
+                  )}
+
                   {/* Decline reason */}
                   {rsvpStatus === 'declined' && (
                     <div style={{ marginBottom: 12 }}>
-                      <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 8, fontFamily: SANS }}>Хүндэтгэх шалтгаан:</div>
+                      <div style={{ fontSize: 13, color: 'rgba(var(--fg),0.5)', marginBottom: 8, fontFamily: SANS }}>Хүндэтгэх шалтгаан:</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                         {['Ажлын шалтгаан', 'Аялалд', 'Гэр бүлийн шалтгаан', 'Эрүүл мэнд', 'Бусад'].map(reason => (
                           <button key={reason} onClick={() => setRsvpDeclineReason(reason)} style={{
                             padding: '6px 14px', borderRadius: 20, fontSize: 12, fontFamily: SANS, cursor: 'pointer',
-                            border: rsvpDeclineReason === reason ? `1px solid ${accent}` : '1px solid rgba(255,255,255,0.15)',
-                            background: rsvpDeclineReason === reason ? `${accent}20` : 'rgba(255,255,255,0.05)',
-                            color: rsvpDeclineReason === reason ? accent : 'rgba(255,255,255,0.5)',
+                            border: rsvpDeclineReason === reason ? `1px solid ${accent}` : '1px solid rgba(var(--fg),0.15)',
+                            background: rsvpDeclineReason === reason ? `${accent}20` : 'rgba(var(--fg),0.05)',
+                            color: rsvpDeclineReason === reason ? accent : 'rgba(var(--fg),0.5)',
                           }}>{reason}</button>
                         ))}
                       </div>
@@ -402,9 +490,9 @@ export default function InvitePage() {
                           onChange={e => setRsvpDeclineReason(e.target.value)}
                           placeholder="Шалтгаанаа бичнэ үү..."
                           style={{
-                            width: '100%', padding: '10px 14px', background: 'rgba(255,255,255,0.05)',
-                            border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10,
-                            color: '#fff', fontSize: 13, fontFamily: SANS, outline: 'none',
+                            width: '100%', padding: '10px 14px', background: 'rgba(var(--fg),0.05)',
+                            border: '1px solid rgba(var(--fg),0.1)', borderRadius: 10,
+                            color: 'rgb(var(--fg))', fontSize: 13, fontFamily: SANS, outline: 'none',
                           }} />
                       )}
                     </div>
@@ -414,14 +502,15 @@ export default function InvitePage() {
                   <textarea value={rsvpMessage} onChange={e => setRsvpMessage(e.target.value)}
                     placeholder={rsvpStatus === 'attending' ? 'Баяр хүргэе! Мэндчилгээ...' : rsvpStatus === 'declined' ? 'Уучлаарай, нэмэлт тайлбар...' : 'Мэнд хүргэе... (заавал биш)'}
                     rows={3} style={{
-                    width: '100%', padding: '14px 18px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: 12, color: '#fff', fontSize: 14, fontFamily: SANS, resize: 'none', marginBottom: 20, outline: 'none',
+                    width: '100%', padding: '14px 18px', background: 'rgba(var(--fg),0.05)', border: '1px solid rgba(var(--fg),0.1)',
+                    borderRadius: 12, color: 'rgb(var(--fg))', fontSize: 14, fontFamily: SANS, resize: 'none', marginBottom: 20, outline: 'none',
                   }} />
 
+                  {rsvpErr && <div style={{ fontFamily: SANS, fontSize: 13, color: '#ef4444', marginBottom: 12 }}>{rsvpErr}</div>}
                   {/* Submit */}
                   <button onClick={submitRsvp} disabled={rsvpLoading || !rsvpName.trim() || !rsvpStatus} style={{
-                    width: '100%', padding: '16px', background: rsvpName.trim() && rsvpStatus ? accent : 'rgba(255,255,255,0.05)',
-                    color: rsvpName.trim() && rsvpStatus ? '#0a0a0a' : 'rgba(255,255,255,0.2)',
+                    width: '100%', padding: '16px', background: rsvpName.trim() && rsvpStatus ? accent : 'rgba(var(--fg),0.05)',
+                    color: rsvpName.trim() && rsvpStatus ? (th.dark ? '#0a0a0a' : '#fff') : 'rgba(var(--fg),0.2)',
                     border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, fontFamily: SANS,
                     cursor: rsvpName.trim() && rsvpStatus ? 'pointer' : 'not-allowed', transition: 'all 0.3s',
                   }}>
@@ -432,7 +521,7 @@ export default function InvitePage() {
                 <div style={{ marginTop: 40, textAlign: 'center', animation: 'fadeSlideUp 0.6s ease' }}>
                   <div style={{ fontSize: 56, marginBottom: 16 }}>{rsvpStatus === 'attending' ? '\u{1F389}' : rsvpStatus === 'maybe' ? '\u{1F44D}' : '\u{1F64F}'}</div>
                   <h3 style={{ fontSize: 24, fontWeight: 300, marginBottom: 8 }}>Баярлалаа!</h3>
-                  <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', fontFamily: SANS }}>
+                  <p style={{ fontSize: 14, color: 'rgba(var(--fg),0.5)', fontFamily: SANS }}>
                     {rsvpStatus === 'attending' ? 'Таныг хүлээж байна!' : rsvpStatus === 'maybe' ? 'Мэдэгдэхээ мартуузай' : 'Ойлголоо, баярлалаа!'}
                   </p>
                 </div>
@@ -442,7 +531,7 @@ export default function InvitePage() {
               {attendingCount > 0 && (
                 <div style={{ marginTop: 32, textAlign: 'center', fontFamily: SANS }}>
                   <div style={{ fontSize: 36, fontWeight: 700, color: accent }}>{stats?.total_guest_count || attendingCount}</div>
-                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', marginTop: 4 }}>зочин ирнэ</div>
+                  <div style={{ fontSize: 13, color: 'rgba(var(--fg),0.4)', marginTop: 4 }}>зочин ирнэ</div>
                 </div>
               )}
             </section>
@@ -479,6 +568,44 @@ export default function InvitePage() {
             </section>
           )}
 
+          {/* ── АГШИН: зочдын зураг ── */}
+          {(inv.guest_upload !== false || photos.length > 0) && (
+            <section style={{ maxWidth: 640, margin: '0 auto', padding: '0 24px 80px', textAlign: 'center' }}>
+              <SectionTitle text="Агшин — зочдын зураг" accent={accent} />
+              <p style={{ fontFamily: SANS, fontSize: 14, color: 'rgba(var(--fg),0.55)', margin: '20px 0 18px' }}>Энэ өдрийн дурсамжаа нэг цомогт хуваалцаарай</p>
+              {inv.guest_upload !== false && inv.slug && (
+                <label style={{ display: 'inline-block', padding: '12px 26px', border: `1px solid ${accent}`, color: accent, borderRadius: 999, fontFamily: SANS, fontSize: 14, cursor: photoBusy ? 'wait' : 'pointer', marginBottom: 20 }}>
+                  {photoBusy || '📷 Зураг оруулах'}
+                  <input type="file" accept="image/*" multiple hidden disabled={!!photoBusy} onChange={(e) => { uploadPhotos(e.target.files); e.target.value = '' }} />
+                </label>
+              )}
+              {photoMsg && <div style={{ fontFamily: SANS, fontSize: 13, color: accent, marginBottom: 12 }}>{photoMsg}</div>}
+              {photos.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6, textAlign: 'left' }}>
+                  {photos.slice().reverse().map((p) => (
+                    <div key={p.url} onClick={() => setLightboxImg(abs(p.url))} style={{ aspectRatio: '1', borderRadius: 10, overflow: 'hidden', cursor: 'pointer' }}>
+                      <img src={abs(p.url)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── БЭЛЭГ ── */}
+          {inv.gift?.enabled && (inv.gift.account || inv.gift.iban) && (
+            <section style={{ maxWidth: 480, margin: '0 auto', padding: '0 24px 80px', textAlign: 'center' }}>
+              <SectionTitle text={inv.gift.title || 'Бэлэг, хандив'} accent={accent} />
+              <div style={{ marginTop: 32, border: `1px solid ${accent}30`, borderRadius: 20, padding: 28, fontFamily: SANS }}>
+                {inv.gift.bank && <div style={{ fontSize: 13, color: 'rgba(var(--fg),0.55)', letterSpacing: 2, textTransform: 'uppercase' }}>{inv.gift.bank}</div>}
+                {inv.gift.account && <CopyRow label="Данс" value={inv.gift.account} accent={accent} />}
+                {inv.gift.iban && <CopyRow label="IBAN" value={inv.gift.iban} accent={accent} />}
+                {inv.gift.holder && <div style={{ fontSize: 15, marginTop: 10 }}>{inv.gift.holder}</div>}
+                {inv.gift.note && <div style={{ fontSize: 13, color: 'rgba(var(--fg),0.55)', marginTop: 12, lineHeight: 1.6 }}>{inv.gift.note}</div>}
+              </div>
+            </section>
+          )}
+
           {/* Lightbox */}
           {lightboxImg && (
             <div onClick={() => setLightboxImg(null)} style={{
@@ -493,7 +620,7 @@ export default function InvitePage() {
           {/* ── FOOTER ── */}
           <footer style={{ textAlign: 'center', padding: '40px 24px 60px', borderTop: `1px solid ${accent}10` }}>
             <div style={{ width: 1, height: 40, background: `linear-gradient(${accent}, transparent)`, margin: '0 auto 20px' }} />
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.2)', fontFamily: SANS }}>
+            <div style={{ fontSize: 13, color: 'rgba(var(--fg),0.2)', fontFamily: SANS }}>
               BizPrint Digital Invitation
             </div>
           </footer>
@@ -542,7 +669,7 @@ function CountdownSection({ eventDate, accent }: { eventDate: Date; accent: stri
   const seconds = Math.floor((diff % 60000) / 1000)
 
   return (
-    <section style={{ textAlign: 'center', padding: '80px 24px', background: 'rgba(255,255,255,0.02)' }}>
+    <section style={{ textAlign: 'center', padding: '80px 24px', background: 'rgba(var(--fg),0.02)' }}>
       <div style={{ fontSize: 13, letterSpacing: 6, color: `${accent}99`, textTransform: 'uppercase', fontFamily: "'DM Sans',sans-serif", marginBottom: 32 }}>
         Хүлээгдэж буй
       </div>
@@ -562,7 +689,7 @@ function CountdownSection({ eventDate, accent }: { eventDate: Date; accent: stri
 function CountUnit({ value, label, accent }: { value: number; label: string; accent: string }) {
   return (
     <div style={{ textAlign: 'center' }}>
-      <div style={{ fontSize: 'clamp(28px, 8vw, 48px)', fontWeight: 300, color: '#fff', lineHeight: 1, animation: 'countTick 0.3s ease', fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ fontSize: 'clamp(28px, 8vw, 48px)', fontWeight: 300, color: 'rgb(var(--fg))', lineHeight: 1, animation: 'countTick 0.3s ease', fontVariantNumeric: 'tabular-nums' }}>
         {String(value).padStart(2, '0')}
       </div>
       <div style={{ fontSize: 11, color: `${accent}80`, letterSpacing: 2, marginTop: 8, textTransform: 'uppercase', fontFamily: "'DM Sans',sans-serif" }}>{label}</div>
@@ -585,13 +712,25 @@ function SectionTitle({ text, accent }: { text: string; accent: string }) {
 
 function DetailCard({ icon, label, value, sub, accent }: { icon: string; label: string; value: string; sub?: string; accent: string }) {
   return (
-    <div style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${accent}15`, borderRadius: 16, padding: '24px 28px', textAlign: 'left', display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+    <div style={{ background: 'rgba(var(--fg),0.03)', border: `1px solid ${accent}15`, borderRadius: 16, padding: '24px 28px', textAlign: 'left', display: 'flex', gap: 16, alignItems: 'flex-start' }}>
       <div style={{ fontSize: 28, flexShrink: 0, lineHeight: 1 }}>{icon}</div>
       <div>
         <div style={{ fontSize: 12, color: `${accent}80`, letterSpacing: 2, textTransform: 'uppercase', fontFamily: "'DM Sans',sans-serif", marginBottom: 6 }}>{label}</div>
         <div style={{ fontSize: 17, fontWeight: 400 }}>{value}</div>
-        {sub && <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.4)', marginTop: 4, fontFamily: "'DM Sans',sans-serif" }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 14, color: 'rgba(var(--fg),0.4)', marginTop: 4, fontFamily: "'DM Sans',sans-serif" }}>{sub}</div>}
       </div>
+    </div>
+  )
+}
+
+function CopyRow({ label, value, accent }: { label: string; value: string; accent: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 10 }}>
+      <span style={{ fontSize: 12, color: 'rgba(var(--fg),0.5)' }}>{label}</span>
+      <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: 1, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+      <button onClick={async () => { try { await navigator.clipboard.writeText(value.replace(/\s/g, '')); setDone(true); setTimeout(() => setDone(false), 1500) } catch { /* */ } }}
+        style={{ padding: '5px 12px', borderRadius: 999, border: `1px solid ${accent}`, background: 'transparent', color: accent, fontSize: 12, cursor: 'pointer' }}>{done ? '✓' : 'Хуулах'}</button>
     </div>
   )
 }

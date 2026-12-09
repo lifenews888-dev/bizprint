@@ -112,7 +112,9 @@ export default function InvitationsDashboard() {
       return () => window.clearTimeout(timer)
     }
     const headers = { Authorization: `Bearer ${token}` }
-    const safeFetch = <T,>(path: string): Promise<T | null> => fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}${path}`, { headers }).then(r => r.ok ? r.json() : null).catch(() => null)
+    // apiFetch нь /api угтварыг өөрөө нэмнэ — өмнө нь угтваргүй дуудаж жагсаалт үргэлж хоосон гардаг байсан
+    void headers
+    const safeFetch = <T,>(path: string): Promise<T | null> => apiFetch<T>(path).catch(() => null)
     Promise.all([
       safeFetch<InvitationItem[]>('/invitations/my'),
       safeFetch<SubscriptionUsage>('/subscription/usage'),
@@ -158,13 +160,13 @@ export default function InvitationsDashboard() {
       const inv = await apiFetch<InvitationItem>('/invitations', { method: 'POST', body })
       setInvitations([inv, ...invitations])
       setShowCreate(false)
+      if (inv?.id) { window.location.href = `/dashboard/customer/invitations/${inv.id}?tab=edit`; return }
       setForm({ title: '', type: 'wedding', event_date: '', event_time: '', venue_name: '', venue_address: '', rsvp_enabled: true, max_guests: 0, description: '' })
       setCoverFile(null); setCoverPreview(''); setVideoFile(null); setVideoName('')
       // Refresh usage
       const token = localStorage.getItem('access_token') || localStorage.getItem('token')
       if (token) {
-        fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/subscription/usage`, { headers: { Authorization: `Bearer ${token}` } })
-          .then(r => r.ok ? r.json() : null).then((u: SubscriptionUsage | null) => u && setUsage(u)).catch(() => {})
+        apiFetch<SubscriptionUsage>('/subscription/usage').then((u) => u && setUsage(u)).catch(() => {})
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : ''

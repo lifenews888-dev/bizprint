@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 import { QRCodeSVG } from 'qrcode.react'
 import type { CSSProperties } from 'react'
+import InvitationEditor from '@/components/invitations/InvitationEditor'
 
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const ORANGE = '#D9531F'
@@ -20,7 +21,11 @@ export default function InvitationDetail() {
   const [inv, setInv] = useState<any>(null)
   const [guests, setGuests] = useState<any[]>([])
   const [stats, setStats] = useState<any>(null)
-  const [tab, setTab] = useState<'details' | 'guests' | 'analytics'>('details')
+  const [tab, setTab] = useState<'details' | 'edit' | 'guests' | 'analytics'>(() => {
+    if (typeof window === 'undefined') return 'details'
+    const t = new URLSearchParams(window.location.search).get('tab')
+    return t === 'edit' || t === 'guests' || t === 'analytics' ? t : 'details'
+  })
   const [guestForm, setGuestForm] = useState({ name: '', phone: '', email: '', delivery: 'digital' })
   const [bulk, setBulk] = useState('')
   const [showBulk, setShowBulk] = useState(false)
@@ -106,9 +111,9 @@ export default function InvitationDetail() {
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 0, marginBottom: 24, borderBottom: '1px solid var(--border, #E5E7EB)' }}>
-        {(['details', 'guests', 'analytics'] as const).map(t => (
+        {(['details', 'edit', 'guests', 'analytics'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)} style={{ padding: '12px 24px', background: 'none', border: 'none', borderBottom: tab === t ? `2px solid ${ORANGE}` : '2px solid transparent', color: tab === t ? ORANGE : '#6B7280', fontWeight: tab === t ? 600 : 400, cursor: 'pointer', fontSize: 14 }}>
-            {t === 'details' ? 'Дэлгэрэнгүй' : t === 'guests' ? `Зочид (${guests.length})` : 'Аналитик'}
+            {t === 'details' ? 'Дэлгэрэнгүй' : t === 'edit' ? 'Засах' : t === 'guests' ? `Зочид (${guests.length})` : 'Аналитик'}
           </button>
         ))}
       </div>
@@ -140,6 +145,8 @@ export default function InvitationDetail() {
         </div>
       )}
 
+      {tab === 'edit' && <InvitationEditor inv={inv} onSaved={(x) => setInv(x)} />}
+
       {/* Хэвлэмэл урилга */}
       {tab === 'details' && (
         <div style={{ marginTop: 16, background: 'linear-gradient(135deg,#fff7ed,#fff)', borderRadius: 16, padding: 24, border: '1px solid #fed7aa' }}>
@@ -163,6 +170,7 @@ export default function InvitationDetail() {
           {stats && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12, marginBottom: 20 }}>
               <KpiBox label="Ирнэ" value={stats.attending} color="#10B981" />
+              <KpiBox label={`Ирэх хүн (хүүхэд ${guests.filter((g: any) => g.rsvp_status === 'attending').reduce((n: number, g: any) => n + (g.children_count || 0), 0)})`} value={stats.total_guest_count || 0} color="#2563EB" />
               <KpiBox label="Ирэхгүй" value={stats.declined} color="#EF4444" />
               <KpiBox label="Магадгүй" value={stats.maybe} color="#F59E0B" />
               <KpiBox label="Хүлээгдэж буй" value={stats.pending} color="#6B7280" />
@@ -202,7 +210,17 @@ export default function InvitationDetail() {
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+            <button onClick={() => {
+              const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+              const head = ['Нэр', 'Утас', 'Урилга', 'Хариу', 'Хүн', 'Үүнээс хүүхэд', 'Үзсэн', 'Мессеж', 'Хувийн холбоос']
+              const rows = guests.map((g: any) => [g.name, g.phone, g.delivery === 'paper' ? 'Цаасан' : g.delivery === 'both' ? 'Хоёулаа' : 'Цахим', (RSVP_LABELS[g.rsvp_status] || RSVP_LABELS.pending).text, g.rsvp_status === 'attending' ? g.guest_count : '', g.rsvp_status === 'attending' ? g.children_count || 0 : '', g.has_viewed ? 'Тийм' : 'Үгүй', g.message, guestUrl(g)])
+              const csv = '\ufeff' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\n')
+              const a = document.createElement('a')
+              a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+              a.download = `${inv.slug}-zochid.csv`
+              a.click()
+            }} style={{ padding: '6px 12px', borderRadius: 999, border: '1px solid var(--border, #E5E7EB)', background: 'transparent', color: '#374151', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', order: 9, marginLeft: 'auto' }}>⬇ Excel (CSV)</button>
             {([['all', `Бүгд (${guests.length})`], ['paper', `Цаасан (${paperCount})`], ['digital', `Цахим (${guests.length - guests.filter((g) => g.delivery === 'paper').length})`]] as const).map(([k, l]) => (
               <button key={k} onClick={() => setFilter(k)} style={{ padding: '6px 12px', borderRadius: 999, border: filter === k ? `1.5px solid ${ORANGE}` : '1px solid var(--border, #E5E7EB)', background: filter === k ? '#FFF7ED' : 'transparent', color: filter === k ? ORANGE : '#6B7280', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>{l}</button>
             ))}

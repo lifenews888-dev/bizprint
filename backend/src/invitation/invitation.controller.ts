@@ -1,7 +1,10 @@
 import {
   Controller, Get, Post, Patch, Delete,
-  Body, Param, Query, Req, UseGuards,
+  Body, Param, Query, Req, UseGuards, UseInterceptors, UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import { Throttle } from '@nestjs/throttler';
 import { InvitationService } from './invitation.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -45,10 +48,19 @@ export class InvitationController {
     return this.svc.getPublicRsvpStats(slug);
   }
 
-  /** Add gallery image (public) */
-  @Post('invite/:slug/gallery')
-  addGalleryImage(@Param('slug') slug: string, @Body() body: { image_url: string }) {
-    return this.svc.addGalleryImage(slug, body.image_url);
+  /** Зочин «Агшин» цомогт зураг оруулна (public, зөвхөн зураг файл) */
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @Post('invite/:slug/photos')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } }))
+  addGuestPhoto(@Param('slug') slug: string, @UploadedFile() file: Express.Multer.File, @Body() body: { name?: string }) {
+    return this.svc.addGuestPhoto(slug, file, body?.name);
+  }
+
+  /** Эзэн: зочны зургийг цомгоос хасах */
+  @UseGuards(JwtAuthGuard)
+  @Post('invitations/:id/photos/remove')
+  removeGuestPhoto(@Param('id') id: string, @Req() req, @Body() body: { url: string }) {
+    return this.svc.removeGuestPhoto(id, req.user.id, body?.url);
   }
 
   /** Invitation templates (public) */

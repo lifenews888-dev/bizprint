@@ -27,6 +27,12 @@ const MAGIC: Record<string, Array<{ offset: number; bytes: number[] }>> = {
   '.mp4':  [{ offset: 4, bytes: [0x66, 0x74, 0x79, 0x70] }],                   // ftyp box
   '.mov':  [{ offset: 4, bytes: [0x66, 0x74, 0x79, 0x70] }],                   // ftyp box
   '.webm': [{ offset: 0, bytes: [0x1A, 0x45, 0xDF, 0xA3] }],                   // EBML
+  // Аудио — цахим урилгын хөгжим
+  '.mp3':  [
+    { offset: 0, bytes: [0x49, 0x44, 0x33] },                                   // ID3
+    { offset: 0, bytes: [0xFF, 0xFB] }, { offset: 0, bytes: [0xFF, 0xF3] }, { offset: 0, bytes: [0xFF, 0xF2] },
+  ],
+  '.m4a':  [{ offset: 4, bytes: [0x66, 0x74, 0x79, 0x70] }],                   // ftyp box
 };
 
 const MIME_MAP: Record<string, string[]> = {
@@ -39,6 +45,8 @@ const MIME_MAP: Record<string, string[]> = {
   '.mp4':  ['video/mp4'],
   '.webm': ['video/webm'],
   '.mov':  ['video/quicktime'],
+  '.mp3':  ['audio/mpeg', 'audio/mp3'],
+  '.m4a':  ['audio/mp4', 'audio/x-m4a', 'audio/m4a'],
 };
 
 const ALLOWED_EXTS = Object.keys(MAGIC);

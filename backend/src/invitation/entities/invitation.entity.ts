@@ -117,6 +117,26 @@ export class Invitation {
   @Column({ default: true })
   rsvp_enabled: boolean;
 
+  /** Нийтийн хуудасны загвар: dark | ivory | blush | navy | mongol | forest */
+  @Column({ type: 'varchar', length: 20, default: 'dark' })
+  theme: string;
+
+  /** Хөтөлбөр: цаг + үйл явдал */
+  @Column({ type: 'jsonb', nullable: true, default: '[]' })
+  program: { time?: string; title?: string; note?: string }[];
+
+  /** Бэлэг / мөнгөн хандив: дансны мэдээлэл (зочид хуулж шилжүүлнэ) */
+  @Column({ type: 'jsonb', nullable: true })
+  gift: { enabled?: boolean; title?: string; note?: string; bank?: string; account?: string; holder?: string; iban?: string } | null;
+
+  /** Зочдын оруулсан зургууд («Агшин» цомог) */
+  @Column({ type: 'jsonb', nullable: true, default: '[]' })
+  guest_photos: { url: string; name?: string; at?: string }[];
+
+  /** Зочид зураг оруулах эсэх */
+  @Column({ default: true })
+  guest_upload: boolean;
+
   @Column({ default: 0 })
   max_guests: number;
 

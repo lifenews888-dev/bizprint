@@ -38,6 +38,10 @@ export class InvitationGuest {
   @Column({ default: 1 })
   guest_count: number;
 
+  /** Үүнээс хүүхэд */
+  @Column({ default: 0 })
+  children_count: number;
+
   /** Plus one name */
   @Column({ nullable: true })
   plus_one_name: string;

@@ -5,6 +5,7 @@ import { Invitation } from './entities/invitation.entity';
 import { InvitationGuest } from './entities/invitation-guest.entity';
 import { InvitationTemplate } from './entities/invitation-template.entity';
 import { UsageService } from '../subscription/usage.service';
+import { UploadService } from '../upload/upload.service';
 import { randomBytes } from 'crypto';
 
 @Injectable()
@@ -17,7 +18,26 @@ export class InvitationService {
     @InjectRepository(InvitationTemplate)
     private templateRepo: Repository<InvitationTemplate>,
     private usageService: UsageService,
+    private uploadService: UploadService,
   ) {}
+
+  /** Эзэн засаж болох талбарууд — id, user_id, slug, status, тоолуур, зочдын зургийг гаднаас өөрчлөхгүй */
+  private static FIELDS = [
+    'title', 'description', 'type', 'event_date', 'event_time', 'event_end_date', 'venue_name', 'venue_address', 'venue_lat', 'venue_lng',
+    'template_id', 'cover_image_url', 'gallery_urls', 'music_url', 'video_urls', 'accent_color', 'bg_color', 'font_family',
+    'hero_section', 'story_timeline', 'custom_sections', 'rsvp_enabled', 'max_guests', 'plus_one_allowed', 'show_countdown', 'show_map',
+    'theme', 'program', 'gift', 'guest_upload',
+  ] as const;
+  private pick(dto: any): Partial<Invitation> {
+    const o: any = {};
+    for (const k of InvitationService.FIELDS) if (dto && dto[k] !== undefined) o[k] = dto[k];
+    for (const k of ['gallery_urls', 'video_urls', 'story_timeline', 'custom_sections', 'program']) if (k in o && !Array.isArray(o[k])) o[k] = [];
+    if ('program' in o) o.program = o.program.slice(0, 30).map((x: any) => ({ time: String(x?.time || '').slice(0, 20), title: String(x?.title || '').slice(0, 120), note: String(x?.note || '').slice(0, 300) }));
+    if ('venue_lat' in o) o.venue_lat = o.venue_lat === '' || o.venue_lat == null ? null : Number(o.venue_lat);
+    if ('venue_lng' in o) o.venue_lng = o.venue_lng === '' || o.venue_lng == null ? null : Number(o.venue_lng);
+    if ('event_date' in o && !o.event_date) o.event_date = null;
+    return o;
+  }
 
   // ─── CREATE ───
   async create(userId: string, dto: Partial<Invitation>) {
@@ -25,7 +45,7 @@ export class InvitationService {
     await this.usageService.checkAndEnforce(userId, 'invitations');
     const slug = this.generateSlug(dto.title || 'invitation');
     const invitation = this.invitationRepo.create({
-      ...dto,
+      ...this.pick(dto),
       user_id: userId,
       slug,
       status: 'draft',
@@ -39,7 +59,7 @@ export class InvitationService {
   // ─── UPDATE ───
   async update(id: string, userId: string, dto: Partial<Invitation>) {
     const inv = await this.findOneOwned(id, userId);
-    Object.assign(inv, dto);
+    Object.assign(inv, this.pick(dto));
     return this.invitationRepo.save(inv);
   }
 
@@ -91,8 +111,12 @@ export class InvitationService {
     const guest = await this.guestRepo.findOne({ where: { id: guestId } });
     if (!guest) throw new NotFoundException('Зочны мэдээлэл олдсонгүй');
 
+    if (!['attending', 'declined', 'maybe'].includes(dto.rsvp_status)) throw new BadRequestException('Хариу буруу');
+    const was = guest.rsvp_status;
     guest.rsvp_status = dto.rsvp_status as any;
-    if (dto.guest_count) guest.guest_count = dto.guest_count;
+    if (dto.guest_count) guest.guest_count = Math.max(1, Math.min(20, Number(dto.guest_count) || 1));
+    if ((dto as any).children_count != null) guest.children_count = Math.max(0, Math.min(guest.guest_count, Number((dto as any).children_count) || 0));
+    if ((dto as any).phone) guest.phone = String((dto as any).phone).slice(0, 30);
     if (dto.plus_one_name) guest.plus_one_name = dto.plus_one_name;
     if (dto.dietary_notes) guest.dietary_notes = dto.dietary_notes;
     if (dto.message) guest.message = dto.message;
@@ -100,11 +124,11 @@ export class InvitationService {
     guest.responded_at = new Date();
     await this.guestRepo.save(guest);
 
-    // Update RSVP count on invitation
-    if (dto.rsvp_status === 'attending') {
-      await this.invitationRepo.increment({ id: guest.invitation_id }, 'rsvp_count', 1);
-    }
-    return guest;
+    // RSVP тоо — дахин хариулахад давхар тоолохгүй
+    if (dto.rsvp_status === 'attending' && was !== 'attending') await this.invitationRepo.increment({ id: guest.invitation_id }, 'rsvp_count', 1);
+    if (was === 'attending' && dto.rsvp_status !== 'attending') await this.invitationRepo.decrement({ id: guest.invitation_id }, 'rsvp_count', 1);
+    const { invite_token, ...pub } = guest;
+    return pub;
   }
 
   // ─── PUBLIC RSVP (by token) ───
@@ -115,18 +139,23 @@ export class InvitationService {
   }
 
   // ─── PUBLIC RSVP (by slug — anonymous guest) ───
-  async rsvpBySlug(slug: string, dto: { name: string; rsvp_status: string; guest_count?: number; message?: string; decline_reason?: string }) {
+  async rsvpBySlug(slug: string, dto: { name: string; rsvp_status: string; guest_count?: number; children_count?: number; phone?: string; message?: string; decline_reason?: string }) {
     const inv = await this.invitationRepo.findOne({ where: { slug } });
-    if (!inv) throw new NotFoundException('Урилга олдсонгүй');
+    if (!inv || inv.status !== 'active') throw new NotFoundException('Урилга олдсонгүй');
     if (!inv.rsvp_enabled) throw new BadRequestException('RSVP идэвхгүй');
+    if (!dto?.name?.trim()) throw new BadRequestException('Нэрээ бичнэ үү');
+    if (!['attending', 'declined', 'maybe'].includes(dto.rsvp_status)) throw new BadRequestException('Хариу буруу');
+    const gc = Math.max(1, Math.min(20, Number(dto.guest_count) || 1));
 
     const invite_token = randomBytes(16).toString('hex');
     const guest = this.guestRepo.create({
       invitation_id: inv.id,
-      name: dto.name,
+      name: String(dto.name).trim().slice(0, 120),
+      phone: dto.phone ? String(dto.phone).slice(0, 30) : null,
       rsvp_status: dto.rsvp_status as any,
-      guest_count: dto.guest_count || 1,
-      message: dto.message,
+      guest_count: gc,
+      children_count: Math.max(0, Math.min(gc, Number(dto.children_count) || 0)),
+      message: dto.message ? String(dto.message).slice(0, 1000) : null,
       decline_reason: dto.decline_reason,
       invite_token,
       has_viewed: true,
@@ -138,7 +167,7 @@ export class InvitationService {
     if (dto.rsvp_status === 'attending') {
       await this.invitationRepo.increment({ id: inv.id }, 'rsvp_count', 1);
     }
-    return guest;
+    return { ok: true, rsvp_status: guest.rsvp_status };
   }
 
   // ─── PUBLIC RSVP STATS (by slug) ───
@@ -154,14 +183,27 @@ export class InvitationService {
     };
   }
 
-  // ─── ADD GALLERY IMAGE ───
-  async addGalleryImage(slug: string, imageUrl: string) {
+  // ─── ЗОЧДЫН ЗУРАГ («Агшин» цомог) ───
+  /** Зочин зураг оруулна (зөвхөн зураг, 10MB, урилга бүрт 500 хүртэл). Дурын холбоос оруулахыг хаасан. */
+  async addGuestPhoto(slug: string, file: Express.Multer.File, name?: string) {
     const inv = await this.invitationRepo.findOne({ where: { slug } });
-    if (!inv) throw new NotFoundException('Урилга олдсонгүй');
-    const urls = inv.gallery_urls || [];
-    urls.push(imageUrl);
-    inv.gallery_urls = urls;
-    return this.invitationRepo.save(inv);
+    if (!inv || inv.status !== 'active') throw new NotFoundException('Урилга олдсонгүй');
+    if (inv.guest_upload === false) throw new BadRequestException('Зураг оруулах боломжгүй');
+    if (!file || !/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)) throw new BadRequestException('Зөвхөн зураг (JPG, PNG, WEBP)');
+    const photos = Array.isArray(inv.guest_photos) ? inv.guest_photos : [];
+    if (photos.length >= 500) throw new BadRequestException('Цомог дүүрсэн байна');
+    const r: any = this.uploadService.processFile(file);
+    if (!r?.file_url) throw new BadRequestException(r?.error || 'Зураг хадгалж чадсангүй');
+    photos.push({ url: r.file_url, name: name ? String(name).slice(0, 60) : undefined, at: new Date().toISOString() });
+    await this.invitationRepo.update(inv.id, { guest_photos: photos } as any);
+    return { ok: true, url: r.file_url, count: photos.length };
+  }
+
+  async removeGuestPhoto(id: string, userId: string, url: string) {
+    const inv = await this.findOneOwned(id, userId);
+    inv.guest_photos = (inv.guest_photos || []).filter((p) => p.url !== url);
+    await this.invitationRepo.save(inv);
+    return { ok: true, count: inv.guest_photos.length };
   }
 
   // ─── GUEST MANAGEMENT ───
