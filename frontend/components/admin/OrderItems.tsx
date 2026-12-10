@@ -10,7 +10,8 @@ export type AdminOrderItem = { id: string; quantity?: number | string; unit_pric
 
 const money = (n: unknown) => `₮${Math.round(Number(n) || 0).toLocaleString('en-US')}`
 const API = process.env.NEXT_PUBLIC_API_URL || ''
-const abs = (u?: string) => (!u ? '' : /^(https?:|data:|blob:)/.test(u) ? u : `${API}${u.startsWith('/') ? '' : '/'}${u}`)
+// /uploads/… — backend-ийн файл; бусад (/catalog-img/… г.м.) — сайтын өөрийн зураг
+const abs = (u?: string) => (!u ? '' : /^(https?:|data:|blob:)/.test(u) ? u : u.startsWith('/uploads') ? `${API}${u}` : u.startsWith('/') ? u : `/${u}`)
 
 const itemLabel = (code?: string) => {
   if (!code) return ''
@@ -25,8 +26,10 @@ export function itemDetails(s: Specs = {}): [string, string][] {
   const type = s.catalog?.type ? getType(s.catalog.type) : null
   if (type) out.push(['Төрөл', type.name])
   if (line?.code) out.push(['Сонголт', itemLabel(line.code)])
-  if (line?.w && line?.h) out.push(['Хэмжээ', `${line.w} × ${line.h} м`])
-  if (line?.rope) out.push(['Олс', 'Тийм'])
+  // хэмжээ, олс — зөвхөн м²-ээр бодогддог бараанд (ширхгийн бараанд анхдагч 1×1 хадгалагддаг)
+  const m2 = line?.code ? getItem(line.code)?.unit === 'm2' : false
+  if (m2 && line?.w && line?.h) out.push(['Хэмжээ', `${line.w} × ${line.h} м`])
+  if (m2 && line?.rope && getItem(line.code)?.rope) out.push(['Олс', 'Тийм'])
   if (line?.addons && typeof line.addons === 'object') {
     const a = Object.entries(line.addons as Record<string, number>).filter(([, q]) => Number(q) > 0).map(([c, q]) => `${itemLabel(c)} × ${q}`)
     if (a.length) out.push(['Нэмэлт', a.join(', ')])
@@ -70,7 +73,7 @@ export default function OrderItems({ items }: { items?: AdminOrderItem[] }) {
         const details = itemDetails(s)
         return (
           <div key={it.id} style={{ display: 'flex', gap: 12, padding: 14, borderTop: '1px solid var(--border)' }}>
-            {img ? <a href={img} target="_blank" rel="noreferrer"><img src={img} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)', flexShrink: 0 }} /></a>
+            {img ? <a href={img} target="_blank" rel="noreferrer"><img src={img} alt="" onError={(e) => { e.currentTarget.style.opacity = '0' }} style={{ background: 'var(--surface2)', width: 72, height: 72, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)', flexShrink: 0 }} /></a>
               : <div style={{ width: 72, height: 72, borderRadius: 8, background: 'var(--surface2)', flexShrink: 0 }} />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.35 }}>{name}</div>
