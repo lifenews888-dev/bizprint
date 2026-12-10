@@ -1,4 +1,5 @@
 'use client'
+import OrderItems from '@/components/admin/OrderItems'
 import OrderProgressPanel from '@/components/admin/OrderProgressPanel'
 import ProductionFiles from '@/components/admin/ProductionFiles'
 import { apiFetch } from '@/lib/api'
@@ -70,7 +71,7 @@ type AdminOrder = {
   notes?: string
   options?: { artwork?: ArtSummary; staff_confirm?: boolean; shipping_address?: string }
   payment_method?: string
-  items?: Array<{ id: string; specs?: { product_name?: string; sign3d?: Record<string, unknown>; catalog?: { type?: string }; artwork?: { mode: string; note?: string; files?: Array<{ name: string; url: string }> } } }>
+  items?: Array<{ id: string; quantity?: number | string; unit_price?: number | string; total_price?: number | string; product?: { name?: string; name_mn?: string; slug?: string } | null; specs?: Record<string, any> & { product_name?: string; sign3d?: Record<string, unknown>; catalog?: { type?: string }; artwork?: { mode: string; note?: string; files?: Array<{ name: string; url: string }> } } }>
 }
 type ArtSummary = { ready?: number; later?: number; chat?: number; design?: number; files?: number; needs_contact?: boolean }
 const ART: Record<string, [string, string]> = { ready: ['Файл ирсэн', '#16A34A'], later: ['Файл хүлээгдэж буй', '#D97706'], chat: ['Чатаар зөвлөх', '#DC2626'], design: ['Загвар гаргах', '#7C3AED'] }
@@ -494,7 +495,7 @@ export default function AdminOrdersPage() {
                     {detail.is_delayed && <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 99, background: '#FEE2E2', color: '#DC2626', fontWeight: 700 }}>🔴 ХОЦОРСОН</span>}
                     <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 4, background: (PRIORITY_COLOR[detailPriorityKey] || '#94A3B8') + '15', color: PRIORITY_COLOR[detailPriorityKey] || '#94A3B8', fontWeight: 600 }}>{PRIORITY_LABEL[detailPriorityKey] || 'Энгийн'}</span>
                   </div>
-                  <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{detail.product_name || 'Захиалга'}</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{detail.product_name || detail.items?.[0]?.specs?.product_name || 'Захиалга'}{(detail.items?.length || 0) > 1 ? ` +${(detail.items?.length || 0) - 1}` : ''}</div>
                   <div style={{ fontSize: 13, color: 'var(--text2)' }}>
                     {detail.customer_name || detail.customer_email || '—'} · {detail.quantity || 0}ш · <span style={{ color: '#D9531F', fontWeight: 600 }}>₮{fmt(Number(detail.total_price || 0))}</span>
                   </div>
@@ -507,6 +508,8 @@ export default function AdminOrdersPage() {
             <div style={{ flex: 1, overflow: 'auto', padding: '16px 24px 24px' }}>
 
               {/* Явц: хэн юу хийж байгаа (дизайнер, үйлдвэр, хүргэгч) */}
+              {/* Яг юу захиалсан — бараа бүрийн нэр, сонголт, тоо, үнэ */}
+              <OrderItems items={detail.items} />
               <OrderProgressPanel key={`${detail.id}-${detail.status}-${detail.payment_status}`} orderId={detail.id} />
               <ProductionFiles key={`pf-${detail.id}`} orderId={detail.id} />
 

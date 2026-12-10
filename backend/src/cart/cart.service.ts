@@ -363,6 +363,11 @@ export class CartService {
           // Бэлэн/дансаар/нэхэмжлэхээр — хэрэглэгч өөрөө баталгаажуулахгүй; ажилтан холбогдож баталгаажуулна
           ...(paymentMethod && paymentMethod !== 'bonum' && paymentMethod !== B2B_METHOD ? { staff_confirm: true } : {}),
         },
+        // Жагсаалт, мэдэгдэл, үйлдвэрт «юу захиалсан» харагдана (өмнө нь хоосон — «Захиалга» гэж л гардаг байв)
+        product_name: (() => {
+          const names = (quotation.items || []).map((qi) => String(qi.specs?.product_name || qi.specs?.name || '').trim()).filter(Boolean)
+          return names.length ? `${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ''}`.slice(0, 250) : undefined
+        })(),
         notes: `Quote ${quotation.quote_number}-аас үүсгэгдсэн`,
       }),
     )
