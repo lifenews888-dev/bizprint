@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import CatalogViewer from '@/components/catalog/CatalogViewer'
 import { sampleCatalog } from '@/lib/catalog/sample'
-import { TEMPLATE_LABEL, type CatalogTemplate } from '@/lib/catalog/types'
+import PresetGallery from '@/components/catalog/PresetGallery'
+import { applyPreset, CATALOG_PRESETS, type CatalogPreset } from '@/lib/catalog/presets'
 
 const ORANGE = '#D9531F'
 const START = '/dashboard/customer/catalogs'
@@ -11,7 +12,7 @@ const START = '/dashboard/customer/catalogs'
 const STEPS = [
   ['Брэндээ оруул', 'Нэр, лого, өнгө, танилцуулга, холбоо барих мэдээлэл.'],
   ['Бүтээгдэхүүнээ нэм', 'Excel жагсаалтаа оруулаад, зургуудаа код (SKU)-оор нь нэг дор хуулна.'],
-  ['Загвараа сонго', 'Сонгодог, орчин үеийн, жагсаалт — A4 эсвэл A5. Хуудаслалтыг систем хийнэ.'],
+  ['Загвараа сонго', '30 бэлэн загвараас — каталог, үнийн жагсаалт, сэтгүүл, брошур, түүхэн ном. Хуудаслалтыг систем хийнэ.'],
   ['Хуваалц, хэвлүүл', 'Вэб холбоос, QR код, PDF — эсвэл нэг товчоор BizPrint-ээр хэвлүүлнэ.'],
 ]
 const FEATURES = [
@@ -25,9 +26,10 @@ const FEATURES = [
 ]
 
 export default function CatalogMakerLanding() {
-  const [t, setT] = useState<CatalogTemplate>('classic')
+  const [preset, setPreset] = useState<CatalogPreset>(CATALOG_PRESETS[0])
   const base = useMemo(() => sampleCatalog(), [])
-  const data = useMemo(() => ({ ...base, settings: { ...base.settings, template: t } }), [base, t])
+  const data = useMemo(() => applyPreset(base, preset), [base, preset])
+  const pick = (p: CatalogPreset) => { setPreset(p); document.getElementById('demo-view')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   return (
     <div style={{ fontFamily: "'DM Sans','Segoe UI',system-ui,sans-serif", color: '#111827' }}>
       <section style={{ maxWidth: 1200, margin: '0 auto', padding: '40px 20px 24px', display: 'grid', gap: 28 }}>
@@ -47,14 +49,12 @@ export default function CatalogMakerLanding() {
       </section>
 
       <section id="demo" style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px 40px' }}>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 14, color: '#6B7280', marginRight: 4 }}>Загвар:</span>
-          {(Object.keys(TEMPLATE_LABEL) as CatalogTemplate[]).map((k) => (
-            <button key={k} onClick={() => setT(k)} aria-pressed={t === k}
-              style={{ border: t === k ? `2px solid ${ORANGE}` : '1px solid #E5E7EB', background: t === k ? '#FFF7ED' : '#fff', borderRadius: 999, padding: '7px 14px', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
-              {TEMPLATE_LABEL[k].name}
-            </button>
-          ))}
+        <h2 style={{ fontSize: 'clamp(1.4rem,2.6vw,1.9rem)', margin: '0 0 6px', fontWeight: 800 }}>30 бэлэн загвар</h2>
+        <p style={{ margin: '0 0 14px', color: '#4B5563', fontSize: 15 }}>Хэвлэлийн газрын бодит каталог, сэтгүүл, номын эх бэлтгэлээс санаа авсан. Загвар дээр дарж жишээг доор үзээд, өөрийн бараа, лого, өнгөөр эхлүүлээрэй.</p>
+        <PresetGallery data={base} value={preset.id} onPick={pick} />
+        <div id="demo-view" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', margin: '22px 0 10px', scrollMarginTop: 80 }}>
+          <span style={{ fontSize: 15 }}><b>{preset.name}</b> <span style={{ color: '#6B7280' }}>— {preset.hint}</span></span>
+          <Link href={`${START}?preset=${preset.id}`} style={{ marginLeft: 'auto', background: ORANGE, color: '#fff', padding: '10px 18px', borderRadius: 999, fontWeight: 700, textDecoration: 'none', fontSize: 15 }}>Энэ загвараар эхлэх →</Link>
         </div>
         <CatalogViewer data={data} url="https://bizprint.mn/catalog-maker" allowDownload={false} height="min(78vh, 760px)" />
       </section>

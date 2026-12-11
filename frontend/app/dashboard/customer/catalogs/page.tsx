@@ -8,6 +8,8 @@ import { BOOK_TYPES } from '@/lib/catalog/book'
 import { StylePicker, bookPresetSettings } from '@/components/catalog/BookSettings'
 import { SAMPLE_COVER, sampleEntries } from '@/lib/catalog/bookSamples'
 import PrepressRequest from '@/components/catalog/PrepressRequest'
+import { applyPreset, presetById } from '@/lib/catalog/presets'
+import { DEFAULT_SETTINGS, EMPTY_BRAND, normalizeCatalog } from '@/lib/catalog/types'
 import { BOOK_SIZES, type BookSize, type BookStyle } from '@/lib/catalog/types'
 
 /** Хэвлэл бүтээгчийн нэг цэгээс очих бусад эх бэлтгэлийн хэрэгслүүд */
@@ -33,6 +35,7 @@ export default function CatalogsPage() {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q.get('new') === 'prepress') { setPick(true); setPrep(q.get('kind') || 'flyer') }
+    if (presetById(q.get('preset'))) setPick(true)
   }, [])
   const [style, setStyle] = useState<BookStyle>('heritage')
   const [withSample, setWithSample] = useState(true)
@@ -47,9 +50,12 @@ export default function CatalogsPage() {
       try { u = JSON.parse(localStorage.getItem('user') || '{}') } catch {}
       const title = t === 'catalog' ? '' : `${u.company_name ? u.company_name + ' — ' : ''}${BOOK_TYPES[t].name}`
       const sample = t !== 'catalog' && withSample
+      // Нүүр хуудаснаас бэлэн загвар сонгож ирсэн бол (?preset=) өнгө, тохиргоог нь хэрэглэнэ
+      const pr = t === 'catalog' ? presetById(new URLSearchParams(window.location.search).get('preset')) : undefined
+      const pd = pr ? applyPreset(normalizeCatalog({ brand: { ...EMPTY_BRAND }, settings: { ...DEFAULT_SETTINGS } }), pr) : null
       const c = await catalogsApi.create({
-        title, brand: { name: u.company_name || '', phone: u.phone || '', email: u.email || '', cover: sample ? SAMPLE_COVER[t] || '' : '', ...(t !== 'catalog' ? { primary: { classic: '#1f3a7a', modern: '#b91c1c', heritage: '#7c2d12' }[style], secondary: '#111827' } : {}) } as CatalogRecord['brand'],
-        settings: { ...bookPresetSettings(t, style), ...(t !== 'catalog' ? { book_size: bsize } : {}) } as CatalogRecord['settings'], products: sample ? sampleEntries(t) : [],
+        title, brand: { name: u.company_name || '', phone: u.phone || '', email: u.email || '', cover: sample ? SAMPLE_COVER[t] || '' : '', ...(t !== 'catalog' ? { primary: { classic: '#1f3a7a', modern: '#b91c1c', heritage: '#7c2d12' }[style], secondary: '#111827' } : {}), ...(pd ? { primary: pd.brand.primary, secondary: pd.brand.secondary } : {}) } as CatalogRecord['brand'],
+        settings: { ...bookPresetSettings(t, style), ...(t !== 'catalog' ? { book_size: bsize } : {}), ...(pd ? { template: pd.settings.template, cover: pd.settings.cover, font: pd.settings.font, size: pd.settings.size, openers: pd.settings.openers, show_prices: pd.settings.show_prices, image_ratio: pd.settings.image_ratio, image_fit: pd.settings.image_fit } : {}) } as CatalogRecord['settings'], products: sample ? sampleEntries(t) : [],
       })
       router.push(`/dashboard/customer/catalogs/${c.id}`)
     } catch (e) { setErr((e as Error).message); setBusy(false) }

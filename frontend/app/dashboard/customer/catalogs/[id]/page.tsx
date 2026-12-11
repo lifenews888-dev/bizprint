@@ -18,6 +18,8 @@ import BookSettings from '@/components/catalog/BookSettings'
 import { isBook } from '@/lib/catalog/book'
 import { entryIssues, pageDims, COVER_LABEL, FONT_LABEL, HHUEG_GROUPS, HHUEG_REGIONS, normalizeCatalog, type CatalogExtraPage, type CatalogGroup, TEMPLATE_LABEL, type CatalogData, type CatalogRecord, type CatalogCover, type CatalogFont, type CatalogTemplate, type DesignChangeKind, type EditionsInfo } from '@/lib/catalog/types'
 import { COVER_STYLES, gridOf, layoutCover } from '@/lib/catalog/layout'
+import PresetGallery from '@/components/catalog/PresetGallery'
+import { applyPreset } from '@/lib/catalog/presets'
 import { canvasMeasure, familyOf, loadCatalogFonts } from '@/lib/catalog/fonts'
 import { CatalogPageView } from '@/components/catalog/CatalogPageView'
 import { uploadCatalogImage } from '@/lib/catalog/images'
@@ -362,6 +364,7 @@ function DesignTab({ data, update, goContributors }: { data: CatalogData; update
       <OrgDesignCard s={s} set={set} />
       <MultiCard data={data} set={set} goContributors={goContributors} />
       <div style={{ display: 'grid', gap: 16, ...(s.design_approved ? LOCKED : {}) }}>
+      {!isBook(data) && <PresetPicker data={data} onPick={(p) => update((d) => applyPreset(d, p))} />}
       <CoverPicker data={data} value={s.cover} onChange={(v) => set('cover', v)} />
       <FontPicker value={s.font} onChange={(v) => set('font', v)} />
       {!isBook(data) && <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
@@ -619,7 +622,26 @@ function ExtraPages({ s, set }: { s: CatalogData['settings']; set: <K extends ke
   )
 }
 
-/** Нүүрний 5 загвар — хэрэглэгчийн өөрийн лого, зураг, өнгөөр жинхэнэ жижиг зураг */
+/** 30 бэлэн загвар — нэг товчоор өнгө, фонт, нүүр, бүтцийг солино (бараа, текст хэвээр) */
+function PresetPicker({ data, onPick }: { data: CatalogData; onPick: (p: Parameters<typeof applyPreset>[1]) => void }) {
+  const [open, setOpen] = useState(false)
+  const [last, setLast] = useState('')
+  return (
+    <div style={{ border: '1px solid #E5E7EB', borderRadius: 12, padding: 12, background: '#FAFAFA' }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', width: '100%', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontWeight: 800, fontSize: 14 }}>✨ Бэлэн загвар (30)</span>
+        <span style={{ fontSize: 12.5, color: '#6B7280' }}>Каталог, үнийн жагсаалт, сэтгүүл, брошур, түүхэн ном — өнгө, фонт, нүүрийг нэг дор</span>
+        <span style={{ marginLeft: 'auto', fontSize: 13, color: '#D9531F', fontWeight: 700 }}>{open ? 'Хаах ▲' : 'Нээх ▼'}</span>
+      </button>
+      {open && <div style={{ marginTop: 10 }}>
+        <PresetGallery data={data} value={last} compact onPick={(p) => { setLast(p.id); onPick(p) }} />
+        <p style={{ fontSize: 12, color: '#6B7280', margin: '8px 0 0' }}>Загвар сонгоход брэндийн өнгө, фонт, нүүр, хуудасны бүтэц солигдоно. Бараа, лого, текст хэвээр үлдэнэ.</p>
+      </div>}
+    </div>
+  )
+}
+
+/** Нүүрний 9 загвар — хэрэглэгчийн өөрийн лого, зураг, өнгөөр жинхэнэ жижиг зураг */
 function CoverPicker({ data, value, onChange }: { data: CatalogData; value: CatalogCover; onChange: (v: CatalogCover) => void }) {
   const [ready, setReady] = useState(false)
   useEffect(() => { loadCatalogFonts('all').catch(() => {}).finally(() => setReady(true)) }, [])

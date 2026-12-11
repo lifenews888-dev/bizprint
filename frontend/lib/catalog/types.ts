@@ -22,7 +22,7 @@ export const BOOK_SIZES = {
 } as const
 export type BookSize = keyof typeof BOOK_SIZES
 export type CatalogSize = 'A4' | 'A5'
-export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side'
+export type CatalogCover = 'split' | 'full' | 'frame' | 'bold' | 'side' | 'masthead' | 'stripes' | 'chronicle' | 'mosaic'
 export type CatalogFont = 'montserrat' | 'lora' | 'oswald' | 'comfortaa' | 'rubik'
 
 export interface CatalogBrand {
@@ -292,6 +292,7 @@ export const DEFAULT_SETTINGS: CatalogSettings = {
 
 export const COVER_LABEL: Record<CatalogCover, string> = {
   split: 'Хуваасан', full: 'Бүтэн зураг', frame: 'Жаазтай', bold: 'Зоримог', side: 'Босоо гарчиг',
+  masthead: 'Сэтгүүл', stripes: 'Брэнд тууз', chronicle: 'Түүхэн ном', mosaic: 'Коллаж',
 }
 
 export const FONT_LABEL: Record<CatalogFont, { name: string; hint: string }> = {
