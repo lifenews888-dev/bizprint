@@ -74,7 +74,10 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const [artwork, setArtwork] = useState<Artwork>(EMPTY_ARTWORK)
   // Хэвлэлгүй бараа материал (хөл, иш, суурь, бэхэлгээ) — эх файлын алхам шаардлагагүй
   const noArt = type.cat === MATERIALS_CAT
-  const artLabel = noArt ? 'Бараа материал' : artworkLabel(artwork)
+  // Бэлэн загвартай бодит бараа (цом, өргөмжлөл, медаль): эх файлын сонголт заавал биш — лого, бичвэрийг захиалгын дараа авна
+  const optArt = /бэлэн загвар/i.test(type.name) || type.slug === 'medal'
+  const skipArt = noArt || (optArt && !artwork.mode)
+  const artLabel = noArt ? 'Бараа материал' : skipArt ? 'Лого, бичвэрийг захиалгын дараа илгээнэ' : artworkLabel(artwork)
   // «Бэлэн загвараас» зөвхөн тухайн төрлийн идэвхтэй загвар байвал (жишээ/нуусан загвар үйлчлүүлэгчид харагдахгүй)
   const isBizcard = type.slug === 'bizcard' || type.catSlug === 'business-card'
   const [hasTemplates, setHasTemplates] = useState(isBizcard)
@@ -112,7 +115,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const needs = items.find((i) => i.needs)?.needs
 
   const add = async (line: Line, p: Priced) => {
-    const e = (noArt ? null : artworkError(artwork, uploading))
+    const e = (skipArt ? null : artworkError(artwork, uploading))
     if (!e && signDesign.current.note) {
       // 3D загвар: тэмдэглэл + (нэвтэрсэн бол) харагдацын зураг
       const extra: Array<{ url: string; name: string; size: number }> = []
@@ -124,7 +127,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
     return addWithArt(line, p, [], '', null)
   }
   const addWithArt = async (line: Line, p: Priced, extra: Array<{ url: string; name: string; size: number }>, designNote: string, sign3d: Sign3DSpec | null) => {
-    const e = (noArt ? null : artworkError(artwork, uploading))
+    const e = (skipArt ? null : artworkError(artwork, uploading))
     if (e) {
       setArtErr(e)
       // Алдааны бичиг эх файлын хэсгийн доор гардаг — утсан дээр харагдахаар тэр бичиг рүү гүйлгэнэ
@@ -143,7 +146,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
         ...base.item,
         id: `${base.item.id}:a${(h >>> 0).toString(36)}`,
         name: `${base.item.name} · ${artLabel}`,
-        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), designNote].filter(Boolean).join(' · ') }, ...(sign3d ? { sign3d } : {}) },
+        specs: { ...base.item.specs, product_name: type.name, artwork: { mode: skipArt && !noArt ? 'later' : artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), designNote].filter(Boolean).join(' · ') }, ...(sign3d ? { sign3d } : {}) },
       },
     }
     addToCart(c.item, c.qty)
@@ -159,14 +162,14 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
 
   /** Хаягийн тооцоолуур: олон мөрийг нэг дор сагсанд (эх файлын сонголт бүгдэд ижил) */
   const addMany = (groups: Array<{ line: Line; priced: Priced }>, note: string, extra: Array<{ url: string; name: string; size: number }> = [], sign3d: Sign3DSpec | null = null) => {
-    const e = (noArt ? null : artworkError(artwork, uploading))
+    const e = (skipArt ? null : artworkError(artwork, uploading))
     if (e) {
       setArtErr(e)
       setTimeout(() => (document.getElementById('artwork-error') || document.getElementById('artwork'))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
       return
     }
     setArtErr('')
-    const art = { mode: artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), note].filter(Boolean).join(' · ') }
+    const art = { mode: skipArt && !noArt ? 'later' : artwork.mode, files: [...artwork.files, ...extra], note: [artwork.note.trim(), note].filter(Boolean).join(' · ') }
     let loggedIn = false
     try { loggedIn = !!JSON.parse(localStorage.getItem('user') || '{}')?.id } catch {}
     for (const g of groups) {
@@ -267,6 +270,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
             )}
 
             <div id="artwork" className={`mt-5 scroll-mt-24 ${noArt ? 'hidden' : ''}`}>
+              {optArt && <p className="mb-2 rounded-lg bg-green-50 p-2.5 text-[14px] text-green-800">Шууд захиалж болно — лого, нэр, бичвэрээ одоо хавсаргах эсвэл захиалгын дараа манай ажилтанд илгээнэ.</p>}
               <ArtworkChoice
                 value={artwork}
                 onChange={(a) => { setArtwork(a); setArtErr('') }}
