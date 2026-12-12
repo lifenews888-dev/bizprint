@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Headers, Param, Post, Req, Res, UseGuards, UnauthorizedException, ForbiddenException, Logger, NotFoundException, BadRequestException, Optional } from '@nestjs/common'
+import { supersedeExpired } from '../orders/supersede'
 import { Throttle } from '@nestjs/throttler'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository, LessThan } from 'typeorm'
@@ -457,6 +458,10 @@ export class PaymentController {
     for (const order of expired) {
       await this.orderRepo.update(order.id, { payment_status: 'expired' })
       this.logger.log(`Expired pending payment for order ${order.id}`)
+      // Ард нь ижил захиалгыг шинээр хийсэн бол энэ ноорог солигдсон — цуцална
+      await supersedeExpired(this.orderRepo, order)
+        .then((ids) => ids.length && this.logger.log(`Superseded drafts ${ids.join(',')}`))
+        .catch((e) => this.logger.warn(`supersede failed for ${order.id}: ${e?.message}`))
     }
     if (expired.length) {
       this.logger.log(`Expired ${expired.length} pending Bonum invoices`)

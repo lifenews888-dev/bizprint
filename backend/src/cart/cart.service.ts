@@ -23,6 +23,7 @@ import { verifyPriceSeal } from '../common/price-seal'
 import { ModuleRef } from '@nestjs/core'
 import { B2BAccountService, B2B_METHOD } from '../b2b/b2b-account.service'
 import { districtPoint, validPoint } from '../common/ub-districts'
+import { supersedeDuplicateDrafts } from '../orders/supersede'
 
 @Injectable()
 export class CartService {
@@ -430,6 +431,11 @@ export class CartService {
       }
       await this.orderRepo.update(order.id, { options: { ...(order.options || {}), artwork: art } } as any).catch(() => {})
     }
+
+    // Хэрэглэгч ижил захиалгыг дахин илгээсэн бол өмнөх төлөгдөөгүй нооргийг цуцална (жагсаалтад давхардахгүй)
+    await supersedeDuplicateDrafts(this.orderRepo, order)
+      .then((ids) => ids.length && console.log(`order ${order.id}: superseded drafts ${ids.join(',')}`))
+      .catch((e) => console.warn('supersede drafts failed:', (e as Error).message))
 
     // Update quotation status
     await this.quotationRepo.update(quotationId, { status: 'ordered' })
