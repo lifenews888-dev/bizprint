@@ -30,7 +30,8 @@ describe('DesignBriefsService', () => {
     cloudinary = { uploadImage: jest.fn(async () => ({ url: 'https://cdn/x.png', publicId: 'p', width: 1, height: 1 })) }
     mail = { sendGenericNotification: jest.fn(async () => undefined) }
     notifications = { create: jest.fn(async () => ({})) }
-    svc = new DesignBriefsService(repo as any, notifications as any, mail as any, cloudinary as any)
+    const jobs = { createFromBrief: jest.fn(async () => ({ id: 'dr-1' })) }
+    svc = new DesignBriefsService(repo as any, notifications as any, mail as any, cloudinary as any, jobs as any)
   })
 
   const base = { name: 'Бат', phone: '9911-2233', product: 'Нэрийн хуудас' }

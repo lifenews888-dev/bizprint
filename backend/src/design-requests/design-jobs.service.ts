@@ -90,6 +90,38 @@ export class DesignJobsService implements OnModuleInit {
       design_fee: fee,
     } as any)
 
+    await this.notifyNew(dr, fee, `#${orderId.slice(0, 8).toUpperCase()}`, { order_id: orderId })
+    this.logger.log(`Design job ${dr.id} created for order ${orderId}`)
+    return dr
+  }
+
+  /**
+   * Эх бэлтгэлийн бриф (/brief, хэвлэл бүтээгч) → дизайнерын самбар. Захиалгагүй тул order_id хоосон;
+   * үйлчлүүлэгчийн мэдээлэл, бүх хариулт requirements-д орно.
+   */
+  async createFromBrief(b: {
+    code: string; customer_id?: string | null; name?: string; phone?: string; email?: string | null
+    product?: string; deadline?: string | null; requirements: string
+  }): Promise<DesignRequest> {
+    const fee = await this.fee()
+    const dr = await this.designs.create({
+      order_id: '',
+      customer_id: b.customer_id || undefined,
+      customer_name: b.name || undefined,
+      customer_email: b.email || undefined,
+      customer_phone: b.phone || undefined,
+      product_name: String(b.product || 'Эх бэлтгэл').slice(0, 250),
+      requirements: b.requirements.slice(0, 5000),
+      notes: `Бриф ${b.code}`,
+      deadline: b.deadline || undefined,
+      design_fee: fee,
+    } as any)
+    await this.notifyNew(dr, fee, b.code, { brief_code: b.code })
+    this.logger.log(`Design job ${dr.id} created from brief ${b.code}`)
+    return dr
+  }
+
+  private async notifyNew(dr: DesignRequest, fee: number, ref: string, extra: Record<string, any>) {
     const designers = await this.users.find({ where: { role: 'designer', is_active: true } as any, select: ['id'] as any }).catch(() => [])
     for (const d of designers) {
       this.notifications.create({
@@ -102,13 +134,10 @@ export class DesignJobsService implements OnModuleInit {
     }
     this.notifications.create({
       user_id: 'admin', type: 'design' as any,
-      title: `Загварын ажил үүслээ: #${orderId.slice(0, 8).toUpperCase()}`,
+      title: `Загварын ажил үүслээ: ${ref}`,
       message: designers.length ? `${designers.length} дизайнерт мэдэгдлээ` : 'Дизайнер бүртгэлгүй — гараар оноо',
-      data: { design_request_id: dr.id, order_id: orderId },
+      data: { design_request_id: dr.id, ...extra },
     }).catch(() => {})
-
-    this.logger.log(`Design job ${dr.id} created for order ${orderId}`)
-    return dr
   }
 
   /** Дизайнер чөлөөт ажлыг өөртөө авна (нэг л дизайнер авна) */

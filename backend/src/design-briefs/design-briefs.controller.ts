@@ -43,6 +43,13 @@ export class DesignBriefsController {
     return this.svc.findOne(id)
   }
 
+  /** Админ: брифийг дизайнерын самбарт илгээнэ (дизайнер авч, хувилбар илгээж, үйлчлүүлэгч батална) */
+  @Post(':id/send-to-design')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  sendToDesign(@Param('id', ParseUUIDPipe) id: string, @Body() body: any) {
+    return this.svc.sendToDesign(id, typeof body?.text === 'string' ? body.text : undefined)
+  }
+
   @Patch(':id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: any) {

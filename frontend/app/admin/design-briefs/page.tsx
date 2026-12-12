@@ -12,7 +12,7 @@ type Brief = {
   text_content: string | null; reference_links: string | null; notes: string | null
   files: { url: string; name: string; kind: 'logo' | 'reference' | 'photo' }[]
   details?: Record<string, any>; scope?: 'free' | 'quote'
-  status: string; admin_note: string | null; created_at: string
+  status: string; admin_note: string | null; created_at: string; design_request_id?: string | null
 }
 
 const STATUS: Record<string, { label: string; color: string }> = {
@@ -98,6 +98,17 @@ export default function AdminDesignBriefsPage() {
     } catch (e) { setMsg((e as Error)?.message || 'Хадгалж чадсангүй') }
   }
 
+  const [sending, setSending] = useState(false)
+  /** Бриф → дизайнерын самбар (DesignRequest үүснэ, дизайнеруудад мэдэгдэл очно) */
+  const sendToDesign = async () => {
+    if (!sel) return
+    setSending(true)
+    try {
+      const u = await apiFetch<Brief>(`/design-briefs/${sel.id}/send-to-design`, { method: 'POST', body: { text: briefText(sel) } })
+      setSel(u); setItems((l) => l.map((x) => (x.id === u.id ? u : x)))
+      setMsg('Дизайнерын самбарт илгээлээ — дизайнер авч ажиллана')
+    } catch (e) { setMsg((e as Error).message) } finally { setSending(false) }
+  }
   const copy = async () => {
     if (!sel) return
     await navigator.clipboard.writeText(briefText(sel)).catch(() => {})
@@ -219,7 +230,12 @@ export default function AdminDesignBriefsPage() {
               <textarea value={note} onChange={(e) => setNote(e.target.value)} className="min-h-[70px] w-full rounded-lg border border-border bg-transparent p-2 text-sm" placeholder="ж: Утсаар ярьсан, 3 ноорог Баасанд" />
               <div className="mt-2 flex flex-wrap gap-2">
                 <button onClick={() => save({ admin_note: note })} className="rounded-lg border border-border px-3 py-1.5 text-sm">Тэмдэглэл хадгалах</button>
-                <button onClick={copy} className="rounded-lg bg-[#D9531F] px-3 py-1.5 text-sm text-white">Дизайнерт хуулах</button>
+                {sel.design_request_id ? (
+                  <a href={`/admin/design-requests?id=${sel.design_request_id}`} className="rounded-lg bg-[#10B981] px-3 py-1.5 text-sm text-white">✓ Дизайнерын ажил руу очих</a>
+                ) : (
+                  <button onClick={sendToDesign} disabled={sending} className="rounded-lg bg-[#D9531F] px-3 py-1.5 text-sm text-white disabled:opacity-60">{sending ? 'Илгээж байна…' : 'Дизайнерт илгээх'}</button>
+                )}
+                <button onClick={copy} className="rounded-lg border border-border px-3 py-1.5 text-sm">Текст хуулах</button>
               </div>
             </div>
           </div>

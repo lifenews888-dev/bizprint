@@ -5,6 +5,7 @@ import { BRIEF_STATUSES, BriefFile, BriefScope, BriefStatus, DesignBrief } from 
 import { NotificationService } from '../notifications/notification.service'
 import { MailService } from '../mail/mail.service'
 import { CloudinaryService } from '../cloudinary/cloudinary.service'
+import { DesignJobsService } from '../design-requests/design-jobs.service'
 
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 const clip = (v: unknown, n: number) => String(v ?? '').trim().slice(0, n)
@@ -74,6 +75,7 @@ export class DesignBriefsService {
     private readonly notifications: NotificationService,
     private readonly mail: MailService,
     private readonly cloudinary: CloudinaryService,
+    private readonly jobs: DesignJobsService,
   ) {}
 
   private async nextCode(): Promise<string> {
@@ -158,6 +160,8 @@ export class DesignBriefsService {
     }))
 
     this.notify(brief).catch((e) => this.logger.warn(`brief notify: ${e?.message}`))
+    // Энгийн эх бэлтгэл → шууд дизайнерын самбарт (дизайнер «Авах» дарна). Үнэ тохиролцох ажлыг админ илгээнэ.
+    if (brief.scope === 'free') this.sendToDesign(brief.id).catch((e) => this.logger.warn(`brief → design job: ${e?.message}`))
     return { id: brief.id, code: brief.code, scope: brief.scope, files: files.length, files_failed: failed }
   }
 
@@ -211,6 +215,35 @@ export class DesignBriefsService {
     const b = await this.repo.findOne({ where: { id } })
     if (!b) throw new NotFoundException('Бриф олдсонгүй')
     return b
+  }
+
+  /** Дизайнерт текст болгох (админ талаас стилийн нэртэй текст ирж болно) */
+  private briefText(b: DesignBrief) {
+    return [
+      `Бриф ${b.code} — ${b.product}`,
+      [b.company, b.size, b.quantity && `${b.quantity}ш`, b.deadline && `хугацаа ${b.deadline}`].filter(Boolean).join(' · '),
+      b.audience && `Зориулалт: ${b.audience}`,
+      b.liked_styles.length ? `Таалагдсан стиль: ${b.liked_styles.join(', ')}` : '',
+      b.disliked_styles.length ? `Таалагдаагүй: ${b.disliked_styles.join(', ')}` : '',
+      b.colors.length ? `Өнгө: ${b.colors.join(', ')}` : '',
+      b.text_content && `Текст:\n${b.text_content}`,
+      b.reference_links && `Холбоос: ${b.reference_links}`,
+      b.notes && `Тэмдэглэл: ${b.notes}`,
+      b.details && Object.keys(b.details).length ? `Дэлгэрэнгүй:${detailsText(b.details)}` : '',
+      b.files.length ? `Файл:\n${b.files.map((f) => `${f.kind}: ${f.url}`).join('\n')}` : '',
+    ].filter(Boolean).join('\n')
+  }
+
+  /** Бриф → дизайнерын ажил (нэг л удаа). Давтан дуудахад өмнөхийг буцаана. */
+  async sendToDesign(id: string, text?: string) {
+    const b = await this.findOne(id)
+    if (b.design_request_id) return b
+    const dr = await this.jobs.createFromBrief({
+      code: b.code, customer_id: b.customer_id, name: b.name, phone: b.phone, email: b.email,
+      product: b.product, deadline: b.deadline, requirements: clip(text, 5000) || this.briefText(b),
+    })
+    await this.repo.update(b.id, { design_request_id: dr.id, ...(b.status === 'new' ? { status: 'contacted' as BriefStatus } : {}) })
+    return this.findOne(id)
   }
 
   async update(id: string, body: any) {

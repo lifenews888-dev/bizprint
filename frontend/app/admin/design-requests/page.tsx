@@ -125,6 +125,12 @@ export default function AdminDesignRequestsPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+  // /admin/design-requests?id=… (жишээ нь брифээс илгээсний дараа) — тухайн ажлыг шууд нээнэ
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id')
+    if (id) apiFetch<DesignRequest>(`/design-requests/${id}`).then((full) => { setDetail(full); setDetailTab('info') }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Real-time: listen to all design events broadcast to the `admin` room.
   // When the open detail panel matches the event, also re-fetch its full data.
@@ -408,7 +414,7 @@ export default function AdminDesignRequestsPage() {
                     ['Дизайнер', detail.designer_name || '—'],
                     ['Дуусах хугацаа', detail.deadline ? new Date(detail.deadline).toLocaleDateString('mn-MN') : '—'],
                     ['Огноо', detail.created_at ? new Date(detail.created_at).toLocaleString('mn-MN') : '—'],
-                    ['Захиалга', detail.order_id?.slice(0, 8) || '—'],
+                    ['Захиалга', detail.order_id?.slice(0, 8) || ((detail as any).notes?.startsWith('Бриф') ? (detail as any).notes : '—')],
                     ['Төлбөр', detail.design_fee ? `₮${fmt(Number(detail.design_fee))}` : '—'],
                   ].map(([k, v]) => (
                     <div key={k as string} style={{ fontSize: 12 }}>

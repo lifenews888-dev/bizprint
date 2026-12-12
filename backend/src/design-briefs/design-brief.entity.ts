@@ -99,6 +99,10 @@ export class DesignBrief {
   @Column({ type: 'text', nullable: true })
   admin_note: string | null
 
+  /** Дизайнерын самбарт илгээсэн ажил (DesignRequest) */
+  @Column({ type: 'uuid', nullable: true })
+  design_request_id: string | null
+
   @CreateDateColumn()
   created_at: Date
 
