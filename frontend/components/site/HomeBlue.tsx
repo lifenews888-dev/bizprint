@@ -69,7 +69,7 @@ function Hero() {
           <OutlineButton href="/quote">Үнийн санал авах</OutlineButton>
         </div>
         <p className="mt-4 text-[14px] text-gray-600">
-          Загвар байхгүй юу? <Link href="/dashboard/customer/catalogs?new=prepress" className="font-medium hover:underline" style={{ color: BLUE }}>Дизайнерт эх бэлтгүүлэх →</Link>
+          Загвар байхгүй юу? <Link href="/dashboard/customer/catalogs?new=prepress" className="font-medium hover:underline" style={{ color: BLUE }}>Эх бэлтгэлээ 5–30 минутад онлайнаар батлуул →</Link>
         </p>
       </div>
 
@@ -219,6 +219,50 @@ function CatalogMakerBand() {
   )
 }
 
+/* ---------- Онлайн эх бэлтгэл: 5 түвшин (GIF) ---------- */
+
+const PREPRESS_LEVELS = [
+  { n: 1, min: 5, t: 'Текст, мэдээлэл солих' },
+  { n: 2, min: 10, t: 'Бэлэн загвараар' },
+  { n: 3, min: 15, t: 'Шинэ эх бэлтгэл' },
+  { n: 4, min: 20, t: 'Брэндэд тохируулах' },
+  { n: 5, min: 30, t: 'Том хэмжээний хэвлэл' },
+]
+
+function OnlinePrepress() {
+  return (
+    <section className="bg-white px-5 pb-16 pt-4">
+      <div className="mx-auto max-w-[1200px] overflow-hidden rounded-[28px] p-6 sm:p-10" style={{ background: '#6C2BD9' }}>
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="max-w-[640px]">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold text-white">
+              <span className="h-2 w-2 rounded-full bg-[#FF8A4C]" /> Онлайн эх бэлтгэл
+            </span>
+            <h2 className="mt-3 text-[clamp(1.7rem,3.6vw,2.6rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white">
+              Эх бэлтгэлээ <span style={{ color: '#FF8A4C' }}>5–30 минутад</span> батлуул
+            </h2>
+            <p className="mt-3 text-[16px] leading-[1.6] text-white/85">
+              Бид ихэвчлэн онлайнаар ажилладаг — файл, санаагаа илгээгээд л загвараа батлуулна. Очиж хүлээх шаардлагагүй, таны цаг, мөнгийг бүрэн хэмнэнэ.
+            </p>
+          </div>
+          <Link href="/dashboard/customer/catalogs?new=prepress" className="inline-flex items-center gap-2 rounded-full bg-[#D9531F] px-6 py-3 text-[15px] font-semibold text-white hover:bg-[#B8431A]">
+            Эх бэлтгэл хийлгээд туршаад үз <ArrowRight size={15} />
+          </Link>
+        </div>
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {PREPRESS_LEVELS.map((l) => (
+            <Link key={l.n} href="/dashboard/customer/catalogs?new=prepress" className="group block overflow-hidden rounded-2xl bg-white/10 transition-transform hover:-translate-y-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/prepress/level-${l.n}.gif`} alt={`Түвшин ${l.n}: ${l.t} — ${l.min} минутад`} width={600} height={600} loading="lazy" className="block aspect-square w-full" />
+              <span className="block px-3 py-2 text-[13px] font-semibold text-white">Түвшин {l.n} · {l.min} мин</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /* ---------- Давуу тал ---------- */
 
 function Features() {
@@ -280,6 +324,7 @@ export default function HomeBlue() {
         <Hero />
         <ServicesBand />
         <Steps />
+        <OnlinePrepress />
         <Categories />
         <Sign3D />
         <CatalogMakerBand />
