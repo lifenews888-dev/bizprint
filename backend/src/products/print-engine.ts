@@ -33,7 +33,7 @@ export interface PricingConstants {
   partnerRebatePercent: number
 
   // Paper prices per sheet by GSM range
-  paperPrices: { label: string; gsm: number; price: number }[]
+  paperPrices: { label: string; gsm: number; price: number; kind?: 'offset' | 'art' }[]
 
   // Paper waste factor
   paperWaste: number              // e.g. 0.05 = 5%
@@ -107,14 +107,14 @@ export const DEFAULT_CONSTANTS: PricingConstants = {
 
   paperPrices: [
     // A3 навчны үнэ (₮) — Улаанбаатар Принтийн бөөний үнэ (том хуудаснаас 8 A3); 250, 300 гр тооцоолсон
-    { label: '80gsm (Энгийн)',    gsm: 80,  price: 66 },
-    { label: '100gsm',            gsm: 100, price: 84 },
-    { label: '120gsm (Арт 128)',  gsm: 120, price: 159 },
-    { label: '150gsm (Арт 157)',  gsm: 150, price: 220 },
-    { label: '170gsm',            gsm: 170, price: 245 },
-    { label: '200gsm',            gsm: 200, price: 280 },
-    { label: '250gsm (Хавтас)',   gsm: 250, price: 330 },
-    { label: '300gsm (Картон)',   gsm: 300, price: 400 },
+    // Цаасны төрөл, жин нь үйлдвэрт очих бодит цаастай яг таарна (офсет = бүрэлтгүй, арт = бүрэлттэй гялгар/матт)
+    { label: 'Офсет 80 гр (бүрэлтгүй)',  gsm: 80,  price: 66,  kind: 'offset' },
+    { label: 'Офсет 100 гр (бүрэлтгүй)', gsm: 100, price: 84,  kind: 'offset' },
+    { label: 'Арт 128 гр',               gsm: 128, price: 159, kind: 'art' },
+    { label: 'Арт 157 гр',               gsm: 157, price: 220, kind: 'art' },
+    { label: 'Арт 200 гр',               gsm: 200, price: 280, kind: 'art' },
+    { label: 'Арт 250 гр',               gsm: 250, price: 330, kind: 'art' },
+    { label: 'Арт 300 гр',               gsm: 300, price: 400, kind: 'art' },
   ],
 
   paperWaste: 0.12,
@@ -235,6 +235,9 @@ export interface CalcInput {
   hasCover: boolean
   coverGsm: number
   coverColorMode: 'color' | 'bw'
+  /** Арт цаасны гадаргуу (офсет цаасанд хамаарахгүй) */
+  paperFinish?: PaperFinish
+  coverFinish?: PaperFinish
   /** Хэвлэх арга — өгөхгүй бол offsetAllowed дүрмээр автоматаар */
   method?: 'digital' | 'offset'
   /** paperSize === 'custom' үед хуудасны хэмжээ (мм) */
@@ -306,7 +309,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
   const effectiveSignatures = rawSignatures * multiplier
 
   // Paper unit price lookup
-  const paperEntry = C.paperPrices.find(p => p.gsm === paperGsm) || C.paperPrices[0]
+  const paperEntry = paperOf(C, paperGsm)
   const paperUnitPrice = paperEntry.price
 
   if (multiplier > 1) {
@@ -351,7 +354,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     const paperCost = sheetsWithWaste * paperUnitPrice
     lines.push({
       key: 'paper',
-      label: `Цаас (${paperGsm}gsm)`,
+      label: `Цаас (${paperName(C, paperGsm, input.paperFinish)})`,
       detail: multiplier > 1
         ? `${rawSheets.toLocaleString()} × ${multiplier} = ${sheetsNeeded.toLocaleString()} хуудас + ${(C.paperWaste * 100).toFixed(0)}% = ${sheetsWithWaste.toLocaleString()} × ${paperUnitPrice}₮`
         : `${sheetsNeeded.toLocaleString()} хуудас + ${(C.paperWaste * 100).toFixed(0)}% хаягдал = ${sheetsWithWaste.toLocaleString()} × ${paperUnitPrice}₮`,
@@ -360,7 +363,7 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
 
     // Cover pages (if any)
     if (input.hasCover) {
-      const coverPaper = C.paperPrices.find(p => p.gsm === input.coverGsm) || C.paperPrices.find(p => p.gsm === 250) || C.paperPrices[C.paperPrices.length - 1]
+      const coverPaper = paperOf(C, input.coverGsm)
       const coverSheets = Math.ceil(quantity * 1.05) * multiplier
       const coverEffSig = 1 * multiplier
       const coverPlatesPerSig = input.coverColorMode === 'color' ? C.platesPerSignatureColor : C.platesPerSignatureBw
@@ -500,14 +503,14 @@ export function calculate(input: CalcInput, C: PricingConstants): CalcResult {
     const paperCost = sheetsNeeded * paperUnitPrice
     lines.push({
       key: 'paper',
-      label: `Цаас (${paperGsm}gsm)`,
+      label: `Цаас (${paperName(C, paperGsm, input.paperFinish)})`,
       detail: `${sheetsNeeded.toLocaleString()} хуудас × ${paperUnitPrice}₮`,
       amount: paperCost,
     })
 
     // Cover
     if (input.hasCover) {
-      const coverPaper = C.paperPrices.find(p => p.gsm === input.coverGsm) || C.paperPrices[C.paperPrices.length - 1]
+      const coverPaper = paperOf(C, input.coverGsm)
       const coverPrintCost = 2 * Math.round((input.coverColorMode === 'color' ? C.digitalColorPerPage : C.digitalBwPerPage) * pageFactor * volFactor) * quantity
       const coverPaperCost = quantity * coverPaper.price
       lines.push({
@@ -744,7 +747,8 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d
   }
   const gsms = C.paperPrices.map((p) => p.gsm)
-  const gsm = (v: unknown, d: number) => (gsms.includes(Number(v)) ? Number(v) : gsms.includes(d) ? d : gsms[0])
+  const gsm = (v: unknown, d: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? paperOf(C, n).gsm : paperOf(C, d).gsm }
+  const fin = (v: unknown, g: number): PaperFinish | undefined => (isArt(C, g) ? (v === 'matte' ? 'matte' : 'gloss') : undefined)
   const size = r.paperSize === 'custom' || (typeof r.paperSize === 'string' && r.paperSize in C.pagesPerSignature) ? r.paperSize : 'A4'
   const color = (v: unknown) => (v === 'bw' ? 'bw' : 'color') as 'color' | 'bw'
   const out: CalcInput = {
@@ -767,7 +771,12 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
   }
   // Хэт жижиг ажилд офсет хийхгүй — сагснаас ирсэн «офсет» сонголтыг дижитал болгоно
   if (out.method === 'offset' && !offsetAllowed(out, C)) out.method = 'digital'
-  return printCompat(out, gsms)
+  const o = printCompat(out, gsms)
+  o.paperFinish = fin(r.paperFinish, o.paperGsm)
+  o.coverFinish = o.hasCover ? fin(r.coverFinish, o.coverGsm) : undefined
+  if (!o.paperFinish) delete o.paperFinish
+  if (!o.coverFinish) delete o.coverFinish
+  return o
 }
 
 /**
@@ -776,6 +785,26 @@ export function sanitizePrintInput(raw: Partial<CalcInput> | null | undefined, C
  * - Хавтас дотор цааснаас нимгэн байж болохгүй
  * - UV лак ≥150 г, эмбосс ≥200 г гадаргуу дээр; тигел хавтасгүй хуудсанд ≥150 г
  */
+/** Цаасны төрөл: офсет (бүрэлтгүй) эсвэл арт (бүрэлттэй — гялгар, матт) */
+export type PaperFinish = 'gloss' | 'matte'
+export const FINISH_LABEL: Record<PaperFinish, string> = { gloss: 'гялгар', matte: 'матт' }
+/** Жингээр цаас олно; жагсаалтад байхгүй жин (хуучин 120, 150 г) хамгийн ойрын цаас руу шилжинэ */
+export function paperOf(C: PricingConstants, gsm: number) {
+  const list = C.paperPrices
+  return list.find((p) => p.gsm === gsm) || [...list].sort((a, b) => Math.abs(a.gsm - gsm) - Math.abs(b.gsm - gsm))[0]
+}
+export const isArt = (C: PricingConstants, gsm: number) => {
+  const p = paperOf(C, gsm)
+  return p?.kind ? p.kind === 'art' : p ? p.gsm > 100 : false
+}
+/** Хэрэглэгч, үйлдвэрт харагдах цаасны нэр: «Арт 128 гр, гялгар» */
+export function paperName(C: PricingConstants, gsm: number, finish?: PaperFinish) {
+  const p = paperOf(C, gsm)
+  if (!p) return `${gsm} гр`
+  const base = p.label.replace(/\s*\(.*\)\s*$/, '')
+  return isArt(C, gsm) && finish ? `${base}, ${FINISH_LABEL[finish]}` : p.label
+}
+
 export const PRINT_RULES = { innerMaxGsm: 170, uvMinGsm: 150, embossMinGsm: 200, dieCutMinGsm: 150 }
 export function printCompat(i: CalcInput, gsms?: number[]): CalcInput {
   const o = { ...i }

@@ -12,7 +12,7 @@ import {
   type Priced,
   type ProductType,
 } from '@/lib/pricing'
-import { PRINT_RULES, printMinQty, printRound, quoteBoth, sanitizePrintInput, type CalcInput } from '@/lib/pricing/print-engine'
+import { PRINT_RULES, isArt, printMinQty, printRound, quoteBoth, sanitizePrintInput, type CalcInput, type PaperFinish } from '@/lib/pricing/print-engine'
 import { Stepper } from './ItemBuilder'
 
 /*
@@ -176,7 +176,18 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
             </select>
             {innerLimited && <span className="mt-1 block text-[13px] text-gray-500">Наалт, хатуу хавтастай номын дотор цаас {PRINT_RULES.innerMaxGsm} г хүртэл.</span>}
           </label>
+          {isArt(C, clean.paperGsm) && (
+            <div>
+              <span className={plabel}>{d.sheet ? 'Цаасны гадаргуу' : 'Дотор цаасны гадаргуу'}</span>
+              <div className="flex flex-wrap gap-2">
+                {(['gloss', 'matte'] as PaperFinish[]).map((f) => (
+                  <button key={f} type="button" className={pill(clean.paperFinish === f)} onClick={() => set('paperFinish', f)}>{f === 'gloss' ? 'Гялгар' : 'Матт'}</button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
+        <p className="-mt-2 max-w-[640px] text-[13px] leading-relaxed text-gray-500">Офсет цаас — бүрэлтгүй, бичихэд тохиромжтой. Арт цаас — бүрэлттэй, өнгө тод гардаг (гялгар эсвэл матт).</p>
 
         <div>
           <span className={plabel}>{d.sheet ? 'Хэвлэл' : 'Дотор хэвлэл'}</span>
@@ -198,6 +209,16 @@ export default function PrintBuilder({ type, actionLabel, onAction }: Props) {
                   {C.paperPrices.filter((p) => p.gsm >= Math.max(150, clean.paperGsm)).map((p) => <option key={p.gsm} value={p.gsm}>{p.label}</option>)}
                 </select>
               </label>
+              {isArt(C, clean.coverGsm) && (
+                <div>
+                  <span className={plabel}>Хавтасны гадаргуу</span>
+                  <div className="flex flex-wrap gap-2">
+                    {(['gloss', 'matte'] as PaperFinish[]).map((f) => (
+                      <button key={f} type="button" className={pill(clean.coverFinish === f)} onClick={() => set('coverFinish', f)}>{f === 'gloss' ? 'Гялгар' : 'Матт'}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div>
                 <span className={plabel}>Хавтасны хэвлэл</span>
                 <div className="flex flex-wrap gap-2">

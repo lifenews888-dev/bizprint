@@ -4,7 +4,7 @@
  * Энд зөвхөн дүрэм байна. Backend-ийн хуулбар: backend/src/products/catalog-pricing.ts
  */
 import raw from './catalog.json'
-import { mergeConstants, printPrice, printRound, quoteBoth, printMinQty, sanitizePrintInput, type CalcInput, type PricingConstants } from './print-engine'
+import { mergeConstants, paperName, printPrice, printRound, quoteBoth, printMinQty, sanitizePrintInput, type CalcInput, type PricingConstants } from './print-engine'
 
 export type Unit = 'm2' | 'pcs' | 'pack' | 'tier' | 'lm'
 export type DeliveryClass = 'S' | 'M' | 'L' | 'XL' | 'INSTALL'
@@ -377,12 +377,12 @@ export function priceLine(line: Line): Priced | null {
     const method = r.method
     const inc = printRound(r.total)
     const sheet = !input.hasCover && input.totalPages <= 2
-    const cover = sheet ? '' : input.hasCover ? `хавтас ${input.coverGsm} гр` : 'хавтасгүй'
+    const cover = sheet ? '' : input.hasCover ? `хавтас ${paperName(C, input.coverGsm, input.coverFinish)}` : 'хавтасгүй'
     return {
       title: it.family || it.type,
       subtitle: [
         printSizeName(input), sheet ? `${input.totalPages} тал` : `${input.totalPages} нүүр`,
-        `${sheet ? '' : 'дотор '}${input.paperGsm} гр, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
+        `${sheet ? '' : 'дотор '}${paperName(C, input.paperGsm, input.paperFinish)}, ${input.colorMode === 'color' ? 'өнгөт' : 'хар цагаан'}`,
         cover, input.bindingType || '',
         ...(method === 'offset' ? [input.folding && sheet && 'нугалаа', input.uvCoating && 'UV лак', input.dieCutting && 'тигел', input.embossing && 'эмбосс'] : [input.folding && sheet && 'нугалаа', input.dieCutting && 'тигел']).filter((x): x is string => !!x),
         method === 'offset' ? 'офсет хэвлэл' : 'дижитал хэвлэл',

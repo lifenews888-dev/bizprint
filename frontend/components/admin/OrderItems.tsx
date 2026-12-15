@@ -37,8 +37,8 @@ export function itemDetails(s: Specs = {}): [string, string][] {
   const p = line?.spec
   if (p) {
     const size = p.paperSize === 'custom' ? `${p.customW}×${p.customH} мм` : p.paperSize
-    out.push(['Хэвлэл', [size, p.totalPages ? `${p.totalPages} нүүр` : '', p.paperGsm ? `${p.paperGsm}гр` : '', p.colorMode === 'bw' ? 'хар цагаан' : 'өнгөт', p.method === 'offset' ? 'офсет' : p.method === 'digital' ? 'дижитал' : ''].filter(Boolean).join(' · ')])
-    const fin = [p.hasCover && `хавтас ${p.coverGsm}гр`, p.bindingType, p.folding && 'нугалаа', p.uvCoating && 'UV лак', p.dieCutting && 'хэвээр зүсэх', p.embossing && 'товгор'].filter(Boolean)
+    out.push(['Хэвлэл', [size, p.totalPages ? `${p.totalPages} нүүр` : '', p.paperGsm ? `${p.paperGsm}гр${p.paperFinish === 'matte' ? ' матт' : p.paperFinish === 'gloss' ? ' гялгар' : ''}` : '', p.colorMode === 'bw' ? 'хар цагаан' : 'өнгөт', p.method === 'offset' ? 'офсет' : p.method === 'digital' ? 'дижитал' : ''].filter(Boolean).join(' · ')])
+    const fin = [p.hasCover && `хавтас ${p.coverGsm}гр${p.coverFinish === 'matte' ? ' матт' : p.coverFinish === 'gloss' ? ' гялгар' : ''}`, p.bindingType, p.folding && 'нугалаа', p.uvCoating && 'UV лак', p.dieCutting && 'хэвээр зүсэх', p.embossing && 'товгор'].filter(Boolean)
     if (fin.length) out.push(['Боловсруулалт', fin.join(', ')])
   }
   const bc = s.business_card
