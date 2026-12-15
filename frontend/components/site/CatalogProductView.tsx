@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, FileUp, LayoutTemplate, PenTool } from 'luci
 import ItemBuilder from './ItemBuilder'
 import PrintBuilder from './PrintBuilder'
 import PrepressPromo from './PrepressPromo'
+import MugLogoPreview from './MugLogoPreview'
 import ArtworkChoice, { EMPTY_ARTWORK, artworkError, artworkLabel, type Artwork } from './ArtworkChoice'
 import { TypeGrid } from './ShopCatalog'
 import { BLUE } from './blue'
@@ -238,6 +239,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                 ))}
               </div>
             )}
+            {type.slug.startsWith('mug-shaazan-ayaga') && <MugLogoPreview />}
           </div>
 
           {/* Мэдээлэл ба захиалга */}
