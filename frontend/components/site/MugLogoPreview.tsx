@@ -22,8 +22,10 @@ export default function MugLogoPreview() {
     if (!c) return
     const ctx = c.getContext('2d')
     if (!ctx) return
+    let alive = true
     const bg = new window.Image()
     bg.onload = () => {
+      if (!alive) return
       ctx.globalCompositeOperation = 'source-over'
       ctx.clearRect(0, 0, 1000, 1000)
       ctx.drawImage(bg, 0, 0, 1000, 1000)
@@ -61,6 +63,8 @@ export default function MugLogoPreview() {
       ctx.fillText('Жишээ загвар', 44, 60)
     }
     bg.src = m.img
+    // Хуучин зураг хожуу ачаалагдаж шинэ зургийг дарахаас сэргийлнэ
+    return () => { alive = false }
   }, [mug, logo, size])
 
   const pick = (f?: File) => {
