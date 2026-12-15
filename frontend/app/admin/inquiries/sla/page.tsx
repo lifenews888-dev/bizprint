@@ -51,7 +51,7 @@ export default function SlaMonitorPage() {
   const load = useCallback(async () => {
     try {
       const token = localStorage.getItem('token') || '';
-      const res = await fetch(`${API}/api/print-inquiries?sla_overdue=true&limit=100`, {
+      const res = await fetch(`${API}/api/inquiries?sla_overdue=true&limit=100`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json() as InquiryListResponse;
@@ -75,7 +75,7 @@ export default function SlaMonitorPage() {
     setBusyId(id);
     try {
       const token = localStorage.getItem('token') || '';
-      const res = await fetch(`${API}/api/print-inquiries/${id}/force-reassign`, {
+      const res = await fetch(`${API}/api/inquiries/${id}/force-reassign`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
