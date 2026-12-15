@@ -1,136 +1,147 @@
 'use client'
-import { useState, useEffect, Suspense } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { API_URL } from '@/lib/api'
+import { ArrowRight, Search, X } from 'lucide-react'
 import { fbPixel } from '@/components/FacebookPixel'
+import { ProductCard } from '@/components/site/ShopCatalog'
+import { products, translit, type CatalogProduct } from '@/lib/pricing/taxonomy'
+import { catSlug } from '@/lib/pricing'
 
-const SUGGESTED_SEARCHES = ['Нэрийн хуудас', 'Флаер', 'Баннер', 'Стикер', 'Каталог', 'Роллап', 'Постер', 'Ном']
+const POPULAR = ['Нэрийн хуудас', 'Тараах хуудас', 'Баннер', 'Стикер', 'Туг', 'Ролл ап', 'Постер', 'Аяга', 'Цом, шагнал', 'Хаяг']
 
-interface SearchProduct {
-  id: string
-  slug?: string | null
-  thumbnail_url?: string | null
-  name_mn?: string | null
-  name?: string | null
-  base_price?: number | string | null
+/** Хэрэглэгчийн хэлдэг үг → каталогийн нэр */
+const SYN: Record<string, string> = {
+  'флаер': 'тараах хуудас', 'flyer': 'тараах хуудас', 'роллап': 'стенд', 'ролл ап': 'стенд', 'rollup': 'стенд', 'roll-up': 'стенд', 'roll up': 'стенд',
+  'визит': 'нэрийн хуудас', 'визитка': 'нэрийн хуудас', 'business card': 'нэрийн хуудас',
+  'далбаа': 'туг', 'flag': 'туг', 'banner': 'баннер', 'sticker': 'стикер', 'наалт': 'стикер', 'poster': 'постер', 'зурагт хуудас': 'постер',
+  'футболк': 'цамц', 't-shirt': 'цамц', 'mug': 'аяга', 'чашка': 'аяга', 'медал': 'медаль', 'реклам': 'хаяг',
 }
 
-const isSearchProduct = (item: unknown): item is SearchProduct =>
-  typeof item === 'object' && item !== null && 'id' in item
+const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()
+
+function hay(p: CatalogProduct) {
+  const t = norm(`${p.name} ${p.subName || ''} ${p.family || ''} ${p.cat} ${p.about || ''}`)
+  return { t, lat: translit(t).replace(/-/g, ' '), name: norm(`${p.name} ${p.subName || ''}`) }
+}
+
+function search(q: string, list: CatalogProduct[]) {
+  let s = norm(q)
+  if (!s) return []
+  s = SYN[s] ?? s
+  const words = s.split(' ').filter(Boolean).map((w) => SYN[w] ?? w)
+  const lat = /^[a-z0-9 \-]+$/.test(s)
+  return list
+    .map((p) => {
+      const h = hay(p)
+      const src = lat ? h.lat : h.t
+      if (!words.every((w) => src.includes(w))) return null
+      let score = 0
+      if (h.name.startsWith(s)) score += 30
+      if (h.name.includes(s)) score += 20
+      for (const w of words) if (h.name.includes(w)) score += 5
+      return { p, score }
+    })
+    .filter((x): x is { p: CatalogProduct; score: number } => !!x)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.p)
+}
 
 function SearchResults() {
   const params = useSearchParams()
   const router = useRouter()
   const q = params.get('q') || ''
-  const [results, setResults] = useState<SearchProduct[]>([])
-  const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState(q)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => { setQuery(q) }, [q])
+  useEffect(() => { if (q.trim().length >= 2) fbPixel.search(q) }, [q])
 
-  useEffect(() => {
-    if (!q || q.length < 2) return
-    fbPixel.search(q)
-    const controller = new AbortController()
-    const loadingTimer = window.setTimeout(() => setLoading(true), 0)
-    fetch(`${API_URL}/api/products/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-      .then(r => r.json())
-      .then((data: unknown) => { setResults(Array.isArray(data) ? data.filter(isSearchProduct) : []); setLoading(false) })
-      .catch(error => {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-        setLoading(false)
-      })
-    return () => {
-      window.clearTimeout(loadingTimer)
-      controller.abort()
-    }
-  }, [q])
+  const results = useMemo(() => search(q, products), [q])
+  const cats = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const p of results) m.set(p.cat, (m.get(p.cat) || 0) + 1)
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
+  }, [results])
+  const allCats = useMemo(() => [...new Set(products.map((p) => p.cat))], [])
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (query.trim()) router.push(`/search?q=${encodeURIComponent(query)}`)
-  }
+  const go = (s: string) => { const v = s.trim(); if (v) router.push(`/search?q=${encodeURIComponent(v)}`) }
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 20px' }}>
-      <form onSubmit={handleSearch} style={{ display: 'flex', gap: 10, marginBottom: 28 }}>
-        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Бүтээгдэхүүн хайх..." autoFocus
-          style={{ flex: 1, padding: '14px 18px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', fontSize: 15, color: 'var(--text)', outline: 'none', boxSizing: 'border-box' }} />
-        <button type="submit" style={{ padding: '14px 24px', borderRadius: 12, background: '#D9531F', color: '#fff', border: 'none', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Хайх</button>
-      </form>
+    <div className="bg-white">
+      <div className="mx-auto max-w-[1440px] px-4 pb-20 pt-8 sm:px-6">
+        <div className="mx-auto max-w-[760px]">
+          <h1 className="text-[26px] font-bold tracking-tight text-gray-900 sm:text-[30px]">{q ? 'Хайлтын үр дүн' : 'Бүтээгдэхүүн хайх'}</h1>
+          <form onSubmit={(e) => { e.preventDefault(); go(query) }} className="mt-4" role="search">
+            <div className="flex h-14 items-center rounded-full border border-gray-300 bg-white pl-5 pr-1.5 shadow-sm transition focus-within:border-gray-900 focus-within:shadow-md">
+              <Search size={20} className="shrink-0 text-gray-400" aria-hidden />
+              <input ref={input} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus={!q} type="search" enterKeyHint="search"
+                placeholder="Юу хэвлүүлэх вэ? Жишээ нь: нэрийн хуудас, туг, аяга" aria-label="Бүтээгдэхүүн хайх"
+                className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] text-gray-900 placeholder:text-gray-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
+              {query && (
+                <button type="button" onClick={() => { setQuery(''); input.current?.focus() }} aria-label="Арилгах"
+                  className="mr-1 flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X size={16} /></button>
+              )}
+              <button type="submit" className="h-11 shrink-0 rounded-full bg-[#D9531F] px-6 text-[15px] font-semibold text-white transition-colors hover:bg-[#B8431A]">Хайх</button>
+            </div>
+          </form>
 
-      {q && <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 20 }}>&ldquo;{q}&rdquo; — {loading ? 'Хайж байна...' : `${results.length} үр дүн`}</p>}
-
-      {/* Suggested searches — when no query */}
-      {!q && (
-        <div style={{ marginTop: 8 }}>
-          <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 12 }}>Түгээмэл хайлтууд:</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {SUGGESTED_SEARCHES.map(s => (
-              <button key={s} onClick={() => router.push(`/search?q=${encodeURIComponent(s)}`)}
-                style={{ padding: '8px 16px', border: '1px solid var(--border)', borderRadius: 20, background: 'var(--surface)', fontSize: 13, color: 'var(--text2)', cursor: 'pointer' }}>
-                🔍 {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {loading && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)' }}>
-              <div style={{ aspectRatio: '1', background: 'var(--surface2)', animation: 'pulse 1.5s infinite' }} />
-              <div style={{ padding: 12 }}>
-                <div style={{ height: 14, background: 'var(--surface2)', borderRadius: 6, marginBottom: 8, animation: 'pulse 1.5s infinite' }} />
-                <div style={{ height: 14, background: 'var(--surface2)', borderRadius: 6, width: '50%', animation: 'pulse 1.5s infinite' }} />
+          {!q && (
+            <div className="mt-6">
+              <p className="text-[13px] font-medium uppercase tracking-wide text-gray-500">Түгээмэл хайлт</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {POPULAR.map((s) => (
+                  <button key={s} type="button" onClick={() => go(s)}
+                    className="rounded-full border border-gray-200 bg-white px-4 py-2 text-[14px] text-gray-700 transition-colors hover:border-gray-900 hover:text-gray-900">{s}</button>
+                ))}
+              </div>
+              <p className="mt-8 text-[13px] font-medium uppercase tracking-wide text-gray-500">Ангиллаар үзэх</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {allCats.map((c) => (
+                  <Link key={c} href={`/shop/category/${catSlug(c)}`}
+                    className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-[14.5px] text-gray-800 transition-colors hover:border-gray-900">
+                    {c}<ArrowRight size={15} className="text-gray-400" />
+                  </Link>
+                ))}
               </div>
             </div>
-          ))}
+          )}
         </div>
-      )}
 
-      {!loading && results.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
-          {results.map(p => {
-            const productName = p.name_mn || p.name || 'Бүтээгдэхүүн'
-            return (
-            <Link key={p.id} href={`/product/${p.slug || p.id}`} style={{ textDecoration: 'none', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)', display: 'block' }}>
-              <div style={{ aspectRatio: '1', background: 'var(--surface2)', overflow: 'hidden' }}>
-                {p.thumbnail_url ? <img src={p.thumbnail_url} alt={productName} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: 40, opacity: 0.2 }}>📦</div>}
+        {q && (
+          <div className="mt-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-gray-200 pb-3">
+              <p className="text-[15px] text-gray-600"><span className="font-semibold text-gray-900">&ldquo;{q}&rdquo;</span> — {results.length} бараа</p>
+              {cats.length > 1 && (
+                <div className="flex flex-wrap gap-2">
+                  {cats.map(([c, n]) => (
+                    <Link key={c} href={`/shop/category/${catSlug(c)}`} className="rounded-full bg-gray-100 px-3 py-1 text-[13px] text-gray-700 hover:bg-gray-200">{c} <span className="text-gray-400">{n}</span></Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            {results.length > 0 ? (
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                {results.map((p) => <ProductCard key={p.slug} t={p} />)}
               </div>
-              <div style={{ padding: 12 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{productName}</p>
-                <p style={{ fontSize: 14, fontWeight: 700, color: '#D9531F' }}>
-                  {Number(p.base_price) > 0 ? <><span style={{ fontSize: 11, color: 'var(--text3)', fontWeight: 400 }}>-аас </span>₮{Number(p.base_price).toLocaleString()}</> : 'Үнэ авах'}
-                </p>
+            ) : (
+              <div className="mx-auto max-w-[520px] py-16 text-center">
+                <p className="text-[18px] font-semibold text-gray-900">Тохирох бараа олдсонгүй</p>
+                <p className="mt-2 text-[14.5px] text-gray-500">Өөр үгээр хайж үзнэ үү. Жагсаалтад байхгүй бүтээгдэхүүнийг ч бид хийж өгнө — 7200-0444 утсаар эсвэл чатаар холбогдоорой.</p>
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  {POPULAR.slice(0, 6).map((s) => (
+                    <button key={s} type="button" onClick={() => go(s)} className="rounded-full border border-gray-200 px-4 py-2 text-[14px] text-gray-700 hover:border-gray-900">{s}</button>
+                  ))}
+                </div>
+                <Link href="/shop" className="mt-6 inline-flex items-center gap-1.5 text-[14.5px] font-medium text-gray-900 hover:underline">Бүх бараа үзэх <ArrowRight size={15} /></Link>
               </div>
-            </Link>
-          )})}
-        </div>
-      )}
-
-      {!loading && q && results.length === 0 && (
-        <div style={{ textAlign: 'center', padding: 60 }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🔍</div>
-          <p style={{ color: 'var(--text)', fontWeight: 600, marginBottom: 8 }}>&ldquo;{q}&rdquo; хайлтад тохирох бүтээгдэхүүн олдсонгүй</p>
-          <p style={{ color: 'var(--text3)', fontSize: 13, marginBottom: 20 }}>Өөр үгээр хайж үзнэ үү эсвэл доорх ангилалуудаас сонгоно уу</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginBottom: 24 }}>
-            {SUGGESTED_SEARCHES.map(s => (
-              <button key={s} onClick={() => router.push(`/search?q=${encodeURIComponent(s)}`)}
-                style={{ padding: '8px 16px', background: '#FFF7ED', border: 'none', borderRadius: 20, fontSize: 13, color: '#D9531F', cursor: 'pointer', fontWeight: 500 }}>
-                {s}
-              </button>
-            ))}
+            )}
           </div>
-          <Link href="/shop" style={{ color: 'var(--text3)', textDecoration: 'none', fontSize: 13 }}>Бүх бүтээгдэхүүн харах →</Link>
-        </div>
-      )}
-
-      <style>{`@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}`}</style>
+        )}
+      </div>
     </div>
   )
 }
 
 export default function SearchPage() {
-  return <Suspense fallback={<div style={{ padding: 60, textAlign: 'center', color: 'var(--text3)' }}>Ачааллаж байна...</div>}><SearchResults /></Suspense>
+  return <Suspense fallback={<div className="min-h-[50vh]" />}><SearchResults /></Suspense>
 }
