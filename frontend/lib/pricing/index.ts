@@ -304,7 +304,10 @@ export function typeFromPrice(t: ProductType) {
     const it = getItem(t.defaultCode)
     if (it) return fromPrice(it)
   }
-  const fps = mainCodes(t).map((c) => getItem(c)).filter(Boolean).map((i) => fromPrice(i!))
+  // Үнэтэй бараа байвал «үнийн санал авах» (0₮) барааг «-аас» үнэд тооцохгүй
+  const all = mainCodes(t).map((c) => getItem(c)).filter((i): i is Item => !!i)
+  const priced = all.filter((i) => !isQuoteItem(i))
+  const fps = (priced.length ? priced : all).map((i) => fromPrice(i))
   return fps.reduce((a, b) => (b.inc < a.inc ? b : a), fps[0] || { inc: 0, per: 'ш' })
 }
 
