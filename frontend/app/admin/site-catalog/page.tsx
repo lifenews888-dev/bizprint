@@ -289,7 +289,7 @@ function TypeEditor({ t, doc, byCode, patchType, patchItem, patchDoc }: {
           <button className={`${btn} border border-gray-200 bg-white text-gray-700`} onClick={() => patchType(t.slug, (x) => { x.hidden = !x.hidden || undefined })}>
             {t.hidden ? <><Eye className="h-4 w-4" /> Сайтад харуулах</> : <><EyeOff className="h-4 w-4" /> Сайтаас нуух</>}
           </button>
-          <a className="text-[12px] text-blue-700 underline" href={`/shop/${t.slug}`} target="_blank" rel="noreferrer">Сайт дээр харах ↗</a>
+          <a className="text-[12px] text-blue-700 underline" href={`/product/${t.slug}`} target="_blank" rel="noreferrer">Сайт дээр харах ↗</a>
           <a className="text-[12px] text-blue-700 underline" href={`/admin/partners?product=${t.slug}`}>Хийдэг газрууд, хамтрагч →</a>
         </div>
       </div>

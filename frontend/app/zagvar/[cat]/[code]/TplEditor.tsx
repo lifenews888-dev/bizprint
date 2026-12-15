@@ -123,7 +123,7 @@ export default function TplEditor({ cat, code }: { cat: string; code: string }) 
       const mm = built.size.mm
       const note = `Бэлэн загвар: ${C.name}, ${mm ? `${mm[0]}×${mm[1]} мм` : built.size.label}${built.pages.length > 1 ? `, ${built.pages.length} тал` : ''} · ${spec.id}`
       sessionStorage.setItem(PENDING_ARTWORK, JSON.stringify({ product: M?.product || 'brochure', files: [up], note, template: spec.id, at: Date.now() }))
-      router.push(`/shop/${M?.product || 'brochure'}${M?.code ? `?code=${M.code}` : ''}#artwork`)
+      router.push(`/product/${M?.product || 'brochure'}${M?.code ? `?code=${M.code}` : ''}#artwork`)
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Захиалгад шилжихэд алдаа гарлаа.'); setBusy('') }
   }
   const reset = () => { if (confirm('Текст, зургийн бүх засварыг арилгаж загварыг анхны байдалд нь буцаах уу?')) { setDraft({ edits: EMPTY_EDITS }); setSel(-1) } }

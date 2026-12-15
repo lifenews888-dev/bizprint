@@ -94,7 +94,7 @@ function SearchResults() {
           {results.map(p => {
             const productName = p.name_mn || p.name || 'Бүтээгдэхүүн'
             return (
-            <Link key={p.id} href={`/shop/${p.slug || p.id}`} style={{ textDecoration: 'none', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)', display: 'block' }}>
+            <Link key={p.id} href={`/product/${p.slug || p.id}`} style={{ textDecoration: 'none', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', background: 'var(--surface)', display: 'block' }}>
               <div style={{ aspectRatio: '1', background: 'var(--surface2)', overflow: 'hidden' }}>
                 {p.thumbnail_url ? <img src={p.thumbnail_url} alt={productName} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', fontSize: 40, opacity: 0.2 }}>📦</div>}
               </div>
