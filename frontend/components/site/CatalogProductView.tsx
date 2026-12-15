@@ -113,7 +113,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const related = [...siblings, ...productsOfCat(type.cat).filter((t) => t.slug !== type.slug && !siblings.includes(t))].slice(0, 8)
   const families = familiesOfType(type)
   const items = type.codes.map((c) => getItem(c)).filter((i): i is Item => !!i && i.family !== 'Тугны суурь, иш' && i.family !== 'Стендний хөл')
-  const rows = type.books || type.external || type.print ? [] : priceRows(items.length ? items : type.codes.map((c) => getItem(c)!).filter(Boolean))
+  const rows = quote || type.books || type.external || type.print ? [] : priceRows(items.length ? items : type.codes.map((c) => getItem(c)!).filter(Boolean))
   const needs = items.find((i) => i.needs)?.needs
 
   const add = async (line: Line, p: Priced) => {
@@ -309,7 +309,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                 </>
               )}
             </div>
-            <p className="mt-4 text-[13.5px] text-gray-500">
+            <p className={`mt-4 text-[13.5px] text-gray-500 ${quote ? 'hidden' : ''}`}>
               Олон бараа хамт бодох бол <Link href={`/quote?cat=${type.catSlug}`} className="underline">үнийн тооцоолуур</Link>.
             </p>
           </div>
@@ -318,7 +318,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
 
       {type.print && <PrepressPromo slug={type.slug} />}
 
-      <section className="border-t border-gray-200 bg-gray-50">
+      <section className={`border-t border-gray-200 bg-gray-50 ${quote ? 'hidden' : ''}`}>
         <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
           <h2 className="text-[30px] font-normal text-gray-900">Хэрхэн захиалах вэ?</h2>
           <div className={`mt-5 grid gap-4 ${tplHref ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
