@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { MarketingService } from './marketing.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../admin/admin.guard';
 
 @Controller('marketing')
@@ -12,31 +13,31 @@ export class MarketingController {
   }
 
   @Post('campaigns')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   create(@Body() body: any) {
     return this.service.create(body);
   }
 
   @Patch('campaigns/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   update(@Param('id') id: string, @Body() body: any) {
     return this.service.update(id, body);
   }
 
   @Delete('campaigns/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   remove(@Param('id') id: string) {
     return this.service.remove(id);
   }
 
   @Get('email/summary')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   emailSummary() {
     return this.service.emailSummary();
   }
 
   @Get('email/contacts')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   emailContacts(
     @Query('search') search?: string,
     @Query('status') status?: string,
@@ -47,37 +48,37 @@ export class MarketingController {
   }
 
   @Post('email/contacts')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   createEmailContact(@Body() body: any) {
     return this.service.upsertEmailContact({ ...body, source: body.source || 'manual' });
   }
 
   @Post('email/contacts/import')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   importEmailContacts(@Body() body: any) {
     return this.service.importEmailContacts(body);
   }
 
   @Post('email/contacts/sync-users')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   syncRegisteredUsers() {
     return this.service.syncRegisteredUsers();
   }
 
   @Get('email/campaigns')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   emailCampaigns() {
     return this.service.listEmailCampaigns();
   }
 
   @Post('email/campaigns')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   createEmailCampaign(@Body() body: any) {
     return this.service.createEmailCampaign(body);
   }
 
   @Post('email/campaigns/:id/send')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   sendEmailCampaign(@Param('id') id: string, @Body() body: any) {
     return this.service.sendEmailCampaign(id, body || {});
   }

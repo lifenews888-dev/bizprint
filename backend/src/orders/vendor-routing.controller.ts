@@ -13,14 +13,14 @@ export class VendorRoutingController {
   constructor(private readonly routing: VendorRoutingService) {}
 
   @Get()
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   async get() {
     const [routing, vendors] = await Promise.all([this.routing.getRouting(), this.routing.listVendors()])
     return { routing, vendors }
   }
 
   @Put()
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   save(@Body() body: unknown) {
     return this.routing.saveRouting(body)
   }

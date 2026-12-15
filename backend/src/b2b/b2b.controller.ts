@@ -87,43 +87,43 @@ export class B2BController {
 
   // ── Админ ─────────────────────────────────────────────────
   @Get('admin/overview')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   adminOverview(@Query('month') month?: string) {
     return this.acct.adminOverview(month);
   }
 
   @Get('admin/companies/:id/statement')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   statement(@Param('id') id: string, @Query('month') month?: string) {
     return this.acct.statement(id, month);
   }
 
   @Post('admin/companies/:id/settle')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   settle(@Req() req: any, @Param('id') id: string, @Body() b: { month: string; ref?: string }) {
     return this.acct.settle(id, b?.month, req.user.id, b?.ref);
   }
 
   @Patch('admin/companies/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   adminUpdate(@Param('id') id: string, @Body() dto: any) {
     return this.acct.adminUpdate(id, dto);
   }
 
   @Get('admin/companies/:id/members')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   adminMembers(@Param('id') id: string) {
     return this.acct.adminMembers(id);
   }
 
   @Post('admin/companies/:id/members')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   adminAddMember(@Param('id') id: string, @Body() b: { contact: string; role?: string }) {
     return this.acct.adminAddMember(id, b?.contact, b?.role);
   }
 
   @Post('companies')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   async createCompany(@Body() dto: any) {
     const c = await this.svc.createCompany({ name: String(dto?.name || '').slice(0, 200), status: 'active' } as any);
     await this.acct.adminUpdate(c.id, dto);
@@ -131,7 +131,7 @@ export class B2BController {
   }
 
   @Get('companies')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   listCompanies() {
     return this.svc.listCompanies();
   }
@@ -146,13 +146,13 @@ export class B2BController {
   }
 
   @Put('companies/:id')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   updateCompany(@Param('id') id: string, @Body() dto: any) {
     return this.acct.adminUpdate(id, dto);
   }
 
   @Post('companies/:id/pricing')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   setCustomPricing(@Param('id') id: string, @Body() pricing: Record<string, number>) {
     return this.svc.setCustomPricing(id, pricing);
   }

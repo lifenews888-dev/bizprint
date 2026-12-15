@@ -15,6 +15,13 @@ export class CustomerCareController {
     return this.service.findAllCustomers(query)
   }
 
+  /** Захиалга, бүртгэлээс харилцагчийн картыг шинэчлэх */
+  @Post('admin/customers/sync')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  sync() {
+    return this.service.syncFromSources()
+  }
+
   @Get('admin/customers/:id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   findOne(@Param('id') id: string) {

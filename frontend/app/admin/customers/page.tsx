@@ -196,6 +196,12 @@ export default function AdminCustomersPage() {
   const [selected, setSelected] = useState<Customer | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
+  const [syncing, setSyncing] = useState(false)
+  const syncNow = async () => {
+    setSyncing(true)
+    try { await apiFetch('/admin/customers/sync', { method: 'POST' }); await load() } catch { /* */ } finally { setSyncing(false) }
+  }
+
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -229,7 +235,12 @@ export default function AdminCustomersPage() {
 
   return (
     <div className="p-4 md:p-6">
-      <AdminPageHeader title="Хэрэглэгчид" description={`Нийт ${total} хэрэглэгч`} />
+      <AdminPageHeader title="Харилцагч (CRM)" description={`Захиалга өгсөн, бүртгэлтэй харилцагчид — нийт ${total}. Захиалгын тоо, зарцуулсан дүн, тэмдэглэл, түвшин (VIP, B2B), холбоо барисан түүх. Нэвтрэх эрх, үүргийг «Хэрэглэгчид» цэсээс.`}>
+        <button type="button" disabled={syncing} onClick={() => void syncNow()}
+          className="rounded-lg border border-gray-300 px-3 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+          {syncing ? 'Шинэчилж байна…' : 'Захиалгаас шинэчлэх'}
+        </button>
+      </AdminPageHeader>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 24 }}>
         <input
           placeholder="Хайх..."

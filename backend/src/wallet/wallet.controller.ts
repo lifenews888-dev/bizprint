@@ -37,19 +37,19 @@ export class WalletController {
   // SECURITY: admin-only — exposes every user's bank details and lets the
   // caller approve/reject payouts (previously any logged-in user could).
   @Get('withdraw-requests')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   getAllWithdrawRequests() {
     return this.svc.getAllWithdrawRequests();
   }
 
   @Patch('withdraw-requests/:id/approve')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   approveWithdraw(@Param('id') id: string) {
     return this.svc.approveWithdraw(id);
   }
 
   @Patch('withdraw-requests/:id/reject')
-  @UseGuards(AdminGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   rejectWithdraw(@Param('id') id: string, @Body() body: { reason: string }) {
     return this.svc.rejectWithdraw(id, body.reason);
   }

@@ -22,12 +22,12 @@ export class SupplyController {
     return this.svc.partnerMove(req.user.id, id, b?.status, b?.note)
   }
 
-  @Get('admin/overview') @UseGuards(AdminGuard) overview() { return this.svc.adminOverview() }
-  @Patch('admin/partners/:id') @UseGuards(AdminGuard) updatePartner(@Param('id') id: string, @Body() dto: any) { return this.svc.adminUpdatePartner(id, dto) }
-  @Get('admin/catalog') @UseGuards(AdminGuard) catalog(@Query('kind') kind?: string, @Query('category') category?: string, @Query('q') q?: string) {
+  @Get('admin/overview') @UseGuards(JwtAuthGuard, AdminGuard) overview() { return this.svc.adminOverview() }
+  @Patch('admin/partners/:id') @UseGuards(JwtAuthGuard, AdminGuard) updatePartner(@Param('id') id: string, @Body() dto: any) { return this.svc.adminUpdatePartner(id, dto) }
+  @Get('admin/catalog') @UseGuards(JwtAuthGuard, AdminGuard) catalog(@Query('kind') kind?: string, @Query('category') category?: string, @Query('q') q?: string) {
     return this.svc.catalog(kind, category, q)
   }
-  @Get('admin/requests') @UseGuards(AdminGuard) requests(@Query('status') status?: string) { return this.svc.requests(status) }
-  @Post('admin/requests') @UseGuards(AdminGuard) create(@Req() req: any, @Body() dto: any) { return this.svc.createRequest(req.user.id, dto) }
-  @Patch('admin/requests/:id') @UseGuards(AdminGuard) adminMove(@Param('id') id: string, @Body() b: { status: string }) { return this.svc.adminMove(id, b?.status) }
+  @Get('admin/requests') @UseGuards(JwtAuthGuard, AdminGuard) requests(@Query('status') status?: string) { return this.svc.requests(status) }
+  @Post('admin/requests') @UseGuards(JwtAuthGuard, AdminGuard) create(@Req() req: any, @Body() dto: any) { return this.svc.createRequest(req.user.id, dto) }
+  @Patch('admin/requests/:id') @UseGuards(JwtAuthGuard, AdminGuard) adminMove(@Param('id') id: string, @Body() b: { status: string }) { return this.svc.adminMove(id, b?.status) }
 }

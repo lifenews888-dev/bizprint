@@ -7,6 +7,7 @@ import { SupportTicket, TicketStatus } from './entities/support-ticket.entity'
 
 @Injectable()
 export class CustomerCareService {
+  private autoSynced = false
   constructor(
     @InjectRepository(CustomerProfile) private profileRepo: Repository<CustomerProfile>,
     @InjectRepository(CustomerInteraction) private interactionRepo: Repository<CustomerInteraction>,
@@ -62,6 +63,55 @@ export class CustomerCareService {
     }))
   }
 
+  /**
+   * CRM-ийн харилцагчийн карт: бүртгэлтэй захиалагч (users.role = customer) болон
+   * захиалга бүрээс (orders) нэгтгэж үүсгэнэ/шинэчилнэ. Тэмдэглэл, шошго, түвшинг хадгална.
+   */
+  async syncFromSources() {
+    const q = (sql: string) => this.profileRepo.manager.query(sql)
+    const users: any[] = await q(`SELECT id, email, full_name, phone, company_name, created_at FROM users WHERE role = 'customer'`)
+    const orders: any[] = await q(`SELECT customer_id, customer_name, customer_phone, customer_email, total_price, status, created_at FROM orders ORDER BY created_at ASC`)
+    type Agg = { user_id?: string; email?: string; phone?: string; name?: string; company?: string; orders: number; spent: number; last?: Date }
+    const map = new Map<string, Agg>()
+    const norm = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+    for (const u of users) {
+      map.set(`u:${u.id}`, { user_id: u.id, email: norm(u.email).toLowerCase() || undefined, phone: norm(u.phone) || undefined, name: norm(u.full_name) || undefined, company: norm(u.company_name) || undefined, orders: 0, spent: 0, last: u.created_at })
+    }
+    for (const o of orders) {
+      const email = norm(o.customer_email).toLowerCase()
+      const phone = norm(o.customer_phone)
+      const key = o.customer_id ? `u:${o.customer_id}` : email ? `e:${email}` : phone ? `p:${phone}` : ''
+      if (!key) continue
+      const a: Agg = map.get(key) || { user_id: o.customer_id || undefined, orders: 0, spent: 0 }
+      if (!a.email && email) a.email = email
+      if (phone) a.phone = phone
+      if (norm(o.customer_name)) a.name = norm(o.customer_name)
+      if (o.status !== 'cancelled') { a.orders += 1; a.spent += Number(o.total_price) || 0 }
+      a.last = o.created_at
+      map.set(key, a)
+    }
+    let created = 0, updated = 0
+    for (const a of map.values()) {
+      let p: CustomerProfile | null = null
+      if (a.user_id) p = await this.profileRepo.findOne({ where: { user_id: a.user_id } })
+      if (!p && a.email) p = await this.profileRepo.findOne({ where: { guest_email: a.email } })
+      if (!p && a.phone) p = await this.profileRepo.findOne({ where: { phone: a.phone } })
+      const data: Partial<CustomerProfile> = {
+        user_id: a.user_id || p?.user_id || null,
+        guest_email: a.email || p?.guest_email || null,
+        name: a.name || p?.name || a.email || a.phone || 'Нэргүй',
+        phone: a.phone || p?.phone || null,
+        company_name: a.company || p?.company_name || null,
+        total_orders: a.orders,
+        total_spent: Math.round(a.spent),
+        last_contact_at: a.last ? new Date(a.last) : p?.last_contact_at || null,
+      } as any
+      if (p) { await this.profileRepo.update(p.id, data); updated++ }
+      else { await this.profileRepo.save(this.profileRepo.create(data)); created++ }
+    }
+    return { created, updated, total: map.size }
+  }
+
   async findAllCustomers(query?: { search?: string; tier?: string; tag?: string; page?: number; limit?: number }) {
     const qb = this.profileRepo.createQueryBuilder('c')
     if (query?.search) {
@@ -72,7 +122,13 @@ export class CustomerCareService {
     const limit = query?.limit || 50
     qb.orderBy('c.last_contact_at', 'DESC', 'NULLS LAST')
     qb.skip((page - 1) * limit).take(limit)
-    const [items, total] = await qb.getManyAndCount()
+    let [items, total] = await qb.getManyAndCount()
+    // Анх нээхэд хоосон бол захиалга, бүртгэлээс нэг удаа нэгтгэнэ
+    if (!total && !query?.search && !query?.tier && !this.autoSynced) {
+      this.autoSynced = true
+      await this.syncFromSources()
+      ;[items, total] = await qb.getManyAndCount()
+    }
     return { items, total, page, limit }
   }
 
