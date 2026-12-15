@@ -316,7 +316,8 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
         </div>
       </div>
 
-      {type.print && <PrepressPromo slug={type.slug} />}
+      {/* Ном, каталогийн эх бэлтгэлийн сурталчилгаа — зөвхөн олон нүүртэй хэвлэлд (флаер, постер мэт хуудсан хэвлэлд биш) */}
+      {type.print && !type.print.sheet && <PrepressPromo slug={type.slug} />}
 
       <section className={`border-t border-gray-200 bg-gray-50 ${quote ? 'hidden' : ''}`}>
         <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">

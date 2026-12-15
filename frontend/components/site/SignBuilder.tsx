@@ -335,10 +335,10 @@ export default function SignBuilder({ type, onAdd, initialCode, design }: { type
             ))}
           </ul>
         ) : <p className="text-[14.5px] text-gray-500">Текстээ бичихэд үнэ гарна</p>}
-        <div className="mt-3 flex items-baseline justify-between">
+        {total > 0 && <div className="mt-3 flex items-baseline justify-between">
           <span className="text-[15px] text-gray-600">Нийт{letters ? ` · ${letters} үсэг` : ''}{hasAddons ? ' · нэмэлттэй' : ''}</span>
           <span className="text-[26px] font-semibold text-gray-900">{fmt(total)}</span>
-        </div>
+        </div>}
         <p className="mt-1 text-[13px] text-gray-500">НӨАТ орсон. Суурилуулалтын нөхцөлийг захиалгын дараа тохирно. Гэрэлтэй эсэх, үсгийн материалаас үнэ хэлбэлзэж болох тул хэмжилтээр баталгаажуулна.</p>
         <button type="button" disabled={!ready || saving} onClick={() => void submit()}
           className="mt-4 w-full rounded-full py-3.5 text-[16px] font-medium text-white transition-colors hover:bg-[#B8431A] disabled:opacity-40" style={{ background: BLUE }}>
