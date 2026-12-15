@@ -18,7 +18,6 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${base}/business-cards`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
   { url: `${base}/design`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
   { url: `${base}/zagvar`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
-  { url: `${base}/pricing`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
   { url: `${base}/b2b`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
   { url: `${base}/whitelabel`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
   { url: `${base}/track`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },

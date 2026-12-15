@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api'
 import { Input } from '@/components/ui/input'
 import {
   FileText, ChevronDown, Search, Home, ShoppingCart, Calculator,
-  Sparkles, LayoutGrid, Handshake, Factory, DollarSign, UserPlus,
+  Sparkles, LayoutGrid, Handshake, Factory, UserPlus,
   LogIn, ShoppingBag, CreditCard, Truck, Palette, BookOpen, PenTool,
   Users, Star, Smartphone, Package,
 } from 'lucide-react'
@@ -38,7 +38,6 @@ const SYSTEM_PAGES: SystemPage[] = [
   { label: 'Партнер', url: '/partner', icon: Handshake, group: 'Marketplace' },
 
   // Бүтээгдэхүүн
-  { label: 'Үнийн багцууд', url: '/pricing', icon: DollarSign, group: 'Бүтээгдэхүүн' },
   { label: 'Loyalty програм', url: '/loyalty', icon: Star, group: 'Бүтээгдэхүүн' },
   { label: 'Сагс', url: '/cart', icon: ShoppingBag, group: 'Бүтээгдэхүүн' },
   { label: 'Төлбөр', url: '/checkout', icon: CreditCard, group: 'Бүтээгдэхүүн' },

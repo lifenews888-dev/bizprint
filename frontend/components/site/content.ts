@@ -135,7 +135,6 @@ export const footerLinks = [
   { label: 'Үнэ тооцоолох', href: '/quote' },
   { label: 'Хэвлэл бүтээгч', href: '/catalog-maker' },
   { label: 'Галерей', href: '/gallery' },
-  { label: 'Үнийн мэдээлэл', href: '/pricing' },
   { label: 'B2B харилцагч', href: '/b2b' },
   { label: 'Захиалга хянах', href: '/track' },
   { label: 'Хүргэлт', href: '/delivery' },
