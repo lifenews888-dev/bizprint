@@ -2,7 +2,7 @@
  * Нүүр хуудасны жишээ үнэ, ангилал — каталогоос (админы засвар орсон) шууд тооцно.
  * Өмнө нь popular.json-д хадгалдаг байсан тул админ дээр үнэ солиход нүүр хуудас хоцордог байв.
  */
-import { catalog, getItem, roundp, typeFromPrice } from './index'
+import { catalog, getItem, isQuoteType, roundp, typeFromPrice } from './index'
 
 type PopularItem = { code: string; title: string; calc: string; inc: number }
 
@@ -39,7 +39,7 @@ export const popular = {
     return catalog.categories
   },
   get types() {
-    return catalog.types.map((t) => {
+    return catalog.types.filter((t) => !isQuoteType(t)).map((t) => {
       const f = typeFromPrice(t)
       return { name: t.name, slug: t.slug, cat: t.cat, img: t.img[0], from: f.inc, per: f.per }
     })

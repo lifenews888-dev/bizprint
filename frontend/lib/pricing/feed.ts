@@ -4,7 +4,7 @@
  *   bizprint.mn/feed/facebook.csv  — Facebook/Instagram Commerce Manager-ийн data feed (хуваарьтай татна)
  * Захиалга бүх сувгаас bizprint backend-ийн POST /api/flow/orders руу (product='catalog', productSlug=orderSlug, variantCode) орно.
  */
-import { catalog, fromPrice, getItem, priceLine, printFromPrice, type Item } from './index'
+import { catalog, fromPrice, getItem, isQuoteType, priceLine, printFromPrice, type Item } from './index'
 import { defaultLine } from './cart'
 import { USE_CASES, products, type CatalogProduct } from './taxonomy'
 
@@ -36,7 +36,8 @@ export type FeedVariant = {
 }
 
 export function feedProducts() {
-  return products.map((p) => {
+  // Үнэгүй (үнийн санал авах) бараа 0₮-өөр сувагт гарахгүй
+  return products.filter((p) => !isQuoteType(p)).map((p) => {
     const price = productPrice(p)
     const variants: FeedVariant[] = p.codes
       .map((c) => getItem(c))

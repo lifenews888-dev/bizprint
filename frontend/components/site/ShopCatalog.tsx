@@ -10,7 +10,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BookOpen, ChevronDown, Heart, LayoutGrid, List, Search, ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
 import { useStore } from '@/lib/store'
-import { catalog, catSlug, getItem, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
+import { catalog, catSlug, getItem, isQuoteType, typeFromPrice, typesOf, type ProductType } from '@/lib/pricing'
 import { USE_CASES, products, productsOfCat, productsOfUseCase, subsOfCat, type UseCase } from '@/lib/pricing/taxonomy'
 import { defaultLine, money } from '@/lib/pricing/cart'
 import { BLUE } from './blue'
@@ -45,8 +45,9 @@ export function cardPrice(t: ProductType) {
 
 export function ProductCard({ t, view = 'grid' }: { t: P; view?: View }) {
   const { toggleWishlist, isWished } = useStore()
+  const quote = isQuoteType(t)
   const price = cardPrice(t)
-  const quick = defaultLine(t)
+  const quick = quote ? null : defaultLine(t)
   const wished = isWished(`type:${t.slug}`)
   const list = view === 'list'
   return (
@@ -59,7 +60,11 @@ export function ProductCard({ t, view = 'grid' }: { t: P; view?: View }) {
       <div className="min-w-0 flex-1">
       <Link href={`/product/${t.slug}`} className={`line-clamp-2 leading-snug text-gray-900 hover:underline ${list ? 'text-[17px] font-medium' : 'mt-2.5 text-[15.5px]'}`}>{t.name}</Link>
       {list && t.about && <p className="mt-1 line-clamp-2 text-[14px] text-gray-500">{t.about}</p>}
-      <p className={`mt-1 font-bold text-gray-900 ${list ? 'text-[17px]' : 'text-[16px]'}`}>{money(price.value)}{price.from && <span className="font-normal text-gray-500">{price.per ? ` / ${price.per}` : ''}-аас</span>}</p>
+      {quote ? (
+        <p className={`mt-1 font-medium text-gray-600 ${list ? 'text-[16px]' : 'text-[14.5px]'}`}>Үнийн санал авна</p>
+      ) : (
+        <p className={`mt-1 font-bold text-gray-900 ${list ? 'text-[17px]' : 'text-[16px]'}`}>{money(price.value)}{price.from && <span className="font-normal text-gray-500">{price.per ? ` / ${price.per}` : ''}-аас</span>}</p>
+      )}
       </div>
       <div className={`flex items-center gap-1.5 ${list ? 'mt-2 sm:mt-0 sm:w-[220px]' : 'mt-auto pt-3'}`}>
         {/* Шууд сагсанд нэмэхгүй: захиалга бүрт хэвлэлийн эх файлын сонголт (файл бэлэн / зөвлөгөө / загвар) заавал хийгдэнэ */}
@@ -68,8 +73,8 @@ export function ProductCard({ t, view = 'grid' }: { t: P; view?: View }) {
             <ShoppingCart size={14} /> Захиалах
           </Link>
         ) : (
-          <Link href={`/product/${t.slug}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white hover:bg-[#B8431A]" style={{ background: BLUE }}>
-            {t.print ? 'Үнэ бодох' : 'Хэмжээ сонгох'}
+          <Link href={`/product/${t.slug}${quote ? '#quote' : ''}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-white hover:bg-[#B8431A]" style={{ background: BLUE }}>
+            {quote ? 'Үнийн санал авах' : t.print ? 'Үнэ бодох' : 'Хэмжээ сонгох'}
           </Link>
         )}
         <button type="button" onClick={() => toggleWishlist(`type:${t.slug}`)} aria-pressed={wished} aria-label="Хадгалах"

@@ -16,7 +16,7 @@ import type { Sign3DApi } from './Sign3DPreview'
 import { apiFetch, getToken } from '@/lib/api'
 import { uploadPrintFile } from '@/lib/print-upload'
 import { useStore } from '@/lib/store'
-import { catalog, familiesOfType, fmt, fromPrice, getItem, getType, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
+import { catalog, familiesOfType, fmt, fromPrice, getItem, getType, isQuoteType, typeFromPrice, type Item, type Line, type Priced, type ProductType } from '@/lib/pricing'
 import { MATERIALS_CAT, productsOfCat, productsOfSub, type CatalogProduct } from '@/lib/pricing/taxonomy'
 import { cartItemFor, notifyCartAdded } from '@/lib/pricing/cart'
 import { PENDING_ARTWORK, tplCatsFor, type PendingArtwork } from '@/lib/tpl/catalog'
@@ -107,6 +107,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
   const [uploading, setUploading] = useState(false)
   const [artErr, setArtErr] = useState('')
   const fp = typeFromPrice(type)
+  const quote = isQuoteType(type)
   const sub = 'sub' in type ? type : undefined
   const siblings = sub ? productsOfSub(sub.sub).filter((t) => t.slug !== type.slug) : []
   const related = [...siblings, ...productsOfCat(type.cat).filter((t) => t.slug !== type.slug && !siblings.includes(t))].slice(0, 8)
@@ -246,10 +247,14 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
           <div>
             <h1 data-keep-size className="text-[34px] font-normal leading-tight tracking-[-0.01em] text-gray-900">{type.name}</h1>
             {type.about && <p className="mt-2 text-[16px] leading-[1.6] text-gray-600">{type.about}</p>}
+            {quote ? (
+              <QuoteBox name={type.name} code={items[0]?.code || type.codes[0]} />
+            ) : (
             <p className="mt-3 text-[16px] text-gray-600">
               <span className="font-bold text-gray-900">{fmt(fp.inc)} / {fp.per}-аас</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
             </p>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-[16px] leading-[1.55] text-gray-700">
+            )}
+            <ul className={`mt-3 list-disc space-y-1 pl-5 text-[16px] leading-[1.55] text-gray-700 ${quote ? 'hidden' : ''}`}>
               {noArt ? (
                 <li>Хэвлэлгүй бараа материал — эх файл шаардлагагүй, сонголтоо хийгээд шууд захиална.</li>
               ) : (
@@ -271,7 +276,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               </Link>
             )}
 
-            <div id="artwork" className={`mt-5 scroll-mt-24 ${noArt ? 'hidden' : ''}`}>
+            <div id="artwork" className={`mt-5 scroll-mt-24 ${noArt || quote ? 'hidden' : ''}`}>
               {optArt && <p className="mb-2 rounded-lg bg-green-50 p-2.5 text-[14px] text-green-800">Шууд захиалж болно — лого, нэр, бичвэрээ одоо хавсаргах эсвэл захиалгын дараа манай ажилтанд илгээнэ.</p>}
               <ArtworkChoice
                 value={artwork}
@@ -283,7 +288,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
               {artErr && <p id="artwork-error" role="alert" className="mt-2 rounded-lg bg-red-50 p-2.5 text-[14px] text-red-700">{artErr}</p>}
             </div>
             <div id="order" className="mt-5 scroll-mt-24">
-              {type.print ? (
+              {quote ? null : type.print ? (
                 <PrintBuilder key={type.slug} type={type} actionLabel="Сагсанд нэмэх" onAction={add} />
               ) : 'family' in type && (type.family === 'Товгор үсэг' || type.family === 'Биет үсэг') ? (
                 <SignBuilder key={code} type={type} onAdd={addMany} initialCode={code || undefined} />
@@ -376,6 +381,28 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
           <TypeGrid types={related} />
         </section>
       )}
+    </div>
+  )
+}
+
+/** Үнэгүй бараа: чат, Messenger, утсаар үнийн санал авах */
+function QuoteBox({ name, code }: { name: string; code: string }) {
+  const [copied, setCopied] = useState(false)
+  const msg = `Сайн байна уу, «${name}» (${code}) барааны үнийн санал авъя. Тоо ширхэг: `
+  const openChat = async () => {
+    try { await navigator.clipboard.writeText(msg); setCopied(true) } catch { /* */ }
+    window.dispatchEvent(new Event('bizprint:open-chat'))
+  }
+  return (
+    <div id="quote" className="mt-4 scroll-mt-24 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+      <p className="text-[16px] font-medium text-gray-900">Үнийн санал авч захиална</p>
+      <p className="mt-1 text-[14.5px] leading-[1.55] text-gray-600">Энэ барааны үнэ тоо ширхэг, өнгө, лого хэвлэлээс хамаарна. Барааны код <b className="text-gray-900">{code}</b>-ыг хэлээд үнийн санал аваарай.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={openChat} className="inline-flex h-11 items-center rounded-full px-5 text-[15px] font-medium text-white hover:bg-[#B8431A]" style={{ background: BLUE }}>Үнийн санал авах</button>
+        <a href="https://m.me/bizprintpro" target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center rounded-full border border-gray-300 bg-white px-5 text-[15px] text-gray-800 hover:border-gray-400">Messenger</a>
+        <a href="tel:72000444" className="inline-flex h-11 items-center rounded-full border border-gray-300 bg-white px-5 text-[15px] text-gray-800 hover:border-gray-400">7200-0444</a>
+      </div>
+      {copied && <p className="mt-2 text-[13.5px] text-green-700">Асуух мессеж хуулагдлаа — чатанд буулгаад тоо ширхгээ нэмээрэй.</p>}
     </div>
   )
 }

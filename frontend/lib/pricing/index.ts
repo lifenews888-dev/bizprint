@@ -289,6 +289,14 @@ export function mainCodes(t: ProductType): string[] {
   return own.length ? own : t.codes
 }
 
+/** Үнэгүй (үнийн санал авах) бараа: бүх үндсэн код inc ≤ 0, тираж/бэлэн хэмжээний үнэгүй */
+export const isQuoteItem = (it: Item | undefined) => !!it && !(it.inc > 0) && !it.tiers?.length && !it.presets?.some((x) => x.inc)
+export function isQuoteType(t: ProductType) {
+  if (t.print || t.books || t.external) return false
+  const c = mainCodes(t)
+  return c.length > 0 && c.every((x) => isQuoteItem(getItem(x)))
+}
+
 export function typeFromPrice(t: ProductType) {
   const pf = printFromPrice(t)
   if (pf) return pf
