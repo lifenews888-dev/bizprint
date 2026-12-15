@@ -247,7 +247,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
             <h1 data-keep-size className="text-[34px] font-normal leading-tight tracking-[-0.01em] text-gray-900">{type.name}</h1>
             {type.about && <p className="mt-2 text-[16px] leading-[1.6] text-gray-600">{type.about}</p>}
             <p className="mt-3 text-[16px] text-gray-600">
-              <span className="font-bold text-gray-900">{fmt(fp.inc)}/{fp.per}-аас</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
+              <span className="font-bold text-gray-900">{fmt(fp.inc)} / {fp.per}-аас</span> · НӨАТ орсон. Сонголтоо хийхэд үнэ автоматаар шинэчлэгдэнэ.
             </p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-[16px] leading-[1.55] text-gray-700">
               {noArt ? (

@@ -264,7 +264,13 @@ export function unitLabel(u: Unit) {
 
 /** «…₮-с» эхлэх үнэ */
 export function fromPrice(it: Item): { inc: number; per: string } {
-  if (it.unit === 'tier' && it.tiers?.length) return { inc: it.tiers[it.tiers.length - 1].inc, per: 'ш' }
+  // Тиражийн бараа: хамгийн бага захиалгын НИЙТ үнэ («45,000₮ / 100ш-аас»).
+  // Өмнө нь хамгийн том тиражийн ширхгийн үнийг (380₮/ш) харуулж, хэрэглэгчийг төөрөгдүүлж байсан.
+  if (it.unit === 'tier' && it.tiers?.length) {
+    const min = Math.max(1, it.min || it.tiers[0].min || 1)
+    const t = tierFor(it.tiers, min)
+    return min > 1 ? { inc: t.inc * min, per: `${min}ш` } : { inc: t.inc, per: 'ш' }
+  }
   if (it.unit === 'pack') return { inc: it.inc, per: `${it.pack}ш` }
   return { inc: it.inc, per: unitLabel(it.unit) }
 }
