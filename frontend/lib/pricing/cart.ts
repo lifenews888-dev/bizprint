@@ -7,7 +7,7 @@ import { catalog, fmt, getItem, mainCodes, priceLine, type Item, type Line, type
 export type CartAdded = { name: string; detail: string; price: number; image?: string; qty: number }
 export const CART_ADDED_EVENT = 'bp:cart-added'
 
-export const defaultQty = (it: Item) => (it.unit === 'tier' ? Math.max(it.min || 10, 50) : 1)
+export const defaultQty = (it: Item) => (it.unit === 'tier' ? (it.min != null && it.min >= 1 ? it.min : 10) : 1)
 
 /**
  * Картаас шууд нэмэх анхдагч сонголт: хамгийн хямд сонголт (Odoo-гийн анхдагч хувилбар шиг). Хэмжээ заавал сонгох шаардлагатай

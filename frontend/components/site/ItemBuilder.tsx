@@ -46,9 +46,9 @@ export function Stepper({ value, onChange, min = 1, step = 1 }: { value: number;
 const BOOK_FAMILY = '__book'
 
 function defaultQty(it: Item) {
-  // Ширхгээр захиалдаг (min 1) бараа — 1-ээс; промо бараа (min ≥ 10) — 50-аас
+  // Шатлалт үнэтэй бараа — хамгийн бага захиалгын тооноос (min) эхэлнэ
   if (it.unit !== 'tier') return 1
-  return it.min != null && it.min <= 1 ? 1 : Math.max(it.min || 10, 50)
+  return it.min != null && it.min >= 1 ? it.min : 10
 }
 
 type Props = {
