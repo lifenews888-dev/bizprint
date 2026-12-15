@@ -5,6 +5,9 @@ import { apiFetch } from '@/lib/api'
 const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 const ORANGE = '#D9531F'
 
+/** Шинэ /system/health: services[] дотор database; хуучин: database === 'connected' */
+const dbUp = (h: any) => h?.database === 'connected' || (Array.isArray(h?.services) && h.services.some((x: any) => x?.name === 'database' && x?.status === 'up'))
+
 export default function SystemControlCenter() {
   const [health, setHealth] = useState<any>(null)
   const [kpis, setKpis] = useState<any>(null)
@@ -44,9 +47,9 @@ export default function SystemControlCenter() {
           {health && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(max(150px, 22%), 1fr))', gap: 12, marginBottom: 24 }}>
               <StatusCard label="Систем" value={health.status === 'healthy' ? 'Хэвийн' : 'Анхааруулга'} color={health.status === 'healthy' ? '#10B981' : '#EF4444'} />
-              <StatusCard label="Uptime" value={health.uptime_human} color="#8B5CF6" />
-              <StatusCard label="Санах ой (Heap)" value={`${health.memory?.heap_used_mb}MB`} color={ORANGE} />
-              <StatusCard label="DB" value={health.database === 'connected' ? 'Холбогдсон' : 'Салсан'} color={health.database === 'connected' ? '#10B981' : '#EF4444'} />
+              <StatusCard label="Uptime" value={health.uptime_human || (health.uptime_seconds != null ? `${Math.floor(health.uptime_seconds / 86400)} өдөр ${Math.floor((health.uptime_seconds % 86400) / 3600)} цаг` : '—')} color="#8B5CF6" />
+              <StatusCard label="Санах ой (Heap)" value={`${health.memory?.heap_used_mb ?? health.resources?.memory_used_mb ?? '—'} MB`} color={ORANGE} />
+              <StatusCard label="DB" value={dbUp(health) ? 'Холбогдсон' : 'Салсан'} color={dbUp(health) ? '#10B981' : '#EF4444'} />
             </div>
           )}
 

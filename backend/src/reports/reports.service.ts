@@ -98,8 +98,8 @@ export class ReportsService {
   async getVendorReport(start: Date, end: Date) {
     const rows = await this.profitRepo
       .createQueryBuilder('op')
-      .innerJoin('orders', 'o', 'o.id = op.order_id')
-      .leftJoin('vendors', 'v', 'v.id = o.factory_id')
+      .innerJoin('orders', 'o', 'o.id::text = op.order_id::text')
+      .leftJoin('vendors', 'v', 'v.id::text = o.factory_id::text')
       .select([
         'o.factory_id as vendor_id',
         "COALESCE(v.company_name, 'Тодорхойгүй') as vendor_name",

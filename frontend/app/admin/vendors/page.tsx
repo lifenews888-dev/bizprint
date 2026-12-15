@@ -360,9 +360,10 @@ export default function AdminVendorsPage() {
   // Vendor-role users for linking dropdown
   const [vendorUsers, setVendorUsers] = useState<any[]>([])
   useEffect(() => {
-    apiFetch<any>('/users?role=vendor&limit=200').then(d => {
+    // /users нь админд нээлттэй биш (404) — админы жагсаалтаас vendor эрхтэйг шүүнэ
+    apiFetch<any>('/admin/users?role=vendor&limit=200').then(d => {
       const list = Array.isArray(d) ? d : (d?.data || d?.items || [])
-      setVendorUsers(list)
+      setVendorUsers(list.filter((u: any) => u?.role === 'vendor'))
     }).catch(() => {})
   }, [])
 
