@@ -13,6 +13,8 @@ export type CatalogProduct = ProductType & {
   subName: string
   /** Үнийн жагсаалтын family (дэд ангиллын бүх сонголт бол хоосон) */
   family: string
+  /** Админы каталогт өөрийн бодит зурагтай бол Prinity-ийн байршуулсан зургийг нэмэхгүй (буруу ойлгогдох зургаас сэргийлнэ) */
+  ownImg?: boolean
 }
 
 /** Дэд ангиллын бараа бүрийн сонголтод нэмэгдэх дагалдах хэрэгсэл */
@@ -61,6 +63,7 @@ function build(): CatalogProduct[] {
             name,
             slug: slugOf(it.slug || translit(name)),
             img: it.img?.length ? it.img : t.img,
+            ownImg: !!it.img?.length,
             codes: [code],
             about: it.about || t.about,
             addons: undefined,
@@ -93,6 +96,7 @@ function build(): CatalogProduct[] {
           name,
           slug: slugOf(f.items[0]?.slug || `${t.slug}-${translit(f.name)}`),
           img: f.items[0]?.img?.length ? f.items[0].img : t.img,
+          ownImg: !!f.items[0]?.img?.length,
           codes: [...f.items.map((i) => i.code), ...accCodes],
           about: f.items[0]?.about || t.about,
           addons: t.addons,
@@ -151,7 +155,7 @@ export function applyOverrides(list: ProductOverride[] | null | undefined) {
     const oi = o?.images?.length ? JSON.stringify(o.images) : ''
     // Каталогийн (нэрийн дагуу зурсан) зураг эхэндээ; Prinity-д байршуулсан жинхэнэ зураг байвал араас нь нэмэгдэнэ
     const uploaded = (o?.images || []).filter((u) => !u.startsWith('/catalog-img/'))
-    p.img = oi && uploaded.length ? [...o0.img, ...uploaded.filter((u) => !o0.img.includes(u))] : o0.img
+    p.img = oi && uploaded.length && !p.ownImg ? [...o0.img, ...uploaded.filter((u) => !o0.img.includes(u))] : o0.img
     if (o && o.active === false) hidden.add(p.slug)
   }
   products = ALL.filter((p) => !hidden.has(p.slug))
