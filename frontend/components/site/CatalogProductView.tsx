@@ -239,7 +239,7 @@ export default function CatalogProductView({ type, productId }: { type: CatalogP
                 ))}
               </div>
             )}
-            {type.slug.startsWith('mug-shaazan-ayaga') && <MugLogoPreview />}
+            {type.slug.startsWith('mug-shaazan-ayaga') && <MugLogoPreview initial={type.slug.replace('mug-shaazan-ayaga-', '')} />}
           </div>
 
           {/* Мэдээлэл ба захиалга */}

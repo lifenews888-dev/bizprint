@@ -10,8 +10,8 @@ const MUGS: { key: string; name: string; img: string; x0: number; x1: number; y0
  * «Логогоо аяган дээр харах» — хэрэглэгч логогоо оруулахад сонгосон аяганы бодит зурган дээр
  * цилиндр хэлбэрээр нугалж тавина. Зөвхөн хөтөч дээр ажиллана, файл сервер рүү илгээгдэхгүй.
  */
-export default function MugLogoPreview() {
-  const [mug, setMug] = useState(MUGS[0].key)
+export default function MugLogoPreview({ initial }: { initial?: string }) {
+  const [mug, setMug] = useState(MUGS.some((m) => m.key === initial) ? initial! : MUGS[0].key)
   const [logo, setLogo] = useState<HTMLImageElement | null>(null)
   const [size, setSize] = useState(70)
   const cv = useRef<HTMLCanvasElement>(null)
