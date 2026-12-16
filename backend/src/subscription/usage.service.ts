@@ -100,7 +100,8 @@ export class UsageService {
     if (!feature) return { allowed: true, current: 0, max: 999, percentage: 0 };
 
     // Hard limit exceeded
-    if (feature.current >= feature.effective_max && feature.effective_max > 0) {
+    // 0 = багцад ороогүй, сөрөг (-1) = хязгааргүй
+    if (feature.effective_max >= 0 && feature.current >= feature.effective_max) {
       // Log event if not recently logged
       const hasRecent = await this.eventService.hasRecentEvent(userId, 'limit_exceeded', featureKey, 1);
       if (!hasRecent) {

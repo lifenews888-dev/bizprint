@@ -191,7 +191,21 @@ export class DigitalCardService implements OnModuleInit {
   }
 
   /** Get current subscription status */
+  /** SaaS багц (Basic, Pro…) идэвхтэй бөгөөд дижитал карт багтсан бол QR эрх идэвхтэй */
+  private async planQrAccess(userId: string) {
+    const r: any[] = await this.orderRepo.manager.query(
+      `SELECT us.expires_at, p.name FROM user_subscriptions us JOIN subscription_plans p ON p.id::text = us.plan_id::text
+       WHERE us.user_id::text = $1 AND us.status = 'active' AND us.expires_at > now() AND coalesce(p.max_digital_cards, 0) <> 0
+       ORDER BY us.expires_at DESC LIMIT 1`, [userId]).catch(() => [])
+    return r[0] || null
+  }
+
   async getSubscriptionStatus(userId: string) {
+    const plan = await this.planQrAccess(userId)
+    if (plan) {
+      const daysLeft = Math.max(0, Math.ceil((new Date(plan.expires_at).getTime() - Date.now()) / 86400000))
+      return { status: QrSubStatus.ACTIVE, is_trial: false, start_date: null, end_date: plan.expires_at, days_left: daysLeft, via_plan: plan.name, subscription: null }
+    }
     const sub = await this.subRepo.findOne({
       where: { user_id: userId },
       order: { end_date: 'DESC' },

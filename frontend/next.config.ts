@@ -123,8 +123,8 @@ const nextConfig: NextConfig = {
       // Quick order aliases
       { source: '/upload', destination: '/quick-order', permanent: true },
       { source: '/fast-order', destination: '/quick-order', permanent: true },
-      // Гишүүнчлэлийн багц (Basic/Pro) зогсоосон — үнийн мэдээллийг тооцоолуураас
-      { source: '/pricing', destination: '/quote', permanent: true },
+      // Хуучин гишүүнчлэлийн хуудас → SaaS багц (дижитал карт, урилга, QR)
+      { source: '/pricing', destination: '/saas', permanent: true },
       // Дотоод мэдээлэл (ашгийн хувь г.м.) агуулсан хуучин танилцуулга — нүүр хуудас руу
       { source: '/landing', destination: '/', permanent: true },
     ]

@@ -9,6 +9,7 @@ const base = SITE_URL
 
 const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: base, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
+  { url: `${base}/saas`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
   { url: `${base}/shop`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
   { url: `${base}/quote`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
   { url: `${base}/marketplace`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },

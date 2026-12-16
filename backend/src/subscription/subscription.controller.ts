@@ -90,8 +90,10 @@ export class SubscriptionController {
 
   @UseGuards(JwtAuthGuard)
   @Post('subscription/subscribe')
-  subscribe(@Req() req, @Body() body: { plan_id: string; billing_cycle: 'monthly' | 'yearly'; payment_id?: string }) {
-    return this.svc.subscribe(req.user.id, body.plan_id, body.billing_cycle, body.payment_id);
+  subscribe(@Req() req, @Body() body: { plan_id: string; billing_cycle: 'monthly' | 'yearly' }) {
+    // SECURITY: өмнө нь төлбөргүйгээр шууд идэвхждэг байсан. Одоо төлбөртэй багцад захиалга үүсгэж
+    // /checkout/pay руу явуулна; Bonum төлбөр орсны дараа эрх автоматаар идэвхжинэ.
+    return this.svc.startPlanCheckout(req.user.id, body.plan_id, body.billing_cycle);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -102,8 +104,8 @@ export class SubscriptionController {
 
   @UseGuards(JwtAuthGuard)
   @Post('subscription/renew')
-  renew(@Req() req, @Body() body: { payment_id?: string }) {
-    return this.svc.renew(req.user.id, body.payment_id);
+  renew(@Req() req) {
+    return this.svc.startRenewCheckout(req.user.id);
   }
 
   @UseGuards(JwtAuthGuard)

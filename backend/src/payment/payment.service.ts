@@ -418,15 +418,17 @@ export class PaymentService implements OnModuleInit {
     // «Ноорог» → «Баталгаажсан»: төлөвийн машиныг (FROZEN) зөрчихгүйн тулд зөвшөөрөгдсөн алхмуудаар
     await this.confirmPaidOrderStatus(order.id)
 
+    // Эрхийн (SaaS багц, QR карт) захиалга үйлдвэрт, Prinity-д явахгүй
+    const noProduction = !!(order as any)?.options?.no_production
     // Түнш үйлдвэрт хуваарилах — ORDER_PAID-аас өмнө, ингэснээр комисс үйлдвэрийн бүлгээр үүснэ
-    try {
+    if (!noProduction) try {
       const routing = this.moduleRef?.get(VendorRoutingService, { strict: false })
       if (routing) await routing.routeOrder(order.id)
     } catch (e: any) {
       this.logger.warn(`Vendor routing skipped for ${order.id}: ${String(e?.message || e).slice(0, 200)}`)
     }
 
-    void this.prinity?.markPaid(order.id, { amount: paid, method, ref })
+    if (!noProduction) void this.prinity?.markPaid(order.id, { amount: paid, method, ref })
 
     const fresh = await this.orderRepo.findOne({ where: { id: order.id } }) || order
     if (fresh.customer_id) {

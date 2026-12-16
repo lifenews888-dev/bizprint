@@ -1,9 +1,4 @@
-import ProGate from '@/components/ProGate'
-
-export default function CampaignsLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <ProGate feature="Кампани удирдах" description="Кампани удирдахад Pro төлөвлөгөө шаардлагатай" plan="pro">
-      {children}
-    </ProGate>
-  )
+// Үнэгүй боломж — SaaS багц зөвхөн дижитал нэрийн хуудас, цахим урилга, QR кодод (/saas)
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <>{children}</>
 }

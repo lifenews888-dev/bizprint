@@ -278,7 +278,7 @@ export class PaymentController {
     const q = new URLSearchParams({
       orderId: order.id,
       amount: String(Math.round(Number(order.total_price) || 0)),
-      desc: `BizPrint захиалга #${String((order as any).order_number || order.id).slice(0, 12)}`,
+      desc: (order as any)?.options?.no_production && order.product_name ? String(order.product_name) : `BizPrint захиалга #${String((order as any).order_number || order.id).slice(0, 12)}`,
       return: '1',
     })
     return res.redirect(302, `${site}/checkout/pay?${q.toString()}`)

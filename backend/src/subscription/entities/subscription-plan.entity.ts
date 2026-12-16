@@ -3,7 +3,7 @@ import {
   CreateDateColumn, UpdateDateColumn,
 } from 'typeorm';
 
-export type PlanTier = 'free' | 'pro' | 'business' | 'enterprise';
+export type PlanTier = 'free' | 'basic' | 'pro' | 'business' | 'enterprise';
 
 @Entity('subscription_plans')
 export class SubscriptionPlan {

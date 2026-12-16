@@ -96,9 +96,9 @@ function CheckoutPayContent() {
         <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text)', marginBottom: 8 }}>Төлбөр амжилттай!</h1>
         <p style={{ color: 'var(--text3)', fontSize: 14, marginBottom: 24 }}>Захиалга #{orderId.slice(0, 8).toUpperCase()} баталгаажлаа</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-          <button onClick={() => router.push('/track?order=' + orderId)}
+          <button onClick={() => router.push(/багц —|QR дижитал карт/.test(description) ? (/QR дижитал карт/.test(description) ? '/dashboard/customer/digital-card' : '/saas') : '/track?order=' + orderId)}
             style={{ padding: '10px 20px', background: '#D9531F', color: '#fff', border: 'none', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-            Захиалга хянах
+            {/багц —/.test(description) ? 'Багцаа харах' : /QR дижитал карт/.test(description) ? 'Дижитал карт руу' : 'Захиалга хянах'}
           </button>
           <button onClick={() => router.push('/')}
             style={{ padding: '10px 20px', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text2)', borderRadius: 999, fontSize: 13, cursor: 'pointer' }}>

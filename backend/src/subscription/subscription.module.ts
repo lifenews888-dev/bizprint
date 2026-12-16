@@ -18,6 +18,7 @@ import { ProductQr } from '../product-qr/entities/product-qr.entity';
 import { Invitation } from '../invitation/entities/invitation.entity';
 import { DigitalCard } from '../digital-card/entities/digital-card.entity';
 import { LoyaltyProgram } from '../loyalty/entities/loyalty-program.entity';
+import { Order } from '../orders/entities/order.entity';
 
 @Module({
   imports: [
@@ -34,6 +35,8 @@ import { LoyaltyProgram } from '../loyalty/entities/loyalty-program.entity';
       Invitation,
       DigitalCard,
       LoyaltyProgram,
+      // SaaS багцын төлбөр — захиалгаар (Bonum), үйлдвэрт явахгүй
+      Order,
     ]),
   ],
   controllers: [SubscriptionController],

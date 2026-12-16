@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, OnModuleInit, ForbiddenException } from '@nestjs/common';
+import { Order } from '../orders/entities/order.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
 import { SubscriptionPlan } from './entities/subscription-plan.entity';
@@ -8,7 +9,7 @@ import { UserAddon } from './entities/user-addon.entity';
 import { ProductPricing } from './entities/product-pricing.entity';
 
 @Injectable()
-export class SubscriptionService {
+export class SubscriptionService implements OnModuleInit {
   constructor(
     @InjectRepository(SubscriptionPlan)
     private planRepo: Repository<SubscriptionPlan>,
@@ -20,6 +21,8 @@ export class SubscriptionService {
     private userAddonRepo: Repository<UserAddon>,
     @InjectRepository(ProductPricing)
     private pricingRepo: Repository<ProductPricing>,
+    @InjectRepository(Order)
+    private orderRepo: Repository<Order>,
   ) {}
 
   // ════════════════════════════════════
@@ -63,7 +66,102 @@ export class SubscriptionService {
   //  USER SUBSCRIPTIONS
   // ════════════════════════════════════
 
+  // ════════════════════════════════════
+  //  SaaS ТӨЛБӨР — захиалга үүсгэж Bonum-оор төлүүлнэ (үйлдвэрт явахгүй)
+  // ════════════════════════════════════
+
+  /** Анхдагч багцууд: админд нэг ч багц байхгүй бол нэг удаа үүсгэнэ. Үнийг админаас засна. */
+  async onModuleInit() {
+    try {
+      const n = await this.planRepo.count();
+      if (n > 0) return;
+      const base = { custom_domain: false, remove_branding: false, advanced_analytics: false, priority_support: false, ai_content_generation: false, team_members: false, max_team_members: 1, loyalty_enabled: true, qr_campaign_enabled: false, max_loyalty_campaigns: -1, max_storage_mb: 100, is_active: true }; // loyalty, кампани — үнэгүй (-1 = хязгааргүй)
+      const plans: Partial<SubscriptionPlan>[] = [
+        { ...base, slug: 'free', name: 'Үнэгүй', tier: 'free', description: 'Дэлгүүр, үнэ тооцоолох, захиалга, дизайн editor', price_monthly: 0, price_yearly: 0, max_digital_cards: 0, max_invitations: 0, max_product_qrs: 0, max_qr_codes: 0, sort_order: 1,
+          features_list: [{ name: 'Хэвлэлийн захиалга, үнэ тооцоолох', included: true }, { name: 'Дизайн editor, захиалгын түүх', included: true }, { name: 'Дижитал нэрийн хуудас (QR)', included: false }, { name: 'Цахим урилга', included: false }, { name: 'QR код', included: false }] },
+        { ...base, slug: 'basic', name: 'Basic', tier: 'basic', description: 'Жижиг бизнес, хувь хүнд', price_monthly: 29900, price_yearly: 299000, max_digital_cards: 1, max_invitations: 3, max_product_qrs: 10, max_qr_codes: 10, sort_order: 2,
+          features_list: [{ name: 'Дижитал нэрийн хуудас (QR) — 1', included: true }, { name: 'Цахим урилга — 3', included: true }, { name: 'QR код — 10', included: true }, { name: 'Бүх үнэгүй боломж', included: true }] },
+        { ...base, slug: 'pro', name: 'Pro', tier: 'pro', description: 'Өсөж буй бизнест', price_monthly: 79900, price_yearly: 799000, max_digital_cards: 10, max_invitations: 20, max_product_qrs: 100, max_qr_codes: 100, is_popular: true, priority_support: true, sort_order: 3,
+          features_list: [{ name: 'Дижитал нэрийн хуудас (QR) — 10', included: true }, { name: 'Цахим урилга — 20', included: true }, { name: 'QR код — 100', included: true }, { name: 'Тэргүүн ээлжийн тусламж', included: true }] },
+        { ...base, slug: 'business', name: 'Байгууллага', tier: 'business', description: 'Том байгууллагад — үнэ тохиролцоогоор', price_monthly: 0, price_yearly: 0, max_digital_cards: 500, max_invitations: 500, max_product_qrs: 5000, max_qr_codes: 5000, remove_branding: true, priority_support: true, team_members: true, max_team_members: 50, sort_order: 4,
+          features_list: [{ name: 'Хязгаар тохиролцоогоор', included: true }, { name: 'Брэндгүй', included: true }, { name: 'Багийн гишүүд', included: true }] },
+      ];
+      for (const p of plans) await this.planRepo.save(this.planRepo.create(p as any));
+    } catch { /* хүснэгт бэлэн биш бол алгасна */ }
+  }
+
+  private planPrice(plan: SubscriptionPlan, cycle: 'monthly' | 'yearly') {
+    return Math.round(Number(cycle === 'yearly' ? plan.price_yearly : plan.price_monthly) || 0);
+  }
+
+  /** Төлбөртэй багц: захиалга (ноорог) үүсгэж төлбөрийн хуудасны холбоосыг буцаана. Үнэгүй багц: шууд идэвхжүүлнэ. */
+  async startPlanCheckout(userId: string, planId: string, cycleIn: string) {
+    const cycle: 'monthly' | 'yearly' = cycleIn === 'yearly' ? 'yearly' : 'monthly';
+    const plan = await this.getPlan(planId);
+    if (!plan.is_active) throw new BadRequestException('Энэ багц идэвхгүй байна');
+    const price = this.planPrice(plan, cycle);
+    if (plan.tier === 'free') return { activated: true, subscription: await this.subscribe(userId, plan.id, cycle, 'free') };
+    if (!(price > 0)) throw new BadRequestException('Энэ багцын үнийг тохиролцоогоор — 7200-0444 утсаар холбогдоно уу');
+    const user: any = (await this.orderRepo.manager.query('SELECT full_name, email, phone FROM users WHERE id = $1', [userId]).catch(() => []))[0] || {};
+    const name = `BizPrint ${plan.name} багц — ${cycle === 'yearly' ? 'жилийн' : 'сарын'} эрх`;
+    const order: any = await this.orderRepo.save(this.orderRepo.create({
+      customer_id: userId,
+      customer_name: user.full_name || null,
+      customer_email: user.email || null,
+      customer_phone: user.phone || null,
+      product_name: name,
+      quantity: 1,
+      unit_price: price,
+      total_price: price,
+      status: 'draft',
+      payment_status: 'pending',
+      options: { kind: 'saas_subscription', plan_id: plan.id, plan_slug: plan.slug, billing_cycle: cycle, no_production: true },
+      notes: 'SaaS багцын эрх (хэвлэлгүй, үйлдвэрт явахгүй)',
+    } as any) as any);
+    const pay_url = `/checkout/pay?orderId=${order.id}&amount=${price}&desc=${encodeURIComponent(name)}`;
+    return { order_id: order.id, amount: price, description: name, pay_url };
+  }
+
+  /** Сунгах: одоогийн (эсвэл сүүлийн) багцаар шинэ төлбөр үүсгэнэ. */
+  async startRenewCheckout(userId: string) {
+    const sub = await this.subRepo.findOne({ where: { user_id: userId }, order: { created_at: 'DESC' } });
+    if (!sub) throw new BadRequestException('Эрх олдсонгүй');
+    return this.startPlanCheckout(userId, sub.plan_id, sub.billing_cycle as any);
+  }
+
+  /** Төлөгдсөн SaaS захиалгыг шалгаж эрхийг идэвхжүүлнэ / сунгана (давхар идэвхжүүлэхгүй). */
+  async syncPaidPlans(userId: string): Promise<number> {
+    const rows: any[] = await this.orderRepo.createQueryBuilder('o')
+      .where('o.customer_id = :uid', { uid: userId })
+      .andWhere(`o.options ->> 'kind' = 'saas_subscription'`)
+      .andWhere(`o.payment_status = 'paid'`)
+      .andWhere(`coalesce(o.options ->> 'activated_at', '') = ''`)
+      .orderBy('o.created_at', 'ASC')
+      .getMany()
+      .catch(() => [] as any[]);
+    for (const o of rows) {
+      const opt = o.options || {};
+      const cur = await this.subRepo.findOne({ where: { user_id: userId, status: 'active' as any }, order: { created_at: 'DESC' } });
+      if (cur && cur.plan_id === opt.plan_id && cur.expires_at > new Date()) {
+        // Ижил багцыг сунгана
+        const ms = opt.billing_cycle === 'yearly' ? 365 * 86400000 : 30 * 86400000;
+        cur.expires_at = new Date(new Date(cur.expires_at).getTime() + ms);
+        cur.payment_id = o.id;
+        await this.subRepo.save(cur);
+      } else {
+        await this.subscribe(userId, opt.plan_id, opt.billing_cycle === 'yearly' ? 'yearly' : 'monthly', o.id);
+      }
+      await this.orderRepo.update(o.id, { status: 'completed', options: { ...opt, activated_at: new Date().toISOString() } } as any).catch(() =>
+        this.orderRepo.update(o.id, { options: { ...opt, activated_at: new Date().toISOString() } } as any));
+    }
+    return rows.length;
+  }
+
   async getCurrentSubscription(userId: string) {
+    await this.syncPaidPlans(userId).catch(() => 0);
+    // Хугацаа дууссан эрхийг идэвхгүй болгоно
+    await this.subRepo.createQueryBuilder().update().set({ status: 'expired' as any })
+      .where('user_id = :uid AND status = :st AND expires_at < now()', { uid: userId, st: 'active' }).execute().catch(() => null);
     const sub = await this.subRepo.findOne({
       where: { user_id: userId, status: 'active' as any },
       relations: ['plan'],
@@ -150,7 +248,7 @@ export class SubscriptionService {
       return {
         tier: 'free', max_digital_cards: 1, max_invitations: 0,
         max_product_qrs: 0, max_qr_codes: 5, max_storage_mb: 50,
-        max_loyalty_campaigns: 0,
+        max_loyalty_campaigns: -1,
         custom_domain: false, remove_branding: false, advanced_analytics: false,
         ai_content_generation: false, loyalty_enabled: false, qr_campaign_enabled: false,
       };
@@ -227,6 +325,8 @@ export class SubscriptionService {
   }
 
   async purchaseAddon(userId: string, addonId: string, paymentId?: string) {
+    // Төлбөргүйгээр нэмэлт идэвхжүүлэхгүй — админ гараар (payment_id = 'admin:...') эсвэл дараагийн шатанд Bonum-оор
+    if (!String(paymentId || '').startsWith('admin:')) throw new ForbiddenException('Нэмэлт эрхийг 7200-0444 утсаар захиална уу');
     const addon = await this.addonRepo.findOne({ where: { id: addonId, is_active: true } });
     if (!addon) throw new NotFoundException('Нэмэлт олдсонгүй');
 

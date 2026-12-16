@@ -71,14 +71,14 @@ export default function ProGate({ feature, children, plan = 'basic' }: ProGatePr
           </div>
           <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>{feature}</h3>
           <p style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 16 }}>
-            Энэ боломж одоогоор нээлттэй биш. Манай ажилтан танд тусална — 7200-0444 эсвэл чатаар холбогдоорой.
+            Энэ боломж BizPrint бизнес багцад багтана. Багц сонгох эсвэл 7200-0444 утсаар холбогдоорой.
           </p>
           <div style={{ display: 'flex', gap: 8 }}>
             <a href="tel:72000444" style={{ flex: 1, padding: '10px 0', background: '#D9531F', color: '#fff', borderRadius: 12, fontSize: 12, fontWeight: 600, textAlign: 'center', textDecoration: 'none' }}>
               Залгах
             </a>
-            <Link href="/contact" style={{ flex: 1, padding: '10px 0', border: '1px solid var(--border)', borderRadius: 12, fontSize: 12, color: 'var(--text2)', textAlign: 'center', textDecoration: 'none' }}>
-              Холбоо барих
+            <Link href="/saas" style={{ flex: 1, padding: '10px 0', border: '1px solid var(--border)', borderRadius: 12, fontSize: 12, color: 'var(--text2)', textAlign: 'center', textDecoration: 'none' }}>
+              Багц үзэх
             </Link>
           </div>
         </div>
