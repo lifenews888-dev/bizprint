@@ -7,14 +7,16 @@ describe('ChannelOrdersService', () => {
     getOne: async () => one,
     getMany: async () => [{ id: 'p1', slug: 'bizcard' }],
   });
-  const make = (existing: unknown = null) => {
+  const make = (existing: unknown = null, markOrderPaid: any = async () => ({ ok: true })) => {
     const created: any[] = [];
+    const paidCalls: any[] = [];
     const svc = new ChannelOrdersService(
       { createQueryBuilder: () => qb(existing) } as any,
       { createQueryBuilder: () => qb(null) } as any,
       { createOrder: async (d: any) => (created.push(d), { id: 'o1' }) } as any,
+      { get: () => ({ markOrderPaid: async (id: string, o: any) => (paidCalls.push([id, o]), markOrderPaid(id, o)) }) } as any,
     );
-    return { svc, created };
+    return { svc, created, paidCalls };
   };
 
   it('сувгийн захиалгыг нэгдсэн захиалга болгоно', async () => {
@@ -32,7 +34,7 @@ describe('ChannelOrdersService', () => {
         { name: 'Брошур', quantity: 1, unitPrice: 50000, totalPrice: 50000 },
       ],
     } as any);
-    expect(r).toEqual({ id: 'o1', duplicate: false });
+    expect(r).toEqual({ id: 'o1', duplicate: false, paid: false });
     const o = created[0];
     expect(o.total_price).toBe(160000);
     expect(o.quantity).toBe(201);
@@ -43,7 +45,19 @@ describe('ChannelOrdersService', () => {
 
   it('давхар ирвэл шинээр үүсгэхгүй', async () => {
     const { svc, created } = make({ id: 'old' });
-    expect(await svc.create({ source: 'menugo', externalId: 'abc', customer: {} } as any)).toEqual({ id: 'old', duplicate: true });
+    expect(await svc.create({ source: 'menugo', externalId: 'abc', customer: {} } as any)).toEqual({ id: 'old', duplicate: true, paid: false });
     expect(created).toHaveLength(0);
+  });
+
+  it('сувагт төлөгдсөн бол markOrderPaid дуудна (шинэ болон давхар)', async () => {
+    const a = make();
+    const r = await a.svc.create({ source: 'yria', externalId: '62', customer: {}, total: 55000, paymentStatus: 'paid', paymentMethod: 'bonum',
+      items: [{ name: 'Нэрийн хуудас', quantity: 1, unitPrice: 55000, totalPrice: 55000 }] } as any);
+    expect(r).toEqual({ id: 'o1', duplicate: false, paid: true });
+    expect(a.paidCalls[0][0]).toBe('o1');
+    expect(a.paidCalls[0][1]).toMatchObject({ method: 'bonum', amount: 55000 });
+    const b = make({ id: 'old' });
+    expect(await b.svc.create({ source: 'yria', externalId: '62', customer: {}, paymentStatus: 'paid' } as any)).toEqual({ id: 'old', duplicate: true, paid: true });
+    expect(b.created).toHaveLength(0);
   });
 });

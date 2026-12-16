@@ -14,8 +14,11 @@ import { timingSafeEqual } from 'crypto';
 @Injectable()
 export class FlowTokenGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
-    const expected = process.env.FLOW_API_TOKEN || '';
-    if (expected.length < 16)
+    // FLOW_API_TOKEN (n8n, MenuGo) + CHANNEL_API_TOKENS (таслалаар — Yria г.м. сувгууд тус тусын түлхүүртэй)
+    const tokens = [process.env.FLOW_API_TOKEN || '', ...String(process.env.CHANNEL_API_TOKENS || '').split(',')]
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 16);
+    if (!tokens.length)
       throw new ServiceUnavailableException('FLOW_API_TOKEN тохируулаагүй');
 
     const header = String(
@@ -24,9 +27,11 @@ export class FlowTokenGuard implements CanActivate {
     );
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     const a = Buffer.from(token);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b))
-      throw new UnauthorizedException();
+    const ok = tokens.some((t) => {
+      const b = Buffer.from(t);
+      return a.length === b.length && timingSafeEqual(a, b);
+    });
+    if (!ok) throw new UnauthorizedException();
     return true;
   }
 }

@@ -71,4 +71,8 @@ export class CreateChannelOrderDto {
   items?: ChannelOrderItemDto[];
   @IsOptional() @Type(() => Number) @IsNumber() @Min(0) total?: number;
   @IsOptional() @IsString() @MaxLength(300) url?: string;
+  /** Сувагт төлбөр орсон бол 'paid' — bizprint дээр markOrderPaid (үйлдвэр оноолт, комисс, Prinity) */
+  @IsOptional() @IsIn(['pending', 'paid']) paymentStatus?: string;
+  @IsOptional() @IsString() @MaxLength(40) paymentMethod?: string;
+  @IsOptional() @IsString() @MaxLength(120) paymentRef?: string;
 }

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Order } from '../orders/entities/order.entity';
@@ -27,7 +28,27 @@ export class ChannelOrdersService {
     @InjectRepository(Order) private readonly orders: Repository<Order>,
     @InjectRepository(Product) private readonly products: Repository<Product>,
     private readonly ordersService: OrdersService,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  /** Сувагт (Yria г.м.) төлөгдсөн захиалгыг bizprint-ийн нэгдсэн «төлөгдсөн» замаар оруулна */
+  private async applyPaid(orderId: string, dto: CreateChannelOrderDto) {
+    if (dto.paymentStatus !== 'paid') return null;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { PaymentService } = require('../payment/payment.service');
+      const payments = this.moduleRef.get(PaymentService, { strict: false });
+      return await payments.markOrderPaid(orderId, {
+        method: (dto.paymentMethod || dto.source || 'channel').slice(0, 40),
+        amount: dto.total,
+        ref: dto.paymentRef || `${dto.source}-${dto.externalId}`,
+        note: `${dto.source} сувгаар төлөгдсөн`,
+      });
+    } catch (e) {
+      this.log.error(`${dto.source} ${dto.externalId} төлбөр тэмдэглэж чадсангүй: ${(e as Error).message}`);
+      return null;
+    }
+  }
 
   async create(dto: CreateChannelOrderDto) {
     const existing = await this.orders
@@ -37,7 +58,10 @@ export class ChannelOrdersService {
         e: dto.externalId,
       })
       .getOne();
-    if (existing) return { id: existing.id, duplicate: true };
+    if (existing) {
+      const paid = await this.applyPaid(existing.id, dto);
+      return { id: existing.id, duplicate: true, paid: !!(paid && (paid as any).ok) };
+    }
 
     const items = dto.items ?? [];
     const slugs = [
@@ -111,6 +135,7 @@ export class ChannelOrdersService {
     this.log.log(
       `${dto.source} захиалга ${dto.externalId} → ${saved.id} (${total}₮)`,
     );
-    return { id: saved.id, duplicate: false };
+    const paid = await this.applyPaid(saved.id, dto);
+    return { id: saved.id, duplicate: false, paid: !!(paid && (paid as any).ok) };
   }
 }
