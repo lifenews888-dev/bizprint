@@ -1,55 +1,51 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type CSSProperties, type ReactNode } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { QRCodeSVG } from 'qrcode.react'
+import { ArrowUpRight, Check, Copy, Globe, Mail, MapPin, Pencil, Phone, QrCode, Share2, UserPlus, X } from 'lucide-react'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
-const FONT = "'DM Sans','Segoe UI',system-ui,sans-serif"
 
-const SOCIAL_META: Record<string, { icon: string; color: string; label: string }> = {
-  facebook:  { icon: 'f',  color: '#1877F2', label: 'Facebook' },
-  instagram: { icon: 'ig', color: '#E4405F', label: 'Instagram' },
-  linkedin:  { icon: 'in', color: '#0A66C2', label: 'LinkedIn' },
-  tiktok:    { icon: 'Tk', color: '#000000', label: 'TikTok' },
-  twitter:   { icon: 'X',  color: '#1DA1F2', label: 'X / Twitter' },
-  telegram:  { icon: 'Tg', color: '#0088CC', label: 'Telegram' },
-  youtube:   { icon: 'Yt', color: '#FF0000', label: 'YouTube' },
-  wechat:    { icon: 'Wc', color: '#07C160', label: 'WeChat' },
-  viber:     { icon: 'Vb', color: '#7360F2', label: 'Viber' },
-  whatsapp:  { icon: 'Wa', color: '#25D366', label: 'WhatsApp' },
+const SOCIAL_META: Record<string, { short: string; color: string; label: string }> = {
+  facebook:  { short: 'f',  color: '#1877F2', label: 'Facebook' },
+  instagram: { short: 'IG', color: '#E4405F', label: 'Instagram' },
+  linkedin:  { short: 'in', color: '#0A66C2', label: 'LinkedIn' },
+  tiktok:    { short: 'TT', color: '#111111', label: 'TikTok' },
+  twitter:   { short: 'X',  color: '#111111', label: 'X' },
+  telegram:  { short: 'TG', color: '#229ED9', label: 'Telegram' },
+  youtube:   { short: 'YT', color: '#FF0000', label: 'YouTube' },
+  wechat:    { short: 'WC', color: '#07C160', label: 'WeChat' },
+  viber:     { short: 'Vb', color: '#7360F2', label: 'Viber' },
+  whatsapp:  { short: 'WA', color: '#25D366', label: 'WhatsApp' },
 }
 
-interface SocialLink {
-  platform?: string
-  value?: string
-}
-
+interface SocialLink { platform?: string; value?: string }
 interface DigitalCard {
-  accent_color?: string
-  logo_url?: string
-  avatar_url?: string
-  display_name?: string
-  company_name?: string
-  job_title?: string
-  company_message?: string
-  phone?: string
-  email?: string
-  website?: string
-  address?: string
+  accent_color?: string; logo_url?: string; avatar_url?: string; display_name?: string; company_name?: string
+  job_title?: string; company_message?: string; phone?: string; email?: string; website?: string; address?: string
   social_links?: SocialLink[]
 }
-
 interface PublicCardData {
   error?: 'not_found' | 'network' | string
   status?: 'expired' | string
   display_name?: string
   company_name?: string
   card?: DigitalCard
-  subscription?: {
-    is_trial?: boolean
-    days_left?: number
-  }
+  subscription?: { is_trial?: boolean; days_left?: number }
   is_owner?: boolean
+}
+
+const fmtPhone = (p: string) => {
+  const d = p.replace(/[^\d+]/g, '')
+  const m = /^(?:\+?976)?(\d{4})(\d{4})$/.exec(d)
+  return m ? `${m[1]} ${m[2]}` : p
+}
+const hostOf = (u: string) => u.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '')
+const initials = (n?: string) => (n || '?').replace(/^[A-ZА-ЯӨҮЁ]\.\s*/i, '').trim().slice(0, 1).toUpperCase() || '?'
+
+function Screen({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-[100dvh] items-center justify-center bg-[#0B0B0F] px-6 text-center text-white">{children}</div>
 }
 
 export default function PublicDigitalCard() {
@@ -57,12 +53,16 @@ export default function PublicDigitalCard() {
   const slug = params?.slug
   const [data, setData] = useState<PublicCardData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [copied, setCopied] = useState('')
+  const [qrOpen, setQrOpen] = useState(false)
+  const [url, setUrl] = useState('')
 
+  useEffect(() => { setUrl(window.location.href.split('?')[0]) }, [])
   useEffect(() => {
     if (!slug) return
-    const tok = typeof window !== 'undefined' ? (localStorage.getItem('access_token') || localStorage.getItem('token')) : null
+    const tok = localStorage.getItem('access_token') || localStorage.getItem('token')
     const headers: Record<string, string> = {}
-    if (tok) headers['Authorization'] = `Bearer ${tok}`
+    if (tok) headers.Authorization = `Bearer ${tok}`
     fetch(`${API}/api/u/${slug}`, { headers })
       .then(r => r.json())
       .then((d: PublicCardData) => setData(d))
@@ -71,184 +71,230 @@ export default function PublicDigitalCard() {
   }, [slug])
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, background: '#F9FAFB' }}>
-      <div style={{ fontSize: 16, color: '#9CA3AF' }}>Ачааллаж байна...</div>
-    </div>
+    <Screen>
+      <div className="w-full max-w-[420px] animate-pulse space-y-4">
+        <div className="mx-auto h-28 w-28 rounded-full bg-white/10" />
+        <div className="mx-auto h-6 w-48 rounded-full bg-white/10" />
+        <div className="mx-auto h-4 w-32 rounded-full bg-white/10" />
+      </div>
+    </Screen>
   )
 
   if (!data || data.error === 'not_found' || data.error === 'network') return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, background: '#F9FAFB' }}>
-      <div style={{ textAlign: 'center', padding: 40 }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>&#x1F4C7;</div>
-        <div style={{ fontSize: 18, fontWeight: 600, color: '#374151' }}>Карт олдсонгүй</div>
-        <p style={{ color: '#9CA3AF', fontSize: 14, marginTop: 8 }}>Энэ хаягаар дижитал карт бүртгэгдээгүй байна</p>
+    <Screen>
+      <div>
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10"><QrCode size={28} /></div>
+        <div className="text-[20px] font-semibold">Карт олдсонгүй</div>
+        <p className="mt-2 text-[14px] text-white/50">Энэ хаягаар дижитал нэрийн хуудас бүртгэгдээгүй байна.</p>
+        <Link href="/business-cards" className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-[14px] font-semibold text-black">Өөрийн картаа үүсгэх</Link>
       </div>
-    </div>
+    </Screen>
   )
 
-  // Expired
   if (data.status === 'expired') return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, background: '#F9FAFB' }}>
-      <div style={{ textAlign: 'center', padding: 40, maxWidth: 400 }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>&#x23F3;</div>
-        <div style={{ fontSize: 20, fontWeight: 700, color: '#374151' }}>{data.display_name || 'Хэрэглэгч'}</div>
-        {data.company_name && <div style={{ fontSize: 14, color: '#9CA3AF', marginTop: 4 }}>{data.company_name}</div>}
-        <div style={{ marginTop: 20, padding: 16, background: '#FEF3C7', borderRadius: 12, fontSize: 14, color: '#92400E' }}>
-          Дижитал картны хугацаа дууссан байна
-        </div>
-        <a href="/dashboard/customer/digital-card" style={{ display: 'inline-block', marginTop: 16, padding: '12px 24px', background: '#D9531F', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
-          Сэргээх
-        </a>
+    <Screen>
+      <div className="max-w-[360px]">
+        <div className="text-[22px] font-semibold">{data.display_name || 'Хэрэглэгч'}</div>
+        {data.company_name && <div className="mt-1 text-[14px] text-white/50">{data.company_name}</div>}
+        <div className="mt-6 rounded-2xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-[14px] text-amber-200">Дижитал картны хугацаа дууссан байна</div>
+        <a href="/dashboard/customer/digital-card" className="mt-5 inline-flex rounded-full bg-white px-5 py-3 text-[14px] font-semibold text-black">Сэргээх</a>
       </div>
-    </div>
+    </Screen>
   )
 
   if (!data.card) return null
-
   const c = data.card
-  const accent = c.accent_color || '#D9531F'
-  const socials: SocialLink[] = Array.isArray(c.social_links) ? c.social_links : []
-
-  const generateVCard = () => {
-    const lines = ['BEGIN:VCARD', 'VERSION:3.0']
-    if (c.display_name) lines.push(`FN:${c.display_name}`)
-    if (c.company_name) lines.push(`ORG:${c.company_name}`)
-    if (c.job_title) lines.push(`TITLE:${c.job_title}`)
-    if (c.phone) lines.push(`TEL;TYPE=WORK:${c.phone}`)
-    if (c.email) lines.push(`EMAIL:${c.email}`)
-    if (c.website) lines.push(`URL:${c.website}`)
-    if (c.address) lines.push(`ADR;TYPE=WORK:;;${c.address};;;;`)
-    lines.push('END:VCARD')
-    return lines.join('\n')
-  }
+  const accent = c.accent_color || '#FF6A1A'
+  const socials = (Array.isArray(c.social_links) ? c.social_links : []).filter(s => s.value)
+  const site = c.website ? (c.website.startsWith('http') ? c.website : `https://${c.website}`) : ''
+  const mapUrl = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : ''
 
   const saveContact = () => {
-    const vcard = generateVCard()
-    const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
+    const esc = (v: string) => v.replace(/[,;]/g, (m) => `\\${m}`)
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0']
+    if (c.display_name) lines.push(`FN:${esc(c.display_name)}`, `N:${esc(c.display_name)};;;;`)
+    if (c.company_name) lines.push(`ORG:${esc(c.company_name)}`)
+    if (c.job_title) lines.push(`TITLE:${esc(c.job_title)}`)
+    if (c.phone) lines.push(`TEL;TYPE=CELL:${c.phone}`)
+    if (c.email) lines.push(`EMAIL;TYPE=WORK:${c.email}`)
+    if (site) lines.push(`URL:${site}`)
+    if (c.address) lines.push(`ADR;TYPE=WORK:;;${esc(c.address)};;;;`)
+    if (url) lines.push(`NOTE:${url}`)
+    lines.push('END:VCARD')
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/vcard;charset=utf-8' })
+    const href = URL.createObjectURL(blob)
     const a = document.createElement('a')
-    a.href = url
+    a.href = href
     a.download = `${c.display_name || 'contact'}.vcf`
     a.click()
-    URL.revokeObjectURL(url)
-    // Track save
+    setTimeout(() => URL.revokeObjectURL(href), 1500)
     fetch(`${API}/api/u/${slug}/save-contact`, { method: 'POST' }).catch(() => {})
   }
+  const copy = async (key: string, text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(''), 1600) } catch { /* */ }
+  }
+  const share = async () => {
+    const payload = { title: c.display_name || 'Нэрийн хуудас', text: [c.display_name, c.job_title, c.company_name].filter(Boolean).join(' · '), url }
+    try {
+      if (navigator.share) { await navigator.share(payload); return }
+    } catch { return }
+    setQrOpen(true)
+  }
+
+  const quick = [
+    c.phone && { k: 'call', label: 'Залгах', href: `tel:${c.phone}`, icon: <Phone size={20} /> },
+    c.email && { k: 'mail', label: 'Имэйл', href: `mailto:${c.email}`, icon: <Mail size={20} /> },
+    site && { k: 'web', label: 'Вэб', href: site, icon: <Globe size={20} />, ext: true },
+    mapUrl && { k: 'map', label: 'Байршил', href: mapUrl, icon: <MapPin size={20} />, ext: true },
+  ].filter(Boolean) as { k: string; label: string; href: string; icon: ReactNode; ext?: boolean }[]
+
+  const rows = [
+    c.phone && { k: 'phone', label: 'Утас', value: fmtPhone(c.phone), raw: c.phone, href: `tel:${c.phone}`, icon: <Phone size={18} /> },
+    c.email && { k: 'email', label: 'Имэйл', value: c.email, raw: c.email, href: `mailto:${c.email}`, icon: <Mail size={18} /> },
+    site && { k: 'site', label: 'Вэбсайт', value: hostOf(site), raw: site, href: site, icon: <Globe size={18} />, ext: true },
+    c.address && { k: 'addr', label: 'Хаяг', value: c.address, raw: c.address, href: mapUrl, icon: <MapPin size={18} />, ext: true },
+  ].filter(Boolean) as { k: string; label: string; value: string; raw: string; href: string; icon: ReactNode; ext?: boolean }[]
+
+  const vars = { '--a': accent } as CSSProperties
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F3F4F6', fontFamily: FONT, display: 'flex', justifyContent: 'center', padding: '24px 16px' }}>
-      <div style={{ width: '100%', maxWidth: 420 }}>
+    <div style={vars} className="relative min-h-[100dvh] overflow-hidden bg-[#0B0B0F] text-white antialiased">
+      {/* Арын гэрэлтэлт */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px]">
+        <div className="absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full opacity-60 blur-[110px]" style={{ background: accent }} />
+        <div className="absolute -left-24 top-24 h-64 w-64 rounded-full bg-fuchsia-500/20 blur-[90px]" />
+        <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.9) 1px, transparent 1px)', backgroundSize: '18px 18px', maskImage: 'linear-gradient(to bottom, black, transparent)' }} />
+      </div>
 
-        {/* Header card */}
-        <div style={{ background: '#fff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
-          {/* Accent banner */}
-          <div style={{ height: 80, background: `linear-gradient(135deg, ${accent}, ${accent}CC)`, position: 'relative' }}>
-            {c.logo_url && (
-              <img src={c.logo_url} alt="" style={{ position: 'absolute', right: 16, top: 16, height: 40, objectFit: 'contain', opacity: 0.9 }} />
-            )}
+      <main className="relative mx-auto flex w-full max-w-[440px] flex-col px-5 pb-36 pt-6">
+        {/* Дээд мөр */}
+        <div className="flex items-center justify-between">
+          {c.logo_url
+            ? <img src={c.logo_url} alt={c.company_name || ''} className="h-9 max-w-[140px] object-contain" />
+            : <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[12px] font-medium tracking-wide text-white/70 backdrop-blur">{c.company_name || 'Нэрийн хуудас'}</span>}
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setQrOpen(true)} aria-label="QR код" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/80 backdrop-blur transition hover:bg-white/10"><QrCode size={18} /></button>
+            <button type="button" onClick={share} aria-label="Хуваалцах" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/80 backdrop-blur transition hover:bg-white/10"><Share2 size={18} /></button>
           </div>
+        </div>
 
-          {/* Avatar */}
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: -40 }}>
-            <div style={{ width: 80, height: 80, borderRadius: '50%', border: '4px solid #fff', background: accent + '20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 700, color: accent, overflow: 'hidden' }}>
-              {c.avatar_url ? <img src={c.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (c.display_name || '?')[0]?.toUpperCase()}
+        {/* Профайл */}
+        <section className="mt-10 flex flex-col items-center text-center motion-safe:animate-[fadeUp_.6s_ease-out_both]">
+          <div className="relative">
+            <div className="absolute -inset-[3px] rounded-full opacity-90" style={{ background: `conic-gradient(from 200deg, ${accent}, #ffffff40, ${accent})` }} />
+            <div className="relative flex h-[116px] w-[116px] items-center justify-center overflow-hidden rounded-full border-4 border-[#0B0B0F] bg-[#16161C] text-[44px] font-semibold" style={{ color: accent }}>
+              {c.avatar_url ? <img src={c.avatar_url} alt={c.display_name || ''} className="h-full w-full object-cover" /> : initials(c.display_name)}
             </div>
+            <span className="absolute bottom-1.5 right-1.5 h-4 w-4 rounded-full border-[3px] border-[#0B0B0F] bg-emerald-400" title="Холбогдох боломжтой" />
           </div>
+          <h1 className="mt-6 text-[30px] font-semibold leading-tight tracking-[-0.02em]">{c.display_name}</h1>
+          {c.job_title && <p className="mt-1.5 text-[15px] text-white/60">{c.job_title}</p>}
+          {c.company_name && (
+            <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-medium backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent }} />{c.company_name}
+            </span>
+          )}
+          {c.company_message && (
+            <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+              {c.company_message.split(/\s*[·•|,]\s*/).filter(Boolean).slice(0, 5).map(t => (
+                <span key={t} className="rounded-md bg-white/[0.04] px-2 py-1 text-[12px] text-white/55">{t}</span>
+              ))}
+            </div>
+          )}
+        </section>
 
-          {/* Name & info */}
-          <div style={{ textAlign: 'center', padding: '12px 24px 24px' }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: '#111' }}>{c.display_name}</div>
-            {c.job_title && <div style={{ fontSize: 14, color: '#6B7280', marginTop: 4 }}>{c.job_title}</div>}
-            {c.company_name && <div style={{ fontSize: 13, color: accent, fontWeight: 500, marginTop: 4 }}>{c.company_name}</div>}
-            {c.company_message && <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 4 }}>{c.company_message}</div>}
-          </div>
-
-          {/* Action buttons */}
-          <div style={{ display: 'flex', gap: 8, padding: '0 24px 20px', justifyContent: 'center' }}>
-            {c.phone && (
-              <a href={`tel:${c.phone}`} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '12px 16px', background: accent, color: '#fff', borderRadius: 12, textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>
-                Залгах
+        {/* Хурдан үйлдэл */}
+        {quick.length > 0 && (
+          <nav className="mt-8 grid gap-2.5 motion-safe:animate-[fadeUp_.6s_.08s_ease-out_both]" style={{ gridTemplateColumns: `repeat(${quick.length}, minmax(0,1fr))` }}>
+            {quick.map((q, i) => (
+              <a key={q.k} href={q.href} target={q.ext ? '_blank' : undefined} rel={q.ext ? 'noopener' : undefined}
+                className={`group flex flex-col items-center gap-2 rounded-2xl border py-3.5 text-[12px] font-medium transition active:scale-[.97] ${i === 0 ? 'border-transparent text-white' : 'border-white/10 bg-white/[0.04] text-white/80 hover:bg-white/[0.08]'}`}
+                style={i === 0 ? { background: accent, boxShadow: `0 10px 30px -10px ${accent}` } : undefined}>
+                {q.icon}{q.label}
               </a>
-            )}
-            <button onClick={saveContact} style={{ flex: 1, padding: '12px 16px', background: '#F3F4F6', color: '#374151', borderRadius: 12, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
-              Контакт хадгалах
+            ))}
+          </nav>
+        )}
+
+        {/* Холбоо барих */}
+        {rows.length > 0 && (
+          <section className="mt-6 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl motion-safe:animate-[fadeUp_.6s_.16s_ease-out_both]">
+            {rows.map((r, i) => (
+              <div key={r.k} className={`flex items-center gap-3.5 px-4 py-3.5 ${i ? 'border-t border-white/[0.06]' : ''}`}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${accent}1F`, color: accent }}>{r.icon}</span>
+                <a href={r.href} target={r.ext ? '_blank' : undefined} rel={r.ext ? 'noopener' : undefined} className="min-w-0 flex-1">
+                  <span className="block text-[11px] uppercase tracking-[0.08em] text-white/40">{r.label}</span>
+                  <span className="mt-0.5 block text-[15px] leading-snug text-white/90 [overflow-wrap:anywhere]">{r.value}</span>
+                </a>
+                <button type="button" onClick={() => copy(r.k, r.raw)} aria-label={`${r.label} хуулах`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white">
+                  {copied === r.k ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {/* Сошиал */}
+        {socials.length > 0 && (
+          <section className="mt-4 grid grid-cols-2 gap-2.5 motion-safe:animate-[fadeUp_.6s_.24s_ease-out_both]">
+            {socials.map((s, i) => {
+              const meta = SOCIAL_META[s.platform || ''] || { short: (s.platform || '?').slice(0, 2), color: '#6B7280', label: s.platform || 'Сошиал' }
+              const v = s.value || ''
+              return (
+                <a key={i} href={v.startsWith('http') ? v : `https://${v}`} target="_blank" rel="noopener"
+                  className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition hover:bg-white/[0.08]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl text-[12px] font-bold" style={{ background: meta.color }}>{meta.short}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-white/85">{meta.label}</span>
+                  <ArrowUpRight size={15} className="text-white/35" />
+                </a>
+              )
+            })}
+          </section>
+        )}
+
+        {data.subscription?.is_trial && data.is_owner && (
+          <p className="mt-5 rounded-2xl border border-amber-300/15 bg-amber-300/[0.07] px-4 py-2.5 text-center text-[12px] text-amber-200/90">Туршилтын хугацаа — {data.subscription.days_left} өдөр үлдсэн</p>
+        )}
+        {data.is_owner && (
+          <a href="/dashboard/customer/digital-card" className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-[13px] font-medium text-white/70 hover:bg-white/[0.05]"><Pencil size={14} /> Профайл засах</a>
+        )}
+
+        {/* BizPrint */}
+        <Link href="/business-cards" className="mt-10 flex items-center justify-center gap-2 text-[12px] text-white/35 transition hover:text-white/60">
+          <span>Дижитал нэрийн хуудас</span><span className="text-white/20">·</span><span className="font-semibold text-white/60">BizPrint</span>
+        </Link>
+      </main>
+
+      {/* Доод товч */}
+      <div className="fixed inset-x-0 bottom-0 z-20 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-6" style={{ background: 'linear-gradient(to top, #0B0B0F 55%, transparent)' }}>
+        <div className="mx-auto flex max-w-[440px] gap-2.5">
+          <button type="button" onClick={saveContact} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-[15px] font-semibold text-black shadow-[0_10px_40px_-10px_rgba(255,255,255,.35)] transition active:scale-[.98]">
+            <UserPlus size={19} /> Контакт хадгалах
+          </button>
+          <button type="button" onClick={share} aria-label="Хуваалцах" className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] text-white backdrop-blur transition active:scale-[.97]"><Share2 size={19} /></button>
+        </div>
+      </div>
+
+      {/* QR */}
+      {qrOpen && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center" onClick={() => setQrOpen(false)}>
+          <div className="w-full max-w-[360px] rounded-3xl bg-white p-6 text-center text-black" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] font-semibold">Картаа хуваалцах</span>
+              <button type="button" onClick={() => setQrOpen(false)} aria-label="Хаах" className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100"><X size={16} /></button>
+            </div>
+            <div className="mx-auto mt-5 w-fit rounded-2xl border border-gray-100 p-4">
+              {url && <QRCodeSVG value={url} size={200} fgColor="#0B0B0F" level="M" />}
+            </div>
+            <p className="mt-3 text-[13px] text-gray-500">Камераар уншуулж шууд нээнэ</p>
+            <button type="button" onClick={() => copy('link', url)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gray-100 py-3 text-[14px] font-medium">
+              {copied === 'link' ? <><Check size={16} className="text-emerald-600" /> Хуулагдлаа</> : <><Copy size={16} /> Холбоос хуулах</>}
             </button>
           </div>
         </div>
+      )}
 
-        {/* Contact details */}
-        <div style={{ background: '#fff', borderRadius: 16, padding: 20, marginTop: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Холбоо барих</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {c.phone && (
-              <a href={`tel:${c.phone}`} style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: '#374151' }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#10B98115', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>&#x260E;</div>
-                <div><div style={{ fontSize: 13, fontWeight: 500 }}>{c.phone}</div><div style={{ fontSize: 10, color: '#9CA3AF' }}>Утас</div></div>
-              </a>
-            )}
-            {c.email && (
-              <a href={`mailto:${c.email}`} style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: '#374151' }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#6B728015', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>@</div>
-                <div><div style={{ fontSize: 13, fontWeight: 500 }}>{c.email}</div><div style={{ fontSize: 10, color: '#9CA3AF' }}>Имэйл</div></div>
-              </a>
-            )}
-            {c.website && (
-              <a href={c.website.startsWith('http') ? c.website : `https://${c.website}`} target="_blank" rel="noopener" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: '#374151' }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#3B82F615', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>&#x1F310;</div>
-                <div><div style={{ fontSize: 13, fontWeight: 500 }}>{c.website}</div><div style={{ fontSize: 10, color: '#9CA3AF' }}>Вэбсайт</div></div>
-              </a>
-            )}
-            {c.address && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#374151' }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: '#F59E0B15', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>&#x1F4CD;</div>
-                <div><div style={{ fontSize: 13, fontWeight: 500 }}>{c.address}</div><div style={{ fontSize: 10, color: '#9CA3AF' }}>Хаяг</div></div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Social links */}
-        {socials.length > 0 && (
-          <div style={{ background: '#fff', borderRadius: 16, padding: 20, marginTop: 12, boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }}>Сошиал</div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              {socials.map((s, i) => {
-                const platform = s.platform || ''
-                const value = s.value || ''
-                const meta = SOCIAL_META[platform] || { icon: '?', color: '#6B7280', label: platform || 'Social' }
-                const href = value.startsWith('http') ? value : `https://${value}`
-                return (
-                  <a key={i} href={href} target="_blank" rel="noopener"
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textDecoration: 'none', minWidth: 56 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: 12, background: meta.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: '#fff', fontWeight: 700 }}>{meta.icon}</div>
-                    <span style={{ fontSize: 10, color: '#6B7280' }}>{meta.label}</span>
-                  </a>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Subscription badge */}
-        {data.subscription?.is_trial && (
-          <div style={{ textAlign: 'center', marginTop: 12, padding: '8px 16px', background: '#FEF3C7', borderRadius: 10, fontSize: 11, color: '#92400E' }}>
-            Туршилтын хугацаа — {data.subscription.days_left} өдөр үлдсэн
-          </div>
-        )}
-
-        {/* Owner edit button */}
-        {data.is_owner && (
-          <a href="/dashboard/customer/digital-card" style={{ display: 'block', marginTop: 12, padding: '12px 16px', background: '#fff', borderRadius: 12, textAlign: 'center', textDecoration: 'none', fontSize: 13, fontWeight: 600, color: '#D9531F', border: '1px solid #E5E7EB', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-            Профайл засах
-          </a>
-        )}
-
-        {/* BizPrint branding */}
-        <div style={{ textAlign: 'center', marginTop: 20, paddingBottom: 20 }}>
-          <span style={{ fontSize: 11, color: '#D1D5DB' }}>Powered by </span>
-          <Link href="/" style={{ fontSize: 11, color: '#D9531F', textDecoration: 'none', fontWeight: 600 }}>BizPrint</Link>
-        </div>
-      </div>
+      <style>{'@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}'}</style>
     </div>
   )
 }

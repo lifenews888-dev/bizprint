@@ -26,7 +26,7 @@ export default function FacebookMessengerChat() {
   // Hide on admin/staff pages to avoid clutter
   const isHidden = [
     '/admin', '/dashboard/factory', '/dashboard/vendor',
-    '/designer', '/courier', '/sales', '/creator',
+    '/designer', '/courier', '/sales', '/creator', '/u/',
   ].some(p => pathname.startsWith(p))
 
   useEffect(() => {
