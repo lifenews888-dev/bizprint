@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { fbPixel } from '@/components/FacebookPixel'
 import { ProductCard } from '@/components/site/ShopCatalog'
+import GiftSets from '@/components/site/GiftSets'
 import { products, translit, type CatalogProduct } from '@/lib/pricing/taxonomy'
 import { catSlug } from '@/lib/pricing'
 
@@ -123,7 +124,9 @@ function SearchResults() {
               <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {results.map((p) => <ProductCard key={p.slug} t={p} />)}
               </div>
-            ) : (
+            ) : null}
+            <GiftSets query={q} compact />
+            {results.length > 0 ? null : (
               <div className="mx-auto max-w-[520px] py-16 text-center">
                 <p className="text-[18px] font-semibold text-gray-900">Тохирох бараа олдсонгүй</p>
                 <p className="mt-2 text-[14.5px] text-gray-500">Өөр үгээр хайж үзнэ үү. Жагсаалтад байхгүй бүтээгдэхүүнийг ч бид хийж өгнө — 7200-0444 утсаар эсвэл чатаар холбогдоорой.</p>

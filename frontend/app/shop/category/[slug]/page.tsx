@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import ShopCatalog from '@/components/site/ShopCatalog'
+import GiftSets from '@/components/site/GiftSets'
 import { catalog, catBySlug } from '@/lib/pricing'
 import { loadSiteData } from '@/lib/pricing/overrides'
 
@@ -36,5 +37,6 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     if (LEGACY[slug]) redirect(`/shop/category/${LEGACY[slug]}`)
     notFound()
   }
+  if (cat === 'Промо бэлэг дурсгал') return <><GiftSets /><ShopCatalog active={cat} /></>
   return <ShopCatalog active={cat} />
 }
