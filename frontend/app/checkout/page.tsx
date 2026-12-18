@@ -281,9 +281,18 @@ function CheckoutInner() {
         let data = await apiFetch<CheckoutCartResponse>('/cart')
         if (cancelled) return
         const serverItems = data?.items || []
-        if (serverItems.length === 0 && store.cart.length > 0 && !cartSyncAttemptedRef.current) {
+        // Сагсны хуудсанд тоо ширхэг засахад зөвхөн хөтчийн сагс өөрчлөгддөг — серверийн сагс
+        // хуучин хэвээр (жишээ: 200) үлдэж төлбөр рүү буруу тоо очдог байсан. Ялгаатай бол серверийг шинэчилнэ.
+        const sig = (rows: Array<{ p: string; q: number; u: number }>) => rows.map(r => `${r.p}:${r.q}:${r.u}`).sort().join('|')
+        const storeSig = sig(store.cart.map(item => ({ p: String(item.productId || item.id.split(':')[0]), q: Math.max(1, Number(item.qty) || 1), u: Math.round(Number(item.price) || 0) })))
+        const serverSig = sig(serverItems.map((it: any) => ({ p: String(it.product_id ?? it.productId ?? ''), q: Math.max(1, Number(it.quantity ?? it.qty) || 1), u: Math.round(Number(it.unit_price ?? it.price) || 0) })))
+        const outOfSync = store.cart.length > 0 && storeSig !== serverSig
+        if (outOfSync && !cartSyncAttemptedRef.current) {
           cartSyncAttemptedRef.current = true
           setCartSyncing(true)
+          for (const old of serverItems as any[]) {
+            if (old?.id) await apiFetch(`/cart/items/${old.id}`, { method: 'DELETE' }).catch(() => {})
+          }
           for (const item of store.cart) {
             const productId = item.productId || item.id.split(':')[0]
             if (!productId) continue

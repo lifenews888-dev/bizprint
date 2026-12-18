@@ -9,6 +9,29 @@ import { catalog, vatPart } from '@/lib/pricing'
 import { money } from '@/lib/pricing/cart'
 import { BLUE } from '@/components/site/blue'
 import CheckoutSteps from '@/components/site/CheckoutSteps'
+import { useEffect, useState } from 'react'
+
+/** Тоо ширхгийг гараар бичих — бичиж дуусаад (Enter / гадна дарах) хадгална; хоосон, 0 бол хуучин тоо хэвээр */
+function QtyInput({ value, onCommit }: { value: number; onCommit: (q: number) => void }) {
+  const [draft, setDraft] = useState(String(value))
+  useEffect(() => { setDraft(String(value)) }, [value])
+  const commit = () => {
+    const q = Math.min(1000000, Math.floor(Number(draft.replace(/[^0-9]/g, ''))))
+    if (q > 0 && q !== value) onCommit(q)
+    else setDraft(String(value))
+  }
+  return (
+    <input
+      type="text" inputMode="numeric" pattern="[0-9]*" aria-label="Тоо ширхэг"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, '').slice(0, 7))}
+      onFocus={(e) => e.target.select()}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+      className="w-14 bg-transparent text-center text-[16px] outline-none focus:bg-gray-50"
+    />
+  )
+}
 
 export default function CartPage() {
   const router = useRouter()
@@ -66,7 +89,7 @@ export default function CartPage() {
                       <span className="text-[16px] font-bold text-gray-900">{money(item.price * item.qty)}</span>
                       <div className="flex h-9 items-center rounded-lg border border-gray-200">
                         <button type="button" aria-label="Хасах" onClick={() => updateQty(item.id, item.qty - 1)} className="flex h-9 w-9 items-center justify-center" style={{ color: BLUE }}><Minus size={14} /></button>
-                        <span className="w-8 text-center text-[16px]">{item.qty}</span>
+                        <QtyInput value={item.qty} onCommit={(q) => updateQty(item.id, q)} />
                         <button type="button" aria-label="Нэмэх" onClick={() => updateQty(item.id, item.qty + 1)} className="flex h-9 w-9 items-center justify-center" style={{ color: BLUE }}><Plus size={14} /></button>
                       </div>
                     </div>
