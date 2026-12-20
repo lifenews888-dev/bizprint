@@ -60,4 +60,25 @@ describe('PaymentService.markOrderPaid', () => {
     expect(t.bus.emit).not.toHaveBeenCalled()
     expect(t.orderRepo.update).not.toHaveBeenCalled()
   })
+
+  it('хэвлэлийн хаалт: төлбөрийг бүртгэнэ, гэхдээ Prinity/үйлдвэрт явуулахгүй; release дээр явуулна', async () => {
+    const t = make(base)
+    const r = await t.svc.markOrderPaid(base.id, { method: 'yria', holdProduction: true })
+    expect(r.ok).toBe(true)
+    expect(t.state.order.payment_status).toBe('paid')
+    expect(t.state.order.options).toEqual({ production_hold: true })
+    expect(t.prinity.markPaid).not.toHaveBeenCalled()
+    const rel = await t.svc.releaseProduction(base.id, [])
+    expect(rel).toMatchObject({ ok: true, wasHeld: true })
+    expect(t.state.order.options.production_hold).toBeUndefined()
+    expect(t.state.order.options.production_released_at).toBeTruthy()
+    expect(t.prinity.markPaid).toHaveBeenCalledTimes(1)
+  })
+
+  it('release: төлөгдөөгүй бол (гэрээгүй) юу ч хийхгүй', async () => {
+    const t = make(base)
+    expect(await t.svc.releaseProduction(base.id, [])).toEqual({ ok: false, reason: 'not_paid' })
+    expect((await t.svc.releaseProduction(base.id, [], { allowUnpaid: true })).ok).toBe(true)
+    expect(t.prinity.markPaid).not.toHaveBeenCalled()
+  })
 })

@@ -43,10 +43,71 @@ export class ChannelOrdersService {
         amount: dto.total,
         ref: dto.paymentRef || `${dto.source}-${dto.externalId}`,
         note: `${dto.source} сувгаар төлөгдсөн`,
+        holdProduction:
+          dto.productionHold === true && dto.productionReady !== true,
       });
     } catch (e) {
-      this.log.error(`${dto.source} ${dto.externalId} төлбөр тэмдэглэж чадсангүй: ${(e as Error).message}`);
+      this.log.error(
+        `${dto.source} ${dto.externalId} төлбөр тэмдэглэж чадсангүй: ${(e as Error).message}`,
+      );
       return null;
+    }
+  }
+
+  private routing() {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const {
+      VendorRoutingService,
+    } = require('../orders/vendor-routing.service');
+    return this.moduleRef.get(VendorRoutingService, { strict: false });
+  }
+
+  /**
+   * Хэвлэлийн хаалт нээгдсэн (productionReady): эх файлыг мөрүүдэд хавсаргаад үйлдвэрт хуваарилна.
+   * Файлыг төлбөр бүртгэхээс ӨМНӨ хавсаргана — «Баталгаажсан» event-ээр хуваарилагдахад файл нь хамт очно.
+   */
+  private async attachFiles(orderId: string, dto: CreateChannelOrderDto) {
+    if (dto.productionReady !== true || !dto.artworkFiles?.length) return;
+    try {
+      await this.routing()?.attachArtworkFiles(orderId, dto.artworkFiles);
+    } catch (e) {
+      this.log.warn(
+        `${dto.source} ${dto.externalId} эх файл хавсаргаж чадсангүй: ${(e as Error).message}`,
+      );
+    }
+  }
+
+  private async release(
+    orderId: string,
+    dto: CreateChannelOrderDto,
+    routedBefore: boolean,
+  ) {
+    if (dto.productionReady !== true) return null;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { PaymentService } = require('../payment/payment.service');
+      const payments = this.moduleRef.get(PaymentService, { strict: false });
+      return await payments.releaseProduction(orderId, dto.artworkFiles || [], {
+        notifyIfRouted: routedBefore,
+        allowUnpaid: dto.paymentTerms === 'contract',
+      });
+    } catch (e) {
+      this.log.error(
+        `${dto.source} ${dto.externalId} үйлдвэрт явуулж чадсангүй: ${(e as Error).message}`,
+      );
+      return null;
+    }
+  }
+
+  private async routedAlready(orderId: string) {
+    try {
+      const r = await this.orders.manager.query(
+        'SELECT COUNT(*)::int AS n FROM order_vendor_groups WHERE order_id = $1',
+        [orderId],
+      );
+      return Number(r?.[0]?.n || 0) > 0;
+    } catch {
+      return false;
     }
   }
 
@@ -59,8 +120,16 @@ export class ChannelOrdersService {
       })
       .getOne();
     if (existing) {
+      const routedBefore = await this.routedAlready(existing.id);
+      await this.attachFiles(existing.id, dto);
       const paid = await this.applyPaid(existing.id, dto);
-      return { id: existing.id, duplicate: true, paid: !!(paid && (paid as any).ok) };
+      const released = await this.release(existing.id, dto, routedBefore);
+      return {
+        id: existing.id,
+        duplicate: true,
+        paid: !!(paid && (paid as any).ok),
+        released: !!(released && (released as any).ok),
+      };
     }
 
     const items = dto.items ?? [];
@@ -135,7 +204,14 @@ export class ChannelOrdersService {
     this.log.log(
       `${dto.source} захиалга ${dto.externalId} → ${saved.id} (${total}₮)`,
     );
+    await this.attachFiles(saved.id, dto);
     const paid = await this.applyPaid(saved.id, dto);
-    return { id: saved.id, duplicate: false, paid: !!(paid && (paid as any).ok) };
+    const released = await this.release(saved.id, dto, false);
+    return {
+      id: saved.id,
+      duplicate: false,
+      paid: !!(paid && (paid as any).ok),
+      released: !!(released && (released as any).ok),
+    };
   }
 }

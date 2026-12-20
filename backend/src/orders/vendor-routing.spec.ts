@@ -139,4 +139,21 @@ describe('vendor cost', () => {
     commission.status = 'paid'
     await expect(svc.setGroupCost('g1', 140000)).rejects.toThrow('олгогдсон')
   })
+
+  it('хэвлэлийн хаалттай (production_hold) захиалгыг хуваарилахгүй', async () => {
+    const { svc, orders, mail, saved } = setup({ lines: [line('a', 'bizcard')], routing: { types: { bizcard: 'v1' } }, vendors: [{ id: 'v1', company_name: 'Монлойс', contact_email: 'm@x.mn' }] })
+    orders.findOne.mockResolvedValue({ id: 'o1', status: 'confirmed', options: { production_hold: true } })
+    expect(await svc.routeOrder('o1')).toMatchObject({ routed: 0, skipped: 'production_hold' })
+    expect(saved).toHaveLength(0)
+    expect(mail.sendVendorOrderAssigned).not.toHaveBeenCalled()
+  })
+
+  it('батлагдсан эх файлыг бүх мөрөнд «файл бэлэн» болгон хавсаргана, давхар url нэмэхгүй', async () => {
+    const l = { ...line('a', 'bizcard'), specs: { ...line('a', 'bizcard').specs, artwork: { mode: 'chat', files: [{ url: 'https://x/1.pdf' }] } } }
+    const { svc, items } = setup({ lines: [l], routing: {}, vendors: [] })
+    await svc.attachArtworkFiles('o1', [{ url: 'https://x/1.pdf' }, { url: 'https://x/2.pdf', name: 'card.pdf' }, { url: 'http://insecure' } as any])
+    const upd = items.update.mock.calls[0][1].specs.artwork
+    expect(upd.mode).toBe('ready')
+    expect(upd.files.map((f: any) => f.url)).toEqual(['https://x/1.pdf', 'https://x/2.pdf'])
+  })
 })

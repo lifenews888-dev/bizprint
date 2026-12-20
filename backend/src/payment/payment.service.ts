@@ -378,7 +378,7 @@ export class PaymentService implements OnModuleInit {
    *  4. ORDER_PAID event → үйлдвэр, борлуулагч, дизайнерын комисс (CommissionService) + realtime
    *  5. Хэрэглэгч, админд мэдэгдэл, хэрэглэгчид баталгаажуулах имэйл, Prinity-д бүртгэл
    */
-  async markOrderPaid(orderId: string, opts: { method: string; amount?: number; ref?: string; note?: string; actorId?: string }) {
+  async markOrderPaid(orderId: string, opts: { method: string; amount?: number; ref?: string; note?: string; actorId?: string; holdProduction?: boolean }) {
     const order = await this.orderRepo.findOne({ where: { id: orderId } })
     if (!order) throw new NotFoundException('Захиалга олдсонгүй')
     if (order.payment_status === 'paid') return { ok: true, alreadyPaid: true, orderId: order.id }
@@ -415,11 +415,18 @@ export class PaymentService implements OnModuleInit {
       })).catch(e => { this.logger.warn(`Payment row failed for ${order.id}: ${e.message}`); return null })
     }
 
+    // Хэвлэлийн хаалт: эх файл батлагдаагүй бол үйлдвэрт хуваарилахгүй (releaseProduction хүлээнэ).
+    // «Баталгаажсан» төлөвийн event-ээр хуваарилалт эхлэхээс ӨМНӨ тэмдэглэнэ.
+    const hold = opts.holdProduction === true
+    if (hold) {
+      await this.orderRepo.update(order.id, { options: { ...((order as any).options || {}), production_hold: true } } as any)
+    }
+
     // «Ноорог» → «Баталгаажсан»: төлөвийн машиныг (FROZEN) зөрчихгүйн тулд зөвшөөрөгдсөн алхмуудаар
     await this.confirmPaidOrderStatus(order.id)
 
-    // Эрхийн (SaaS багц, QR карт) захиалга үйлдвэрт, Prinity-д явахгүй
-    const noProduction = !!(order as any)?.options?.no_production
+    // Эрхийн (SaaS багц, QR карт) захиалга үйлдвэрт, Prinity-д явахгүй; хаалттай бол хойшлуулна
+    const noProduction = !!(order as any)?.options?.no_production || hold
     // Түнш үйлдвэрт хуваарилах — ORDER_PAID-аас өмнө, ингэснээр комисс үйлдвэрийн бүлгээр үүснэ
     if (!noProduction) try {
       const routing = this.moduleRef?.get(VendorRoutingService, { strict: false })
@@ -471,6 +478,51 @@ export class PaymentService implements OnModuleInit {
     if (payment) await this.generateInvoice(fresh, payment).catch(e => this.logger.warn(`Invoice failed for ${fresh.id}: ${e.message}`))
     this.logger.log(`Order ${fresh.id} PAID via ${method} (${paid}₮, ref ${ref})`)
     return { ok: true, orderId: fresh.id, paymentId: payment?.id }
+  }
+
+  /**
+   * Хэвлэлийн хаалтыг нээнэ: батлагдсан эх файлыг мөрүүдэд хавсаргаж, үйлдвэрт хуваарилна,
+   * Prinity-д төлөгдсөн гэж мэдэгдэж, комиссыг (idempotent) үүсгэнэ. Төлөгдөөгүй бол юу ч хийхгүй.
+   */
+  async releaseProduction(orderId: string, files: Array<{ url: string; name?: string }> = [], opts: { notifyIfRouted?: boolean; allowUnpaid?: boolean } = {}) {
+    const order = await this.orderRepo.findOne({ where: { id: orderId } })
+    if (!order) throw new NotFoundException('Захиалга олдсонгүй')
+    const isPaid = order.payment_status === 'paid'
+    if (!isPaid && !opts.allowUnpaid) return { ok: false, reason: 'not_paid' }
+    const options = { ...((order as any).options || {}) }
+    if (options.no_production) return { ok: false, reason: 'no_production' }
+    const wasHeld = options.production_hold === true
+    if (wasHeld || !options.production_released_at) {
+      delete options.production_hold
+      options.production_released_at = new Date().toISOString()
+      await this.orderRepo.update(order.id, { options } as any)
+    }
+    const routing = this.moduleRef?.get(VendorRoutingService, { strict: false })
+    let routed: any = null
+    if (routing) {
+      if (files.length) await routing.attachArtworkFiles(order.id, files)
+      routed = await routing.routeOrder(order.id).catch((e: any) => {
+        this.logger.warn(`releaseProduction route ${order.id} failed: ${String(e?.message || e).slice(0, 200)}`)
+        return null
+      })
+      // Өмнө нь хуваарилагдсан бол (жишээ нь гараар) шинэ эх файлыг үйлдвэрт дахин мэдэгдэнэ
+      if (routed?.skipped === 'already_routed' && files.length && opts.notifyIfRouted) {
+        await routing.notifyAssignedVendors(order.id, 'Батлагдсан эх файл ирлээ — хэвлэлд оруулж болно.').catch(() => {})
+      }
+    }
+    if (wasHeld && isPaid) {
+      void this.prinity?.markPaid(order.id, { amount: Math.round(Number(order.total_price) || 0), method: order.payment_method || 'channel' })
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { CommissionService } = require('../commission/commission.service')
+        const commissions = this.moduleRef?.get(CommissionService, { strict: false })
+        if (commissions) await commissions.createCommissionForOrder(order.id)
+      } catch (e: any) {
+        this.logger.warn(`releaseProduction commission ${order.id}: ${String(e?.message || e).slice(0, 200)}`)
+      }
+    }
+    this.logger.log(`Order ${order.id} production released${wasHeld ? ' (hold cleared)' : ''} · files ${files.length}`)
+    return { ok: true, wasHeld, routed }
   }
 
   /** draft → quotation_sent → confirmed (OrdersService.updateStatus-аар). Алдаа гарвал төлбөрийг саатуулахгүй. */

@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -40,6 +41,15 @@ export class ChannelCustomerDto {
   phone?: string;
 }
 
+/** Батлагдсан хэвлэх эх файл (сувагт батлуулсан) */
+export class ChannelArtworkFileDto {
+  @IsString()
+  @MaxLength(1000)
+  @Matches(/^https:\/\//, { message: 'Файлын холбоос https байх ёстой' })
+  url: string;
+  @IsOptional() @IsString() @MaxLength(200) name?: string;
+}
+
 /** Гадны суваг (MenuGo гэх мэт) дээр ирсэн захиалга / хүсэлт → bizprint-ийн нэгдсэн захиалга */
 export class CreateChannelOrderDto {
   @IsString() @Matches(/^[\w-]{2,24}$/) source: string;
@@ -75,4 +85,19 @@ export class CreateChannelOrderDto {
   @IsOptional() @IsIn(['pending', 'paid']) paymentStatus?: string;
   @IsOptional() @IsString() @MaxLength(40) paymentMethod?: string;
   @IsOptional() @IsString() @MaxLength(120) paymentRef?: string;
+  /**
+   * Хэвлэлийн хаалт: сувагт эх файл батлагдаагүй бол true — төлбөрийг бүртгэнэ,
+   * гэхдээ үйлдвэрт хуваарилах, Prinity-д явуулахыг productionReady ирэх хүртэл хойшлуулна.
+   */
+  @IsOptional() @IsBoolean() productionHold?: boolean;
+  /** Эх файл батлагдаж, төлбөр орсон (эсвэл гэрээгээр) — үйлдвэрт явуулж болно */
+  @IsOptional() @IsBoolean() productionReady?: boolean;
+  /** contract — гэрээт байгууллага: төлбөр орохоос өмнө үйлдвэрт явуулахыг суваг зөвшөөрсөн */
+  @IsOptional() @IsIn(['prepaid', 'contract']) paymentTerms?: string;
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => ChannelArtworkFileDto)
+  artworkFiles?: ChannelArtworkFileDto[];
 }

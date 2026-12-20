@@ -94,6 +94,44 @@ export class VendorRoutingService implements OnModuleInit {
   }
 
   /**
+   * Сувагт (Yria г.м.) батлагдсан хэвлэх эх файлыг захиалгын бүх мөрөнд «файл бэлэн» болгон хавсаргана.
+   * Үйлдвэрт очих имэйлд (notifyVendor) эдгээр файл орно. Давхар url нэмэхгүй.
+   */
+  async attachArtworkFiles(orderId: string, files: Array<{ url: string; name?: string }>) {
+    const clean = (files || []).filter((f) => f && /^https:\/\//.test(String(f.url || ''))).slice(0, 20)
+    if (!orderId || !clean.length) return { updated: 0 }
+    const lines = await this.items.find({ where: { order_id: orderId } })
+    for (const l of lines as any[]) {
+      const specs = l.specs || {}
+      const a = specs.artwork || {}
+      const prev = Array.isArray(a.files) ? a.files : []
+      const urls = new Set(prev.map((f: any) => f?.url))
+      const add = clean.filter((f) => !urls.has(f.url)).map((f) => ({ url: f.url, name: String(f.name || 'Батлагдсан эх файл').slice(0, 200), size: 0 }))
+      await this.items.update(l.id, { specs: { ...specs, artwork: { ...a, mode: 'ready', approved: true, files: [...prev, ...add] } } } as any)
+    }
+    return { updated: lines.length }
+  }
+
+  /** Хуваарилагдсан үйлдвэр бүрт захиалгын мөрүүдийг (файлтай нь) дахин мэдэгдэнэ */
+  async notifyAssignedVendors(orderId: string, lead: string) {
+    const order = await this.orders.findOne({ where: { id: orderId } })
+    if (!order) return { notified: 0 }
+    const groups = await this.groups.find({ where: { order_id: orderId } })
+    if (!groups.length) return { notified: 0 }
+    const vendors = await this.groups.manager.getRepository(Vendor).find({ where: { id: In(groups.map((g) => g.vendor_id)) } })
+    const lines = await this.items.find({ where: { order_id: orderId } })
+    let n = 0
+    for (const v of vendors) {
+      const gIds = new Set(groups.filter((g) => g.vendor_id === v.id).map((g) => g.id))
+      const vLines = lines.filter((l: any) => gIds.has(l.vendor_group_id))
+      if (!vLines.length) continue
+      await this.notifyVendor(order, v, vLines, lead)
+      n++
+    }
+    return { notified: n }
+  }
+
+  /**
    * Админ: үйлдвэрийн үнийн санал ирмэгц хэсгийн бодит үнийг оруулна. Олгогдоогүй (pending)
    * комиссыг шинэчилнэ; олгосон бол өөрчлөхгүй.
    */
@@ -174,6 +212,9 @@ export class VendorRoutingService implements OnModuleInit {
     const order = await this.orders.findOne({ where: { id: orderId } })
     if (!order) return { routed: 0, unrouted: 0, vendors: [], skipped: 'not_found' }
     if (order.status === 'cancelled') return { routed: 0, unrouted: 0, vendors: [], skipped: 'cancelled' }
+
+    // Хэвлэлийн хаалт: сувагт эх файл батлагдаагүй (PaymentService.releaseProduction хүлээнэ)
+    if ((order as any).options?.production_hold === true) return { routed: 0, unrouted: 0, vendors: [], skipped: 'production_hold' }
 
     const existing = await this.groups.count({ where: { order_id: orderId } })
     if (existing > 0) return { routed: 0, unrouted: 0, vendors: [], skipped: 'already_routed' }
