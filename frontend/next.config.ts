@@ -127,6 +127,9 @@ const nextConfig: NextConfig = {
       { source: '/pricing', destination: '/saas', permanent: true },
       // Дотоод мэдээлэл (ашгийн хувь г.м.) агуулсан хуучин танилцуулга — нүүр хуудас руу
       { source: '/landing', destination: '/', permanent: true },
+      // ХХҮЕГ-ийн бүтээгдэхүүний каталогийн QR (хэвлэсэн каталог дээр). permanent: false — чиглэлийг хожим сольж болохоор.
+      { source: '/k/hhueg', destination: '/k/hhueg/katalog-2026.pdf', permanent: false },
+      { source: '/k/hhueg/:id(\\d{2})', destination: '/k/hhueg/:id.pdf', permanent: false },
     ]
   },
 };
