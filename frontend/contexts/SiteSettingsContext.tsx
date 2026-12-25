@@ -227,7 +227,7 @@ const DEFAULT_MEGA_MENU: MegaMenuItem[] = [
   {
     id: '1', nav_label: 'Бүтээгдэхүүн', nav_url: '/shop', nav_type: 'MEGA', is_active: true, sort_order: 1,
     columns: [
-      { title: 'ОФСЕТ ХЭВЛЭЛ', icon: '🖨️', color: '#378ADD', items: [{label:'Визит карт',url:'/shop?cat=business-card',desc:'90×50мм, 250-400gsm'},{label:'Флаер',url:'/shop?cat=flyer',desc:'A4, A5, A6'},{label:'Брошур',url:'/shop?cat=brochure',desc:'Гурвалсан нугалалт'},{label:'Каталог',url:'/shop?cat=catalog',desc:'8-100+ хуудас'},{label:'Ном',url:'/shop?cat=book',desc:'Хавтас, дотор хуудас'}]},
+      { title: 'ОФСЕТ ХЭВЛЭЛ', icon: '🖨️', color: '#378ADD', items: [{label:'Визит карт',url:'/shop?cat=business-card',desc:'90×55мм, 250-400gsm'},{label:'Флаер',url:'/shop?cat=flyer',desc:'A4, A5, A6'},{label:'Брошур',url:'/shop?cat=brochure',desc:'Гурвалсан нугалалт'},{label:'Каталог',url:'/shop?cat=catalog',desc:'8-100+ хуудас'},{label:'Ном',url:'/shop?cat=book',desc:'Хавтас, дотор хуудас'}]},
       { title: 'ДИЖИТАЛ ХЭВЛЭЛ', icon: '🏷️', color: '#22c55e', items: [{label:'Стикер',url:'/shop?cat=sticker',desc:'Өнгөт наалт'},{label:'Наалт/Label',url:'/shop?cat=label',desc:'Бүтээгдэхүүний шошго'},{label:'DTF хэвлэл',url:'/shop?cat=dtf',desc:'Даавуун хэвлэл'}]},
       { title: 'ӨРГӨН ФОРМАТ', icon: '🪧', color: '#eab308', items: [{label:'Баннер',url:'/shop?cat=banner',desc:'Гадна/дотор баннер'},{label:'Роллап',url:'/shop?cat=rollup',desc:'Зөөврийн стенд'},{label:'Хаяг/Үсэг',url:'/shop?cat=signage',desc:'3D, LED, нерж'}]},
       { title: 'ПРОМО', icon: '👕', color: '#a855f7', items: [{label:'Цамц хэвлэл',url:'/shop?cat=tshirt',desc:'DTF, Screen print'},{label:'Бусад промо',url:'/shop?cat=promo',desc:'Аяга, дэвтэр, бал'}]},

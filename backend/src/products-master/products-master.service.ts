@@ -294,7 +294,7 @@ export class ProductsMasterService {
           { size_code: 'A4', size_label: 'A4 (210×297мм)', width_mm: 210, height_mm: 297, base_price: 150 },
           { size_code: 'A3', size_label: 'A3 (297×420мм)', width_mm: 297, height_mm: 420, base_price: 280 },
           { size_code: 'A5', size_label: 'A5 (148×210мм)', width_mm: 148, height_mm: 210, base_price: 90 },
-          { size_code: 'BUSINESS_CARD', size_label: 'Визит карт (90×50мм)', width_mm: 90, height_mm: 50, base_price: 60 },
+          { size_code: 'BUSINESS_CARD', size_label: 'Визит карт (90×55мм)', width_mm: 90, height_mm: 55, base_price: 60 },
         ],
       },
       {

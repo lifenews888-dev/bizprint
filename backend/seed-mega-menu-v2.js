@@ -41,7 +41,7 @@ async function seed() {
     // ОФСЕТ ХЭВЛЭЛ
     { colIdx: 0, categories: [
       { name: 'Нэрийн хуудас', slug: 'business-card', items: [
-        { name: 'Стандарт 90×50мм', link: '/shop?cat=business-card', badge: null, desc: '250-400gsm, 1-2 тал' },
+        { name: 'Стандарт 90×55мм', link: '/shop?cat=business-card', badge: null, desc: '250-400gsm, 1-2 тал' },
         { name: 'Premium нэрийн хуудас', link: '/shop?cat=business-card-premium', badge: 'HOT', desc: 'Фойл, тусгай цаас' },
         { name: 'Дижитал нэрийн хуудас', link: '/digital-card', badge: 'AI', desc: 'NFC + QR код' },
       ]},

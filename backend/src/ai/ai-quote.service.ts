@@ -43,7 +43,7 @@ export class AiQuoteService {
 Хэрэглэгчийн мессежийг уншаад дараах JSON форматаар хариулна уу. Зөвхөн JSON, өөр юм бичихгүй.
 
 Боломжит product_type утгууд: business-card, flyer, brochure, poster, sticker, banner, book
-Боломжит size утгууд: A6, A5, A4, A3, A2, A1, DL, 90x54mm, 1x2m, 2x3m, custom
+Боломжит size утгууд: A6, A5, A4, A3, A2, A1, DL, 90x55mm, 1x2m, 2x3m, custom
 Боломжит material утгууд: Glossy 130gsm, Glossy 170gsm, Matte 170gsm, Art card 250gsm, Art card 300gsm, Art card 350gsm, Vinyl
 Боломжит color_mode утгууд: CMYK, 1C, BW
 Боломжит sides утгууд: single, double

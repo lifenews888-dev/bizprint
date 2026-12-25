@@ -104,7 +104,7 @@ const FALLBACK_ORDER_CONFIGS: OrderConfig[] = [
     product_type: 'business-card',
     name_mn: 'Нэрийн хуудас',
     icon: '💳',
-    sizes: [{ label: '90×54мм (стандарт)', w: 90, h: 54 }, { label: '90×50мм', w: 90, h: 50 }, { label: 'Захиалгат', w: 0, h: 0 }],
+    sizes: [{ label: '90×55мм (стандарт)', w: 90, h: 55 }, { label: '90×50мм', w: 90, h: 50 }, { label: 'Захиалгат', w: 0, h: 0 }],
     materials: ['Art card 300gsm', 'Art card 350gsm', 'Металл', 'PVC тунгалаг'],
     finishing_options: ['Матт ламинат', 'Глосс ламинат', 'Soft-touch', 'УВ лак', 'Фольг тамга'],
     min_qty: 100,
