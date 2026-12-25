@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Хөдөлмөр эрхлэлтийг дэмжих санхүүгийн дэмжлэгт хамрагдсан иргэдийн каталоги – 2026</title>
+<meta name="description" content="Хөдөлмөр, халамжийн үйлчилгээний ерөнхий газар. 21 аймаг, 9 дүүргийн 166 үйлдвэрлэгчийн бүтээгдэхүүний каталоги.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16224f;font-family:Arial,"Segoe UI",sans-serif;color:#fff;overflow:hidden}
+header{height:52px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#0f1a3f;border-bottom:3px solid #f39200}
+header h1{font-size:14px;margin:0;font-weight:700;line-height:1.2;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 b{color:#f39200}
+select,.btn{background:#fff;color:#16224f;border:0;border-radius:6px;font:700 13px Arial,sans-serif;padding:8px 10px;cursor:pointer;text-decoration:none;white-space:nowrap}
+select{max-width:46vw}
+.btn.o{background:#f39200;color:#fff}
+#stage{position:absolute;top:55px;bottom:56px;left:0;right:0;display:flex;align-items:center;justify-content:center;padding:10px}
+#book{margin:0 auto}
+footer{position:absolute;bottom:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:center;gap:14px;background:#0f1a3f}
+footer .nav{width:46px;height:40px;font-size:22px;padding:0}
+#pg{min-width:90px;text-align:center;font-weight:700;font-size:14px}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#f39200}
+.credit{position:absolute;right:10px;bottom:62px;font-size:10px;opacity:.5}
+@media (max-width:640px){header h1{font-size:12px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ХХҮЕГ · <b>КАТАЛОГИ – 2026</b></h1>
+  <select id="reg" aria-label="Аймаг, дүүрэг сонгох"><option value="">Аймаг, дүүрэг…</option></select>
+  <a class="btn o hide-s" id="dl" href="../katalog-2026.pdf" download>PDF татах</a>
+</header>
+<div id="stage"><div id="book"></div><div id="load">Каталоги ачаалж байна…</div></div>
+<div class="credit">bizprint.mn</div>
+<footer>
+  <button class="btn nav" id="prev" aria-label="Өмнөх">‹</button>
+  <span id="pg">1 / 86</span>
+  <button class="btn nav" id="next" aria-label="Дараах">›</button>
+</footer>
+<script src="page-flip.browser.js"></script>
+<script>
+(function(){
+  var N=86, REG=[[1, "Багануур дүүрэг", 3], [2, "Багахангай дүүрэг", 4], [3, "Баянгол дүүрэг", 7], [4, "Баянзүрх дүүрэг", 8], [5, "Налайх дүүрэг", 10], [6, "Сонгинохайрхан дүүрэг", 12], [7, "Сүхбаатар дүүрэг", 12], [8, "Хан-Уул дүүрэг", 15], [9, "Чингэлтэй дүүрэг", 15], [10, "Архангай аймаг", 17], [11, "Баян-Өлгий аймаг", 18], [12, "Баянхонгор аймаг", 20], [13, "Булган аймаг", 26], [14, "Говь-Алтай аймаг", 29], [15, "Говьсүмбэр аймаг", 34], [16, "Дархан-Уул аймаг", 37], [17, "Дорноговь аймаг", 38], [18, "Дорнод аймаг", 41], [19, "Дундговь аймаг", 49], [20, "Завхан аймаг", 61], [21, "Орхон аймаг", 62], [22, "Өвөрхангай аймаг", 65], [23, "Өмнөговь аймаг", 68], [24, "Сүхбаатар аймаг", 71], [25, "Сэлэнгэ аймаг", 74], [26, "Төв аймаг", 76], [27, "Увс аймаг", 78], [28, "Ховд аймаг", 80], [29, "Хөвсгөл аймаг", 82], [30, "Хэнтий аймаг", 84]];
+  var imgs=[]; for(var i=1;i<=N;i++){ imgs.push('p-'+(i<10?'0':'')+i+'.jpg'); }
+  var sel=document.getElementById('reg');
+  REG.forEach(function(r){ var o=document.createElement('option'); o.value=r[2]; o.textContent=(r[0]<10?'0':'')+r[0]+'  '+r[1]; sel.appendChild(o); });
+  var q=new URLSearchParams(location.search), start=0;
+  if(q.get('r')){ var rr=parseInt(q.get('r'),10); REG.forEach(function(r){ if(r[0]===rr){ start=r[2]-1; sel.value=r[2]; var dl=document.getElementById('dl'); dl.href='../'+(rr<10?'0':'')+rr+'.pdf'; dl.textContent='Энэ хэсгийг PDF-ээр'; } }); }
+  if(q.get('p')){ start=Math.max(0,Math.min(N-1,parseInt(q.get('p'),10)-1)); }
+  var st=document.getElementById('stage'), sw=st.clientWidth-20, sh=st.clientHeight-20, AR=595/842;
+  var wide=sw>=820, ph=sh, pw=ph*AR;
+  if(wide){ if(2*pw>sw){ pw=sw/2; ph=pw/AR; } } else { if(pw>sw){ pw=sw; ph=pw/AR; } }
+  pw=Math.floor(pw); ph=Math.floor(ph);
+  var book=document.getElementById('book'); book.style.width=(wide?2*pw:pw)+'px'; book.style.height=ph+'px';
+  var pf=new St.PageFlip(book,{
+    width:pw,height:ph,size:'fixed',showCover:true,usePortrait:!wide,autoSize:false,maxShadowOpacity:0.45,
+    mobileScrollSupport:false,startPage:start,drawShadow:true,flippingTime:700
+  });
+  var rt; window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(function(){ var c=pf.getCurrentPageIndex()+1; var u=new URL(location.href); u.searchParams.delete('r'); u.searchParams.set('p',c); location.replace(u.toString()); },400); });
+  pf.loadFromImages(imgs);
+  var pg=document.getElementById('pg');
+  function upd(){ var c=pf.getCurrentPageIndex()+1; var t=''+c; if(wide && c>1 && c<N){ t=(c%2===0?c+'–'+(c+1):(c-1)+'–'+c); } pg.textContent=t+' / '+N; }
+  pf.on('init',function(){ document.getElementById('load').style.display='none'; upd(); });
+  pf.on('flip',upd);
+  document.getElementById('prev').onclick=function(){ pf.flipPrev(); };
+  document.getElementById('next').onclick=function(){ pf.flipNext(); };
+  sel.onchange=function(){ if(sel.value){ pf.turnToPage(parseInt(sel.value,10)-1); upd(); } };
+  document.addEventListener('keydown',function(e){ if(e.key==='ArrowRight') pf.flipNext(); if(e.key==='ArrowLeft') pf.flipPrev(); });
+})();
+</script>
+</body>
+</html>
