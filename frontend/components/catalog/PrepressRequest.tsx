@@ -85,7 +85,7 @@ export default function PrepressRequest({ kind = 'flyer', title = '', context = 
         <label style={LBL}>Юу хийлгэх вэ
           <select value={k} onChange={(e) => setK(e.target.value)} style={INP}>{PREPRESS_KINDS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         </label>
-        <label style={LBL}>Хэмжээ <input value={size} onChange={(e) => setSize(e.target.value)} placeholder="ж: 90×50 мм, A4, 3×1 м" style={INP} /></label>
+        <label style={LBL}>Хэмжээ <input value={size} onChange={(e) => setSize(e.target.value)} placeholder="ж: 90×55 мм, A4, 3×1 м" style={INP} /></label>
         <label style={LBL}>Тоо ширхэг <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="numeric" placeholder="ж: 500" style={INP} /></label>
       </div>
       <label style={LBL}>Дизайн дээр гарах бичвэр, санаа
